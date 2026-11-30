@@ -16,7 +16,7 @@ from __future__ import annotations
 import os
 import shutil
 from collections import deque
-from collections.abc import Generator, Hashable, Mapping, Sequence
+from collections.abc import Callable, Generator, Hashable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
@@ -32,6 +32,7 @@ from typing import (
     TypeVar,
     Union,
     cast,
+    overload,
 )
 
 import numpy as np
@@ -98,6 +99,8 @@ if TYPE_CHECKING:
     from mikro.api.schema import (
         Annotation,
         AnnotationKind,
+        AnnotationLensRelation,
+        ArrayDataset,
         ArrayLens,
         Axis,
         AxisInput,
@@ -111,12 +114,14 @@ if TYPE_CHECKING:
         DerivedFromInput,
         DimensionPartInput,
         GetCoordinateGraphQueryCoordinateGraph,
+        LensPlacement,
         MeshLens,
         NetworkLens,
         PhysicalAxisInput,
         PlacementValidity,
         Scene,
         ScenePolicyInput,
+        SegmentationKind,
         SparseLens,
         TableLens,
         TransformInput,
@@ -546,6 +551,25 @@ class FileTrait:
                 os.remove(path)
 
 
+class _RemembersLenses(ContextBound):
+    """Lenses already asked of this object, by selection: a lens is immutable, and asking is get-or-create."""
+
+    _lens_memo: dict[str, Any] | None = None
+
+    def _remembered(
+        self,
+        mikro: Mikro | None,
+        selection: Mapping[str, object],
+        fetch: Callable[[], _Given],
+    ) -> _Given:
+        key = f"{id(client_of(self, mikro))}:{sorted(selection.items())!r}"
+        if self._lens_memo is None:
+            self._lens_memo = {}
+        if key not in self._lens_memo:
+            self._lens_memo[key] = fetch()
+        return self._lens_memo[key]
+
+
 class DataArrayTrait:
     """A trait for dataset-like objects that can be downloaded"""
 
@@ -593,7 +617,7 @@ def _as_calibration(axis: str, value: object) -> Calibration:
     return Calibration(float(factor), Unit(str(unit)))
 
 
-class DatasetTrait(HasNamedAxes):
+class DatasetTrait(_RemembersLenses, HasNamedAxes):
     """A trait for dataset-like objects that can be downloaded
     because they have a big file store attached to them.
     """
@@ -813,13 +837,59 @@ class DatasetTrait(HasNamedAxes):
 
         client = client_of(self, mikro)
         dataset = get_attributes_or_error(self, "id")
-        if not slices:
-            whole = client.get_full_lens(dataset).full_lens
-            if whole is not None:
-                return whole
-        # Also the answer for a dataset with no whole lens to read: the server
-        # says what it cannot select over better than this could.
-        return client.create_lens(dataset=dataset, slices=slices)
+
+        def fetch() -> ArrayLens:
+            if not slices:
+                whole = client.get_full_lens(dataset).full_lens
+                if whole is not None:
+                    return whole
+            # Also the answer for a dataset with no whole lens to read: the server
+            # says what it cannot select over better than this could.
+            return client.create_lens(dataset=dataset, slices=slices)
+
+        return self._remembered(mikro, selections, fetch)
+
+    @overload
+    def annotations(
+        self,
+        relation: AnnotationLensRelation | None = ...,
+        *,
+        kind: AnnotationKind | None = ...,
+        placed: Literal[False] = ...,
+        mikro: Mikro | None = ...,
+    ) -> list[Annotation]: ...
+    @overload
+    def annotations(
+        self,
+        relation: AnnotationLensRelation | None = ...,
+        *,
+        kind: AnnotationKind | None = ...,
+        placed: Literal[True],
+        mikro: Mikro | None = ...,
+    ) -> list[tuple[Annotation, AnnotationFrame | None]]: ...
+    def annotations(
+        self,
+        relation: AnnotationLensRelation | None = None,
+        *,
+        kind: AnnotationKind | None = None,
+        placed: bool = False,
+        mikro: Mikro | None = None,
+    ) -> list[Any]:
+        """`ArrayLens.annotations` over this dataset's whole lens; asked by dataset unless `placed`."""
+        return _annotations_related_to(self, relation, kind, placed, mikro)
+
+    def derived(
+        self,
+        segmentation: SegmentationKind | None = None,
+        *,
+        depth: int = 5,
+        placed: bool = False,
+        mikro: Mikro | None = None,
+    ) -> list[Any]:
+        """`ArrayLens.derived` over this dataset's whole lens."""
+        return self.lens(mikro).derived(
+            segmentation, depth=depth, placed=placed, mikro=mikro
+        )
 
     def key_table(
         self,
@@ -955,7 +1025,7 @@ def _windowable_names(table: object) -> list[str] | None:
     return [*axis_names, *numeric]
 
 
-class TableDatasetLensTrait:
+class TableDatasetLensTrait(_RemembersLenses):
     """The lens over a table dataset: what a point, track or series layer draws."""
 
     def lens(self, mikro: Mikro | None = None, **windows: WindowSelection) -> TableLens:
@@ -967,9 +1037,13 @@ class TableDatasetLensTrait:
         window on a numeric measurement is a gate, ``table.lens(area=(50, None))``.
         One row per table and selection: asking twice answers with the same lens.
         """
-        return client_of(self, mikro).create_table_lens(
-            table_dataset=get_attributes_or_error(self, "id"),
-            windows=_window_inputs(self, windows, names=_windowable_names(self)),
+        return self._remembered(
+            mikro,
+            windows,
+            lambda: client_of(self, mikro).create_table_lens(
+                table_dataset=get_attributes_or_error(self, "id"),
+                windows=_window_inputs(self, windows, names=_windowable_names(self)),
+            ),
         )
 
     def plot(
@@ -1022,7 +1096,7 @@ class TableDatasetLensTrait:
         )
 
 
-class SparseDatasetTrait:
+class SparseDatasetTrait(_RemembersLenses):
     """The lens over a sparse dataset: a slice of it is what a picker reads."""
 
     def lens(
@@ -1054,13 +1128,17 @@ class SparseDatasetTrait:
                         f"Position {selection} along {axis!r} is outside 0..{extent - 1}. A position "
                         "is a row of the table that axis references, not an id of its own."
                     )
-        return client_of(self, mikro).create_sparse_lens(
-            sparse_dataset=get_attributes_or_error(self, "id"),
-            windows=_window_inputs(self, windows),
+        return self._remembered(
+            mikro,
+            windows,
+            lambda: client_of(self, mikro).create_sparse_lens(
+                sparse_dataset=get_attributes_or_error(self, "id"),
+                windows=_window_inputs(self, windows),
+            ),
         )
 
 
-class MeshCollectionTrait:
+class MeshCollectionTrait(_RemembersLenses):
     """The lens over a mesh collection: what a mesh layer draws."""
 
     def lens(self, mikro: Mikro | None = None, **windows: WindowSelection) -> MeshLens:
@@ -1069,13 +1147,17 @@ class MeshCollectionTrait:
         With no windows it is the collection's whole lens:
         ``mikro.create_mesh_layer(scene=scene, lens=collection.lens())``.
         """
-        return client_of(self, mikro).create_mesh_lens(
-            mesh_collection=get_attributes_or_error(self, "id"),
-            windows=_window_inputs(self, windows),
+        return self._remembered(
+            mikro,
+            windows,
+            lambda: client_of(self, mikro).create_mesh_lens(
+                mesh_collection=get_attributes_or_error(self, "id"),
+                windows=_window_inputs(self, windows),
+            ),
         )
 
 
-class NetworkCollectionTrait:
+class NetworkCollectionTrait(_RemembersLenses):
     """The lens over a network collection: what a network layer draws."""
 
     def lens(
@@ -1086,9 +1168,13 @@ class NetworkCollectionTrait:
         With no windows it is the collection's whole lens:
         ``mikro.create_network_layer(scene=scene, lens=collection.lens())``.
         """
-        return client_of(self, mikro).create_network_lens(
-            network_collection=get_attributes_or_error(self, "id"),
-            windows=_window_inputs(self, windows),
+        return self._remembered(
+            mikro,
+            windows,
+            lambda: client_of(self, mikro).create_network_lens(
+                network_collection=get_attributes_or_error(self, "id"),
+                windows=_window_inputs(self, windows),
+            ),
         )
 
 
@@ -1766,6 +1852,73 @@ class Lensable(HasNamedAxes):
             traced_on=traced_on if traced_on is not None else UNSET,
         )
 
+    @overload
+    def annotations(
+        self,
+        relation: AnnotationLensRelation | None = ...,
+        *,
+        kind: AnnotationKind | None = ...,
+        placed: Literal[False] = ...,
+        mikro: Mikro | None = ...,
+    ) -> list[Annotation]: ...
+    @overload
+    def annotations(
+        self,
+        relation: AnnotationLensRelation | None = ...,
+        *,
+        kind: AnnotationKind | None = ...,
+        placed: Literal[True],
+        mikro: Mikro | None = ...,
+    ) -> list[tuple[Annotation, AnnotationFrame | None]]: ...
+    def annotations(
+        self,
+        relation: AnnotationLensRelation | None = None,
+        *,
+        kind: AnnotationKind | None = None,
+        placed: bool = False,
+        mikro: Mikro | None = None,
+    ) -> list[Any]:
+        """The annotations related to this lens; OVERLAPS unless `relation` says otherwise.
+
+        `placed=True` pairs each with its frame on this lens (None where it has no route; its
+        `placement_on.problem` says why), in one request.
+        """
+        return _annotations_related_to(self, relation, kind, placed, mikro)
+
+    @overload
+    def derived(
+        self,
+        segmentation: SegmentationKind | None = ...,
+        *,
+        depth: int = ...,
+        placed: Literal[False] = ...,
+        mikro: Mikro | None = ...,
+    ) -> list[ArrayDataset]: ...
+    @overload
+    def derived(
+        self,
+        segmentation: SegmentationKind | None = ...,
+        *,
+        depth: int = ...,
+        placed: Literal[True],
+        mikro: Mikro | None = ...,
+    ) -> list[tuple[ArrayDataset, Frame | None]]: ...
+    def derived(
+        self,
+        segmentation: SegmentationKind | None = None,
+        *,
+        depth: int = 5,
+        placed: bool = False,
+        mikro: Mikro | None = None,
+    ) -> list[Any]:
+        """The datasets computed from this lens' dataset, up to `depth` derivations down.
+
+        `segmentation` keeps the label maps of that kind (their anchor says so). `placed=True`
+        pairs each with its `Frame` on this lens -- None where it has no route back -- in one
+        request.
+        """
+        return _derived_datasets(self, segmentation, depth, placed, mikro)
+
     def derive(
         self,
         *,
@@ -1862,6 +2015,31 @@ class Lensable(HasNamedAxes):
         return self.derive(
             kind="TRANSLATION",
             translation=offset,
+            value_relation=value_relation,
+        )
+
+    def derive_crop(
+        self,
+        offset: Mapping[str, float],
+        *,
+        value_relation: ValueRelation | ValueRelationName | None = None,
+    ) -> DerivedFromInput:
+        """Data computed on a region of this lens: its voxel 0 lands at `offset`, axis by axis.
+
+        Only the axes `offset` names carry over -- a (z, y, x) label crop of a (c, z, y, x)
+        channel names z, y and x -- so it can drop axes, unlike `derive_translation`.
+        """
+        axes = list(offset)
+        return self.derive(
+            kind="BY_DIMENSION",
+            parts=[
+                _part(
+                    "TRANSLATION",
+                    axes,
+                    axes,
+                    translation=[float(offset[axis]) for axis in axes],
+                )
+            ],
             value_relation=value_relation,
         )
 
@@ -2181,6 +2359,276 @@ def _transform_member(
             return schema.UnmappableTransformInput()
         return schema.UnmappableTransformInput(reason=reason)
     raise ValueError(f"Unknown transformation kind {normalized!r}")
+
+
+def _derived_datasets(
+    lens: object,
+    segmentation: SegmentationKind | None,
+    depth: int,
+    placed: bool,
+    mikro: Mikro | None,
+) -> list[Any]:
+    from mikro.api.schema import ArrayDatasetFilter, DescendantOfInput
+
+    lens_id = get_attributes_or_error(lens, "id")
+    filters = ArrayDatasetFilter(
+        descendant_of=DescendantOfInput(lens=lens_id, depth=depth),
+        segmentation=segmentation,
+    )
+    client = client_of(lens, mikro)
+    if not placed:
+        return list(client.get_array_datasets(filters=filters))
+    return [
+        (dataset, _dataset_frame(dataset.placement_on))
+        for dataset in client.get_placed_array_datasets(lens=lens_id, filters=filters)
+    ]
+
+
+def _annotations_related_to(
+    target: object,
+    relation: AnnotationLensRelation | None,
+    kind: AnnotationKind | None,
+    placed: bool,
+    mikro: Mikro | None,
+) -> list[Any]:
+    """`target` is a lens, or a dataset standing for its whole lens."""
+    from mikro.api.schema import (
+        AnnotationFilter,
+        AnnotationKindChoices,
+        AnnotationLensRelation,
+        AnnotationRelationInput,
+    )
+
+    if placed and isinstance(target, DatasetTrait):
+        # A placement lands on a lens.
+        target = target.lens(mikro)
+    target_id = get_attributes_or_error(target, "id")
+    by = "dataset" if isinstance(target, DatasetTrait) else "lens"
+    filters = AnnotationFilter(
+        related_to=AnnotationRelationInput(
+            **{by: target_id},
+            relation=relation or AnnotationLensRelation.OVERLAPS,
+        ),
+        kind=AnnotationKindChoices(enum_value(kind)) if kind is not None else None,
+    )
+    client = client_of(target, mikro)
+    if not placed:
+        return list(client.get_annotations(filters=filters))
+
+    pairs = []
+    for annotation in client.get_placed_annotations(lens=target_id, filters=filters):
+        try:
+            frame = _frame_of(annotation, annotation.placement_on, target_id, False)
+        except ValueError:
+            frame = None
+        pairs.append((annotation, frame))
+    return pairs
+
+
+@dataclass(frozen=True, eq=False)
+class Frame:
+    """A source placed on a lens: ``lens_index = matrix @ point + offset``.
+
+    Voxel centre at the integer. `columns` are the source axes a point carries, `axes` the
+    lens axes it lands on. Kept as a matrix so a result goes back exactly.
+    """
+
+    columns: tuple[str, ...]
+    axes: tuple[str, ...]
+    matrix: NDArray[np.float64]
+    offset: NDArray[np.float64]
+    validity: str | None
+
+    def to_lens(self, points: PointsLike) -> NDArray[np.float64]:
+        """Source points (`columns` order) onto the lens (`axes` order)."""
+        return np.asarray(points, dtype=np.float64) @ self.matrix.T + self.offset
+
+    def to_drawn(self, points: PointsLike) -> NDArray[np.float64]:
+        """Lens points (`axes` order) back into the source (`columns` order)."""
+        if self.matrix.shape[0] != self.matrix.shape[1]:
+            raise ValueError(
+                f"{list(self.columns)} land on {list(self.axes)}: not one-to-one, so there is no way back"
+            )
+        local = np.asarray(points, dtype=np.float64) - self.offset
+        return np.linalg.solve(self.matrix, local.T).T
+
+    def integer_offset(self) -> dict[str, int] | None:
+        """Per lens axis, the whole-voxel shift when this is a pure one: a crop pastes by slicing. None otherwise."""
+        square = self.matrix.shape[0] == self.matrix.shape[1]
+        if not square or not np.allclose(self.matrix, np.eye(len(self.columns))):
+            return None
+        if list(self.columns) != list(self.axes) or not np.allclose(
+            self.offset, np.round(self.offset)
+        ):
+            return None
+        return {
+            axis: int(round(value))
+            for axis, value in zip(self.axes, self.offset, strict=True)
+        }
+
+
+@dataclass(frozen=True, eq=False)
+class AnnotationFrame(Frame):
+    """A `Frame` for an annotation, with its vertices already on the lens."""
+
+    vertices: NDArray[np.float64]
+
+
+def _frame_from_affine(
+    columns: Sequence[str],
+    pins: Mapping[str, float],
+    input_axes: Sequence[str],
+    output_axes: Sequence[str],
+    matrix: Sequence[Sequence[float]],
+) -> tuple[tuple[str, ...], NDArray[np.float64], NDArray[np.float64]]:
+    """The server's affine reduced to the vertex columns: pins folded into the offset, rows reading an unknown axis dropped."""
+    full = np.asarray(matrix, dtype=np.float64)
+    inputs = list(input_axes)
+    known = set(columns) | {axis for axis in pins if axis in inputs}
+    kept = [
+        i
+        for i, row in enumerate(full)
+        if all(row[j] == 0.0 for j, axis in enumerate(inputs) if axis not in known)
+    ]
+    rows = full[kept]
+    offset = rows[:, -1].copy()
+    for axis, value in pins.items():
+        if axis in inputs:
+            offset += rows[:, inputs.index(axis)] * value
+    reduced = rows[:, [inputs.index(column) for column in columns]]
+    return tuple(output_axes[i] for i in kept), reduced, offset
+
+
+class AnnotationTrait:
+    """What an annotation can do: find its lenses, and land on one."""
+
+    def lenses(
+        self,
+        relation: AnnotationLensRelation | None = None,
+        *,
+        mikro: Mikro | None = None,
+    ) -> list[Any]:
+        """The lenses related to this annotation; OVERLAPS unless `relation` says otherwise. Rows carry id, name and kind: fetch one with `get_lens` to read it."""
+        from mikro.api.schema import (
+            AnnotationLensRelation,
+            LensFilter,
+            LensRelationInput,
+        )
+
+        filters = LensFilter(
+            related_to=LensRelationInput(
+                annotation=get_attributes_or_error(self, "id"),
+                relation=relation or AnnotationLensRelation.OVERLAPS,
+            )
+        )
+        return list(client_of(self, mikro).get_lenses(filters=filters))
+
+    def vertices_in(
+        self,
+        lens: IDCoercible | DatasetTrait | Lensable,
+        *,
+        assume_indices: bool = False,
+        mikro: Mikro | None = None,
+    ) -> AnnotationFrame:
+        """This annotation's vertices on a lens' voxel grid, placed by the server's route.
+
+        A dataset means its whole lens. A collection with no route to the lens is refused;
+        `assume_indices=True` reads its vertices as the lens' own indices instead.
+        """
+        if isinstance(lens, DatasetTrait):
+            lens = lens.lens(mikro)
+        lens_id = lens if isinstance(lens, str) else get_attributes_or_error(lens, "id")
+        placed = (
+            client_of(self, mikro)
+            .get_annotation_placement(
+                annotation=get_attributes_or_error(self, "id"), lens=lens_id
+            )
+            .placement_on
+        )
+        return _frame_of(self, placed, lens_id, assume_indices)
+
+
+def _frame_of(
+    annotation: object,
+    placed: LensPlacement | None,
+    lens_id: str,
+    assume_indices: bool,
+) -> AnnotationFrame:
+    """An annotation's frame from the `placementOn` the server sent with it."""
+    name = getattr(annotation, "name", None)
+    vectors = np.asarray(
+        get_attributes_or_error(annotation, "vectors"), dtype=np.float64
+    )
+    pins = {
+        pin.name: float(pin.value)
+        for pin in (getattr(annotation, "coordinates", None) or ())
+    }
+
+    if placed is None or placed.affine is None:
+        if placed is not None and placed.problem:
+            raise ValueError(
+                f"'{name}' cannot be placed on lens {lens_id}: {placed.problem}"
+            )
+        if not assume_indices:
+            raise ValueError(
+                f"'{name}' has no route to lens {lens_id}. Register its collection, or pass "
+                "assume_indices=True to read its vertices as the lens' indices."
+            )
+        system = get_attributes_or_error(annotation, "coordinate_system")
+        names = [axis.name for axis in sorted(system.axes, key=lambda a: a.order)]
+        columns = _spanned_axes(names, vectors.shape[1], pins)
+        return AnnotationFrame(
+            columns=tuple(columns),
+            axes=tuple(columns),
+            matrix=np.eye(len(columns)),
+            offset=np.zeros(len(columns)),
+            vertices=vectors.copy(),
+            validity=None,
+        )
+
+    affine = placed.affine
+    axes, matrix, offset = _frame_from_affine(
+        placed.columns, pins, affine.input_axes, affine.output_axes, affine.matrix
+    )
+    return AnnotationFrame(
+        columns=tuple(placed.columns),
+        axes=axes,
+        matrix=matrix,
+        offset=offset,
+        vertices=vectors @ matrix.T + offset,
+        validity=enum_value(placed.validity),
+    )
+
+
+def _dataset_frame(placed: LensPlacement | None) -> Frame | None:
+    """A dataset's frame from the `placementOn` the server sent with it; None without a route."""
+    if placed is None or placed.affine is None:
+        return None
+    affine = placed.affine
+    axes, matrix, offset = _frame_from_affine(
+        placed.columns, {}, affine.input_axes, affine.output_axes, affine.matrix
+    )
+    return Frame(
+        columns=tuple(placed.columns),
+        axes=axes,
+        matrix=matrix,
+        offset=offset,
+        validity=enum_value(placed.validity),
+    )
+
+
+def _spanned_axes(
+    axis_names: Sequence[str], components: int, pins: Mapping[str, float]
+) -> list[str]:
+    """The server's rule (`spanned_axes`): the unpinned axes, else the trailing ones."""
+    if components > len(axis_names):
+        raise ValueError(
+            f"{components} components per vertex, but only axes {list(axis_names)}"
+        )
+    unpinned = [name for name in axis_names if name not in pins]
+    if len(unpinned) == components:
+        return unpinned
+    return list(axis_names[len(axis_names) - components :])
 
 
 @dataclass(frozen=True, eq=False)

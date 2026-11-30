@@ -142,6 +142,9 @@
                 "ArrayLens": [
                     "mikro.traits.Lensable"
                 ],
+                "Annotation": [
+                    "mikro.traits.AnnotationTrait"
+                ],
                 "ArrayDataset": [
                     "mikro.traits.DatasetTrait"
                 ],

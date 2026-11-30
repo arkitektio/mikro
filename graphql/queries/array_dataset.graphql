@@ -10,6 +10,16 @@ query GetArrayDatasets($filters: ArrayDatasetFilter, $pagination: OffsetPaginati
   }
 }
 
+# Found and placed in one request, so the server builds the graphs once.
+query GetPlacedArrayDatasets($lens: ID!, $filters: ArrayDatasetFilter) {
+  arrayDatasets(filters: $filters) {
+    ...ArrayDataset
+    placementOn(lens: $lens) {
+      ...LensPlacement
+    }
+  }
+}
+
 query SearchArrayDatasets(
   $search: String
   $values: [ID!]

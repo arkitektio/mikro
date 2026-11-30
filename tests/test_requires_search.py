@@ -122,8 +122,9 @@ def test_an_annotation_search_offers_the_paths_to_a_port_typed_on_paths(
 def test_the_reachable_lens_search_offers_the_lenses_of_the_image_a_path_was_drawn_on(
     mikro: Mikro,
 ) -> None:
-    """The query `reachable_from("path")` ships, run as a frontend runs it: by text, with the path's id."""
-    from mikro.arkitekt.widgets import reachable_lenses_query
+    """The query `lenses_related_to("path", REACHABLE)` ships, run as a frontend runs it: by text, with the path's id."""
+    from mikro.api.schema import AnnotationLensRelation
+    from mikro.arkitekt.widgets import related_lenses_query
 
     drawn_on = mikro.create_array_dataset(
         data=xr.DataArray(np.zeros((16, 16), dtype="uint8"), dims=["y", "x"]),
@@ -150,7 +151,7 @@ def test_the_reachable_lens_search_offers_the_lenses_of_the_image_a_path_was_dra
         name=f"{PREFIX}_reach_path",
     )
 
-    query = reachable_lenses_query("path")
+    query = related_lenses_query("path", AnnotationLensRelation.REACHABLE)
 
     def offered(**variables: object) -> set[str]:
         return {

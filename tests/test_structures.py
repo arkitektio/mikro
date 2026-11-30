@@ -202,60 +202,39 @@ def test_a_path_is_an_annotation_that_must_be_drawn_as_one() -> None:
     }
 
 
-def test_a_lens_picked_after_an_annotation_is_narrowed_to_what_that_annotation_reaches() -> (
-    None
-):
-    """`reachable_from("path")`: the catalog picker, its query naming the argument, the plain search over it as fallback."""
+def test_related_pickers_name_the_other_argument_and_validate() -> None:
+    """`lenses_related_to("path")` / `annotations_related_to("lens")`: the picker, its query naming the argument, valid against the schema."""
     from graphql import build_schema, parse, validate
-    from mikro.api.schema import LensKind
-    from mikro.arkitekt.widgets import reachable_from, reachable_lenses_query
+    from mikro.api.schema import AnnotationLensRelation, LensKind
+    from mikro.arkitekt.widgets import (
+        annotations_related_to,
+        lenses_related_to,
+        related_annotations_query,
+        related_lenses_query,
+    )
 
-    widget = reachable_from("path")
+    widget = lenses_related_to("path")
     assert widget.kind == "CUSTOM" and widget.component == "StructurePicker"
     assert widget.dependencies == ("path",)
-    props = {prop.key: prop.static_value for prop in widget.props}
-    assert props["ward"] == "mikro" and props["bind"] == "value"
-    assert "reachableFrom: $path" in props["query"] and "kind: ARRAY" in props["query"]
-    assert widget.fallback.kind == "SEARCH" and widget.fallback.dependencies == (
-        "path",
-    )
+    query = {prop.key: prop.static_value for prop in widget.props}["query"]
+    assert "relatedTo: { annotation: $path, relation: OVERLAPS }" in query
+    assert annotations_related_to("lens").dependencies == ("lens",)
 
-    # The query is text, written here and not generated: held to the schema the client was generated from.
-    # `assume_valid_sdl`: the dump carries federation directives (`@key`, `@link`) it does not define.
+    # Text, not generated: held to the schema the client was generated from.
     schema = build_schema(_sdl(), assume_valid_sdl=True)
-    for kind in LensKind:
-        assert validate(schema, parse(reachable_lenses_query("shape", kind))) == [], (
-            kind
+    for relation in AnnotationLensRelation:
+        assert (
+            validate(schema, parse(related_annotations_query("lens", relation))) == []
         )
-        assert f"kind: {kind.value}," in reachable_lenses_query("shape", kind)
+        for kind in LensKind:
+            assert (
+                validate(schema, parse(related_lenses_query("shape", relation, kind)))
+                == []
+            ), (
+                relation,
+                kind,
+            )
 
     for bad in ("search", "values", "requires", "my path", "1st", "a/b"):
-        with pytest.raises(ValueError, match="reachable_from"):
-            reachable_from(bad)
-
-
-def test_a_lens_picked_after_an_annotation_can_be_narrowed_to_lenses_holding_data_where_it_is() -> (
-    None
-):
-    """`overlapping("path")`: the same picker, filtered by `overlapsAnnotation` instead of `reachableFrom`."""
-    from graphql import build_schema, parse, validate
-    from mikro.api.schema import LensKind
-    from mikro.arkitekt.widgets import overlapping, overlapping_lenses_query
-
-    widget = overlapping("path")
-    assert (
-        widget.kind == "CUSTOM"
-        and widget.component == "StructurePicker"
-        and widget.dependencies == ("path",)
-    )
-    query = {prop.key: prop.static_value for prop in widget.props}["query"]
-    assert "overlapsAnnotation: $path" in query and "reachableFrom" not in query
-
-    schema = build_schema(_sdl(), assume_valid_sdl=True)
-    for kind in LensKind:
-        assert validate(schema, parse(overlapping_lenses_query("shape", kind))) == [], (
-            kind
-        )
-
-    with pytest.raises(ValueError, match="overlapping"):
-        overlapping("requires")
+        with pytest.raises(ValueError, match="lenses_related_to"):
+            lenses_related_to(bad)

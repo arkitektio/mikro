@@ -54,3 +54,21 @@ fragment AnnotationDerivation on AnnotationDerivation {
     kind
   }
 }
+
+fragment LensPlacement on LensPlacement {
+  columns
+  validity
+  problem
+  affine {
+    matrix
+    inputAxes
+    outputAxes
+  }
+  path {
+    inverted
+    transformation {
+      id
+      kind
+    }
+  }
+}

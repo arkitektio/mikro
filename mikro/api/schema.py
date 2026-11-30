@@ -1,36 +1,48 @@
 import builtins
+from collections.abc import AsyncIterator, Iterable, Iterator
 from datetime import datetime
 from enum import Enum
 from kanne.scalars import Frequency, GenericQuantity, Length, Power, Temperature, Unit
 from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, ByteCount, ByteCountCoercible, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, MetricTargetCoercible, ParquetCoercible, ParquetLike, SporadikCoercible, SporadikLike, ThreeDVector
-from mikro.traits import AxisInputTrait, ChartTrait, CoordinateAnchorInputTrait, CoordinateSystemTrait, CreateADatasetTrait, CreateSparseDatasetTrait, CreateTableDatasetTrait, DataArrayTrait, DatasetTrait, FileTrait, GraphColorByInputTrait, GridTrait, HasDownloadAccessor, HasMediaDownloadAccessor, HasParquestStoreTrait, HasParquetStoreAccesor, HasZarrStoreAccessor, Lensable, MeshCollectionTrait, MetricTargetInputTrait, MikroFetchable, NetworkCollectionTrait, RGBAColorInputTrait, SceneTrait, SparseAxisInputTrait, SparseColorByInputTrait, SparseDatasetTrait, TableDatasetLensTrait, TransformationTrait, ValueHistogramInputTrait
+from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, CoordinateAnchorInputTrait, CoordinateSystemTrait, CreateADatasetTrait, CreateSparseDatasetTrait, CreateTableDatasetTrait, DataArrayTrait, DatasetTrait, FileTrait, GraphColorByInputTrait, GridTrait, HasDownloadAccessor, HasMediaDownloadAccessor, HasParquestStoreTrait, HasParquetStoreAccesor, HasZarrStoreAccessor, Lensable, MeshCollectionTrait, MetricTargetInputTrait, MikroFetchable, NetworkCollectionTrait, RGBAColorInputTrait, SceneTrait, SparseAxisInputTrait, SparseColorByInputTrait, SparseDatasetTrait, TableDatasetLensTrait, TransformationTrait, ValueHistogramInputTrait
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from rath.task import TaskLike
-from typing import Annotated, Any, AsyncIterator, ClassVar, Iterable, Iterator, Literal
+from typing import Annotated, Any, ClassVar, Literal
+
+class Deprecated:
+    """Marks a field as deprecated, carrying the GraphQL deprecation reason."""
+
+    def __init__(self, reason: str | None=None) -> None:
+        self.reason = reason
+
+    def __repr__(self) -> str:
+        return 'Deprecated(' + repr(self.reason) + ')'
 
 class GraphQLDefault:
     """Records a GraphQL field schema default value. The client omits the field so the server applies its own default; this preserves the value for introspection."""
 
-    def __init__(self, value):
+    def __init__(self, value: object) -> None:
         self.value = value
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'GraphQLDefault(' + repr(self.value) + ')'
 
 class UnsetType:
     """Sentinel for arguments the caller did not provide. Such fields are omitted on serialization so the GraphQL server applies its own default."""
-    _instance = None
+    _instance: 'UnsetType | None' = None
 
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
+    def __new__(cls) -> 'UnsetType':
+        instance = cls._instance
+        if instance is None:
+            instance = super().__new__(cls)
+            cls._instance = instance
+        return instance
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'UNSET'
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return False
 UNSET = UnsetType()
 
@@ -73,6 +85,18 @@ class AnnotationKindChoices(str, Enum):
     ELLIPSE = 'ELLIPSE'
     SPHERE = 'SPHERE'
     ELLIPSOID = 'ELLIPSOID'
+    __str__ = str.__str__
+
+class AnnotationLensRelation(str, Enum):
+    """How an annotation relates to a lens. One vocabulary for both directions: an annotation is in `annotations(filters: {relatedTo: {lens, relation}})` exactly when the lens is in `lenses(filters: {relatedTo: {annotation, relation}})`"""
+    TRACED_ON = 'TRACED_ON'
+    "The annotation's `tracedOn` is the lens."
+    DRAWN_ON = 'DRAWN_ON'
+    "The annotation's collection has an edge into a space of the data the lens looks at: drawn on that dataset, whichever of its lenses."
+    REACHABLE = 'REACHABLE'
+    "Co-registered: the lens lives in a space the collection's drawing space composes into. Geometry is not compared."
+    OVERLAPS = 'OVERLAPS'
+    "Co-registered, and the shape's box meets the lens' extent in the nearest space both reach."
     __str__ = str.__str__
 
 class AnnotationRelation(str, Enum):
@@ -672,6 +696,14 @@ class ScaleMethod(str, Enum):
     "The minimum of the source window. Not label-safe, for the mirror of MAX's reason."
     __str__ = str.__str__
 
+class SegmentationKind(str, Enum):
+    """What the integer values of a segmentation mean, recorded on an anchor"""
+    INSTANCE = 'INSTANCE'
+    'One id per object: two cells, two ids. 0 is background.'
+    SEMANTIC = 'SEMANTIC'
+    'One id per class: every nucleus is 1. 0 is background.'
+    __str__ = str.__str__
+
 class SparseDatasetSpec(str, Enum):
     """What a sparse matrix structurally is, read off its axes, its shape and the layouts its store holds; a sparse lens answers the same vocabulary over what its windows leave free. Exactly one rank member (SCALAR/VECTOR/MATRIX/TENSOR) ever holds, by how many axes still have more than one position: an axis of a single position does not count, and neither does one a window pins to one position (min == max). SLICE is what the whole amounts to when a picker can read it."""
     SCALAR = 'SCALAR'
@@ -778,7 +810,7 @@ class AffineTransformInput(BaseModel):
     kind: Literal['AFFINE'] = Field(default='AFFINE')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -789,7 +821,7 @@ class AnnotationCollectionDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -800,7 +832,7 @@ class AnnotationCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -811,7 +843,7 @@ class AnnotationDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -828,7 +860,7 @@ class ApertureElementInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     diameter: Length | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -848,7 +880,7 @@ class BeamSplitterElementInput(BaseModel):
     band_min: Length | None = Field(validation_alias=AliasChoices('band_min', 'bandMin'), serialization_alias='bandMin', default=None)
     band_max: Length | None = Field(validation_alias=AliasChoices('band_max', 'bandMax'), serialization_alias='bandMax', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -857,7 +889,7 @@ class ByDimensionTransformInput(BaseModel):
     kind: Literal['BY_DIMENSION'] = Field(default='BY_DIMENSION')
     parts: tuple['DimensionPartInput', ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -875,7 +907,7 @@ class CCDElementInput(BaseModel):
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None)
     resolution: tuple[int, ...] | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -891,7 +923,7 @@ class ColumnColorByInput(BaseModel):
     join_path: Annotated[tuple['JoinStepInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('join_path', 'joinPath'), serialization_alias='joinPath', default=None)
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -902,7 +934,7 @@ class CoordinateSystemDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     coordinate_system: ID = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -913,7 +945,7 @@ class DatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -924,7 +956,7 @@ class DatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -935,7 +967,7 @@ class DatasetIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     dataset: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -954,7 +986,7 @@ class DetectorElementInput(BaseModel):
     amplifier_gain_db: float | None = Field(validation_alias=AliasChoices('amplifier_gain_db', 'amplifierGainDb'), serialization_alias='amplifierGainDb', default=None)
     gain: float | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -973,7 +1005,7 @@ class FilterElementInput(BaseModel):
     filter_kind: FilterKind | None = Field(validation_alias=AliasChoices('filter_kind', 'filterKind'), serialization_alias='filterKind', default=None)
     transmittance: float | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -988,7 +1020,7 @@ class GraphColorByInput(GraphColorByInputTrait, BaseModel):
     target: Annotated[GraphTarget | None, GraphQLDefault('NODE')] = None
     'Default: NODE'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -996,7 +1028,7 @@ class IdentityTransformInput(BaseModel):
     """The fields an IDENTITY member of TransformInput reads -- only the discriminator, the map having no parameters. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['IDENTITY'] = Field(default='IDENTITY')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1014,7 +1046,7 @@ class LampElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1038,7 +1070,7 @@ class LaserElementInput(BaseModel):
     has_pockels_cell: bool | None = Field(validation_alias=AliasChoices('has_pockels_cell', 'hasPockelsCell'), serialization_alias='hasPockelsCell', default=None)
     has_q_switch: bool | None = Field(validation_alias=AliasChoices('has_q_switch', 'hasQSwitch'), serialization_alias='hasQSwitch', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1049,7 +1081,7 @@ class LensDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     lens: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1066,7 +1098,7 @@ class LensElementInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     focal_length: Length | None = Field(validation_alias=AliasChoices('focal_length', 'focalLength'), serialization_alias='focalLength', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1076,7 +1108,7 @@ class MapAxisTransformInput(BaseModel):
     input_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('input_axes', 'inputAxes'), serialization_alias='inputAxes')
     output_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('output_axes', 'outputAxes'), serialization_alias='outputAxes')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1087,7 +1119,7 @@ class MeshCollectionDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1098,7 +1130,7 @@ class MeshCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1109,7 +1141,7 @@ class MeshCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1121,7 +1153,7 @@ class MeshObjectDerivedFromInput(BaseModel):
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
     mesh_object: int = Field(validation_alias=AliasChoices('mesh_object', 'meshObject'), serialization_alias='meshObject')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1140,7 +1172,7 @@ class MirrorElementInput(BaseModel):
     band_min: Length | None = Field(validation_alias=AliasChoices('band_min', 'bandMin'), serialization_alias='bandMin', default=None)
     band_max: Length | None = Field(validation_alias=AliasChoices('band_max', 'bandMax'), serialization_alias='bandMax', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1151,7 +1183,7 @@ class NetworkCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1160,7 +1192,7 @@ class NetworkCollectionNodesIdentifiesInput(BaseModel):
     kind: Literal['NETWORK_COLLECTION_NODES'] = Field(default='NETWORK_COLLECTION_NODES')
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1182,7 +1214,7 @@ class ObjectiveElementInput(BaseModel):
     immersion_medium: ObjectiveImmersion | None = Field(validation_alias=AliasChoices('immersion_medium', 'immersionMedium'), serialization_alias='immersionMedium', default=None)
     iris: bool | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1199,7 +1231,7 @@ class OtherElementInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     description: str | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1217,7 +1249,7 @@ class OtherSourceElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1234,7 +1266,7 @@ class PinholeElementInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     diameter: Length | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1252,7 +1284,7 @@ class PolarizerElementInput(BaseModel):
     angle_deg: float | None = Field(validation_alias=AliasChoices('angle_deg', 'angleDeg'), serialization_alias='angleDeg', default=None)
     extinction_ratio: float | None = Field(validation_alias=AliasChoices('extinction_ratio', 'extinctionRatio'), serialization_alias='extinctionRatio', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1261,7 +1293,7 @@ class RotationTransformInput(BaseModel):
     kind: Literal['ROTATION'] = Field(default='ROTATION')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1278,7 +1310,7 @@ class SampleElementInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     description: str | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1287,7 +1319,7 @@ class ScaleTransformInput(BaseModel):
     kind: Literal['SCALE'] = Field(default='SCALE')
     scale: tuple[float, ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1306,7 +1338,7 @@ class ShutterElementInput(BaseModel):
     shutter_type: str | None = Field(validation_alias=AliasChoices('shutter_type', 'shutterType'), serialization_alias='shutterType', default=None)
     gain: float | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1319,7 +1351,7 @@ class SparseColorByInput(SparseColorByInputTrait, BaseModel):
     label: str | None = None
     lens: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1330,7 +1362,7 @@ class TableDatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1341,7 +1373,7 @@ class TableDatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1350,7 +1382,7 @@ class TableIdentifiesInput(BaseModel):
     kind: Literal['TABLE'] = Field(default='TABLE')
     table: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1359,7 +1391,7 @@ class TranslationTransformInput(BaseModel):
     kind: Literal['TRANSLATION'] = Field(default='TRANSLATION')
     translation: tuple[float, ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1368,7 +1400,7 @@ class UnmappableTransformInput(BaseModel):
     kind: Literal['UNMAPPABLE'] = Field(default='UNMAPPABLE')
     reason: str | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1387,7 +1419,7 @@ class WaveplateElementInput(BaseModel):
     retardance: float | None = None
     design_wavelength: Length | None = Field(validation_alias=AliasChoices('design_wavelength', 'designWavelength'), serialization_alias='designWavelength', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1475,11 +1507,21 @@ class AnnotationFilter(BaseModel):
     requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description="Filter to the annotations satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every annotation: `@mikro/annotation_kind` is the kind (named as the descriptor names it, e.g. PATH) and the axis counts are those of the collection's drawing space. A key annotations do not declare is refused rather than ignored")
     collection: ID | None = Field(default=None, description='Filter by the collection this annotation belongs to')
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None, description="Filter by the coordinate system this annotation is drawn in (its collection's own)")
-    dataset: ID | None = Field(default=None, description="Filter by the dataset the annotations are drawn over, following the collection's derivation edge")
+    related_to: 'AnnotationRelationInput | None' = Field(validation_alias=AliasChoices('related_to', 'relatedTo'), serialization_alias='relatedTo', default=None, description="Filter to the annotations related to a lens, or to a dataset's whole lens, by `relation`. The mirror of `LensFilter.relatedTo`")
+    dataset: Annotated[ID | None, Deprecated("Use `relatedTo: {lens: <the dataset's whole lens>, relation: DRAWN_ON}`. Kept because clients built on mikro < 16 still send it.")] = Field(default=None, description="Filter by the dataset the annotations are drawn over, following the collection's derivation edge")
+    "Filter by the dataset the annotations are drawn over, following the collection's derivation edge\nDEPRECATED: Use `relatedTo: {lens: <the dataset's whole lens>, relation: DRAWN_ON}`. Kept because clients built on mikro < 16 still send it."
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     pinned_to: tuple['CoordinateInput', ...] | None = Field(validation_alias=AliasChoices('pinned_to', 'pinnedTo'), serialization_alias='pinnedTo', default=None, description="Filter to annotations pinned to every one of these coordinates, e.g. [{name: 't', value: 3}]. GIN-backed containment on the stored coordinate dict; an annotation that spans a coordinate does not match a pin on it")
     intersects: 'BoundingBoxInput | None' = Field(default=None, description='Filter to annotations whose intrinsic bounding box overlaps this box (GiST-backed). Only meaningful within one frame: pass `collection` or `coordinateSystem` alongside, and bound every axis of that frame -- a box of lower rank is refused rather than zero-filled on the missing coordinates')
     contains_point: tuple[float, ...] | None = Field(validation_alias=AliasChoices('contains_point', 'containsPoint'), serialization_alias='containsPoint', default=None, description='Filter to annotations whose intrinsic bounding box contains this point (GiST-backed). Only meaningful within one frame: pass `collection` or `coordinateSystem` alongside')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class AnnotationRelationInput(BaseModel):
+    """The annotations related to a lens"""
+    lens: ID | None = None
+    dataset: ID | None = None
+    relation: Annotated[AnnotationLensRelation | None, GraphQLDefault('OVERLAPS')] = None
+    'Default: OVERLAPS'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AnnotationSourceInput(BaseModel):
@@ -1535,6 +1577,8 @@ class ArrayDatasetFilter(BaseModel):
     scene: ID | None = Field(default=None, description="Filter to datasets rendered in this scene, through their lenses' layers. What is actually staged there -- for what merely could be, use `placeableIn`")
     placeable_in: ID | None = Field(validation_alias=AliasChoices('placeable_in', 'placeableIn'), serialization_alias='placeableIn', default=None, description='Filter to datasets placeable into this coordinate system: those with a lens whose space reaches it across steps that compose into one affine map, walking the transformation edges. A route crossing a FIELD is not one -- it relates the two spaces by the values of an array, which no renderer can draw with, so such a dataset is not offered and `createLayer` would refuse it. Takes a *space*, not a scene, because that is all the answer depends on -- every scene over one world offers the same candidates. Pass `scene.worldCoordinateSystem.id` to ask it of a scene. What could be staged there -- for what already is, use `scene`')
     derived_from: ID | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None, description='Filter to the datasets computed from this one -- the deconvolutions, segmentations and projections that named a space of it as their parent. Every child, not just the ones it places: a fusion that named it second is listed, and so is a child whose derivation is UNMAPPABLE, since it still came from here')
+    descendant_of: 'DescendantOfInput | None' = Field(validation_alias=AliasChoices('descendant_of', 'descendantOf'), serialization_alias='descendantOf', default=None, description="Filter to the datasets computed from a dataset (or a lens' dataset), transitively: its children, theirs, down to `depth`. `derivedFrom` is the one-hop case")
+    segmentation: SegmentationKind | None = Field(default=None, description='Filter to the datasets with an anchor recording a segmentation of this kind: the instance or semantic label maps')
     not_derived: bool | None = Field(validation_alias=AliasChoices('not_derived', 'notDerived'), serialization_alias='notDerived', default=None, description="Filter for datasets that were acquired rather than computed: true for the roots, those with no derivation edge into another dataset's space")
     source_file: ID | None = Field(validation_alias=AliasChoices('source_file', 'sourceFile'), serialization_alias='sourceFile', default=None, description='Filter to the datasets converted from this file -- every series of it, unless `sourceSeriesIdentifier` narrows that. A file link, not a derivation: this asks which bytes the arrays were read out of, where `derivedFrom` asks which data they were computed from. A dataset can honestly answer both')
     source_series_identifier: str | None = Field(validation_alias=AliasChoices('source_series_identifier', 'sourceSeriesIdentifier'), serialization_alias='sourceSeriesIdentifier', default=None, description='Filter to the datasets converted from one series of a file. Pair it with `sourceFile`; alone it matches that series identifier in any file')
@@ -1704,6 +1748,7 @@ class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
     ome_metadata: 'OmeMetadataInput | None' = Field(validation_alias=AliasChoices('ome_metadata', 'omeMetadata'), serialization_alias='omeMetadata', default=None)
     value_histogram: 'ValueHistogramInput | None' = Field(validation_alias=AliasChoices('value_histogram', 'valueHistogram'), serialization_alias='valueHistogram', default=None)
     label: 'LabelInput | None' = None
+    segmentation: 'SegmentationInput | None' = None
     light_graph: 'LightpathGraphInput | None' = Field(validation_alias=AliasChoices('light_graph', 'lightGraph'), serialization_alias='lightGraph', default=None)
     phasor_histogram: 'PhasorHistogramInput | None' = Field(validation_alias=AliasChoices('phasor_histogram', 'phasorHistogram'), serialization_alias='phasorHistogram', default=None)
     phasor_calibration: 'PhasorCalibrationInput | None' = Field(validation_alias=AliasChoices('phasor_calibration', 'phasorCalibration'), serialization_alias='phasorCalibration', default=None)
@@ -2439,6 +2484,14 @@ class DeleteTransformationInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 DerivedFromInput = Annotated[AnnotationCollectionDerivedFromInput | AnnotationDerivedFromInput | CoordinateSystemDerivedFromInput | DatasetDerivedFromInput | LensDerivedFromInput | MeshCollectionDerivedFromInput | MeshObjectDerivedFromInput | TableDatasetDerivedFromInput, Field(discriminator='kind')]
 
+class DescendantOfInput(BaseModel):
+    """Where a lineage walk down starts: a dataset, or a lens' dataset"""
+    dataset: ID | None = None
+    lens: ID | None = None
+    depth: Annotated[int | None, GraphQLDefault('5')] = None
+    'Default: 5'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DescriptorConstraintInput(BaseModel):
     """One constraint on an object's descriptors, in the shape a rekuest port states its `requires` in -- so a picker hands a port's constraints on unchanged. `key` is one of the keys the structure declares (e.g. `@mikro/n_space_axes`); a key it does not declare is refused."""
     key: str = Field(description='The descriptor key, e.g. `@mikro/n_space_axes`')
@@ -2717,8 +2770,11 @@ class LensFilter(BaseModel):
     not_derived: bool | None = Field(validation_alias=AliasChoices('not_derived', 'notDerived'), serialization_alias='notDerived', default=None, description='Filter array lenses by whether their dataset was acquired rather than computed: true keeps the lenses over the roots, false those over a derived dataset -- the same line `ArrayDatasetFilter.notDerived` draws. Only array lenses are judged: a lens over a table, sparse dataset, mesh, network or annotation collection passes true and fails false')
     search: str | None = Field(default=None, description="Search by the lens' own name or, since most lenses have none and are known by their container's, by its container's label: the name of a dataset, table, sparse dataset or annotation collection, the name or store key of a mesh or network collection (case-insensitive substring)")
     placeable_in: 'LensPlaceableFilter | None' = Field(validation_alias=AliasChoices('placeable_in', 'placeableIn'), serialization_alias='placeableIn', default=None, description='Filter to lenses placeable into a coordinate system: those whose space reaches it across steps that compose into one affine map, walking the transformation edges. Takes a *space*, not a scene -- pass `scene.worldCoordinateSystem.id` to ask it of a scene. `derivedOnly` and `asLayer` narrow the answer for a particular picker; with neither, this is the whole set layer creation would accept')
-    overlaps_annotation: ID | None = Field(validation_alias=AliasChoices('overlaps_annotation', 'overlapsAnnotation'), serialization_alias='overlapsAnnotation', default=None, description='Filter to lenses whose extent overlaps this annotation, wherever the two are co-registered: lenses over the dataset it was drawn on, and lenses over any other dataset registered into a space its collection reaches. Both extents are composed per request from the shapes and the edges and compared in the nearest space they share, so this costs one coordinate-graph walk per such space rather than an index lookup. A lens the server cannot bound there -- placed only per index, or across a warp -- is not returned')
-    reachable_from: ID | None = Field(validation_alias=AliasChoices('reachable_from', 'reachableFrom'), serialization_alias='reachableFrom', default=None, description="Filter to the lenses co-registered with this annotation: lenses over the dataset it was drawn on, and lenses over any other dataset registered into a space its collection reaches, walking the transformation edges. The candidates `overlapsAnnotation` compares the shape against, without the comparison -- so a crop the shape lies outside of is still returned. What a picker offers once an annotation is chosen. The lenses over the annotation's own collection are always among them; an annotation whose collection has no edge out of its drawing space reaches no other")
+    related_to: 'LensRelationInput | None' = Field(validation_alias=AliasChoices('related_to', 'relatedTo'), serialization_alias='relatedTo', default=None, description='Filter to the lenses related to an annotation by `relation`. The mirror of `AnnotationFilter.relatedTo`')
+    overlaps_annotation: Annotated[ID | None, Deprecated('Use `relatedTo: {annotation, relation: OVERLAPS}`. Kept because widget queries registered with mikro < 16 still send it.')] = Field(validation_alias=AliasChoices('overlaps_annotation', 'overlapsAnnotation'), serialization_alias='overlapsAnnotation', default=None, description='Filter to the lenses whose extent overlaps this annotation')
+    'Filter to the lenses whose extent overlaps this annotation\nDEPRECATED: Use `relatedTo: {annotation, relation: OVERLAPS}`. Kept because widget queries registered with mikro < 16 still send it.'
+    reachable_from: Annotated[ID | None, Deprecated('Use `relatedTo: {annotation, relation: REACHABLE}`. Kept because widget queries registered with mikro < 16 still send it.')] = Field(validation_alias=AliasChoices('reachable_from', 'reachableFrom'), serialization_alias='reachableFrom', default=None, description='Filter to the lenses co-registered with this annotation, without comparing geometry')
+    'Filter to the lenses co-registered with this annotation, without comparing geometry\nDEPRECATED: Use `relatedTo: {annotation, relation: REACHABLE}`. Kept because widget queries registered with mikro < 16 still send it.'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LensPlaceableFilter(BaseModel):
@@ -2726,6 +2782,13 @@ class LensPlaceableFilter(BaseModel):
     space: ID = Field(description='The space to be placed into. A *space*, not a scene: every scene over one world offers the same candidates, so a scene-shaped argument would ask for more than the answer depends on. Pass `scene.worldCoordinateSystem.id` to ask it of a scene')
     derived_only: bool | None = Field(validation_alias=AliasChoices('derived_only', 'derivedOnly'), serialization_alias='derivedOnly', default=None, description="Keep only the lenses that *needed* a lineage tree to get here: the segmentations, deconvolutions and projections placed by an ancestor's registration. What the space registers directly is dropped, even when it is itself a derived dataset -- it does not need its lineage to be placeable. A narrowing of the candidate list and nothing more: every lens it keeps is one `createLayer` accepts, and every lens it drops is too")
     as_layer: LayerKind | None = Field(validation_alias=AliasChoices('as_layer', 'asLayer'), serialization_alias='asLayer', default=None, description='Keep only the lenses that could source a layer of this kind, named as `LayerKind` names it. The six array kinds require the lens to be drawable at all -- an x and a y axis of more than one pixel, the gate layer creation applies -- and three ask something further: `LABEL` a primary derivation declaring CATEGORIZED, `RGB` a channel axis with at least three positions to cut the components from, and `PHASOR` a MICROTIME or SPECTRUM axis. `RGB` is capacity only -- whether those three channels *are* red, green and blue is not a question any axis can answer, which is why RGB is never inferred. The five container kinds keep the lenses over the container the kind draws: `POINT` and `TRACK` a table with coordinate columns, `MESH` a mesh collection, `NETWORK` a network collection, `ANNOTATION` an annotation collection; a sparse lens answers `placeableIn` without `asLayer` only, since nothing draws a matrix. Note that *omitting* this applies no renderability gate, so `IMAGE` is a real narrowing rather than a no-op: the unqualified filter answers what is placeable, which is a spatial question, not what is drawable')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class LensRelationInput(BaseModel):
+    """The lenses related to an annotation"""
+    annotation: ID | None = None
+    relation: Annotated[AnnotationLensRelation | None, GraphQLDefault('OVERLAPS')] = None
+    'Default: OVERLAPS'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LightEdgeInput(BaseModel):
@@ -3119,6 +3182,11 @@ class SceneSnapshotInput(BaseModel):
     file: ImageFileLike = Field(description='The uploaded media file store containing the rendered image')
     scene: ID = Field(description='The ID of the scene this is a picture of')
     name: str | None = Field(default=None, description='The name of the snapshot')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class SegmentationInput(BaseModel):
+    """The values at the anchor's coordinates are a segmentation of this kind"""
+    kind: SegmentationKind
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SelectorInput(BaseModel):
@@ -3595,7 +3663,7 @@ class CameraState(MikroFetchable, BaseModel):
         name = 'CameraState'
         type = 'CameraState'
 
-class AnnotationDerivationSource(BaseModel):
+class AnnotationDerivationSource(AnnotationTrait, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
@@ -3604,7 +3672,7 @@ class AnnotationDerivationSource(BaseModel):
     kind: AnnotationKind
     model_config = ConfigDict(frozen=True)
 
-class AnnotationDerivationChild(BaseModel):
+class AnnotationDerivationChild(AnnotationTrait, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
@@ -3634,6 +3702,102 @@ class AnnotationDerivation(MikroFetchable, BaseModel):
         document = 'fragment AnnotationDerivation on AnnotationDerivation {\n  id\n  relation\n  reason\n  createdAt\n  source {\n    id\n    name\n    kind\n    __typename\n  }\n  child {\n    id\n    name\n    kind\n    __typename\n  }\n  __typename\n}'
         name = 'AnnotationDerivation'
         type = 'AnnotationDerivation'
+
+class LensPlacementAffine(BaseModel):
+    """A whole placement path composed into one affine map, labelled with the axes it is written over. `matrix` is M x (N+1) with rows outermost -- the same layout an AffineTransformation's `affine` uses -- its columns in `inputAxes` order and its last column the translation. **`outputAxes` names only the destination axes the path actually constrains**: a (c,y,x) dataset registered on (y,x) into a (t,z,y,x) world gets two rows, not four, because the registration says nothing about t and z and a zero row there would pin the data at their origin rather than leave it unstated. `total` is whether the map covers every destination axis"""
+    typename: Literal['AffinePlacement'] = Field(alias='__typename', default='AffinePlacement', exclude=True)
+    matrix: tuple[tuple[float, ...], ...]
+    'The composed map, M x (N+1), rows outermost. One row per axis in `outputAxes`, one column per axis in `inputAxes`, plus a final translation column'
+    input_axes: tuple[str, ...] = Field(alias='inputAxes')
+    "The axes the matrix's columns are in, which is the layer's own source coordinate system's axis order"
+    output_axes: tuple[str, ...] = Field(alias='outputAxes')
+    "The destination axes the matrix's rows are in, in the world's own axis order. An axis the path says nothing about has no row at all"
+    model_config = ConfigDict(frozen=True)
+
+class LensPlacementPathTransformationBase(BaseModel):
+    """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
+    id: ID
+    kind: TransformKind
+    model_config = ConfigDict(frozen=True)
+
+class LensPlacementPathTransformationBaseAffineTransformation(LensPlacementPathTransformationBase, TransformationTrait, BaseModel):
+    """A general affine map, given as an M x (N+1) matrix with rows outermost"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
+
+class LensPlacementPathTransformationBaseByDimensionTransformation(LensPlacementPathTransformationBase, TransformationTrait, BaseModel):
+    """Parts side by side, each mapping its own input axes onto its own output axes by one kind -- a pixel size on (y, x), the instants of each frame read from an array on t, a label mask's ids. Disjoint on both sides, so every axis has one map. An axis no part names is one the edge says nothing about: nothing passes through implicitly, which is how a registration crosses a rank boundary -- a (c,y,x) dataset placed into a (t,z,y,x) world names y and x and says nothing about c, t and z. `inputAxes` and `outputAxes` are the parts' axes, in part order"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
+
+class LensPlacementPathTransformationBaseIdentityTransformation(LensPlacementPathTransformationBase, TransformationTrait, BaseModel):
+    """The identity map: input and output coordinates are the same"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
+
+class LensPlacementPathTransformationBaseMapAxisTransformation(LensPlacementPathTransformationBase, TransformationTrait, BaseModel):
+    """A permutation of axes, mapping each input axis to an output axis by name"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
+
+class LensPlacementPathTransformationBaseRotationTransformation(LensPlacementPathTransformationBase, TransformationTrait, BaseModel):
+    """A rotation, given as an orthonormal matrix"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
+
+class LensPlacementPathTransformationBaseScaleTransformation(LensPlacementPathTransformationBase, TransformationTrait, BaseModel):
+    """A per-axis multiplication, with one entry per input axis"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
+
+class LensPlacementPathTransformationBaseSequenceTransformation(LensPlacementPathTransformationBase, TransformationTrait, BaseModel):
+    """An ordered composition of steps, applied first to last: one edge, carrying its map as `steps`. The ingest writes one for a stepped lens and for a downsampled pyramid level (a scale, then the half-voxel translation)"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
+
+class LensPlacementPathTransformationBaseTranslationTransformation(LensPlacementPathTransformationBase, TransformationTrait, BaseModel):
+    """A per-axis offset, with one entry per input axis"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
+
+class LensPlacementPathTransformationBaseUnmappableTransformation(LensPlacementPathTransformationBase, TransformationTrait, BaseModel):
+    """A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
+
+class LensPlacementPathTransformationBaseCatchAll(LensPlacementPathTransformationBase, BaseModel):
+    """Catch all class for LensPlacementPathTransformationBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class LensPlacementPath(BaseModel):
+    """One step of a placement path: a transformation edge, plus whether it is traversed against its stored direction. Each step carries its own map, its own `validity` and its own `invariance`, which is what this shape is for -- a client that only wants the composed answer should ask the layer for `asAffine` instead of composing these itself"""
+    typename: Literal['PlacementStep'] = Field(alias='__typename', default='PlacementStep', exclude=True)
+    inverted: bool
+    'True when the edge is traversed output-to-input, so its map must be inverted before composing. Only ever set on a step that has an inverse -- a rank-changing edge and a warp field are never offered backwards'
+    transformation: Annotated[LensPlacementPathTransformationBaseAffineTransformation | LensPlacementPathTransformationBaseByDimensionTransformation | LensPlacementPathTransformationBaseIdentityTransformation | LensPlacementPathTransformationBaseMapAxisTransformation | LensPlacementPathTransformationBaseRotationTransformation | LensPlacementPathTransformationBaseScaleTransformation | LensPlacementPathTransformationBaseSequenceTransformation | LensPlacementPathTransformationBaseTranslationTransformation | LensPlacementPathTransformationBaseUnmappableTransformation, Field(discriminator='typename')] | LensPlacementPathTransformationBaseCatchAll
+    'The transformation edge this step walks along'
+    model_config = ConfigDict(frozen=True)
+
+class LensPlacement(MikroFetchable, BaseModel):
+    """Where points of a source land on a lens -- an annotation's vertices, a dataset's voxels: the route from the source's space to the lens' space, and that route composed"""
+    typename: Literal['LensPlacement'] = Field(alias='__typename', default='LensPlacement', exclude=True)
+    columns: tuple[str, ...]
+    "The source axes a point carries, in order: an annotation's vertex components (its `coordinates` give the pinned rest), or every axis of a dataset"
+    validity: PlacementValidity
+    'The weakest validity on the path'
+    problem: str | None = Field(default=None)
+    'Why the path does not compose (a singular step walked backwards, a key), naming the edge'
+    affine: LensPlacementAffine | None = Field(default=None)
+    "The path composed: columns in the source space's axis order, rows in the lens'. Null exactly when `problem` says why"
+    path: tuple[LensPlacementPath, ...]
+    "Forward into the nearest space both reach, then back out to the lens. Empty when the source lives in the lens' own space"
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for LensPlacement"""
+        document = 'fragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'LensPlacement'
+        type = 'LensPlacement'
 
 class ChartLayerChart(ChartTrait, BaseModel):
     """A composition that shows **how much**: values drawn as position. The counterpart of a scene, which shows **where**: in a scene every screen axis is a world axis, data is placed by the graph's edges and values are drawn as appearance (a colour, a size); in a chart at most one axis is drawn from the world and every other position is a value. Every chart has a world -- the domain its layers' rows live in -- and every layer is placed into it. An **AXIS** chart draws its world, one metric axis with a unit, and lays TRACE, SERIES and ANNOTATION layers along it: a timelapse's intensity against `t`. A **VALUES** chart does not draw its world, which says whose rows -- a table's space, usually its INDEX axis -- and its POINTS and DISTRIBUTION layers draw those rows at the values of the columns they name: nuclei at `area` against `volume`, a histogram of `area` per `condition`. Two layers in one VALUES world are about the same rows (a table and the PCA derived from it). The same table lens may be drawn as a scene, at its `(y, x)` coloured by `area`, and as a chart at `(area, volume)`. A chart names data through lenses and owns none of it; if rotating its view would mix units, it is a chart, and if it would not, a scene"""
@@ -6105,7 +6269,7 @@ class AnnotationTracedOnBaseCatchAll(AnnotationTracedOnBase, BaseModel):
     """Catch all class for AnnotationTracedOnBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class Annotation(MikroFetchable, BaseModel):
+class Annotation(AnnotationTrait, MikroFetchable, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
@@ -9135,7 +9299,7 @@ class GetAnnotationQuery(BaseModel):
         """Meta class for GetAnnotation """
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotation($id: ID!) {\n  annotation(id: $id) {\n    ...Annotation\n    __typename\n  }\n}'
 
-class GetAnnotationLineageQueryAnnotation(BaseModel):
+class GetAnnotationLineageQueryAnnotation(AnnotationTrait, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
@@ -9158,6 +9322,50 @@ class GetAnnotationLineageQuery(BaseModel):
     class Meta:
         """Meta class for GetAnnotationLineage """
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationDerivation on AnnotationDerivation {\n  id\n  relation\n  reason\n  createdAt\n  source {\n    id\n    name\n    kind\n    __typename\n  }\n  child {\n    id\n    name\n    kind\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationLineage($id: ID!) {\n  annotation(id: $id) {\n    id\n    derivedFrom {\n      ...AnnotationDerivation\n      __typename\n    }\n    derivedAnnotations {\n      ...Annotation\n      __typename\n    }\n    __typename\n  }\n}'
+
+class GetAnnotationPlacementQueryAnnotation(AnnotationTrait, BaseModel):
+    """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
+    __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
+    typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
+    placement_on: LensPlacement | None = Field(default=None, alias='placementOn')
+    "Where this annotation's vertices land on a lens: the route from its drawing space into the lens' space, composed. The one destination a client names, so the server can answer it -- what every app placing a traced path on an image used to walk itself. Null when the two never meet"
+    model_config = ConfigDict(frozen=True)
+
+class GetAnnotationPlacementQuery(BaseModel):
+    """No documentation found for this operation."""
+    annotation: GetAnnotationPlacementQueryAnnotation
+    'Get a single annotation by ID (or by the UUID that was its ID before shapes got integer ids)'
+
+    class Arguments(BaseModel):
+        """Arguments for GetAnnotationPlacement """
+        annotation: ID
+        lens: ID
+
+    class Meta:
+        """Meta class for GetAnnotationPlacement """
+        document = 'fragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationPlacement($annotation: ID!, $lens: ID!) {\n  annotation(id: $annotation) {\n    placementOn(lens: $lens) {\n      ...LensPlacement\n      __typename\n    }\n    __typename\n  }\n}'
+
+class GetPlacedAnnotationsQueryAnnotations(Annotation, BaseModel):
+    """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
+    __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
+    typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
+    placement_on: LensPlacement | None = Field(default=None, alias='placementOn')
+    "Where this annotation's vertices land on a lens: the route from its drawing space into the lens' space, composed. The one destination a client names, so the server can answer it -- what every app placing a traced path on an image used to walk itself. Null when the two never meet"
+    model_config = ConfigDict(frozen=True)
+
+class GetPlacedAnnotationsQuery(BaseModel):
+    """ Listed and placed in one request, so the server builds the world's graph once."""
+    annotations: tuple[GetPlacedAnnotationsQueryAnnotations, ...]
+    "List annotations (human-drawn shapes, each in its collection's coordinate system)"
+
+    class Arguments(BaseModel):
+        """Arguments for GetPlacedAnnotations """
+        lens: ID
+        filters: AnnotationFilter | None = Field(default=None)
+
+    class Meta:
+        """Meta class for GetPlacedAnnotations """
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetPlacedAnnotations($lens: ID!, $filters: AnnotationFilter) {\n  annotations(filters: $filters) {\n    ...Annotation\n    placementOn(lens: $lens) {\n      ...LensPlacement\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAnnotationsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -9224,7 +9432,7 @@ class SearchAnnotationCollectionsQuery(BaseModel):
         """Meta class for SearchAnnotationCollections """
         document = 'query SearchAnnotationCollections($search: String, $values: [ID!], $limit: Int, $offset: Int = 0) {\n  options: annotationCollections(\n    filters: { search: $search, ids: $values }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label: name\n    __typename\n  }\n}'
 
-class SearchAnnotationsQueryOptions(BaseModel):
+class SearchAnnotationsQueryOptions(AnnotationTrait, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
@@ -9276,6 +9484,28 @@ class GetArrayDatasetsQuery(BaseModel):
     class Meta:
         """Meta class for GetArrayDatasets """
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayDataset on ArrayDataset {\n  descriptors\n  id\n  name\n  axisNames\n  shape\n  multiscale\n  acquisitionStart\n  acquisitionEnd\n  intrinsicSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  dataArrays {\n    id\n    level\n    shape\n    chunkShape\n    store {\n      ...ZarrStore\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetArrayDatasets($filters: ArrayDatasetFilter, $pagination: OffsetPaginationInput) {\n  arrayDatasets(filters: $filters, pagination: $pagination) {\n    ...ArrayDataset\n    __typename\n  }\n}'
+
+class GetPlacedArrayDatasetsQueryArrayDatasets(ArrayDataset, BaseModel):
+    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
+    __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
+    typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
+    placement_on: LensPlacement | None = Field(default=None, alias='placementOn')
+    "Where this dataset's voxels land on a lens: the route from its pixel grid into the lens' space, composed -- what pastes a crop's segmentation back into the image it was cut from. Null when the two never meet"
+    model_config = ConfigDict(frozen=True)
+
+class GetPlacedArrayDatasetsQuery(BaseModel):
+    """ Found and placed in one request, so the server builds the graphs once."""
+    array_datasets: tuple[GetPlacedArrayDatasetsQueryArrayDatasets, ...] = Field(alias='arrayDatasets')
+    'List array datasets (N-dimensional arrays with named dimensions and anchored metadata)'
+
+    class Arguments(BaseModel):
+        """Arguments for GetPlacedArrayDatasets """
+        lens: ID
+        filters: ArrayDatasetFilter | None = Field(default=None)
+
+    class Meta:
+        """Meta class for GetPlacedArrayDatasets """
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayDataset on ArrayDataset {\n  descriptors\n  id\n  name\n  axisNames\n  shape\n  multiscale\n  acquisitionStart\n  acquisitionEnd\n  intrinsicSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  dataArrays {\n    id\n    level\n    shape\n    chunkShape\n    store {\n      ...ZarrStore\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetPlacedArrayDatasets($lens: ID!, $filters: ArrayDatasetFilter) {\n  arrayDatasets(filters: $filters) {\n    ...ArrayDataset\n    placementOn(lens: $lens) {\n      ...LensPlacement\n      __typename\n    }\n    __typename\n  }\n}'
 
 class SearchArrayDatasetsQueryOptions(DatasetTrait, BaseModel):
     """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
@@ -19839,6 +20069,78 @@ Returns:
         variables['id'] = id
         return self.execute(GetAnnotationLineageQuery, variables, task=task).annotation
 
+    async def aget_annotation_placement(self, annotation: IDCoercible, lens: IDCoercible, task: TaskLike | None=None) -> GetAnnotationPlacementQueryAnnotation:
+        """GetAnnotationPlacement 
+
+Get a single annotation by ID (or by the UUID that was its ID before shapes got integer ids)
+
+Args:
+    annotation (ID): No description
+    lens (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetAnnotationPlacementQueryAnnotation
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['annotation'] = annotation
+        variables['lens'] = lens
+        return (await self.aexecute(GetAnnotationPlacementQuery, variables, task=task)).annotation
+
+    def get_annotation_placement(self, annotation: IDCoercible, lens: IDCoercible, task: TaskLike | None=None) -> GetAnnotationPlacementQueryAnnotation:
+        """GetAnnotationPlacement 
+
+Get a single annotation by ID (or by the UUID that was its ID before shapes got integer ids)
+
+Args:
+    annotation (ID): No description
+    lens (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetAnnotationPlacementQueryAnnotation
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['annotation'] = annotation
+        variables['lens'] = lens
+        return self.execute(GetAnnotationPlacementQuery, variables, task=task).annotation
+
+    async def aget_placed_annotations(self, lens: IDCoercible, filters: AnnotationFilter | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[GetPlacedAnnotationsQueryAnnotations, ...]:
+        """GetPlacedAnnotations 
+ Listed and placed in one request, so the server builds the world's graph once.
+
+Args:
+    lens (ID): No description
+    filters (AnnotationFilter | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[GetPlacedAnnotationsQueryAnnotations]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['lens'] = lens
+        if filters is not UNSET:
+            variables['filters'] = filters
+        return (await self.aexecute(GetPlacedAnnotationsQuery, variables, task=task)).annotations
+
+    def get_placed_annotations(self, lens: IDCoercible, filters: AnnotationFilter | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[GetPlacedAnnotationsQueryAnnotations, ...]:
+        """GetPlacedAnnotations 
+ Listed and placed in one request, so the server builds the world's graph once.
+
+Args:
+    lens (ID): No description
+    filters (AnnotationFilter | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[GetPlacedAnnotationsQueryAnnotations]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['lens'] = lens
+        if filters is not UNSET:
+            variables['filters'] = filters
+        return self.execute(GetPlacedAnnotationsQuery, variables, task=task).annotations
+
     async def aget_annotations(self, filters: AnnotationFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Annotation, ...]:
         """GetAnnotations 
 
@@ -20132,6 +20434,42 @@ Returns:
         if pagination is not UNSET:
             variables['pagination'] = pagination
         return self.execute(GetArrayDatasetsQuery, variables, task=task).array_datasets
+
+    async def aget_placed_array_datasets(self, lens: IDCoercible, filters: ArrayDatasetFilter | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[GetPlacedArrayDatasetsQueryArrayDatasets, ...]:
+        """GetPlacedArrayDatasets 
+ Found and placed in one request, so the server builds the graphs once.
+
+Args:
+    lens (ID): No description
+    filters (ArrayDatasetFilter | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[GetPlacedArrayDatasetsQueryArrayDatasets]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['lens'] = lens
+        if filters is not UNSET:
+            variables['filters'] = filters
+        return (await self.aexecute(GetPlacedArrayDatasetsQuery, variables, task=task)).array_datasets
+
+    def get_placed_array_datasets(self, lens: IDCoercible, filters: ArrayDatasetFilter | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[GetPlacedArrayDatasetsQueryArrayDatasets, ...]:
+        """GetPlacedArrayDatasets 
+ Found and placed in one request, so the server builds the graphs once.
+
+Args:
+    lens (ID): No description
+    filters (ArrayDatasetFilter | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[GetPlacedArrayDatasetsQueryArrayDatasets]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['lens'] = lens
+        if filters is not UNSET:
+            variables['filters'] = filters
+        return self.execute(GetPlacedArrayDatasetsQuery, variables, task=task).array_datasets
 
     async def asearch_array_datasets(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, fits: list[FitsConstraintInput] | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, offset: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchArrayDatasetsQueryOptions, ...]:
         """SearchArrayDatasets 

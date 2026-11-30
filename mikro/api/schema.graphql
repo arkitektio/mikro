@@ -351,9 +351,14 @@ type Annotation @key(fields: "id", resolvable: true) @identified(by: "@mikro/ann
   intrinsicBbox: BoundingBox
 
   """
-  The lenses cut to this annotation with `createLens(annotation:)`, oldest cut first. A record of the act, not a relation in space: a lens is immutable and a shape is not, so moving the shape afterwards leaves these where they were cut -- `lenses(filters: {overlapsAnnotation})` is the question about where things are now. One lens may be listed by several shapes, since a lens is one row per selection. What was *computed* from the shape is `derivedResidents`
+  The lenses cut to this annotation with `createLens(annotation:)`, oldest cut first. A record of the act, not a relation in space: a lens is immutable and a shape is not, so moving the shape afterwards leaves these where they were cut -- `lenses(filters: {relatedTo: {annotation, relation: OVERLAPS}})` is the question about where things are now. One lens may be listed by several shapes, since a lens is one row per selection. What was *computed* from the shape is `derivedResidents`
   """
   derivedLenses: [ArrayLens!]!
+
+  """
+  Where this annotation's vertices land on a lens: the route from its drawing space into the lens' space, composed. The one destination a client names, so the server can answer it -- what every app placing a traced path on an image used to walk itself. Null when the two never meet
+  """
+  placementOn(lens: ID!): LensPlacement
 
   """
   The descriptors `createLens(input: {lens:, annotation: <this>})` would give the lens it returns, without making it: what the crop of that lens to this shape provides to an action's port. The reverse of `ArrayLens.descriptorsUnder`, for asking with the shape -- in the same request that draws it. Null when the shape has no box or misses the lens, or the lens is not an array lens
@@ -695,9 +700,14 @@ input AnnotationFilter {
   coordinateSystem: ID
 
   """
+  Filter to the annotations related to a lens, or to a dataset's whole lens, by `relation`. The mirror of `LensFilter.relatedTo`
+  """
+  relatedTo: AnnotationRelationInput
+
+  """
   Filter by the dataset the annotations are drawn over, following the collection's derivation edge
   """
-  dataset: ID
+  dataset: ID @deprecated(reason: "Use `relatedTo: {lens: <the dataset's whole lens>, relation: DRAWN_ON}`. Kept because clients built on mikro < 16 still send it.")
 
   """Search by name (case-insensitive substring)"""
   search: String
@@ -936,6 +946,29 @@ type AnnotationLens implements Lens @key(fields: "id", resolvable: true) @identi
   annotations: [Annotation!]!
 }
 
+"""
+How an annotation relates to a lens. One vocabulary for both directions: an annotation is in `annotations(filters: {relatedTo: {lens, relation}})` exactly when the lens is in `lenses(filters: {relatedTo: {annotation, relation}})`
+"""
+enum AnnotationLensRelation {
+  """The annotation's `tracedOn` is the lens."""
+  TRACED_ON
+
+  """
+  The annotation's collection has an edge into a space of the data the lens looks at: drawn on that dataset, whichever of its lenses.
+  """
+  DRAWN_ON
+
+  """
+  Co-registered: the lens lives in a space the collection's drawing space composes into. Geometry is not compared.
+  """
+  REACHABLE
+
+  """
+  Co-registered, and the shape's box meets the lens' extent in the nearest space both reach.
+  """
+  OVERLAPS
+}
+
 input AnnotationOrder @oneOf {
   name: Ordering
   id: Ordering
@@ -965,6 +998,13 @@ enum AnnotationRelation {
   One shape joined from several sources. Every source is named, each as MERGED, and there are at least two
   """
   MERGED
+}
+
+"""The annotations related to a lens"""
+input AnnotationRelationInput {
+  lens: ID = null
+  dataset: ID = null
+  relation: AnnotationLensRelation! = OVERLAPS
 }
 
 """One shape a new shape was made from, and how"""
@@ -1203,6 +1243,11 @@ type ArrayDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/a
   fullLens: ArrayLens
 
   """
+  Where this dataset's voxels land on a lens: the route from its pixel grid into the lens' space, composed -- what pastes a crop's segmentation back into the image it was cut from. Null when the two never meet
+  """
+  placementOn(lens: ID!): LensPlacement
+
+  """
   The scene to open for this dataset, and where `latestSnapshot` comes from: the nomination its whole lens holds (`fullLens.defaultScene`), so `setDefaultScene` here and `setLensDefaultScene` on that lens are one write. A nomination, not a derivation: it says nothing about where the data sits and is **not** the answer to which scenes show this dataset -- that is `scenes`, which the coordinate graph answers and which no stored column could contradict. Null until something sets it, with `setDefaultScene`, `setLensDefaultScene`, or `defaultFor` on either scene-creating mutation
   """
   defaultScene: Scene
@@ -1331,6 +1376,16 @@ input ArrayDatasetFilter {
   Filter to the datasets computed from this one -- the deconvolutions, segmentations and projections that named a space of it as their parent. Every child, not just the ones it places: a fusion that named it second is listed, and so is a child whose derivation is UNMAPPABLE, since it still came from here
   """
   derivedFrom: ID
+
+  """
+  Filter to the datasets computed from a dataset (or a lens' dataset), transitively: its children, theirs, down to `depth`. `derivedFrom` is the one-hop case
+  """
+  descendantOf: DescendantOfInput
+
+  """
+  Filter to the datasets with an anchor recording a segmentation of this kind: the instance or semantic label maps
+  """
+  segmentation: SegmentationKind
 
   """
   Filter for datasets that were acquired rather than computed: true for the roots, those with no derivation edge into another dataset's space
@@ -3179,6 +3234,11 @@ type CoordinateAnchor @key(fields: "id", resolvable: true) @identified(by: "@mik
   channelLabel: ChannelLabel
 
   """
+  Whether the values at this coordinate are a segmentation, and which kind
+  """
+  segmentation: Segmentation
+
+  """
   What a person calls the data at this coordinate (`setPositionLabel`): read before `channelLabel` when a lens is named
   """
   positionLabel: PositionLabel
@@ -3238,6 +3298,7 @@ input CoordinateAnchorInput {
   omeMetadata: OmeMetadataInput = null
   valueHistogram: ValueHistogramInput = null
   label: LabelInput = null
+  segmentation: SegmentationInput = null
   lightGraph: LightpathGraphInput = null
   phasorHistogram: PhasorHistogramInput = null
   phasorCalibration: PhasorCalibrationInput = null
@@ -4819,6 +4880,13 @@ type DescendantNode {
   The key of what it was made from on its nearest path to the root -- the root's own key one hop down -- so the nodes read as a tree
   """
   parent: ID!
+}
+
+"""Where a lineage walk down starts: a dataset, or a lens' dataset"""
+input DescendantOfInput {
+  dataset: ID = null
+  lens: ID = null
+  depth: Int! = 5
 }
 
 """
@@ -8146,14 +8214,17 @@ input LensFilter {
   placeableIn: LensPlaceableFilter
 
   """
-  Filter to lenses whose extent overlaps this annotation, wherever the two are co-registered: lenses over the dataset it was drawn on, and lenses over any other dataset registered into a space its collection reaches. Both extents are composed per request from the shapes and the edges and compared in the nearest space they share, so this costs one coordinate-graph walk per such space rather than an index lookup. A lens the server cannot bound there -- placed only per index, or across a warp -- is not returned
+  Filter to the lenses related to an annotation by `relation`. The mirror of `AnnotationFilter.relatedTo`
   """
-  overlapsAnnotation: ID
+  relatedTo: LensRelationInput
+
+  """Filter to the lenses whose extent overlaps this annotation"""
+  overlapsAnnotation: ID @deprecated(reason: "Use `relatedTo: {annotation, relation: OVERLAPS}`. Kept because widget queries registered with mikro < 16 still send it.")
 
   """
-  Filter to the lenses co-registered with this annotation: lenses over the dataset it was drawn on, and lenses over any other dataset registered into a space its collection reaches, walking the transformation edges. The candidates `overlapsAnnotation` compares the shape against, without the comparison -- so a crop the shape lies outside of is still returned. What a picker offers once an annotation is chosen. The lenses over the annotation's own collection are always among them; an annotation whose collection has no edge out of its drawing space reaches no other
+  Filter to the lenses co-registered with this annotation, without comparing geometry
   """
-  reachableFrom: ID
+  reachableFrom: ID @deprecated(reason: "Use `relatedTo: {annotation, relation: REACHABLE}`. Kept because widget queries registered with mikro < 16 still send it.")
 }
 
 """
@@ -8193,6 +8264,40 @@ input LensPlaceableFilter {
   Keep only the lenses that could source a layer of this kind, named as `LayerKind` names it. The six array kinds require the lens to be drawable at all -- an x and a y axis of more than one pixel, the gate layer creation applies -- and three ask something further: `LABEL` a primary derivation declaring CATEGORIZED, `RGB` a channel axis with at least three positions to cut the components from, and `PHASOR` a MICROTIME or SPECTRUM axis. `RGB` is capacity only -- whether those three channels *are* red, green and blue is not a question any axis can answer, which is why RGB is never inferred. The five container kinds keep the lenses over the container the kind draws: `POINT` and `TRACK` a table with coordinate columns, `MESH` a mesh collection, `NETWORK` a network collection, `ANNOTATION` an annotation collection; a sparse lens answers `placeableIn` without `asLayer` only, since nothing draws a matrix. Note that *omitting* this applies no renderability gate, so `IMAGE` is a real narrowing rather than a no-op: the unqualified filter answers what is placeable, which is a spatial question, not what is drawable
   """
   asLayer: LayerKind = null
+}
+
+"""
+Where points of a source land on a lens -- an annotation's vertices, a dataset's voxels: the route from the source's space to the lens' space, and that route composed
+"""
+type LensPlacement {
+  """
+  The source axes a point carries, in order: an annotation's vertex components (its `coordinates` give the pinned rest), or every axis of a dataset
+  """
+  columns: [String!]!
+
+  """
+  Forward into the nearest space both reach, then back out to the lens. Empty when the source lives in the lens' own space
+  """
+  path: [PlacementStep!]!
+
+  """The weakest validity on the path"""
+  validity: PlacementValidity!
+
+  """
+  The path composed: columns in the source space's axis order, rows in the lens'. Null exactly when `problem` says why
+  """
+  affine: AffinePlacement
+
+  """
+  Why the path does not compose (a singular step walked backwards, a key), naming the edge
+  """
+  problem: String
+}
+
+"""The lenses related to an annotation"""
+input LensRelationInput {
+  annotation: ID = null
+  relation: AnnotationLensRelation! = OVERLAPS
 }
 
 type LensStats {
@@ -13285,6 +13390,28 @@ enum SceneTimestampField {
   CREATED_AT
 }
 
+"""
+The values at an anchor's coordinates are a segmentation, and of which kind
+"""
+type Segmentation @key(fields: "id", resolvable: true) {
+  id: ID!
+  kind: SegmentationKind!
+}
+
+"""The values at the anchor's coordinates are a segmentation of this kind"""
+input SegmentationInput {
+  kind: SegmentationKind!
+}
+
+"""What the integer values of a segmentation mean, recorded on an anchor"""
+enum SegmentationKind {
+  """One id per object: two cells, two ids. 0 is background."""
+  INSTANCE
+
+  """One id per class: every nucleus is 1. 0 is background."""
+  SEMANTIC
+}
+
 """Where along one axis a transformation applies"""
 type Selector {
   """The axis of the input system this edge is scoped to"""
@@ -16364,7 +16491,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | DataArray | DerivationConflict | DistributionChartLayer | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | LightPath | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | Metric | MetricTarget | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | RgbLayer | RotationTransformation | ScaleTransformation | Scene | SceneSnapshot | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | DataArray | DerivationConflict | DistributionChartLayer | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | LightPath | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | Metric | MetricTarget | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | RgbLayer | RotationTransformation | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

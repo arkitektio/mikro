@@ -153,6 +153,8 @@ projects:
             - mikro.traits.HasMediaDownloadAccessor
           ArrayLens:
             - mikro.traits.Lensable
+          Annotation:
+            - mikro.traits.AnnotationTrait
           ArrayDataset:
             - mikro.traits.DatasetTrait
           Scene:

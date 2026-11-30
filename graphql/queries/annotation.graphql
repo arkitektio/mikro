@@ -17,6 +17,24 @@ query GetAnnotationLineage($id: ID!) {
   }
 }
 
+query GetAnnotationPlacement($annotation: ID!, $lens: ID!) {
+  annotation(id: $annotation) {
+    placementOn(lens: $lens) {
+      ...LensPlacement
+    }
+  }
+}
+
+# Listed and placed in one request, so the server builds the world's graph once.
+query GetPlacedAnnotations($lens: ID!, $filters: AnnotationFilter) {
+  annotations(filters: $filters) {
+    ...Annotation
+    placementOn(lens: $lens) {
+      ...LensPlacement
+    }
+  }
+}
+
 query GetAnnotations($filters: AnnotationFilter, $pagination: OffsetPaginationInput) {
   annotations(filters: $filters, pagination: $pagination) {
     ...Annotation
