@@ -204,6 +204,8 @@ def test_a_path_is_an_annotation_that_must_be_drawn_as_one() -> None:
 
 def test_related_pickers_name_the_other_argument_and_validate() -> None:
     """`lenses_related_to("path")` / `annotations_related_to("lens")`: the picker, its query naming the argument, valid against the schema."""
+    from arkitekt_spec.actions import CustomAssignWidgetInput
+
     from graphql import build_schema, parse, validate
     from mikro.api.schema import AnnotationLensRelation, LensKind
     from mikro.arkitekt.widgets import (
@@ -214,11 +216,13 @@ def test_related_pickers_name_the_other_argument_and_validate() -> None:
     )
 
     widget = lenses_related_to("path")
-    assert widget.kind == "CUSTOM" and widget.component == "StructurePicker"
-    assert widget.dependencies == ("path",)
-    query = {prop.key: prop.static_value for prop in widget.props}["query"]
+    assert isinstance(widget, CustomAssignWidgetInput)
+    assert widget.component == "StructurePicker" and widget.dependencies == ("path",)
+    query = str({prop.key: prop.static_value for prop in widget.props or ()}["query"])
     assert "relatedTo: { annotation: $path, relation: OVERLAPS }" in query
-    assert annotations_related_to("lens").dependencies == ("lens",)
+    annotations = annotations_related_to("lens")
+    assert isinstance(annotations, CustomAssignWidgetInput)
+    assert annotations.dependencies == ("lens",)
 
     # Text, not generated: held to the schema the client was generated from.
     schema = build_schema(_sdl(), assume_valid_sdl=True)

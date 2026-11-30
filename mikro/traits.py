@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import os
 import shutil
-from collections import deque
+import weakref
+from collections import OrderedDict, deque
 from collections.abc import Callable, Generator, Hashable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -551,10 +552,15 @@ class FileTrait:
                 os.remove(path)
 
 
-class _RemembersLenses(ContextBound):
-    """Lenses already asked of this object, by selection: a lens is immutable, and asking is get-or-create."""
+#: Per client, the lenses already asked for: (container kind, id, selection) -> lens. Bounded.
+_LENS_MEMO: weakref.WeakKeyDictionary[object, OrderedDict[tuple, Any]] = (
+    weakref.WeakKeyDictionary()
+)
+_LENS_MEMO_SIZE = 512
 
-    _lens_memo: dict[str, Any] | None = None
+
+class _RemembersLenses:
+    """`.lens()` asked once per container and selection: a lens is immutable, and asking is get-or-create."""
 
     def _remembered(
         self,
@@ -562,12 +568,23 @@ class _RemembersLenses(ContextBound):
         selection: Mapping[str, object],
         fetch: Callable[[], _Given],
     ) -> _Given:
-        key = f"{id(client_of(self, mikro))}:{sorted(selection.items())!r}"
-        if self._lens_memo is None:
-            self._lens_memo = {}
-        if key not in self._lens_memo:
-            self._lens_memo[key] = fetch()
-        return self._lens_memo[key]
+        client = client_of(self, mikro)
+        try:
+            memo = _LENS_MEMO.setdefault(client, OrderedDict())
+        except TypeError:  # a client that cannot be weakly referenced
+            return fetch()
+        key = (
+            type(self).__name__,
+            str(get_attributes_or_error(self, "id")),
+            repr(sorted(selection.items())),
+        )
+        if key in memo:
+            memo.move_to_end(key)
+            return memo[key]
+        value = memo[key] = fetch()
+        if len(memo) > _LENS_MEMO_SIZE:
+            memo.popitem(last=False)
+        return value
 
 
 class DataArrayTrait:
@@ -836,7 +853,7 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
             slices.append(SliceInput(axis=axis, start=start, stop=stop, step=step))
 
         client = client_of(self, mikro)
-        dataset = get_attributes_or_error(self, "id")
+        dataset = str(get_attributes_or_error(self, "id"))
 
         def fetch() -> ArrayLens:
             if not slices:
@@ -1041,7 +1058,7 @@ class TableDatasetLensTrait(_RemembersLenses):
             mikro,
             windows,
             lambda: client_of(self, mikro).create_table_lens(
-                table_dataset=get_attributes_or_error(self, "id"),
+                table_dataset=str(get_attributes_or_error(self, "id")),
                 windows=_window_inputs(self, windows, names=_windowable_names(self)),
             ),
         )
@@ -1151,7 +1168,7 @@ class MeshCollectionTrait(_RemembersLenses):
             mikro,
             windows,
             lambda: client_of(self, mikro).create_mesh_lens(
-                mesh_collection=get_attributes_or_error(self, "id"),
+                mesh_collection=str(get_attributes_or_error(self, "id")),
                 windows=_window_inputs(self, windows),
             ),
         )
@@ -1172,7 +1189,7 @@ class NetworkCollectionTrait(_RemembersLenses):
             mikro,
             windows,
             lambda: client_of(self, mikro).create_network_lens(
-                network_collection=get_attributes_or_error(self, "id"),
+                network_collection=str(get_attributes_or_error(self, "id")),
                 windows=_window_inputs(self, windows),
             ),
         )
@@ -2370,7 +2387,7 @@ def _derived_datasets(
 ) -> list[Any]:
     from mikro.api.schema import ArrayDatasetFilter, DescendantOfInput
 
-    lens_id = get_attributes_or_error(lens, "id")
+    lens_id = ID(str(get_attributes_or_error(lens, "id")))
     filters = ArrayDatasetFilter(
         descendant_of=DescendantOfInput(lens=lens_id, depth=depth),
         segmentation=segmentation,
@@ -2402,7 +2419,7 @@ def _annotations_related_to(
     if placed and isinstance(target, DatasetTrait):
         # A placement lands on a lens.
         target = target.lens(mikro)
-    target_id = get_attributes_or_error(target, "id")
+    target_id = ID(str(get_attributes_or_error(target, "id")))
     by = "dataset" if isinstance(target, DatasetTrait) else "lens"
     filters = AnnotationFilter(
         related_to=AnnotationRelationInput(
@@ -2450,7 +2467,7 @@ class Frame:
                 f"{list(self.columns)} land on {list(self.axes)}: not one-to-one, so there is no way back"
             )
         local = np.asarray(points, dtype=np.float64) - self.offset
-        return np.linalg.solve(self.matrix, local.T).T
+        return np.asarray(np.linalg.solve(self.matrix, local.T).T, dtype=np.float64)
 
     def integer_offset(self) -> dict[str, int] | None:
         """Per lens axis, the whole-voxel shift when this is a pure one: a crop pastes by slicing. None otherwise."""
@@ -2517,7 +2534,7 @@ class AnnotationTrait:
 
         filters = LensFilter(
             related_to=LensRelationInput(
-                annotation=get_attributes_or_error(self, "id"),
+                annotation=ID(str(get_attributes_or_error(self, "id"))),
                 relation=relation or AnnotationLensRelation.OVERLAPS,
             )
         )
@@ -2537,11 +2554,13 @@ class AnnotationTrait:
         """
         if isinstance(lens, DatasetTrait):
             lens = lens.lens(mikro)
-        lens_id = lens if isinstance(lens, str) else get_attributes_or_error(lens, "id")
+        lens_id = str(
+            lens if isinstance(lens, str) else get_attributes_or_error(lens, "id")
+        )
         placed = (
             client_of(self, mikro)
             .get_annotation_placement(
-                annotation=get_attributes_or_error(self, "id"), lens=lens_id
+                annotation=str(get_attributes_or_error(self, "id")), lens=lens_id
             )
             .placement_on
         )
@@ -2574,7 +2593,9 @@ def _frame_of(
                 f"'{name}' has no route to lens {lens_id}. Register its collection, or pass "
                 "assume_indices=True to read its vertices as the lens' indices."
             )
-        system = get_attributes_or_error(annotation, "coordinate_system")
+        system = cast(
+            "CoordinateSystem", get_attributes_or_error(annotation, "coordinate_system")
+        )
         names = [axis.name for axis in sorted(system.axes, key=lambda a: a.order)]
         columns = _spanned_axes(names, vectors.shape[1], pins)
         return AnnotationFrame(
