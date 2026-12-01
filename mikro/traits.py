@@ -899,14 +899,34 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
         self,
         segmentation: SegmentationKind | None = None,
         *,
+        labelled_by: AnnotationKind | None = None,
         depth: int = 5,
         placed: bool = False,
         mikro: Mikro | None = None,
     ) -> list[Any]:
         """`ArrayLens.derived` over this dataset's whole lens."""
         return self.lens(mikro).derived(
-            segmentation, depth=depth, placed=placed, mikro=mikro
+            segmentation,
+            labelled_by=labelled_by,
+            depth=depth,
+            placed=placed,
+            mikro=mikro,
         )
+
+    def shape_labels(self, mikro: Mikro | None = None) -> dict[int, Annotation | None]:
+        """Which shape each label value of this label map is; None for a deleted shape.
+
+        Written with `mikro.inputs.labels.labelled_by`.
+        """
+        dataset = client_of(self, mikro).get_shape_labels(
+            ID(str(get_attributes_or_error(self, "id")))
+        )
+        return {
+            member.label: member.annotation
+            for edge in dataset.derived_from
+            for member in edge.shapes
+            if member.label is not None
+        }
 
     def key_table(
         self,
@@ -1907,6 +1927,7 @@ class Lensable(HasNamedAxes):
         self,
         segmentation: SegmentationKind | None = ...,
         *,
+        labelled_by: AnnotationKind | None = ...,
         depth: int = ...,
         placed: Literal[False] = ...,
         mikro: Mikro | None = ...,
@@ -1916,6 +1937,7 @@ class Lensable(HasNamedAxes):
         self,
         segmentation: SegmentationKind | None = ...,
         *,
+        labelled_by: AnnotationKind | None = ...,
         depth: int = ...,
         placed: Literal[True],
         mikro: Mikro | None = ...,
@@ -1924,17 +1946,18 @@ class Lensable(HasNamedAxes):
         self,
         segmentation: SegmentationKind | None = None,
         *,
+        labelled_by: AnnotationKind | None = None,
         depth: int = 5,
         placed: bool = False,
         mikro: Mikro | None = None,
     ) -> list[Any]:
         """The datasets computed from this lens' dataset, up to `depth` derivations down.
 
-        `segmentation` keeps the label maps of that kind (their anchor says so). `placed=True`
-        pairs each with its `Frame` on this lens -- None where it has no route back -- in one
-        request.
+        `segmentation` keeps the label maps of that kind (their anchor says so), `labelled_by`
+        those whose values are shapes of that kind. `placed=True` pairs each with its `Frame`
+        on this lens -- None where it has no route back -- in one request.
         """
-        return _derived_datasets(self, segmentation, depth, placed, mikro)
+        return _derived_datasets(self, segmentation, labelled_by, depth, placed, mikro)
 
     def derive(
         self,
@@ -2381,6 +2404,7 @@ def _transform_member(
 def _derived_datasets(
     lens: object,
     segmentation: SegmentationKind | None,
+    labelled_by: AnnotationKind | None,
     depth: int,
     placed: bool,
     mikro: Mikro | None,
@@ -2391,6 +2415,7 @@ def _derived_datasets(
     filters = ArrayDatasetFilter(
         descendant_of=DescendantOfInput(lens=lens_id, depth=depth),
         segmentation=segmentation,
+        labelled_by=labelled_by,
     )
     client = client_of(lens, mikro)
     if not placed:

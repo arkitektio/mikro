@@ -128,9 +128,9 @@ type AffineTransformation implements Transformation @key(fields: "id", resolvabl
   selector: Selector
 
   """
-  (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection
+  (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map
   """
-  annotation: Annotation
+  shapes: [DerivationShape!]!
 
   """
   The names of the input axes this edge's parameters are ordered by. `scale`, `translation` and the columns of `affine` follow this order -- which is the input system's axis order, NOT the reading layer's axis names, and the two differ often enough that indexing the arrays against them silently misplaces them. A BY_DIMENSION's are its parts' input axes, in part order; an axis it does not name is one it says nothing about
@@ -529,6 +529,7 @@ input AnnotationCollectionDerivedFromInput @unionElementOf(union: "DerivedFromIn
   transform: TransformInput = null
   valueRelation: ValueRelation = null
   annotationCollection: ID!
+  labels: [ShapeLabelInput!] = null
 }
 
 """
@@ -1248,6 +1249,11 @@ type ArrayDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/a
   placementOn(lens: ID!): LensPlacement
 
   """
+  The lens keeping exactly one channel of this dataset, by its position along the channel axis: the selection a scene draws that channel through. Only one that exists -- a scene staged over the dataset makes them -- and null for a position the dataset does not have or no lens keeps yet
+  """
+  channelLens(index: Int!): ArrayLens
+
+  """
   The scene to open for this dataset, and where `latestSnapshot` comes from: the nomination its whole lens holds (`fullLens.defaultScene`), so `setDefaultScene` here and `setLensDefaultScene` on that lens are one write. A nomination, not a derivation: it says nothing about where the data sits and is **not** the answer to which scenes show this dataset -- that is `scenes`, which the coordinate graph answers and which no stored column could contradict. Null until something sets it, with `setDefaultScene`, `setLensDefaultScene`, or `defaultFor` on either scene-creating mutation
   """
   defaultScene: Scene
@@ -1391,6 +1397,11 @@ input ArrayDatasetFilter {
   Filter to the datasets with an anchor recording a segmentation of this kind: the instance or semantic label maps
   """
   segmentation: SegmentationKind
+
+  """
+  Filter to the label maps whose values are shapes of this kind: a derivation edge of theirs names shapes with the label each became (`DerivedFromInput.labels`), e.g. PATH for an instance map with one id per traced path
+  """
+  labelledBy: AnnotationKind
 
   """
   Filter for datasets that were acquired rather than computed: true for the roots, those with no derivation edge into another dataset's space
@@ -1631,7 +1642,12 @@ type ArrayLens implements Lens @key(fields: "id", resolvable: true) @identified(
   """
   The default colour of each channel the lens keeps, RGBA, in channel order: a tint, or where a single-hue colormap ends; null for a channel without one (a gradient map, or no default display). The default display is the authority (its dataset's, else what it was derived from). With `scene`, a channel that scene draws takes the colour its layer gives it instead -- a view of the lens, never stored
   """
-  displayColors(scene: ID = null): [[Int!]]!
+  displayColors(scene: ID = null): [RGBAColor]!
+
+  """
+  The default colour of the one channel this lens keeps (its default display's tint, or where its single-hue colormap ends), spelled as text for a swatch: `#rrggbb` by default. Null when the lens keeps several channels or its channel has none; `displayColors` holds the colours themselves, one per channel
+  """
+  displayColor(format: ColorFormat! = HEX): String
 
   """
   What this selection structurally is: its dataset's `spec` vocabulary, read over the shape its slices cut out. Materialized when the lens is made -- a lens and its dataset are immutable -- and what the `arraySpec` filter reads. An axis counts only when the lens keeps more than one position along it, so one plane of a [VOLUME, MULTICHANNEL] stack is [IMAGE, MULTICHANNEL], one channel of that is [IMAGE], and one row of an image is [PROFILE, TRACE]. The whole lens answers what its dataset does
@@ -2208,9 +2224,9 @@ type ByDimensionTransformation implements Transformation @key(fields: "id", reso
   selector: Selector
 
   """
-  (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection
+  (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map
   """
-  annotation: Annotation
+  shapes: [DerivationShape!]!
 
   """
   The names of the input axes this edge's parameters are ordered by. `scale`, `translation` and the columns of `affine` follow this order -- which is the input system's axis order, NOT the reading layer's axis names, and the two differ often enough that indexing the arrays against them silently misplaces them. A BY_DIMENSION's are its parts' input axes, in part order; an axis it does not name is one it says nothing about
@@ -2854,6 +2870,18 @@ type ColorByOption {
   The `references` hops from the table the source's ids land in to `table`. Empty is the direct case. Pass it back verbatim as `colorBys[].joinPath` to select this option
   """
   joinPath: [ColumnOptionJoinStep!]!
+}
+
+"""How a colour is spelled as text"""
+enum ColorFormat {
+  """`#rrggbb`, alpha dropped"""
+  HEX
+
+  """`#rrggbbaa`"""
+  HEXA
+
+  """A CSS colour, `rgb(r g b / alpha)`"""
+  CSS
 }
 
 """The color space format used to interpret color component values."""
@@ -4832,6 +4860,17 @@ type DerivationConflict @key(fields: "id", resolvable: true) {
   anchors: [ID!]!
 }
 
+"""One shape a derivation edge names, and the label value it became"""
+type DerivationShape {
+  """The shape; null once it is deleted"""
+  annotation: Annotation
+
+  """
+  The value the shape's voxels carry in the derived data; null when the data was only computed along or within it
+  """
+  label: Int
+}
+
 """
 Which kind of thing a derivation names as the source its data was computed from: the discriminator of `DerivedFromInput`. The edge itself is the same whichever is chosen -- child space in, source space out -- so a table named as TABLE_DATASET and the same table named as COORDINATE_SYSTEM write the identical row; the read side reports what lives at the far end through `CoordinateSystem.residents`, not which member was used to say it
 """
@@ -4911,6 +4950,11 @@ input DerivedFromInput {
   (ANNOTATION_COLLECTION) The annotation collection this data was computed from
   """
   annotationCollection: ID = null
+
+  """
+  (ANNOTATION_COLLECTION) The shapes of the collection that became label values of this data -- an instance map whose ids are paths or ROIs. One edge for the whole collection, one entry per shape; labels are positive and distinct. Read back as the edge's `shapes`, and found with `ArrayDatasetFilter.labelledBy`
+  """
+  labels: [ShapeLabelInput!] = null
 
   """
   (ANNOTATION) The shape this data was computed along or within -- the ROI a crop was cut to, the path an image was straightened along. The edge lands in its collection's drawing space and names the shape
@@ -7140,9 +7184,9 @@ type IdentityTransformation implements Transformation @key(fields: "id", resolva
   selector: Selector
 
   """
-  (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection
+  (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map
   """
-  annotation: Annotation
+  shapes: [DerivationShape!]!
 
   """
   The names of the input axes this edge's parameters are ordered by. `scale`, `translation` and the columns of `affine` follow this order -- which is the input system's axis order, NOT the reading layer's axis names, and the two differ often enough that indexing the arrays against them silently misplaces them. A BY_DIMENSION's are its parts' input axes, in part order; an axis it does not name is one it says nothing about
@@ -8601,6 +8645,11 @@ type LineageEdge {
   """
   annotationId: ID
 
+  """
+  (DERIVATION from a shape) The label value the shape became in the child, when the child is a label map of shapes
+  """
+  label: Int
+
   """(SHAPE_DERIVATION) How the child shape was made from the parent shape"""
   annotationRelation: AnnotationRelation
 
@@ -8929,9 +8978,9 @@ type MapAxisTransformation implements Transformation @key(fields: "id", resolvab
   selector: Selector
 
   """
-  (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection
+  (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map
   """
-  annotation: Annotation
+  shapes: [DerivationShape!]!
 
   """The names of the input axes, positionally matched to `outputAxes`"""
   inputAxes: [String!]!
@@ -12698,6 +12747,9 @@ type Query {
   ): Folder! @auth(required_scopes: ["mikro_read"])
 }
 
+"""The Color scalar type represents a color as a list of 4 values RGBA"""
+scalar RGBAColor
+
 input RefreshUploadInput {
   storeId: String!
 }
@@ -13034,9 +13086,9 @@ type RotationTransformation implements Transformation @key(fields: "id", resolva
   selector: Selector
 
   """
-  (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection
+  (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map
   """
-  annotation: Annotation
+  shapes: [DerivationShape!]!
 
   """
   The names of the input axes this edge's parameters are ordered by. `scale`, `translation` and the columns of `affine` follow this order -- which is the input system's axis order, NOT the reading layer's axis names, and the two differ often enough that indexing the arrays against them silently misplaces them. A BY_DIMENSION's are its parts' input axes, in part order; an axis it does not name is one it says nothing about
@@ -13248,9 +13300,9 @@ type ScaleTransformation implements Transformation @key(fields: "id", resolvable
   selector: Selector
 
   """
-  (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection
+  (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map
   """
-  annotation: Annotation
+  shapes: [DerivationShape!]!
 
   """
   The names of the input axes this edge's parameters are ordered by. `scale`, `translation` and the columns of `affine` follow this order -- which is the input system's axis order, NOT the reading layer's axis names, and the two differ often enough that indexing the arrays against them silently misplaces them. A BY_DIMENSION's are its parts' input axes, in part order; an axis it does not name is one it says nothing about
@@ -13636,9 +13688,9 @@ type SequenceTransformation implements Transformation @key(fields: "id", resolva
   selector: Selector
 
   """
-  (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection
+  (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map
   """
-  annotation: Annotation
+  shapes: [DerivationShape!]!
 
   """
   The names of the input axes this edge's parameters are ordered by. `scale`, `translation` and the columns of `affine` follow this order -- which is the input system's axis order, NOT the reading layer's axis names, and the two differ often enough that indexing the arrays against them silently misplaces them. A BY_DIMENSION's are its parts' input axes, in part order; an axis it does not name is one it says nothing about
@@ -13823,6 +13875,17 @@ input SettingInput {
   number: Float = null
   text: String = null
   flag: Boolean = null
+}
+
+"""One shape and the label value it became"""
+input ShapeLabelInput {
+  """The shape, of the collection the entry names"""
+  annotation: ID!
+
+  """
+  The value its voxels carry in the derived data; positive, 0 being background
+  """
+  label: Int!
 }
 
 """Put what a workflow created in a collaboration, as it is now"""
@@ -15473,9 +15536,9 @@ interface Transformation {
   selector: Selector
 
   """
-  (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection
+  (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map
   """
-  annotation: Annotation
+  shapes: [DerivationShape!]!
 
   """
   The names of the input axes this edge's parameters are ordered by. `scale`, `translation` and the columns of `affine` follow this order -- which is the input system's axis order, NOT the reading layer's axis names, and the two differ often enough that indexing the arrays against them silently misplaces them. A BY_DIMENSION's are its parts' input axes, in part order; an axis it does not name is one it says nothing about
@@ -15652,9 +15715,9 @@ type TranslationTransformation implements Transformation @key(fields: "id", reso
   selector: Selector
 
   """
-  (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection
+  (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map
   """
-  annotation: Annotation
+  shapes: [DerivationShape!]!
 
   """
   The names of the input axes this edge's parameters are ordered by. `scale`, `translation` and the columns of `affine` follow this order -- which is the input system's axis order, NOT the reading layer's axis names, and the two differ often enough that indexing the arrays against them silently misplaces them. A BY_DIMENSION's are its parts' input axes, in part order; an axis it does not name is one it says nothing about
@@ -15740,9 +15803,9 @@ type UnmappableTransformation implements Transformation @key(fields: "id", resol
   selector: Selector
 
   """
-  (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection
+  (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map
   """
-  annotation: Annotation
+  shapes: [DerivationShape!]!
 
   """
   The names of the input axes this edge's parameters are ordered by. `scale`, `translation` and the columns of `affine` follow this order -- which is the input system's axis order, NOT the reading layer's axis names, and the two differ often enough that indexing the arrays against them silently misplaces them. A BY_DIMENSION's are its parts' input axes, in part order; an axis it does not name is one it says nothing about

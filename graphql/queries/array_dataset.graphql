@@ -20,6 +20,20 @@ query GetPlacedArrayDatasets($lens: ID!, $filters: ArrayDatasetFilter) {
   }
 }
 
+# Which shape each label value of a label map is: the members of its derivation edges.
+query GetShapeLabels($id: ID!) {
+  arrayDataset(id: $id) {
+    derivedFrom {
+      shapes {
+        label
+        annotation {
+          ...Annotation
+        }
+      }
+    }
+  }
+}
+
 query SearchArrayDatasets(
   $search: String
   $values: [ID!]

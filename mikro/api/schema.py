@@ -3,7 +3,7 @@ from collections.abc import AsyncIterator, Iterable, Iterator
 from datetime import datetime
 from enum import Enum
 from kanne.scalars import Frequency, GenericQuantity, Length, Power, Temperature, Unit
-from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, ByteCount, ByteCountCoercible, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, MetricTargetCoercible, ParquetCoercible, ParquetLike, SporadikCoercible, SporadikLike, ThreeDVector
+from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, ByteCount, ByteCountCoercible, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, MetricTargetCoercible, ParquetCoercible, ParquetLike, RGBAColor, SporadikCoercible, SporadikLike, ThreeDVector
 from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, CoordinateAnchorInputTrait, CoordinateSystemTrait, CreateADatasetTrait, CreateSparseDatasetTrait, CreateTableDatasetTrait, DataArrayTrait, DatasetTrait, FileTrait, GraphColorByInputTrait, GridTrait, HasDownloadAccessor, HasMediaDownloadAccessor, HasParquestStoreTrait, HasParquetStoreAccesor, HasZarrStoreAccessor, Lensable, MeshCollectionTrait, MetricTargetInputTrait, MikroFetchable, NetworkCollectionTrait, RGBAColorInputTrait, SceneTrait, SparseAxisInputTrait, SparseColorByInputTrait, SparseDatasetTrait, TableDatasetLensTrait, TransformationTrait, ValueHistogramInputTrait
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
@@ -820,6 +820,7 @@ class AnnotationCollectionDerivedFromInput(BaseModel):
     transform: 'TransformInput | None' = None
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
+    labels: tuple['ShapeLabelInput', ...] | None = None
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -1580,6 +1581,7 @@ class ArrayDatasetFilter(BaseModel):
     derived_from: ID | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None, description='Filter to the datasets computed from this one -- the deconvolutions, segmentations and projections that named a space of it as their parent. Every child, not just the ones it places: a fusion that named it second is listed, and so is a child whose derivation is UNMAPPABLE, since it still came from here')
     descendant_of: 'DescendantOfInput | None' = Field(validation_alias=AliasChoices('descendant_of', 'descendantOf'), serialization_alias='descendantOf', default=None, description="Filter to the datasets computed from a dataset (or a lens' dataset), transitively: its children, theirs, down to `depth`. `derivedFrom` is the one-hop case")
     segmentation: SegmentationKind | None = Field(default=None, description='Filter to the datasets with an anchor recording a segmentation of this kind: the instance or semantic label maps')
+    labelled_by: AnnotationKind | None = Field(validation_alias=AliasChoices('labelled_by', 'labelledBy'), serialization_alias='labelledBy', default=None, description='Filter to the label maps whose values are shapes of this kind: a derivation edge of theirs names shapes with the label each became (`DerivedFromInput.labels`), e.g. PATH for an instance map with one id per traced path')
     not_derived: bool | None = Field(validation_alias=AliasChoices('not_derived', 'notDerived'), serialization_alias='notDerived', default=None, description="Filter for datasets that were acquired rather than computed: true for the roots, those with no derivation edge into another dataset's space")
     source_file: ID | None = Field(validation_alias=AliasChoices('source_file', 'sourceFile'), serialization_alias='sourceFile', default=None, description='Filter to the datasets converted from this file -- every series of it, unless `sourceSeriesIdentifier` narrows that. A file link, not a derivation: this asks which bytes the arrays were read out of, where `derivedFrom` asks which data they were computed from. A dataset can honestly answer both')
     source_series_identifier: str | None = Field(validation_alias=AliasChoices('source_series_identifier', 'sourceSeriesIdentifier'), serialization_alias='sourceSeriesIdentifier', default=None, description='Filter to the datasets converted from one series of a file. Pair it with `sourceFile`; alone it matches that series identifier in any file')
@@ -3241,6 +3243,12 @@ class SettingInput(BaseModel):
     number: float | None = None
     text: str | None = None
     flag: bool | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ShapeLabelInput(BaseModel):
+    """One shape and the label value it became"""
+    annotation: ID = Field(description='The shape, of the collection the entry names')
+    label: int = Field(description='The value its voxels carry in the derived data; positive, 0 being background')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ShareWorkflowInput(BaseModel):
@@ -6297,6 +6305,13 @@ class AnnotationTracedOnBaseCatchAll(AnnotationTracedOnBase, BaseModel):
     """Catch all class for AnnotationTracedOnBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
+class AnnotationCollection(BaseModel):
+    """A named set of human-drawn annotations, owning the coordinate system they are drawn in. The CRUD counterpart of a table dataset's machine-produced rows: shapes a person draws and edits, sharing one drawing space and one registration story"""
+    __identifier__: ClassVar[Literal['@mikro/annotationcollection']] = '@mikro/annotationcollection'
+    typename: Literal['AnnotationCollection'] = Field(alias='__typename', default='AnnotationCollection', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
 class Annotation(AnnotationTrait, MikroFetchable, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
@@ -6325,11 +6340,13 @@ class Annotation(AnnotationTrait, MikroFetchable, BaseModel):
     "The ids of the shapes this one was made from, in declared order: `derivedFrom` without the links, cheap enough for every shape of a scene's list. Empty for a shape drawn from nothing. What a viewer reads to tell a refinement from the shape it refines"
     traced_on: Annotated[AnnotationTracedOnBaseAnnotationLens | AnnotationTracedOnBaseArrayLens | AnnotationTracedOnBaseFixtureLens | AnnotationTracedOnBaseMeshLens | AnnotationTracedOnBaseNetworkLens | AnnotationTracedOnBaseSparseLens | AnnotationTracedOnBaseTableLens, Field(discriminator='typename')] | AnnotationTracedOnBaseCatchAll | None = Field(default=None, alias='tracedOn')
     "The lens the shape was traced on -- the channel or layer the person was looking at, e.g. the marker a neurite was traced in. Metadata only: it neither pins the shape (`coordinates`) nor places it (the collection's own edges). Null when the drawer did not say, or the lens is gone"
+    collection: AnnotationCollection
+    "The collection this annotation belongs to; its vectors are expressed in the collection's own coordinate system"
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for Annotation"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}'
         name = 'Annotation'
         type = 'Annotation'
 
@@ -6705,7 +6722,7 @@ class AnnotationCollection(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for AnnotationCollection"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}'
         name = 'AnnotationCollection'
         type = 'AnnotationCollection'
 
@@ -7191,7 +7208,7 @@ class CreateAnnotationMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateAnnotation """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotation($input: CreateAnnotationInput!) {\n  createAnnotation(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotation($input: CreateAnnotationInput!) {\n  createAnnotation(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
 
 class CreateAnnotationsMutation(BaseModel):
     """No documentation found for this operation."""
@@ -7204,7 +7221,7 @@ class CreateAnnotationsMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateAnnotations """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotations($input: CreateAnnotationsInput!) {\n  createAnnotations(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotations($input: CreateAnnotationsInput!) {\n  createAnnotations(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
 
 class UpdateAnnotationMutation(BaseModel):
     """No documentation found for this operation."""
@@ -7217,7 +7234,7 @@ class UpdateAnnotationMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateAnnotation """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateAnnotation($input: UpdateAnnotationInput!) {\n  updateAnnotation(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateAnnotation($input: UpdateAnnotationInput!) {\n  updateAnnotation(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
 
 class DeleteAnnotationMutation(BaseModel):
     """No documentation found for this operation."""
@@ -7243,7 +7260,7 @@ class CreateAnnotationCollectionMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateAnnotationCollection """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotationCollection($input: CreateAnnotationCollectionInput!) {\n  createAnnotationCollection(input: $input) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotationCollection($input: CreateAnnotationCollectionInput!) {\n  createAnnotationCollection(input: $input) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
 
 class DeleteAnnotationCollectionMutation(BaseModel):
     """No documentation found for this operation."""
@@ -9354,7 +9371,7 @@ class GetAnnotationQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnnotation """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotation($id: ID!) {\n  annotation(id: $id) {\n    ...Annotation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotation($id: ID!) {\n  annotation(id: $id) {\n    ...Annotation\n    __typename\n  }\n}'
 
 class GetAnnotationLineageQueryAnnotation(AnnotationTrait, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
@@ -9378,7 +9395,7 @@ class GetAnnotationLineageQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnnotationLineage """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationDerivation on AnnotationDerivation {\n  id\n  relation\n  reason\n  createdAt\n  source {\n    id\n    name\n    kind\n    __typename\n  }\n  child {\n    id\n    name\n    kind\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationLineage($id: ID!) {\n  annotation(id: $id) {\n    id\n    derivedFrom {\n      ...AnnotationDerivation\n      __typename\n    }\n    derivedAnnotations {\n      ...Annotation\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationDerivation on AnnotationDerivation {\n  id\n  relation\n  reason\n  createdAt\n  source {\n    id\n    name\n    kind\n    __typename\n  }\n  child {\n    id\n    name\n    kind\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationLineage($id: ID!) {\n  annotation(id: $id) {\n    id\n    derivedFrom {\n      ...AnnotationDerivation\n      __typename\n    }\n    derivedAnnotations {\n      ...Annotation\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAnnotationPlacementQueryAnnotation(AnnotationTrait, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
@@ -9422,7 +9439,7 @@ class GetPlacedAnnotationsQuery(BaseModel):
 
     class Meta:
         """Meta class for GetPlacedAnnotations """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetPlacedAnnotations($lens: ID!, $filters: AnnotationFilter) {\n  annotations(filters: $filters) {\n    ...Annotation\n    placementOn(lens: $lens) {\n      ...LensPlacement\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetPlacedAnnotations($lens: ID!, $filters: AnnotationFilter) {\n  annotations(filters: $filters) {\n    ...Annotation\n    placementOn(lens: $lens) {\n      ...LensPlacement\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAnnotationsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -9436,7 +9453,7 @@ class GetAnnotationsQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnnotations """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotations($filters: AnnotationFilter, $pagination: OffsetPaginationInput) {\n  annotations(filters: $filters, pagination: $pagination) {\n    ...Annotation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotations($filters: AnnotationFilter, $pagination: OffsetPaginationInput) {\n  annotations(filters: $filters, pagination: $pagination) {\n    ...Annotation\n    __typename\n  }\n}'
 
 class GetAnnotationCollectionQuery(BaseModel):
     """No documentation found for this operation."""
@@ -9449,7 +9466,7 @@ class GetAnnotationCollectionQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnnotationCollection """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationCollection($id: ID!) {\n  annotationCollection(id: $id) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationCollection($id: ID!) {\n  annotationCollection(id: $id) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
 
 class GetAnnotationCollectionsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -9463,7 +9480,7 @@ class GetAnnotationCollectionsQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnnotationCollections """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationCollections($filters: AnnotationCollectionFilter, $pagination: OffsetPaginationInput) {\n  annotationCollections(filters: $filters, pagination: $pagination) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationCollections($filters: AnnotationCollectionFilter, $pagination: OffsetPaginationInput) {\n  annotationCollections(filters: $filters, pagination: $pagination) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
 
 class SearchAnnotationCollectionsQueryOptions(BaseModel):
     """A named set of human-drawn annotations, owning the coordinate system they are drawn in. The CRUD counterpart of a table dataset's machine-produced rows: shapes a person draws and edits, sharing one drawing space and one registration story"""
@@ -9563,6 +9580,91 @@ class GetPlacedArrayDatasetsQuery(BaseModel):
     class Meta:
         """Meta class for GetPlacedArrayDatasets """
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayDataset on ArrayDataset {\n  descriptors\n  id\n  name\n  axisNames\n  shape\n  multiscale\n  acquisitionStart\n  acquisitionEnd\n  intrinsicSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  dataArrays {\n    id\n    level\n    shape\n    chunkShape\n    store {\n      ...ZarrStore\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetPlacedArrayDatasets($lens: ID!, $filters: ArrayDatasetFilter) {\n  arrayDatasets(filters: $filters) {\n    ...ArrayDataset\n    placementOn(lens: $lens) {\n      ...LensPlacement\n      __typename\n    }\n    __typename\n  }\n}'
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromShapes(BaseModel):
+    """One shape a derivation edge names, and the label value it became"""
+    typename: Literal['DerivationShape'] = Field(alias='__typename', default='DerivationShape', exclude=True)
+    label: int | None = Field(default=None)
+    "The value the shape's voxels carry in the derived data; null when the data was only computed along or within it"
+    annotation: Annotation | None = Field(default=None)
+    'The shape; null once it is deleted'
+    model_config = ConfigDict(frozen=True)
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromBase(BaseModel):
+    """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
+    shapes: tuple[GetShapeLabelsQueryArrayDatasetDerivedFromShapes, ...]
+    "(derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map"
+    model_config = ConfigDict(frozen=True)
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromBaseAffineTransformation(GetShapeLabelsQueryArrayDatasetDerivedFromBase, TransformationTrait, BaseModel):
+    """A general affine map, given as an M x (N+1) matrix with rows outermost"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromBaseByDimensionTransformation(GetShapeLabelsQueryArrayDatasetDerivedFromBase, TransformationTrait, BaseModel):
+    """Parts side by side, each mapping its own input axes onto its own output axes by one kind -- a pixel size on (y, x), the instants of each frame read from an array on t, a label mask's ids. Disjoint on both sides, so every axis has one map. An axis no part names is one the edge says nothing about: nothing passes through implicitly, which is how a registration crosses a rank boundary -- a (c,y,x) dataset placed into a (t,z,y,x) world names y and x and says nothing about c, t and z. `inputAxes` and `outputAxes` are the parts' axes, in part order"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromBaseIdentityTransformation(GetShapeLabelsQueryArrayDatasetDerivedFromBase, TransformationTrait, BaseModel):
+    """The identity map: input and output coordinates are the same"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromBaseMapAxisTransformation(GetShapeLabelsQueryArrayDatasetDerivedFromBase, TransformationTrait, BaseModel):
+    """A permutation of axes, mapping each input axis to an output axis by name"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromBaseRotationTransformation(GetShapeLabelsQueryArrayDatasetDerivedFromBase, TransformationTrait, BaseModel):
+    """A rotation, given as an orthonormal matrix"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromBaseScaleTransformation(GetShapeLabelsQueryArrayDatasetDerivedFromBase, TransformationTrait, BaseModel):
+    """A per-axis multiplication, with one entry per input axis"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromBaseSequenceTransformation(GetShapeLabelsQueryArrayDatasetDerivedFromBase, TransformationTrait, BaseModel):
+    """An ordered composition of steps, applied first to last: one edge, carrying its map as `steps`. The ingest writes one for a stepped lens and for a downsampled pyramid level (a scale, then the half-voxel translation)"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromBaseTranslationTransformation(GetShapeLabelsQueryArrayDatasetDerivedFromBase, TransformationTrait, BaseModel):
+    """A per-axis offset, with one entry per input axis"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromBaseUnmappableTransformation(GetShapeLabelsQueryArrayDatasetDerivedFromBase, TransformationTrait, BaseModel):
+    """A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
+
+class GetShapeLabelsQueryArrayDatasetDerivedFromBaseCatchAll(GetShapeLabelsQueryArrayDatasetDerivedFromBase, BaseModel):
+    """Catch all class for GetShapeLabelsQueryArrayDatasetDerivedFromBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class GetShapeLabelsQueryArrayDataset(DatasetTrait, BaseModel):
+    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
+    __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
+    typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
+    derived_from: tuple[Annotated[GetShapeLabelsQueryArrayDatasetDerivedFromBaseAffineTransformation | GetShapeLabelsQueryArrayDatasetDerivedFromBaseByDimensionTransformation | GetShapeLabelsQueryArrayDatasetDerivedFromBaseIdentityTransformation | GetShapeLabelsQueryArrayDatasetDerivedFromBaseMapAxisTransformation | GetShapeLabelsQueryArrayDatasetDerivedFromBaseRotationTransformation | GetShapeLabelsQueryArrayDatasetDerivedFromBaseScaleTransformation | GetShapeLabelsQueryArrayDatasetDerivedFromBaseSequenceTransformation | GetShapeLabelsQueryArrayDatasetDerivedFromBaseTranslationTransformation | GetShapeLabelsQueryArrayDatasetDerivedFromBaseUnmappableTransformation, Field(discriminator='typename')] | GetShapeLabelsQueryArrayDatasetDerivedFromBaseCatchAll, ...] = Field(alias='derivedFrom')
+    "The edges from this dataset's pixel grid back into the lenses it was computed from, when it is a derived dataset: one for a deconvolution or a resample, several for a fusion of channels or tiles. Empty for a dataset that was acquired rather than derived. The order is the priority its creator declared: the first edge is the primary parent, the one that places the dataset. They are edges, not labels: each carries the map itself, so a client can compose it -- and they are why a derived dataset inherits its sources' placements instead of needing its own registration"
+    model_config = ConfigDict(frozen=True)
+
+class GetShapeLabelsQuery(BaseModel):
+    """ Which shape each label value of a label map is: the members of its derivation edges."""
+    array_dataset: GetShapeLabelsQueryArrayDataset = Field(alias='arrayDataset')
+    'Get a single array dataset by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetShapeLabels """
+        id: ID
+
+    class Meta:
+        """Meta class for GetShapeLabels """
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    id\n    __typename\n  }\n  __typename\n}\n\nquery GetShapeLabels($id: ID!) {\n  arrayDataset(id: $id) {\n    derivedFrom {\n      shapes {\n        label\n        annotation {\n          ...Annotation\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}'
 
 class SearchArrayDatasetsQueryOptions(DatasetTrait, BaseModel):
     """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
@@ -10977,7 +11079,7 @@ class SearchArrayLensesQueryOptionsBaseArrayLens(SearchArrayLensesQueryOptionsBa
     """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
-    colors: tuple[tuple[int, ...] | None, ...]
+    colors: tuple[RGBAColor | None, ...]
     "The default colour of each channel the lens keeps, RGBA, in channel order: a tint, or where a single-hue colormap ends; null for a channel without one (a gradient map, or no default display). The default display is the authority (its dataset's, else what it was derived from). With `scene`, a channel that scene draws takes the colour its layer gives it instead -- a view of the lens, never stored"
 
 class SearchArrayLensesQueryOptionsBaseFixtureLens(SearchArrayLensesQueryOptionsBase, BaseModel):
@@ -20615,6 +20717,36 @@ Returns:
         if filters is not UNSET:
             variables['filters'] = filters
         return self.execute(GetPlacedArrayDatasetsQuery, variables, task=task).array_datasets
+
+    async def aget_shape_labels(self, id: IDCoercible, task: TaskLike | None=None) -> GetShapeLabelsQueryArrayDataset:
+        """GetShapeLabels 
+ Which shape each label value of a label map is: the members of its derivation edges.
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetShapeLabelsQueryArrayDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetShapeLabelsQuery, variables, task=task)).array_dataset
+
+    def get_shape_labels(self, id: IDCoercible, task: TaskLike | None=None) -> GetShapeLabelsQueryArrayDataset:
+        """GetShapeLabels 
+ Which shape each label value of a label map is: the members of its derivation edges.
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetShapeLabelsQueryArrayDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetShapeLabelsQuery, variables, task=task).array_dataset
 
     async def asearch_array_datasets(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, fits: list[FitsConstraintInput] | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, offset: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchArrayDatasetsQueryOptions, ...]:
         """SearchArrayDatasets 

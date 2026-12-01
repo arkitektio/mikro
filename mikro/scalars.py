@@ -242,6 +242,36 @@ class Micrometers(float):
         return cls(v)
 
 
+class RGBAColor(list[int]):
+    """A colour as red, green, blue and alpha, each 0..255 (the server's `RGBAColor`)."""
+
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls,
+        source_type: Any,  # noqa: ANN401
+        _handler: GetCoreSchemaHandler,
+    ) -> CoreSchema:
+        """Get the pydantic core schema for the validator function"""
+        return core_schema.no_info_plain_validator_function(cls.validate)
+
+    @classmethod
+    def validate(cls, v: list[int] | tuple[int, ...]) -> RGBAColor:
+        """Three or four components, alpha 255 when left out."""
+        values = [int(component) for component in v]
+        if len(values) == 3:
+            values.append(255)
+        if len(values) != 4:
+            raise ValueError(
+                f"A colour has four components, red, green, blue and alpha; got {len(values)}."
+            )
+        return cls(values)
+
+    @property
+    def hex(self) -> str:
+        """`#rrggbb`."""
+        return "#{:02x}{:02x}{:02x}".format(*self[:3])
+
+
 class ThreeDVector(list[float]):
     """A custom scalar to represent a vertex of a shape.
 

@@ -23,6 +23,9 @@ fragment Annotation on Annotation {
   tracedOn {
     id
   }
+  collection {
+    id
+  }
 }
 
 fragment AnnotationCollection on AnnotationCollection {

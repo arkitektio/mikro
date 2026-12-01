@@ -33,6 +33,7 @@
                 "ImageFileLike": "mikro.scalars.ImageFileLike",
                 "KulisseLike": "mikro.scalars.KulisseLike",
                 "ThreeDVector": "mikro.scalars.ThreeDVector",
+                "RGBAColor": "mikro.scalars.RGBAColor",
                 "GenericQuantity": "kanne.scalars.GenericQuantity",
                 "Length": "kanne.scalars.Length",
                 "Unit": "kanne.scalars.Unit",
