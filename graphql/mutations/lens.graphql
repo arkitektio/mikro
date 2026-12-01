@@ -70,3 +70,14 @@ mutation SetLensDefaultScene($input: SetLensDefaultSceneInput!) {
 mutation DeleteLens($input: DeleteLensInput!) {
   deleteLens(input: $input)
 }
+
+mutation SetDefaultDisplay($input: SetDefaultDisplayInput!) {
+  setDefaultDisplay(input: $input) {
+    id
+    colormap
+    color
+    climMin
+    climMax
+    gamma
+  }
+}

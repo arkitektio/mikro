@@ -35,13 +35,16 @@ query SearchRelatedLenses(
   $offset: Int = 0
 ) {
   options: lenses(
-    filters: { kind: %(kind)s, search: $search, ids: $values, requires: $requires, relatedTo: { annotation: $%(argument)s, relation: %(relation)s } }
+    filters: { kind: %(kind)s, search: $search, ids: $values, requires: $requires, relatedTo: { annotation: $%(argument)s, relation: %(relation)s }%(cropped)s }
     pagination: { limit: $limit, offset: $offset }
   ) {
     value: id
     label: title
     description: detail
     group: origin
+    ... on ArrayLens {
+      colors: displayColors
+    }
   }
 }
 """
@@ -79,12 +82,14 @@ def related_lenses_query(
     argument: str,
     relation: AnnotationLensRelation = AnnotationLensRelation.OVERLAPS,
     kind: LensKind = LensKind.ARRAY,
+    cropped: bool | None = None,
 ) -> str:
     """The query behind :func:`lenses_related_to`."""
     return _LENSES % {
         "argument": _checked("lenses_related_to", argument),
         "relation": getattr(relation, "value", relation),
         "kind": getattr(kind, "value", kind),
+        "cropped": "" if cropped is None else f", cropped: {str(cropped).lower()}",
     }
 
 
@@ -104,14 +109,16 @@ def lenses_related_to(
     relation: AnnotationLensRelation = AnnotationLensRelation.OVERLAPS,
     *,
     kind: LensKind = LensKind.ARRAY,
+    cropped: bool | None = None,
 ) -> AssignWidgetInput:
     """A lens argument picked after the annotation argument `argument`, narrowed by `relation`.
 
     Until the annotation is chosen every lens the type accepts is offered, and the user
-    can lift the narrowing.
+    can lift the narrowing. ``cropped=False`` leaves out the crops (lenses narrowing a
+    SPACE axis), ``True`` offers only them.
     """
     return StructurePicker(
-        related_lenses_query(argument, relation, kind), "mikro", [argument]
+        related_lenses_query(argument, relation, kind, cropped), "mikro", [argument]
     )
 
 

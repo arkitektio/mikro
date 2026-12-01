@@ -1278,6 +1278,11 @@ enum ArrayDatasetField {
 }
 
 input ArrayDatasetFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -1617,6 +1622,16 @@ type ArrayLens implements Lens @key(fields: "id", resolvable: true) @identified(
   """
   scenes: [Scene!]!
   dataset: ArrayDataset!
+
+  """
+  Whether the selection narrows a SPACE axis: a crop, not a channel or a frame of the whole field
+  """
+  cropped: Boolean!
+
+  """
+  The default colour of each channel the lens keeps, RGBA, in channel order: a tint, or where a single-hue colormap ends; null for a channel without one (a gradient map, or no default display). The default display is the authority (its dataset's, else what it was derived from). With `scene`, a channel that scene draws takes the colour its layer gives it instead -- a view of the lens, never stored
+  """
+  displayColors(scene: ID = null): [[Int!]]!
 
   """
   What this selection structurally is: its dataset's `spec` vocabulary, read over the shape its slices cut out. Materialized when the lens is made -- a lens and its dataset are immutable -- and what the `arraySpec` filter reads. An axis counts only when the lens keeps more than one position along it, so one plane of a [VOLUME, MULTICHANNEL] stack is [IMAGE, MULTICHANNEL], one channel of that is [IMAGE], and one row of an image is [PROFILE, TRACE]. The whole lens answers what its dataset does
@@ -3239,6 +3254,11 @@ type CoordinateAnchor @key(fields: "id", resolvable: true) @identified(by: "@mik
   segmentation: Segmentation
 
   """
+  How the values at this coordinate are drawn unless a layer says otherwise (`setDefaultDisplay`)
+  """
+  defaultDisplay: DefaultDisplay
+
+  """
   What a person calls the data at this coordinate (`setPositionLabel`): read before `channelLabel` when a lens is named
   """
   positionLabel: PositionLabel
@@ -3299,6 +3319,7 @@ input CoordinateAnchorInput {
   valueHistogram: ValueHistogramInput = null
   label: LabelInput = null
   segmentation: SegmentationInput = null
+  defaultDisplay: DefaultDisplayInput = null
   lightGraph: LightpathGraphInput = null
   phasorHistogram: PhasorHistogramInput = null
   phasorCalibration: PhasorCalibrationInput = null
@@ -4369,6 +4390,15 @@ input CreateVolumeLayerInput {
   order: Int = null
 }
 
+"""An app the organization's data was made with, and how much of it"""
+type CreatingApp {
+  """The app's identifier, as `RootFilter.app` takes it"""
+  identifier: String!
+
+  """How many it made: of what `roots` lists, or of the asked kind"""
+  count: Int!
+}
+
 """
 One level of a dataset's resolution pyramid: a zarr-backed array, with its own voxel-index coordinate system and a stored edge into the dataset's intrinsic space
 """
@@ -4451,6 +4481,52 @@ input DatasetIdentifiesInput @unionElementOf(union: "IdentificationInput", discr
 
 """Date with time (isoformat)"""
 scalar DateTime
+
+"""
+How the values at an anchor's coordinates are drawn unless a layer says otherwise: what a new intensity layer over them takes for what it leaves unset, and what data derived from them inherits (the colour through any but a CATEGORIZED derivation, the window only through IDENTICAL ones)
+"""
+type DefaultDisplay @key(fields: "id", resolvable: true) {
+  id: ID!
+
+  """The colormap; 'intensity' beside a tint"""
+  colormap: ColorMap
+
+  """A solid RGBA tint, four components 0..255"""
+  color: [Int!]
+
+  """Lower contrast limit"""
+  climMin: Float
+
+  """Upper contrast limit"""
+  climMax: Float
+
+  """Gamma correction"""
+  gamma: Float
+
+  """
+  (dataset-wide anchor) The channel positions drawn as red, green and blue of one picture
+  """
+  rgb: [Int!]
+
+  """(with `rgb`) Per-component gains, red, green, blue"""
+  whiteBalance: [Float!]
+
+  """Who set it; null when ingest recorded it"""
+  creator: User
+}
+
+"""
+How the values at an anchor's coordinates are drawn unless a layer says otherwise. Every field is optional; what is left out falls through to the data it was derived from, then to the defaults
+"""
+input DefaultDisplayInput {
+  colormap: ColorMap = null
+  color: [Int!] = null
+  climMin: Float = null
+  climMax: Float = null
+  gamma: Float = null
+  rgb: [Int!] = null
+  whiteBalance: [Float!] = null
+}
 
 """Input for deleting a camera tour by ID"""
 input DeleteAnimationInput {
@@ -5464,6 +5540,11 @@ enum FileField {
 }
 
 input FileFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -6327,6 +6408,11 @@ enum FolderField {
 }
 
 input FolderFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -8158,6 +8244,11 @@ input LensFilter {
   kind: LensKind
 
   """
+  Filter by whether the lens is a crop: false keeps the lenses over the whole field (a channel, a frame, the whole dataset) and drops those narrowing a SPACE axis; true keeps only the crops. Every lens that is not an array lens counts as uncropped
+  """
+  cropped: Boolean
+
+  """
   Filter to the array lenses whose selection satisfies every one of these specs, e.g. [IMAGE] for every plane, single-channel or not, or [PROFILE, TRACE] for what a chart draws as a trace. The spec is the selection's, not the dataset's: an axis counts only when the lens keeps more than one position along it, so one plane of a stack matches [IMAGE] and its dataset [VOLUME]
   """
   arraySpec: [ArrayDatasetSpec!]
@@ -8423,6 +8514,40 @@ type Lineage {
   truncated: Boolean!
 }
 
+"""
+The action a lineage step's task ran, as rekuest named it in the task's provenance token
+"""
+type LineageAction {
+  """
+  The action's id on the rekuest that issued the token: what `@rekuest/action` takes
+  """
+  id: ID
+
+  """
+  The action's hash: the same function on any rekuest instance. Group by this
+  """
+  hash: String!
+
+  """The action's name when the task was assigned"""
+  name: String
+}
+
+"""
+The app a lineage node was made with: the client its creation was recorded under, and that client's app
+"""
+type LineageApp {
+  """
+  The app's identifier (e.g. 'openuc'). Null when the client was registered without a release
+  """
+  identifier: String
+
+  """The app release's version"""
+  version: String
+
+  """The OAuth client id it wrote through: one installation of the app"""
+  clientId: ID!
+}
+
 """One axis of an array dataset in a lineage, at its full resolution"""
 type LineageAxis {
   """The axis' name, e.g. 'z', 'c' or 'tau'"""
@@ -8483,6 +8608,11 @@ type LineageEdge {
   (DERIVATION) Whether this is the child's primary parent: the first edge its creator declared, the one that places it
   """
   primary: Boolean!
+
+  """
+  The action (function) its task ran. Null without a task, or for a task recorded before rekuest named actions in its tokens
+  """
+  action: LineageAction
 
   """
   The parent's lens this step was computed from -- the one whose space a derivation lands in, the whole lens for an export -- always one of the parent's `lenses`. Null when the parent is a file
@@ -8605,6 +8735,16 @@ type LineageNode {
   (array dataset) How many resolution levels it holds, level 0 included. 0 for every other kind
   """
   levels: Int!
+
+  """
+  The app it was made with, from its creation's provenance record -- through a task or not (an upload names the app it came from). Null where that record or its client is gone
+  """
+  app: LineageApp
+
+  """
+  The sub of the user it was made for, from the same record: the assigner of the task it was made through, else the user who wrote it
+  """
+  creator: ID
 }
 
 """
@@ -9892,6 +10032,11 @@ type Mutation {
   Name the positions a lens pins (a channel, a frame), or remove the name: how a lens is named. The name sits at the coordinate anchor of those positions, beside what ingest recorded there, and every lens pinning them -- this one, its crops, the sub-lens a scene draws the channel through -- is called by it (`Lens.name`). A crop is named by the annotation it was cut to, a container by its own name
   """
   setPositionLabel(input: SetPositionLabelInput!): Lens! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Set how a channel is drawn unless a layer says otherwise -- from fields, or from an intensity layer ('make this the default') -- or remove it by naming a lens and no field. It sits at the channel's coordinate anchor; every intensity layer created over the channel without a colour, and data derived from it, reads it
+  """
+  setDefaultDisplay(input: SetDefaultDisplayInput!): DefaultDisplay @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
   Nominate the scene to open for a lens, and take its thumbnail from. Null clears it. On an unsliced lens this writes its dataset's nomination: the lens is the dataset, looked at whole
@@ -12394,6 +12539,11 @@ type Query {
   roots(kinds: [LineageNodeKind!] = null, pagination: OffsetPaginationInput = null, filters: RootFilter = null): [RootNode!]! @auth(required_scopes: ["mikro_read"])
 
   """
+  The apps the organization's data was made with, most first, with how much each made. Without `kind`: over what `roots` lists (its parentless data), so an app that only derives data is not offered -- what `roots`' `filters.app` takes. With `kind`: over every row of that kind -- what that kind's list filter `createdWithApp` takes. Read off each row's creation provenance record (the client it was written through, task or not)
+  """
+  createdWithApps(kind: LineageNodeKind = null): [CreatingApp!]! @auth(required_scopes: ["mikro_read"])
+
+  """
   What was made from each of many containers or files, `down` hops deep, in one walk: a page of tiles asks once rather than once per tile. Kind-blind like `lineage` -- a table uploaded on its own is a root just as a converted series is -- but downstream only, and without the edges, lenses and arrays `lineage` carries. `limit` is shared by every root; `fanout` caps the hops per node. A root another organization owns answers nothing, so the result can be shorter than `starts`
   """
   descendants(starts: [LineageRootInput!]!, down: Int! = 3, limit: Int! = 500, fanout: Int! = 20): [Descendants!]! @auth(required_scopes: ["mikro_read"])
@@ -12802,6 +12952,11 @@ input RootFilter {
   Only what is named with this text, anywhere in the name, ignoring case, or (array and table datasets) whose name and description mean something close to it. A file also matches by the name of a series converted out of it. An unnamed mesh or network collection never matches. Ranked instead of newest first: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning
   """
   search: String = null
+
+  """
+  Only what was made with this app (its identifier, e.g. 'openuc'): through one of its clients, by a task or not, as the creation's provenance record names it -- the app `lineage` names on a node
+  """
+  app: String = null
 
   """
   Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out
@@ -13233,6 +13388,11 @@ input SceneFilter {
   lens: ID
 
   """
+  Filter to the scenes drawing something computed from this annotation: a layer over a container whose derivation names the shape (what its `derivedResidents` lists), or over a selection of one. Where an analysis of a drawn shape put its results; with `ordering: [{createdAt: DESC}]` and a limit of 1, the latest
+  """
+  showsDerivedFromAnnotation: ID
+
+  """
   Filter to the scene this lens nominates as its default -- a container's whole lens for the container. A choice someone made, not the set of scenes that show the lens; for that, ask the lens' `scenes`
   """
   defaultForLens: ID
@@ -13592,6 +13752,23 @@ type SeriesChartLayer implements ChartLayer @key(fields: "id", resolvable: true)
   The unit the value column's values are in, as the table declares it. Null when the column declares none. A chart may hold layers in several units: it commits only to its axis
   """
   valueUnit: Unit
+}
+
+"""Input for setting how a channel is drawn unless a layer says otherwise"""
+input SetDefaultDisplayInput {
+  colormap: ColorMap = null
+  color: [Int!] = null
+  climMin: Float = null
+  climMax: Float = null
+  gamma: Float = null
+  rgb: [Int!] = null
+  whiteBalance: [Float!] = null
+
+  """The single-channel array lens whose channel to set it for"""
+  lens: ID = null
+
+  """An intensity layer whose look to make the default of its lens' channel"""
+  layer: ID = null
 }
 
 """
@@ -13982,6 +14159,11 @@ enum SparseDatasetField {
 }
 
 input SparseDatasetFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -14543,6 +14725,11 @@ enum TableDatasetField {
 }
 
 input TableDatasetFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -16491,7 +16678,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | DataArray | DerivationConflict | DistributionChartLayer | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | LightPath | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | Metric | MetricTarget | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | RgbLayer | RotationTransformation | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | LightPath | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | Metric | MetricTarget | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | RgbLayer | RotationTransformation | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

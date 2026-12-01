@@ -1548,6 +1548,7 @@ class AnnotationSpecInput(BaseModel):
 
 class ArrayDatasetFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring) or by the meaning of the query against name and description. Ranked: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning; an explicit `ordering` replaces that ranking')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
@@ -1749,6 +1750,7 @@ class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
     value_histogram: 'ValueHistogramInput | None' = Field(validation_alias=AliasChoices('value_histogram', 'valueHistogram'), serialization_alias='valueHistogram', default=None)
     label: 'LabelInput | None' = None
     segmentation: 'SegmentationInput | None' = None
+    default_display: 'DefaultDisplayInput | None' = Field(validation_alias=AliasChoices('default_display', 'defaultDisplay'), serialization_alias='defaultDisplay', default=None)
     light_graph: 'LightpathGraphInput | None' = Field(validation_alias=AliasChoices('light_graph', 'lightGraph'), serialization_alias='lightGraph', default=None)
     phasor_histogram: 'PhasorHistogramInput | None' = Field(validation_alias=AliasChoices('phasor_histogram', 'phasorHistogram'), serialization_alias='phasorHistogram', default=None)
     phasor_calibration: 'PhasorCalibrationInput | None' = Field(validation_alias=AliasChoices('phasor_calibration', 'phasorCalibration'), serialization_alias='phasorCalibration', default=None)
@@ -2357,6 +2359,17 @@ class CreateVolumeLayerInput(BaseModel):
     order: int | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class DefaultDisplayInput(BaseModel):
+    """How the values at an anchor's coordinates are drawn unless a layer says otherwise. Every field is optional; what is left out falls through to the data it was derived from, then to the defaults"""
+    colormap: ColorMap | None = None
+    color: tuple[int, ...] | None = None
+    clim_min: float | None = Field(validation_alias=AliasChoices('clim_min', 'climMin'), serialization_alias='climMin', default=None)
+    clim_max: float | None = Field(validation_alias=AliasChoices('clim_max', 'climMax'), serialization_alias='climMax', default=None)
+    gamma: float | None = None
+    rgb: tuple[int, ...] | None = None
+    white_balance: tuple[float, ...] | None = Field(validation_alias=AliasChoices('white_balance', 'whiteBalance'), serialization_alias='whiteBalance', default=None)
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DeleteAnimationInput(BaseModel):
     """Input for deleting a camera tour by ID"""
     id: ID = Field(description='The ID of the tour to delete')
@@ -2756,6 +2769,7 @@ class LensFilter(BaseModel):
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the lenses satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every lens, restored when what they count changes (a derivation edge, a shape drawn). A key only some kinds declare holds of no lens of another kind. A key no lens declares is refused rather than ignored')
     fits: tuple[FitsConstraintInput, ...] | None = Field(default=None, description="Only objects at least one of these implementations can handle: their `Fits` as `Implementation.fits.compiledPath`, with their agent's hardware.")
     kind: LensKind | None = Field(default=None, description='Filter by the kind of container the lens selects over')
+    cropped: bool | None = Field(default=None, description='Filter by whether the lens is a crop: false keeps the lenses over the whole field (a channel, a frame, the whole dataset) and drops those narrowing a SPACE axis; true keeps only the crops. Every lens that is not an array lens counts as uncropped')
     array_spec: tuple[ArrayDatasetSpec, ...] | None = Field(validation_alias=AliasChoices('array_spec', 'arraySpec'), serialization_alias='arraySpec', default=None, description="Filter to the array lenses whose selection satisfies every one of these specs, e.g. [IMAGE] for every plane, single-channel or not, or [PROFILE, TRACE] for what a chart draws as a trace. The spec is the selection's, not the dataset's: an axis counts only when the lens keeps more than one position along it, so one plane of a stack matches [IMAGE] and its dataset [VOLUME]")
     table_spec: tuple[TableDatasetSpec, ...] | None = Field(validation_alias=AliasChoices('table_spec', 'tableSpec'), serialization_alias='tableSpec', default=None, description="Filter to the table lenses whose selection satisfies every one of these specs, e.g. [POINTS_2D, TRACKED]. The spec is the selection's: a coordinate column a window pins to one value (min == max) does not count, so one frame of a tracking table does not match [TIMED]")
     sparse_spec: tuple[SparseDatasetSpec, ...] | None = Field(validation_alias=AliasChoices('sparse_spec', 'sparseSpec'), serialization_alias='sparseSpec', default=None, description='Filter to the sparse lenses whose selection satisfies every one of these specs, e.g. [SLICE] for the lenses a SPARSE colour or filter picker entry accepts. An axis a window pins to one position does not count')
@@ -3195,6 +3209,19 @@ class SelectorInput(BaseModel):
     index: int
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class SetDefaultDisplayInput(BaseModel):
+    """Input for setting how a channel is drawn unless a layer says otherwise"""
+    colormap: ColorMap | None = None
+    color: tuple[int, ...] | None = None
+    clim_min: float | None = Field(validation_alias=AliasChoices('clim_min', 'climMin'), serialization_alias='climMin', default=None)
+    clim_max: float | None = Field(validation_alias=AliasChoices('clim_max', 'climMax'), serialization_alias='climMax', default=None)
+    gamma: float | None = None
+    rgb: tuple[int, ...] | None = None
+    white_balance: tuple[float, ...] | None = Field(validation_alias=AliasChoices('white_balance', 'whiteBalance'), serialization_alias='whiteBalance', default=None)
+    lens: ID | None = Field(default=None, description='The single-channel array lens whose channel to set it for')
+    layer: ID | None = Field(default=None, description="An intensity layer whose look to make the default of its lens' channel")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class SetLensDefaultSceneInput(BaseModel):
     """Nominate the scene to open for a lens, and take its thumbnail from"""
     lens: ID = Field(description='The lens to nominate a scene for')
@@ -3284,6 +3311,7 @@ class StrFilterLookup(BaseModel):
 
 class TableDatasetFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring) or by the meaning of the query against name and description. Ranked: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning; an explicit `ordering` replaces that ranking')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
@@ -8723,6 +8751,35 @@ class DeleteLensMutation(BaseModel):
         """Meta class for DeleteLens """
         document = 'mutation DeleteLens($input: DeleteLensInput!) {\n  deleteLens(input: $input)\n}'
 
+class SetDefaultDisplayMutationSetDefaultDisplay(BaseModel):
+    """How the values at an anchor's coordinates are drawn unless a layer says otherwise: what a new intensity layer over them takes for what it leaves unset, and what data derived from them inherits (the colour through any but a CATEGORIZED derivation, the window only through IDENTICAL ones)"""
+    typename: Literal['DefaultDisplay'] = Field(alias='__typename', default='DefaultDisplay', exclude=True)
+    id: ID
+    colormap: ColorMap | None = Field(default=None)
+    "The colormap; 'intensity' beside a tint"
+    color: tuple[int, ...] | None = Field(default=None)
+    'A solid RGBA tint, four components 0..255'
+    clim_min: float | None = Field(default=None, alias='climMin')
+    'Lower contrast limit'
+    clim_max: float | None = Field(default=None, alias='climMax')
+    'Upper contrast limit'
+    gamma: float | None = Field(default=None)
+    'Gamma correction'
+    model_config = ConfigDict(frozen=True)
+
+class SetDefaultDisplayMutation(BaseModel):
+    """No documentation found for this operation."""
+    set_default_display: SetDefaultDisplayMutationSetDefaultDisplay | None = Field(default=None, alias='setDefaultDisplay')
+    "Set how a channel is drawn unless a layer says otherwise -- from fields, or from an intensity layer ('make this the default') -- or remove it by naming a lens and no field. It sits at the channel's coordinate anchor; every intensity layer created over the channel without a colour, and data derived from it, reads it"
+
+    class Arguments(BaseModel):
+        """Arguments for SetDefaultDisplay """
+        input: SetDefaultDisplayInput
+
+    class Meta:
+        """Meta class for SetDefaultDisplay """
+        document = 'mutation SetDefaultDisplay($input: SetDefaultDisplayInput!) {\n  setDefaultDisplay(input: $input) {\n    id\n    colormap\n    color\n    climMin\n    climMax\n    gamma\n    __typename\n  }\n}'
+
 class CreateMeshCollectionMutation(BaseModel):
     """No documentation found for this operation."""
     create_mesh_collection: MeshCollection = Field(alias='createMeshCollection')
@@ -10920,6 +10977,8 @@ class SearchArrayLensesQueryOptionsBaseArrayLens(SearchArrayLensesQueryOptionsBa
     """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
+    colors: tuple[tuple[int, ...] | None, ...]
+    "The default colour of each channel the lens keeps, RGBA, in channel order: a tint, or where a single-hue colormap ends; null for a channel without one (a gradient map, or no default display). The default display is the authority (its dataset's, else what it was derived from). With `scene`, a channel that scene draws takes the colour its layer gives it instead -- a view of the lens, never stored"
 
 class SearchArrayLensesQueryOptionsBaseFixtureLens(SearchArrayLensesQueryOptionsBase, BaseModel):
     """A selection over a fixture by windows in its own space: a clip box, or the whole model"""
@@ -10957,7 +11016,7 @@ class SearchArrayLensesQuery(BaseModel):
  what the agents that could take the form can handle, handed on the same way.
  A row is the lens' `title` (what a layer over it is called, never empty), under its `origin` (its
  container, which a picker says once as a heading: `group`), beside its `detail` (what it selects
- that the name does not say)."""
+ that the name does not say), and `colors`: each kept channel's default colour, for a dot beside it."""
     options: tuple[Annotated[SearchArrayLensesQueryOptionsBaseAnnotationLens | SearchArrayLensesQueryOptionsBaseArrayLens | SearchArrayLensesQueryOptionsBaseFixtureLens | SearchArrayLensesQueryOptionsBaseMeshLens | SearchArrayLensesQueryOptionsBaseNetworkLens | SearchArrayLensesQueryOptionsBaseSparseLens | SearchArrayLensesQueryOptionsBaseTableLens, Field(discriminator='typename')] | SearchArrayLensesQueryOptionsBaseCatchAll, ...]
     'List lenses: selections over array datasets (by slices) and over tables, sparse datasets, meshes, networks and annotation collections (by windows), a heterogeneous list of lens kinds'
 
@@ -10972,7 +11031,7 @@ class SearchArrayLensesQuery(BaseModel):
 
     class Meta:
         """Meta class for SearchArrayLenses """
-        document = 'query SearchArrayLenses($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!], $fits: [FitsConstraintInput!], $limit: Int, $offset: Int = 0) {\n  options: lenses(\n    filters: { kind: ARRAY, search: $search, ids: $values, requires: $requires, fits: $fits }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label: title\n    description: detail\n    group: origin\n    __typename\n  }\n}'
+        document = 'query SearchArrayLenses($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!], $fits: [FitsConstraintInput!], $limit: Int, $offset: Int = 0) {\n  options: lenses(\n    filters: { kind: ARRAY, search: $search, ids: $values, requires: $requires, fits: $fits }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label: title\n    description: detail\n    group: origin\n    ... on ArrayLens {\n      colors: displayColors\n    }\n    __typename\n  }\n}'
 
 class SearchTableLensesQueryOptionsBase(BaseModel):
     """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
@@ -18265,6 +18324,92 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteLensMutation, variables, task=task).delete_lens
 
+    async def aset_default_display(self, colormap: ColorMap | None | UnsetType=UNSET, color: Iterable[int] | None | UnsetType=UNSET, clim_min: float | None | UnsetType=UNSET, clim_max: float | None | UnsetType=UNSET, gamma: float | None | UnsetType=UNSET, rgb: Iterable[int] | None | UnsetType=UNSET, white_balance: Iterable[float] | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, layer: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetDefaultDisplayMutationSetDefaultDisplay | None:
+        """SetDefaultDisplay 
+
+Set how a channel is drawn unless a layer says otherwise -- from fields, or from an intensity layer ('make this the default') -- or remove it by naming a lens and no field. It sits at the channel's coordinate anchor; every intensity layer created over the channel without a colour, and data derived from it, reads it
+
+Args:
+    colormap: ColorMap
+    color: The `Int` scalar type represents non-fractional signed whole numeric values. Int can represent values between -(2^31) and 2^31 - 1. (required) (list)
+    clim_min: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
+    clim_max: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
+    gamma: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
+    rgb: The `Int` scalar type represents non-fractional signed whole numeric values. Int can represent values between -(2^31) and 2^31 - 1. (required) (list)
+    white_balance: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point). (required) (list)
+    lens: The single-channel array lens whose channel to set it for
+    layer: An intensity layer whose look to make the default of its lens' channel
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    SetDefaultDisplayMutationSetDefaultDisplay | None
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        if colormap is not UNSET:
+            _input['colormap'] = colormap
+        if color is not UNSET:
+            _input['color'] = color
+        if clim_min is not UNSET:
+            _input['climMin'] = clim_min
+        if clim_max is not UNSET:
+            _input['climMax'] = clim_max
+        if gamma is not UNSET:
+            _input['gamma'] = gamma
+        if rgb is not UNSET:
+            _input['rgb'] = rgb
+        if white_balance is not UNSET:
+            _input['whiteBalance'] = white_balance
+        if lens is not UNSET:
+            _input['lens'] = lens
+        if layer is not UNSET:
+            _input['layer'] = layer
+        variables['input'] = _input
+        return (await self.aexecute(SetDefaultDisplayMutation, variables, task=task)).set_default_display
+
+    def set_default_display(self, colormap: ColorMap | None | UnsetType=UNSET, color: Iterable[int] | None | UnsetType=UNSET, clim_min: float | None | UnsetType=UNSET, clim_max: float | None | UnsetType=UNSET, gamma: float | None | UnsetType=UNSET, rgb: Iterable[int] | None | UnsetType=UNSET, white_balance: Iterable[float] | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, layer: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetDefaultDisplayMutationSetDefaultDisplay | None:
+        """SetDefaultDisplay 
+
+Set how a channel is drawn unless a layer says otherwise -- from fields, or from an intensity layer ('make this the default') -- or remove it by naming a lens and no field. It sits at the channel's coordinate anchor; every intensity layer created over the channel without a colour, and data derived from it, reads it
+
+Args:
+    colormap: ColorMap
+    color: The `Int` scalar type represents non-fractional signed whole numeric values. Int can represent values between -(2^31) and 2^31 - 1. (required) (list)
+    clim_min: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
+    clim_max: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
+    gamma: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
+    rgb: The `Int` scalar type represents non-fractional signed whole numeric values. Int can represent values between -(2^31) and 2^31 - 1. (required) (list)
+    white_balance: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point). (required) (list)
+    lens: The single-channel array lens whose channel to set it for
+    layer: An intensity layer whose look to make the default of its lens' channel
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    SetDefaultDisplayMutationSetDefaultDisplay | None
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        if colormap is not UNSET:
+            _input['colormap'] = colormap
+        if color is not UNSET:
+            _input['color'] = color
+        if clim_min is not UNSET:
+            _input['climMin'] = clim_min
+        if clim_max is not UNSET:
+            _input['climMax'] = clim_max
+        if gamma is not UNSET:
+            _input['gamma'] = gamma
+        if rgb is not UNSET:
+            _input['rgb'] = rgb
+        if white_balance is not UNSET:
+            _input['whiteBalance'] = white_balance
+        if lens is not UNSET:
+            _input['lens'] = lens
+        if layer is not UNSET:
+            _input['layer'] = layer
+        variables['input'] = _input
+        return self.execute(SetDefaultDisplayMutation, variables, task=task).set_default_display
+
     async def acreate_mesh_collection(self, store: FabriksCoercible, axes: Iterable[AxisInput | AxisName], name: str | None | UnsetType=UNSET, folder: IDCoercible | None | UnsetType=UNSET, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, source_files: Iterable[SourceFileInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeshCollection:
         """CreateMeshCollection 
 
@@ -22257,7 +22402,7 @@ Returns:
  what the agents that could take the form can handle, handed on the same way.
  A row is the lens' `title` (what a layer over it is called, never empty), under its `origin` (its
  container, which a picker says once as a heading: `group`), beside its `detail` (what it selects
- that the name does not say).
+ that the name does not say), and `colors`: each kept channel's default colour, for a dot beside it.
 
 Args:
     search (str | None, optional): No description. 
@@ -22294,7 +22439,7 @@ Returns:
  what the agents that could take the form can handle, handed on the same way.
  A row is the lens' `title` (what a layer over it is called, never empty), under its `origin` (its
  container, which a picker says once as a heading: `group`), beside its `detail` (what it selects
- that the name does not say).
+ that the name does not say), and `colors`: each kept channel's default colour, for a dot beside it.
 
 Args:
     search (str | None, optional): No description. 

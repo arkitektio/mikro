@@ -62,7 +62,7 @@ query GetLenses($filters: LensFilter, $pagination: OffsetPaginationInput) {
 # what the agents that could take the form can handle, handed on the same way.
 # A row is the lens' `title` (what a layer over it is called, never empty), under its `origin` (its
 # container, which a picker says once as a heading: `group`), beside its `detail` (what it selects
-# that the name does not say).
+# that the name does not say), and `colors`: each kept channel's default colour, for a dot beside it.
 query SearchArrayLenses(
   $search: String
   $values: [ID!]
@@ -79,6 +79,9 @@ query SearchArrayLenses(
     label: title
     description: detail
     group: origin
+    ... on ArrayLens {
+      colors: displayColors
+    }
   }
 }
 
