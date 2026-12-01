@@ -53,3 +53,9 @@ query PreflightDeleteAnnotation($id: ID!) {
     ...DeletePreflight
   }
 }
+
+query PreflightDeleteDerived($kind: LineageNodeKind!, $id: ID!, $ownOnly: Boolean! = false) {
+  preflightDeleteDerived(kind: $kind, id: $id, ownOnly: $ownOnly) {
+    ...DeletePreflight
+  }
+}

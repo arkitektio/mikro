@@ -1439,6 +1439,7 @@ class AddManyToCollaborationInput(BaseModel):
 
 class AnimationFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
@@ -1469,6 +1470,7 @@ class AnimationWaypointInput(BaseModel):
 
 class AnnotationCollectionFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
     created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
@@ -1492,6 +1494,7 @@ class AnnotationCollectionFilter(BaseModel):
 
 class AnnotationFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
     created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
@@ -1549,7 +1552,7 @@ class AnnotationSpecInput(BaseModel):
 
 class ArrayDatasetFilter(BaseModel):
     """No documentation"""
-    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it")
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring) or by the meaning of the query against name and description. Ranked: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning; an explicit `ordering` replaces that ranking')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
@@ -1646,6 +1649,7 @@ class ChangeFolderInput(BaseModel):
 
 class ChartFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
     created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
@@ -1664,6 +1668,7 @@ class ChartFilter(BaseModel):
 
 class ChartLayerFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     id: ID | None = None
     kind: ChartLayerKindChoices | None = None
@@ -1768,6 +1773,7 @@ class CoordinateInput(BaseModel):
 
 class CoordinateSystemFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
@@ -2613,6 +2619,7 @@ class FitsConstraintInput(BaseModel):
 
 class FixtureFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
     created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
@@ -2641,6 +2648,7 @@ class FromFileLike(BaseModel):
 
 class GridFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
     created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
@@ -2711,6 +2719,7 @@ class LabelRenderInput(BaseModel):
 
 class LayerFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     in_collaboration: ID | None = Field(validation_alias=AliasChoices('in_collaboration', 'inCollaboration'), serialization_alias='inCollaboration', default=None, description='Only what is in this collaboration (its key): put in, or part of what was')
     created_under: ID | None = Field(validation_alias=AliasChoices('created_under', 'createdUnder'), serialization_alias='createdUnder', default=None, description='Only what the workflow (its root task id) created')
@@ -2753,6 +2762,7 @@ class LensBoxInput(BaseModel):
 
 class LensFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
     created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
@@ -2846,6 +2856,7 @@ class LookupStopInput(BaseModel):
 
 class MeshCollectionFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
     created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
@@ -2886,6 +2897,7 @@ class MeshFilterByInput(BaseModel):
 
 class MetricFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     in_collaboration: ID | None = Field(validation_alias=AliasChoices('in_collaboration', 'inCollaboration'), serialization_alias='inCollaboration', default=None, description='Only what is in this collaboration (its key): put in, or part of what was')
     created_under: ID | None = Field(validation_alias=AliasChoices('created_under', 'createdUnder'), serialization_alias='createdUnder', default=None, description='Only what the workflow (its root task id) created')
@@ -2925,6 +2937,7 @@ class MetricTargetInput(MetricTargetInputTrait, BaseModel):
 
 class NetworkCollectionFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
     created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
@@ -3171,6 +3184,7 @@ class ScenePolicyInput(BaseModel):
 
 class SceneSnapshotFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
@@ -3319,7 +3333,7 @@ class StrFilterLookup(BaseModel):
 
 class TableDatasetFilter(BaseModel):
     """No documentation"""
-    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it")
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring) or by the meaning of the query against name and description. Ranked: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning; an explicit `ordering` replaces that ranking')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
@@ -3364,6 +3378,7 @@ TransformInput = Annotated[AffineTransformInput | ByDimensionTransformInput | Id
 
 class TransformationFilter(BaseModel):
     """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
     created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
@@ -8077,6 +8092,21 @@ class RefreshZarrUploadMutation(BaseModel):
         """Meta class for RefreshZarrUpload """
         document = 'fragment ZarrUploadGrant on ZarrUploadGrant {\n  accessKey\n  secretKey\n  sessionToken\n  path\n  key\n  bucket\n  expiresIn\n  maxBytes\n  store\n  __typename\n}\n\nmutation RefreshZarrUpload($input: RefreshUploadInput!) {\n  refreshZarrUpload(input: $input) {\n    ...ZarrUploadGrant\n    __typename\n  }\n}'
 
+class DeleteDerivedMutation(BaseModel):
+    """ Everything made from one object, transitively; the object stays. `ownOnly` keeps it to what the calling app made."""
+    delete_derived: tuple[ID, ...] = Field(alias='deleteDerived')
+    'Delete everything made from one object -- derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset, transitively -- and keep the object. Every row is held to its own owner and delete guards before anything goes; one refusal deletes nothing. Answers the `<kind>:<id>` keys deleted; nothing made from it deletes nothing (`preflightDeleteDerived` lists what it takes)'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteDerived """
+        kind: LineageNodeKind
+        id: ID
+        own_only: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('own_only', 'ownOnly'), serialization_alias='ownOnly', default=None)
+
+    class Meta:
+        """Meta class for DeleteDerived """
+        document = 'mutation DeleteDerived($kind: LineageNodeKind!, $id: ID!, $ownOnly: Boolean! = false) {\n  deleteDerived(input: { kind: $kind, id: $id, ownOnly: $ownOnly })\n}'
+
 class FromFileLikeMutation(BaseModel):
     """No documentation found for this operation."""
     from_file_like: File = Field(alias='fromFileLike')
@@ -10569,6 +10599,21 @@ class PreflightDeleteAnnotationQuery(BaseModel):
         """Meta class for PreflightDeleteAnnotation """
         document = 'fragment DeletePreflight on DeletePreflight {\n  target\n  casualties {\n    key\n    kind\n    id\n    name\n    depth\n    parent\n    __typename\n  }\n  blockers {\n    key\n    kind\n    id\n    reason\n    __typename\n  }\n  cascadeCounts {\n    label\n    count\n    __typename\n  }\n  truncated\n  needsCascade\n  deletable\n  __typename\n}\n\nquery PreflightDeleteAnnotation($id: ID!) {\n  preflightDeleteAnnotation(id: $id) {\n    ...DeletePreflight\n    __typename\n  }\n}'
 
+class PreflightDeleteDerivedQuery(BaseModel):
+    """No documentation found for this operation."""
+    preflight_delete_derived: DeletePreflight = Field(alias='preflightDeleteDerived')
+    'What `deleteDerived` would delete: everything made from this object, transitively, nearest first, with what would stop it and what else cascades. The object itself stays, so it is neither listed nor checked; `needsCascade` says whether anything was made from it at all'
+
+    class Arguments(BaseModel):
+        """Arguments for PreflightDeleteDerived """
+        kind: LineageNodeKind
+        id: ID
+        own_only: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('own_only', 'ownOnly'), serialization_alias='ownOnly', default=None)
+
+    class Meta:
+        """Meta class for PreflightDeleteDerived """
+        document = 'fragment DeletePreflight on DeletePreflight {\n  target\n  casualties {\n    key\n    kind\n    id\n    name\n    depth\n    parent\n    __typename\n  }\n  blockers {\n    key\n    kind\n    id\n    reason\n    __typename\n  }\n  cascadeCounts {\n    label\n    count\n    __typename\n  }\n  truncated\n  needsCascade\n  deletable\n  __typename\n}\n\nquery PreflightDeleteDerived($kind: LineageNodeKind!, $id: ID!, $ownOnly: Boolean! = false) {\n  preflightDeleteDerived(kind: $kind, id: $id, ownOnly: $ownOnly) {\n    ...DeletePreflight\n    __typename\n  }\n}'
+
 class GetFileQuery(BaseModel):
     """No documentation found for this operation."""
     file: File
@@ -11936,7 +11981,7 @@ class MikroApi:
     """Every operation of this API as a method. Generated by turms.
 
 Each method hands its operation to ``execute``, ``aexecute``, ``subscribe``, ``asubscribe`` of ``self``, which the class this one is mixed into (or a base of it) provides."""
-    __scopes__: ClassVar[tuple[str, ...]] = ('mikro_annotate', 'mikro_read', 'mikro_share', 'mikro_write')
+    __scopes__: ClassVar[tuple[str, ...]] = ('mikro_annotate', 'mikro_delete_own', 'mikro_read', 'mikro_share', 'mikro_write')
 
     async def acreate_animation(self, scene: IDCoercible, name: str, waypoints: Iterable[AnimationWaypointInput], description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Animation:
         """CreateAnimation 
@@ -15633,6 +15678,46 @@ Returns:
         _input['storeId'] = store_id
         variables['input'] = _input
         return self.execute(RefreshZarrUploadMutation, variables, task=task).refresh_zarr_upload
+
+    async def adelete_derived(self, kind: LineageNodeKind, id: IDCoercible, own_only: bool | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ID, ...]:
+        """DeleteDerived 
+ Everything made from one object, transitively; the object stays. `ownOnly` keeps it to what the calling app made.
+
+Args:
+    kind (LineageNodeKind): No description
+    id (ID): No description
+    own_only (bool, optional): No description. Defaults to False
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ID]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['kind'] = kind
+        variables['id'] = id
+        if own_only is not UNSET:
+            variables['ownOnly'] = own_only
+        return (await self.aexecute(DeleteDerivedMutation, variables, task=task)).delete_derived
+
+    def delete_derived(self, kind: LineageNodeKind, id: IDCoercible, own_only: bool | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ID, ...]:
+        """DeleteDerived 
+ Everything made from one object, transitively; the object stays. `ownOnly` keeps it to what the calling app made.
+
+Args:
+    kind (LineageNodeKind): No description
+    id (ID): No description
+    own_only (bool, optional): No description. Defaults to False
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ID]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['kind'] = kind
+        variables['id'] = id
+        if own_only is not UNSET:
+            variables['ownOnly'] = own_only
+        return self.execute(DeleteDerivedMutation, variables, task=task).delete_derived
 
     async def afrom_file_like(self, file: ImageFileCoercible, file_name: str, folder: IDCoercible | None | UnsetType=UNSET, export_of: Iterable[ExportOfInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> File:
         """FromFileLike 
@@ -21883,6 +21968,48 @@ Returns:
         variables: dict[str, builtins.object] = {}
         variables['id'] = id
         return self.execute(PreflightDeleteAnnotationQuery, variables, task=task).preflight_delete_annotation
+
+    async def apreflight_delete_derived(self, kind: LineageNodeKind, id: IDCoercible, own_only: bool | UnsetType=UNSET, task: TaskLike | None=None) -> DeletePreflight:
+        """PreflightDeleteDerived 
+
+What `deleteDerived` would delete: everything made from this object, transitively, nearest first, with what would stop it and what else cascades. The object itself stays, so it is neither listed nor checked; `needsCascade` says whether anything was made from it at all
+
+Args:
+    kind (LineageNodeKind): No description
+    id (ID): No description
+    own_only (bool, optional): Only what the calling app made from it, as `deleteDerived`'s `ownOnly`. Defaults to False
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    DeletePreflight
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['kind'] = kind
+        variables['id'] = id
+        if own_only is not UNSET:
+            variables['ownOnly'] = own_only
+        return (await self.aexecute(PreflightDeleteDerivedQuery, variables, task=task)).preflight_delete_derived
+
+    def preflight_delete_derived(self, kind: LineageNodeKind, id: IDCoercible, own_only: bool | UnsetType=UNSET, task: TaskLike | None=None) -> DeletePreflight:
+        """PreflightDeleteDerived 
+
+What `deleteDerived` would delete: everything made from this object, transitively, nearest first, with what would stop it and what else cascades. The object itself stays, so it is neither listed nor checked; `needsCascade` says whether anything was made from it at all
+
+Args:
+    kind (LineageNodeKind): No description
+    id (ID): No description
+    own_only (bool, optional): Only what the calling app made from it, as `deleteDerived`'s `ownOnly`. Defaults to False
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    DeletePreflight
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['kind'] = kind
+        variables['id'] = id
+        if own_only is not UNSET:
+            variables['ownOnly'] = own_only
+        return self.execute(PreflightDeleteDerivedQuery, variables, task=task).preflight_delete_derived
 
     async def aget_file(self, id: IDCoercible, task: TaskLike | None=None) -> File:
         """GetFile 

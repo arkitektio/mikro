@@ -90,6 +90,16 @@ input AffineTransformInput @unionElementOf(union: "TransformInput", discriminato
 
 """A general affine map, given as an M x (N+1) matrix with rows outermost"""
 type AffineTransformation implements Transformation @key(fields: "id", resolvable: true) @identified(by: "@mikro/transformation") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: TransformKind!
   name: String
@@ -158,6 +168,14 @@ A named camera tour of a scene: the poses a viewer pans through, in order. A vie
 """
 type Animation @key(fields: "id", resolvable: true) @identified(by: "@mikro/animation") {
   """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
   descriptors: JSON!
@@ -181,6 +199,11 @@ type Animation @key(fields: "id", resolvable: true) @identified(by: "@mikro/anim
 }
 
 input AnimationFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -286,6 +309,16 @@ input AnimationWaypointInput {
 A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives
 """
 type Annotation @key(fields: "id", resolvable: true) @identified(by: "@mikro/annotation") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
 
   """
@@ -395,6 +428,19 @@ type Annotation @key(fields: "id", resolvable: true) @identified(by: "@mikro/ann
 A layer that draws an annotation collection's marks in a chart. One layer per collection: per-mark styling lives on the annotations themselves
 """
 type AnnotationChartLayer implements ChartLayer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: ChartLayerKind!
   name: String
@@ -464,6 +510,17 @@ type AnnotationChartLayer implements ChartLayer @key(fields: "id", resolvable: t
 A named set of human-drawn annotations, owning the coordinate system they are drawn in. The CRUD counterpart of a table dataset's machine-produced rows: shapes a person draws and edits, sharing one drawing space and one registration story
 """
 type AnnotationCollection @key(fields: "id", resolvable: true) @identified(by: "@mikro/annotationcollection") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
+
   """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
@@ -543,6 +600,11 @@ input AnnotationCollectionExportOfInput @unionElementOf(union: "ExportOfInput", 
 }
 
 input AnnotationCollectionFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -662,6 +724,11 @@ enum AnnotationField {
 }
 
 input AnnotationFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -799,6 +866,19 @@ enum AnnotationKindChoices {
 A layer that renders an annotation collection's drawn shapes (polygons, boxes, ellipses, lines, paths) in a scene. One layer per collection: per-shape styling lives on the annotations themselves.
 """
 type AnnotationLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -851,6 +931,13 @@ type AnnotationLayer implements Layer @key(fields: "id", resolvable: true) {
 A selection over an annotation collection by windows in its drawing space
 """
 type AnnotationLens implements Lens @key(fields: "id", resolvable: true) @identified(by: "@mikro/annotationlens") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
   id: ID!
 
   """
@@ -1106,6 +1193,17 @@ A multi-dimensional array dataset. Its dimensions and their types live on the ax
 """
 type ArrayDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/arraydataset") {
   """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
   descriptors: JSON!
@@ -1285,7 +1383,7 @@ enum ArrayDatasetField {
 
 input ArrayDatasetFilter {
   """
-  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
   """
   createdWithApp: String
 
@@ -1549,6 +1647,13 @@ enum ArrayDatasetTimestampField {
 A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices
 """
 type ArrayLens implements Lens @key(fields: "id", resolvable: true) @identified(by: "@mikro/arraylens") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
   id: ID!
 
   """
@@ -2186,6 +2291,16 @@ input ByDimensionTransformInput @unionElementOf(union: "TransformInput", discrim
 Parts side by side, each mapping its own input axes onto its own output axes by one kind -- a pixel size on (y, x), the instants of each frame read from an array on t, a label mask's ids. Disjoint on both sides, so every axis has one map. An axis no part names is one the edge says nothing about: nothing passes through implicitly, which is how a registration crosses a rank boundary -- a (c,y,x) dataset placed into a (t,z,y,x) world names y and x and says nothing about c, t and z. `inputAxes` and `outputAxes` are the parts' axes, in part order
 """
 type ByDimensionTransformation implements Transformation @key(fields: "id", resolvable: true) @identified(by: "@mikro/transformation") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: TransformKind!
   name: String
@@ -2365,6 +2480,19 @@ type CascadeCount {
 A layer that draws a table's rows as cells: each row at its position along the grid's axes (the table's frame), coloured by the value of `valueColumn`. Example: a long-form `(cell, c, mean)` table, cells against channels coloured by `mean`; a plate's `(row, column)` wells coloured by a readout
 """
 type CellsGridLayer implements GridLayer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: GridLayerKind!
   name: String
@@ -2472,6 +2600,17 @@ type Chart implements Visualization @key(fields: "id", resolvable: true) @identi
   The domain this chart's layers live in: one measured axis its along-axis layers are laid along (`axis`), the space whose rows its value layers draw (a table's), or both at once (a table framed by `t`). Never owned by the chart: several charts can share it, it outlives each of them, and deleting a chart never deletes it. Ask it for `placedSystems` to learn what could be drawn here
   """
   worldCoordinateSystem: CoordinateSystem!
+
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   description: String
   createdAt: DateTime!
   creator: User
@@ -2498,6 +2637,11 @@ enum ChartField {
 }
 
 input ChartFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -2537,6 +2681,19 @@ input ChartFilter {
 A layer drawn in a chart. It carries view state only. A placed layer's position along the chart's axis -- `pathToWorld`, `asAffine`, `alongAxis`, `placement`, `placementValidity`, `placementInvariance` -- is derived from the graph on read and stored nowhere, so refining one registration moves every layer that looks through it. A value layer is placed the same way -- its rows into the chart's world, which says they are the same rows as the others' -- and drawn at the values of the columns it names. The concrete kind says what the layer reads: TraceChartLayer an array, SeriesChartLayer a table's value column, AnnotationChartLayer drawn marks -- along the chart's axis -- and PointsChartLayer and DistributionChartLayer a table's columns, by their values -- the kind says which, and one chart may hold both
 """
 interface ChartLayer {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: ChartLayerKind!
   name: String
@@ -2590,6 +2747,11 @@ interface ChartLayer {
 }
 
 input ChartLayerFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
   id: ID
@@ -2744,6 +2906,14 @@ type Client @key(fields: "id", resolvable: true) {
   id: ID!
   clientId: String!
   name: String!
+
+  """
+  The identifier of the app this client is a login of; null for a token naming none
+  """
+  app: String
+
+  """The version of the app's release it logged in with"""
+  version: String
 }
 
 """
@@ -3385,6 +3555,16 @@ input CoordinateInput {
 A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions
 """
 type CoordinateSystem @key(fields: "id", resolvable: true) @identified(by: "@mikro/coordinatesystem") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   name: String!
 
@@ -3482,6 +3662,11 @@ enum CoordinateSystemField {
 }
 
 input CoordinateSystemFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -4667,6 +4852,11 @@ input DeleteDerivedInput {
 
   """Its ID, as its own query takes it"""
   id: ID!
+
+  """
+  Only what the calling app made from it, and what was made from that; what other apps or people made from it stays
+  """
+  ownOnly: Boolean! = false
 }
 
 """Input for deleting a file by ID"""
@@ -5161,6 +5351,19 @@ input DimensionPartInput {
 A layer that summarises the values of one column of a table lens' rows: a HISTOGRAM (`bins`) or a BOX, over every row or once per value of `groupColumn` -- a condition, a cluster, a long-form channel. The rows are placed in the chart's world; their values are the horizontal axis. Example: the `area` of nuclei, one histogram per `condition`
 """
 type DistributionChartLayer implements ChartLayer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: ChartLayerKind!
   name: String
@@ -5514,6 +5717,14 @@ A file in its original format (e.g. a microscopy vendor file), stored in a BigFi
 """
 type File @key(fields: "id", resolvable: true) @identified(by: "@mikro/file") {
   """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
   descriptors: JSON!
@@ -5585,7 +5796,7 @@ enum FileField {
 
 input FileFilter {
   """
-  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
   """
   createdWithApp: String
 
@@ -5717,6 +5928,13 @@ scalar FileLike
 A file and a container holding the same data, and which of the two was made from the other. **Not a derivation**: `derivedFrom` states how one space maps into another, and a file has no space, so this claims no geometry and no placement -- only that these bytes and this data are the same thing
 """
 type FileLink @key(fields: "id", resolvable: true) @identified(by: "@mikro/filelink") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
   id: ID!
 
   """The file side of the link"""
@@ -5812,6 +6030,11 @@ enum FileLinkDirection {
 }
 
 input FileLinkFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -6087,6 +6310,20 @@ A piece of hardware around the sample -- a coverslip, a dish, a holder -- stored
 """
 type Fixture @key(fields: "id", resolvable: true) @identified(by: "@mikro/fixture") {
   """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
+
+  """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
   descriptors: JSON!
@@ -6138,6 +6375,11 @@ type Fixture @key(fields: "id", resolvable: true) @identified(by: "@mikro/fixtur
 }
 
 input FixtureFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -6187,6 +6429,19 @@ input FixtureFilter {
 A layer that renders a fixture -- a coverslip, a dish, a holder -- placed in a scene. The model's own materials are drawn unless `materialColor` overrides them.
 """
 type FixtureLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -6247,6 +6502,13 @@ type FixtureLayer implements Layer @key(fields: "id", resolvable: true) {
 A selection over a fixture by windows in its own space: a clip box, or the whole model
 """
 type FixtureLens implements Lens @key(fields: "id", resolvable: true) @identified(by: "@mikro/fixturelens") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
   id: ID!
 
   """
@@ -6344,6 +6606,14 @@ type FixtureLens implements Lens @key(fields: "id", resolvable: true) @identifie
 A folder is a collection of the things mikro stores. It mimics a folder in a file system and is the top-level container for organising data.
 """
 type Folder @key(fields: "id", resolvable: true) @identified(by: "@mikro/folder") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
   """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
@@ -6453,7 +6723,7 @@ enum FolderField {
 
 input FolderFilter {
   """
-  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
   """
   createdWithApp: String
 
@@ -6745,6 +7015,17 @@ type Grid implements Visualization @key(fields: "id", resolvable: true) @identif
   The space whose members this grid lays out: one or two enumerating axes, rows then columns. Never owned by the grid: several compositions can share it, and deleting a grid never deletes it
   """
   worldCoordinateSystem: CoordinateSystem!
+
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   description: String
   createdAt: DateTime!
   creator: User
@@ -6769,6 +7050,11 @@ enum GridField {
 }
 
 input GridFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -6808,6 +7094,19 @@ input GridFilter {
 A layer drawn in a grid: a lens placed in the grid's world, covering its rows and columns, each cell coloured by a value. It carries view state only; where its data sits (`asAffine`, `placement`) is derived from the graph on read. The concrete kind says what it reads: HeatmapGridLayer an array or a sparse matrix, CellsGridLayer a table's rows
 """
 interface GridLayer {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: GridLayerKind!
   name: String
@@ -6841,6 +7140,11 @@ interface GridLayer {
 }
 
 input GridLayerFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
   id: ID
@@ -6915,6 +7219,19 @@ enum GridTimestampField {
 A layer that draws an array or a sparse matrix as a heatmap: its lens leaves free exactly the grid's axes, and each position is a cell coloured by the value there. Example: a sparse matrix of genes against cells, read through its whole lens
 """
 type HeatmapGridLayer implements GridLayer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: GridLayerKind!
   name: String
@@ -7146,6 +7463,16 @@ input IdentityTransformInput @unionElementOf(union: "TransformInput", discrimina
 
 """The identity map: input and output coordinates are the same"""
 type IdentityTransformation implements Transformation @key(fields: "id", resolvable: true) @identified(by: "@mikro/transformation") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: TransformKind!
   name: String
@@ -7213,6 +7540,19 @@ scalar ImageFileLike
 The general image layer: array (lens) data rendered through a composable render graph. The kind for a layer that actually **composites** -- several channels blended together, a hand-authored transfer curve, a solid tint, per-channel opacity. When the recipe's shape is fixed instead, one of IntensityLayer, RgbLayer or PhasorLayer says so directly and carries its settings as fields, which is why those are not this type with a flag. Its rendering is described entirely by the render graph; its placement, entirely by the coordinate graph.
 """
 type ImageLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -7290,6 +7630,19 @@ input IntFilterLookup {
 A single-channel lens through one colormap -- or one solid tint -- with contrast limits and gamma, optionally projected over z. Which channel is drawn is the lens' selection, not a field here. The fluorescence workhorse, and the layer a renderer can take straight to a single-channel texture and a LUT without walking a tree. Its settings are fields rather than a render graph because there is nothing here to composite: the graph form of this was a blend node with a single child, and additively blending one thing is that thing. Anything that *would* need the tree -- a second channel, an authored transfer curve, per-channel opacity -- is an ImageLayer. A tint is not among them: it names the hue one ramp ends at, which is what `colormap` does, so it is a field here rather than a reason to author a graph.
 """
 type IntensityLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -7629,6 +7982,19 @@ input LabelInput {
 A layer that renders array (lens) data whose values are discrete object ids -- a segmentation or an instance map. It shares the image layer's source and the same coordinate-graph placement, and none of its render settings: contrast limits, gamma, colormaps and intensity projections are all meaningless over ids.
 """
 type LabelLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -7856,6 +8222,19 @@ input LaserElementInput @unionElementOf(union: "OpticalElementInput", discrimina
 A layer placed in a scene and alpha-blended over the layers below it. It carries view state only: a spatial fact is a coordinate system or a transformation edge, never a field here, and every spatial question a layer answers -- `pathToWorld`, `placement`, `placementValidity`, `placementInvariance` -- is derived from the graph on read and stored nowhere, so refining one edge updates every layer that looks through it. Which columns hold a point layer's coordinates is likewise the table dataset's declaration, not a per-layer copy. The concrete kind carries its own data source and render settings: IntensityLayer, RgbLayer, PhasorLayer and LabelLayer each state a recipe of fixed shape as fields, ImageLayer carries a composable render graph for the layers that genuinely composite, and AnnotationLayer, PointLayer, TrackLayer, MeshLayer and NetworkLayer draw through a lens over a collection or a table -- every layer, of every kind, draws through a lens of its source's kind.
 """
 interface Layer {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -7904,6 +8283,11 @@ type LayerEvent {
 }
 
 input LayerFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -8060,6 +8444,13 @@ scalar Length
 A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation.
 """
 interface Lens {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
   id: ID!
 
   """
@@ -8233,6 +8624,11 @@ enum LensField {
 }
 
 input LensFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -8940,6 +9336,16 @@ input MapAxisTransformInput @unionElementOf(union: "TransformInput", discriminat
 A permutation of axes, mapping each input axis to an output axis by name
 """
 type MapAxisTransformation implements Transformation @key(fields: "id", resolvable: true) @identified(by: "@mikro/transformation") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: TransformKind!
   name: String
@@ -9065,6 +9471,20 @@ An immutable collection of meshes, stored as one fabriks prefix. Ask its `store`
 """
 type MeshCollection @key(fields: "id", resolvable: true) @identified(by: "@mikro/meshcollection") {
   """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
+
+  """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
   descriptors: JSON!
@@ -9158,6 +9578,11 @@ input MeshCollectionExportOfInput @unionElementOf(union: "ExportOfInput", discri
 }
 
 input MeshCollectionFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -9287,6 +9712,19 @@ input MeshFilterByInput {
 A layer that renders a 3D mesh (surface reconstruction / isosurface) placed and styled in a scene.
 """
 type MeshLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -9366,6 +9804,13 @@ type MeshLayer implements Layer @key(fields: "id", resolvable: true) {
 
 """A selection over a mesh collection by windows in its own space"""
 type MeshLens implements Lens @key(fields: "id", resolvable: true) @identified(by: "@mikro/meshlens") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
   id: ID!
 
   """
@@ -9559,12 +10004,37 @@ type MetaSchema @identified(by: "@mikro/metaschema") {
   id: ID!
   name: String!
   schema: Any!
+
+  """The user who made it"""
+  creator: User
+
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """The task it was made through, if any"""
+  createdThrough: Task
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
 }
 
 """
 One value recorded about an annotation or a dataset, by an app or a person: a quantity (`magnitude` in `unit`) or a `code` a process emitted. Immutable: a correction is a new metric that `supersedes` it. What a metric means is not said here: kraph, reading every metric from mikro's change feed, says it
 """
 type Metric @key(fields: "id", resolvable: true) @identified(by: "@mikro/metric") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
+
   """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
@@ -9606,6 +10076,11 @@ type Metric @key(fields: "id", resolvable: true) @identified(by: "@mikro/metric"
 }
 
 input MetricFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -9967,7 +10442,7 @@ type Mutation {
   setDefaultScene(input: SetDefaultSceneInput!): ArrayDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing array dataset"""
-  deleteArrayDataset(input: DeleteArrayDatasetInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteArrayDataset(input: DeleteArrayDatasetInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Attach a phasor distribution (the 2D g/s density at one axis and harmonic) to a dataset, so a client can range a phasor overlay without reading the cube
@@ -9997,17 +10472,17 @@ type Mutation {
   """
   Delete an unused shared coordinate system. Refused while any scene is rooted in it or any transformation edge touches it. This is the only door a shared space leaves through -- deleting a scene never deletes one. Other system kinds cascade with their owner and cannot be deleted directly
   """
-  deleteCoordinateSystem(input: DeleteCoordinateSystemInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteCoordinateSystem(input: DeleteCoordinateSystemInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Delete every registration INTO a shared space in one call, returning the deleted edge ids. The space, the scenes over it (their layers drop to UNREGISTERED) and the space's own claims into wider spaces all survive. Guarded by the space's creator: clearing a space is the space-owner's act
   """
-  clearCoordinateSystem(input: ClearCoordinateSystemInput!): [ID!]! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  clearCoordinateSystem(input: ClearCoordinateSystemInput!): [ID!]! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Delete every orphaned shared space in the organization -- no scene rooted in it, no edge touching it -- and return the deleted ids. The cleanup sweep for the no-garbage-collection policy: scene deletion never deletes a space, this call takes the leftovers back. Org admins sweep every orphan; anyone else sweeps only their own
   """
-  deleteOrphanedCoordinateSystems: [ID!]! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteOrphanedCoordinateSystems: [ID!]! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer
@@ -10030,7 +10505,7 @@ type Mutation {
   """
   Delete everything made from one object -- derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset, transitively -- and keep the object. Every row is held to its own owner and delete guards before anything goes; one refusal deletes nothing. Answers the `<kind>:<id>` keys deleted; nothing made from it deletes nothing (`preflightDeleteDerived` lists what it takes)
   """
-  deleteDerived(input: DeleteDerivedInput!): [ID!]! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteDerived(input: DeleteDerivedInput!): [ID!]! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Create an annotation collection explicitly, in a coordinate system of its own, optionally derived from the system the shapes are drawn over. The common path -- drawing on a scene -- goes through createAnnotation instead, which mints the scene's collection on first use
@@ -10040,7 +10515,7 @@ type Mutation {
   """
   Delete an annotation collection. Its coordinate system, its annotations and its layers cascade with it
   """
-  deleteAnnotationCollection(input: DeleteAnnotationCollectionInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteAnnotationCollection(input: DeleteAnnotationCollectionInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   The array lens making a selection over a dataset by slices: the one that exists for that selection, or a new one with its coordinate system and its edge back into the dataset's grid
@@ -10095,7 +10570,7 @@ type Mutation {
   """
   Delete a lens of any kind. Refused while a layer draws through it, and for a container's whole lens
   """
-  deleteLens(input: DeleteLensInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteLens(input: DeleteLensInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Create a new scene over a world coordinate system: an adopted existing system, or an ordinary SHARED one created for it (never owned by the scene -- it outlives it)
@@ -10118,10 +10593,10 @@ type Mutation {
   """
   Delete every layer of a scene, keeping the scene itself. A pure view-state reset: no coordinate system, registration or dataset is touched, and other scenes over the same space never notice
   """
-  clearScene(input: ClearSceneInput!): Scene! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  clearScene(input: ClearSceneInput!): Scene! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """Delete an existing scene"""
-  deleteScene(input: DeleteSceneInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteScene(input: DeleteSceneInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Create a chart over a world: values drawn as position. The world is an existing space or one created from `axis`; along-axis layers (traces, series, marks) are laid along its one metric, unit-carrying axis, value layers (scatters, histograms) draw the rows placed in it at the values of their columns. One chart may hold both
@@ -10139,7 +10614,7 @@ type Mutation {
   """
   Delete a chart and its layers. The data they drew and the chart's world are untouched
   """
-  deleteChart(input: DeleteChartInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteChart(input: DeleteChartInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Draw an array as a trace in a chart: a lens with one metric axis free, laid along the chart's axis by the graph, and optionally one CHANNEL or INDEX axis free as one line per position
@@ -10197,7 +10672,7 @@ type Mutation {
   updateDistributionChartLayer(input: UpdateDistributionChartLayerInput!): DistributionChartLayer! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete a chart layer. Deletes nothing it drew"""
-  deleteChartLayer(input: DeleteChartLayerInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteChartLayer(input: DeleteChartLayerInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Create a grid over an existing space whose one or two enumerating axes (INDEX, CHANNEL, CATEGORY) are its rows and columns: members in order, a value as each cell's colour
@@ -10215,7 +10690,7 @@ type Mutation {
   """
   Delete a grid and its layers. The data they drew and the grid's world are untouched
   """
-  deleteGrid(input: DeleteGridInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteGrid(input: DeleteGridInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Draw an array or a sparse matrix in a grid: one cell per position along the grid's axes, coloured by the value there -- genes against cells
@@ -10231,7 +10706,7 @@ type Mutation {
   updateGridLayer(input: UpdateGridLayerInput!): GridLayer! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete a grid layer. Deletes nothing it drew"""
-  deleteGridLayer(input: DeleteGridLayerInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteGridLayer(input: DeleteGridLayerInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Record one value about an annotation or a dataset: a quantity or a code. Announced to the hub's rekuest (a CREATED @mikro/metric signal) once committed
@@ -10246,7 +10721,7 @@ type Mutation {
   """
   Delete a metric. One a correction supersedes is kept while the correction stands
   """
-  deleteMetric(input: DeleteMetricInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteMetric(input: DeleteMetricInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Show a coordinate system or a lens as whichever composition fits it: a chart over a space with exactly one metric, unit-carrying axis, a grid over two enumerating axes, a scene over any other space with a time or space axis. Bootstrapped from what already resides in the space; authors no edges
@@ -10262,18 +10737,18 @@ type Mutation {
   updateTransformation(input: UpdateTransformationInput!): Transformation! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing transformation"""
-  deleteTransformation(input: DeleteTransformationInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteTransformation(input: DeleteTransformationInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Un-register a source from a space by naming the source and the space rather than the edge. Deletes every edge from the source's space into that one -- rivals are allowed, so there is no single edge to mean -- and returns their ids. An UNMAPPABLE declaration is not a placement and is never matched
   """
-  deleteRegistration(input: DeleteRegistrationInput!): [ID!]! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteRegistration(input: DeleteRegistrationInput!): [ID!]! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """Register an immutable mesh collection against a coordinate system"""
   createMeshCollection(input: CreateMeshCollectionInput!): MeshCollection! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing mesh collection"""
-  deleteMeshCollection(input: DeleteMeshCollectionInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteMeshCollection(input: DeleteMeshCollectionInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Register an immutable network collection from an uploaded konnektion store, in a coordinate system of its own
@@ -10281,7 +10756,7 @@ type Mutation {
   createNetworkCollection(input: CreateNetworkCollectionInput!): NetworkCollection! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing network collection"""
-  deleteNetworkCollection(input: DeleteNetworkCollectionInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteNetworkCollection(input: DeleteNetworkCollectionInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Register a fixture -- a coverslip, a dish, a holder -- from an uploaded binary glTF, in a unit-carrying coordinate system of its own
@@ -10289,7 +10764,7 @@ type Mutation {
   createFixture(input: CreateFixtureInput!): Fixture! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing fixture"""
-  deleteFixture(input: DeleteFixtureInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteFixture(input: DeleteFixtureInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Create a sparse dataset from one uploaded sparse store, which holds the matrix in one or more layouts. A sparse matrix is a grid of numbers with no row labels and no column labels, so **every axis says what its positions are** through its own `identifiedBy` -- a source whose own contents are the ids (which authors a FIELD edge, and is what makes the matrix reachable from a layer over that source), or the table whose rows they are (which authors a foreign key and no edge). Carried on the axis, identified-exactly-once is a property of the input rather than a rule this enforces. Nothing about the matrix itself is declared: the spec, the shape, each layout's encoding and its chunking were read from the store when its upload was finished, and are checked against these axes rather than taken from them
@@ -10302,7 +10777,7 @@ type Mutation {
   updateSparseDataset(input: UpdateSparseDatasetInput!): SparseDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing sparse dataset"""
-  deleteSparseDataset(input: DeleteSparseDatasetInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteSparseDataset(input: DeleteSparseDatasetInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Create a table dataset from a Parquet store. Its declared coordinate columns become the axes of a coordinate system it owns, which lets a localization table be placed in a scene; a table with no coordinate columns is a measurement table whose rows enumerate objects and whose lineage edge is UNMAPPABLE
@@ -10315,7 +10790,7 @@ type Mutation {
   updateTableDataset(input: UpdateTableDatasetInput!): TableDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing table dataset"""
-  deleteTableDataset(input: DeleteTableDatasetInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteTableDataset(input: DeleteTableDatasetInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Create a general image layer: array (lens) data rendered through a composable render graph. The kind for a layer that actually composites -- several channels together, an authored transfer curve, a tint, per-channel opacity. For a recipe of fixed shape, createIntensityLayer, createRgbLayer, createVolumeLayer and createPhasorLayer make a layer of that kind, whose settings are fields rather than a tree
@@ -10323,7 +10798,7 @@ type Mutation {
   createLayer(input: CreateLayerInput!): ImageLayer! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing layer"""
-  deleteLayer(input: DeleteLayerInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteLayer(input: DeleteLayerInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Update a general image layer's lens, scene, compositing settings and render graph. Refuses every other kind, naming the mutation that does write its settings -- a layer's kind is fixed for the life of the row
@@ -10447,13 +10922,13 @@ type Mutation {
   linkFile(input: LinkFileInput!): [FileLink!]! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete a file link"""
-  unlinkFile(input: UnlinkFileInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  unlinkFile(input: UnlinkFileInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """Create a file from file-like data"""
   fromFileLike(input: FromFileLike!): File! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing file"""
-  deleteFile(input: DeleteFileInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteFile(input: DeleteFileInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """Create a new folder to organize data"""
   createFolder(input: CreateFolderInput!): Folder! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -10471,7 +10946,7 @@ type Mutation {
   pinFolder(input: PinFolderInput!): Folder! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing folder"""
-  deleteFolder(input: DeleteFolderInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteFolder(input: DeleteFolderInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """Add folders as children of another folder"""
   putFoldersInFolder(input: AssociateInput!): Folder! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -10527,7 +11002,7 @@ type Mutation {
   createSceneSnapshot(input: SceneSnapshotInput!): SceneSnapshot! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing scene snapshot"""
-  deleteSceneSnapshot(input: DeleteSceneSnapshotInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteSceneSnapshot(input: DeleteSceneSnapshotInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """Pin a scene snapshot for quick access"""
   pinSceneSnapshot(input: PinSceneSnapshotInput!): SceneSnapshot! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -10539,13 +11014,27 @@ type Mutation {
   updateAnimation(input: UpdateAnimationInput!): Animation! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Delete an existing camera tour"""
-  deleteAnimation(input: DeleteAnimationInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteAnimation(input: DeleteAnimationInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 }
 
 """
 An immutable collection of networks, stored as one konnektion prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating nodes through GraphQL
 """
 type NetworkCollection @key(fields: "id", resolvable: true) @identified(by: "@mikro/networkcollection") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
+
   """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
@@ -10620,6 +11109,11 @@ type NetworkCollection @key(fields: "id", resolvable: true) @identified(by: "@mi
 }
 
 input NetworkCollectionFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -10765,6 +11259,19 @@ input NetworkFilterByInput {
 A layer that renders a node/edge network -- a traced arbor, a vessel tree, a connectome -- placed and styled in a scene. Its segments are drawn as camera-facing quads rather than GL lines, which is what makes a width in scene units meaningful.
 """
 type NetworkLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -10862,6 +11369,13 @@ type NetworkLayer implements Layer @key(fields: "id", resolvable: true) {
 
 """A selection over a network collection by windows in its own space"""
 type NetworkLens implements Lens @key(fields: "id", resolvable: true) @identified(by: "@mikro/networklens") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
   id: ID!
 
   """
@@ -11646,6 +12160,19 @@ input PhasorHistogramInput {
 One axis of a lens -- MICROTIME or SPECTRUM -- reduced per pixel to a phasor and coloured by it: over microtime the phase reads as a fluorescence lifetime, over a spectrum as a spectral centre of mass. Its recipe lives in `phasorRender` rather than in fields, as a label layer's lives in `labelRender`, because a phasor's transfer maps the *reduction's* output -- a (g, s) pair plus a photon count -- and carries a list of cursors. A phasor composited *with* an ordinary intensity channel is still expressible: that is an ImageLayer whose graph carries a `PhasorNode`.
 """
 type PhasorLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -11946,6 +12473,19 @@ type PlanKeyColumn {
 A layer that renders a point cloud (e.g. SMLM localisations, centroids) from a table dataset.
 """
 type PointLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -12026,6 +12566,19 @@ type PointLayer implements Layer @key(fields: "id", resolvable: true) {
 A layer that draws a table lens' rows at the values of its columns: each row a point at (`xColumn`, `yColumn`), and at `zColumn` too for depth -- a scatter. The rows are placed in the chart's world -- whose rows -- and drawn at their values: the position is the measurement, read from the row. A row with a null in a named column is not drawn. MARKERS, or a LINE through the rows sorted along x. Example: nuclei at (`area`, `volume`), through a lens that keeps `area >= 50`
 """
 type PointsChartLayer implements ChartLayer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: ChartLayerKind!
   name: String
@@ -12645,7 +13198,13 @@ type Query {
   """
   What `deleteDerived` would delete: everything made from this object, transitively, nearest first, with what would stop it and what else cascades. The object itself stays, so it is neither listed nor checked; `needsCascade` says whether anything was made from it at all
   """
-  preflightDeleteDerived(kind: LineageNodeKind!, id: ID!): DeletePreflight! @auth(required_scopes: ["mikro_read"])
+  preflightDeleteDerived(
+    kind: LineageNodeKind!
+    id: ID!
+
+    """Only what the calling app made from it, as `deleteDerived`'s `ownOnly`"""
+    ownOnly: Boolean! = false
+  ): DeletePreflight! @auth(required_scopes: ["mikro_read"])
 
   """
   Every attribute plan reachable from one system: one per FIELD edge landing on a table, discovered across the fact component -- probe a source image and the plans of the instance mask derived from it come back, each carrying the `path` of steps from the probed system to its root. Registrations are never crossed (no scene, no world). A plan is instructions, never attributes -- map along the path, sample this array, look the value up in this parquet -- and takes no coordinate, so a client fetches it once and executes it per hover against the chunks it is already rendering. Cache it against the FIELD edge plus every path step (ids and versions); `maxDepth` bounds the discovery. Each plan is a chain of `hops`: the landing, then every declared reference reachable from it -- `Column.references` into another table, a matrix axis a table identifies, or the same axis walked into the matrix -- up to `maxJoinDepth` (default 1, at most 4; 0 is the landing alone), each bound from the hop before and executed by the client in order. The server reads no store and composes nothing
@@ -12905,6 +13464,19 @@ input RevertInput {
 Three single-channel lenses, each a crop of `lens`, as the red, green and blue components of one picture -- a photograph, a brightfield slide -- sharing one pair of contrast limits. A renderer can upload this as a single RGB texture in one pass. Its own kind rather than a three-child blend because the two are **indistinguishable as graphs**, and a three-marker fluorescence acquisition coloured red/green/blue is by far the commoner reading of that shape -- so as a graph the authored fact was destroyed at write time. Never inferred, for the same reason. There is no per-channel colormap here and no per-channel visibility: the channel *is* the colour, and the three are components of one picture rather than three signals to hide and reorder separately. Wanting to do that means wanting three layers, or an ImageLayer.
 """
 type RgbLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -13048,6 +13620,16 @@ input RotationTransformInput @unionElementOf(union: "TransformInput", discrimina
 
 """A rotation, given as an orthonormal matrix"""
 type RotationTransformation implements Transformation @key(fields: "id", resolvable: true) @identified(by: "@mikro/transformation") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: TransformKind!
   name: String
@@ -13262,6 +13844,16 @@ input ScaleTransformInput @unionElementOf(union: "TransformInput", discriminator
 
 """A per-axis multiplication, with one entry per input axis"""
 type ScaleTransformation implements Transformation @key(fields: "id", resolvable: true) @identified(by: "@mikro/transformation") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: TransformKind!
   name: String
@@ -13343,6 +13935,20 @@ type Scene implements Visualization @key(fields: "id", resolvable: true) @identi
   worldCoordinateSystem: CoordinateSystem!
 
   """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
+
+  """
   When this scene was created. Null for a scene made before the time was kept whose history records none
   """
   createdAt: DateTime
@@ -13403,7 +14009,7 @@ enum SceneField {
 
 input SceneFilter {
   """
-  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
   """
   createdWithApp: String
 
@@ -13478,6 +14084,14 @@ A pre-rendered picture of a composition: every layer of the scene, blended. Clie
 """
 type SceneSnapshot @key(fields: "id", resolvable: true) @identified(by: "@mikro/scenesnapshot") {
   """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
   descriptors: JSON!
@@ -13502,6 +14116,11 @@ type SceneSnapshot @key(fields: "id", resolvable: true) @identified(by: "@mikro/
 }
 
 input SceneSnapshotFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -13650,6 +14269,16 @@ input SelectorInput {
 An ordered composition of steps, applied first to last: one edge, carrying its map as `steps`. The ingest writes one for a stepped lens and for a downsampled pyramid level (a scale, then the half-voxel translation)
 """
 type SequenceTransformation implements Transformation @key(fields: "id", resolvable: true) @identified(by: "@mikro/transformation") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: TransformKind!
   name: String
@@ -13717,6 +14346,19 @@ type SequenceTransformation implements Transformation @key(fields: "id", resolva
 A layer that reads one numeric column of a table against a coordinate column. The value column is the layer's; the coordinate column is the graph's -- whichever of the table's coordinate columns its registration lays along the chart's axis
 """
 type SeriesChartLayer implements ChartLayer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: ChartLayerKind!
   name: String
@@ -14139,6 +14781,17 @@ A sparse matrix over two enumerated axes -- objects on one, features on the othe
 """
 type SparseDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/sparsedataset") {
   """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
   descriptors: JSON!
@@ -14228,7 +14881,7 @@ enum SparseDatasetField {
 
 input SparseDatasetFilter {
   """
-  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
   """
   createdWithApp: String
 
@@ -14400,6 +15053,13 @@ type SparseLayout {
 A selection over a sparse dataset by windows on its axes: the positions kept, never re-indexed. Lives in the dataset's own space
 """
 type SparseLens implements Lens @key(fields: "id", resolvable: true) @identified(by: "@mikro/sparselens") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
   id: ID!
 
   """
@@ -14645,6 +15305,17 @@ A parquet-backed table whose rows are scientific records (segmented objects, loc
 """
 type TableDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/tabledataset") {
   """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """
   This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
   """
   descriptors: JSON!
@@ -14794,7 +15465,7 @@ enum TableDatasetField {
 
 input TableDatasetFilter {
   """
-  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
   """
   createdWithApp: String
 
@@ -15007,6 +15678,13 @@ type TableKey {
 A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space
 """
 type TableLens implements Lens @key(fields: "id", resolvable: true) @identified(by: "@mikro/tablelens") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
   id: ID!
 
   """
@@ -15204,6 +15882,19 @@ type TimeBucket {
 A layer that reads an array along one axis. Its lens leaves one metric axis free -- `alongAxis`, laid along the chart -- and optionally one enumerating axis, `seriesAxis`, drawn as one line per position. Whether it is drawn as a line, markers, both or steps is `mark`
 """
 type TraceChartLayer implements ChartLayer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: ChartLayerKind!
   name: String
@@ -15286,6 +15977,19 @@ type TraceChartLayer implements ChartLayer @key(fields: "id", resolvable: true) 
 A layer that renders trajectories (e.g. particle/cell tracks) from a table dataset, grouped by its TRACK_ID column.
 """
 type TrackLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String
@@ -15498,6 +16202,16 @@ enum TransformKindChoices {
 A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters
 """
 interface Transformation {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: TransformKind!
   name: String
@@ -15557,6 +16271,11 @@ interface Transformation {
 }
 
 input TransformationFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
@@ -15677,6 +16396,16 @@ input TranslationTransformInput @unionElementOf(union: "TransformInput", discrim
 
 """A per-axis offset, with one entry per input axis"""
 type TranslationTransformation implements Transformation @key(fields: "id", resolvable: true) @identified(by: "@mikro/transformation") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: TransformKind!
   name: String
@@ -15765,6 +16494,16 @@ input UnmappableTransformInput @unionElementOf(union: "TransformInput", discrimi
 A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like
 """
 type UnmappableTransformation implements Transformation @key(fields: "id", resolvable: true) @identified(by: "@mikro/transformation") {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: TransformKind!
   name: String
@@ -16472,6 +17211,19 @@ enum VectorGlyph {
 A vector-valued lens -- an optical flow, a deformation field, an orientation map -- drawn as glyphs sampled from the grid. The sixth lens-backed kind, and the value domain is what earns it one, for LabelLayer's reason: the lens carries a DISPLACEMENT axis whose positions are the components of a per-point offset, so the axis is read as geometry, and none of the intensity vocabulary (a channel, a gamma, a projection) survives that. Which axis holds the components is derived (`vectorAxis`), never stored -- a per-layer copy could disagree with the axes themselves. What the layer carries is honestly view state: a glyph style, a sampling stride, a magnitude scale and a magnitude colormap window, and two layers over one field may disagree about all of it -- a coarse overview beside a dense inset.
 """
 type VectorLayer implements Layer @key(fields: "id", resolvable: true) {
+  """
+  The client (one login of an app) it was made through: its app, release and device
+  """
+  creatorClient: Client
+
+  """Who assigned the task it was made through, if any: who asked for it"""
+  assigner: User
+
+  """The user who made it"""
+  creator: User
+
+  """The task it was made through, if any"""
+  createdThrough: Task
   id: ID!
   kind: LayerKind!
   name: String

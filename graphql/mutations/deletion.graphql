@@ -1,0 +1,4 @@
+# Everything made from one object, transitively; the object stays. `ownOnly` keeps it to what the calling app made.
+mutation DeleteDerived($kind: LineageNodeKind!, $id: ID!, $ownOnly: Boolean! = false) {
+  deleteDerived(input: {kind: $kind, id: $id, ownOnly: $ownOnly})
+}
