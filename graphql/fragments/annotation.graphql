@@ -24,8 +24,14 @@ fragment Annotation on Annotation {
     id
   }
   collection {
-    id
+    ...AnnotationCollectionRef
   }
+}
+
+# The collection a shape is in, by id: its own fragment, so its class is not named
+# `AnnotationCollection` beside the full fragment's.
+fragment AnnotationCollectionRef on AnnotationCollection {
+  id
 }
 
 fragment AnnotationCollection on AnnotationCollection {
