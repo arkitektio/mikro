@@ -15824,6 +15824,18 @@ type Task @key(fields: "id", resolvable: true) {
   """The organization the task ran in"""
   organization: Organization!
   createdAt: DateTime!
+
+  """The images this task made"""
+  arrayDatasets(filters: ArrayDatasetFilter, ordering: [ArrayDatasetOrder!]! = [], pagination: OffsetPaginationInput): [ArrayDataset!]!
+
+  """The tables this task made"""
+  tableDatasets(filters: TableDatasetFilter, ordering: [TableDatasetOrder!]! = [], pagination: OffsetPaginationInput): [TableDataset!]!
+
+  """The mesh collections this task made"""
+  meshCollections(filters: MeshCollectionFilter, pagination: OffsetPaginationInput): [MeshCollection!]!
+
+  """The scenes this task made"""
+  scenes(filters: SceneFilter, ordering: [SceneOrder!]! = [], pagination: OffsetPaginationInput): [Scene!]!
 }
 
 input TaskFilter {
