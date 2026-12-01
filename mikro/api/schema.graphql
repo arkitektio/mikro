@@ -13350,6 +13350,11 @@ enum SceneField {
 }
 
 input SceneFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not, as the row's creation provenance record names it
+  """
+  createdWithApp: String
+
   """Filter by list of IDs"""
   ids: [ID!]
 
