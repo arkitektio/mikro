@@ -90,13 +90,17 @@ class AnnotationKindChoices(str, Enum):
 class AnnotationLensRelation(str, Enum):
     """How an annotation relates to a lens. One vocabulary for both directions: an annotation is in `annotations(filters: {relatedTo: {lens, relation}})` exactly when the lens is in `lenses(filters: {relatedTo: {annotation, relation}})`"""
     TRACED_ON = 'TRACED_ON'
-    "The annotation's `tracedOn` is the lens."
+    "DEPRECATED: The annotation's `tracedOn` is the lens."
     DRAWN_ON = 'DRAWN_ON'
-    "The annotation's collection has an edge into a space of the data the lens looks at: drawn on that dataset, whichever of its lenses."
+    "DEPRECATED: The annotation's collection has an edge into a space of the data the lens looks at: drawn on that dataset, whichever of its lenses."
     REACHABLE = 'REACHABLE'
     "Co-registered: the lens lives in a space the collection's drawing space composes into. Geometry is not compared."
     OVERLAPS = 'OVERLAPS'
     "Co-registered, and the shape's box meets the lens' extent in the nearest space both reach."
+    INSIDE = 'INSIDE'
+    "OVERLAPS, and the shape's box lies within the lens' extent on every axis both bound: all of the shape is in the lens. Decided on the box, so a shape that is inside but whose box (under a rotation) is not, reads as CROSSES_EDGE."
+    CROSSES_EDGE = 'CROSSES_EDGE'
+    "OVERLAPS but not INSIDE: part of the shape is outside the lens, e.g. a path cut off at a tile's edge."
     __str__ = str.__str__
 
 class AnnotationRelation(str, Enum):
@@ -1511,6 +1515,7 @@ class AnnotationFilter(BaseModel):
     requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description="Filter to the annotations satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every annotation: `@mikro/annotation_kind` is the kind (named as the descriptor names it, e.g. PATH) and the axis counts are those of the collection's drawing space. A key annotations do not declare is refused rather than ignored")
     collection: ID | None = Field(default=None, description='Filter by the collection this annotation belongs to')
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None, description="Filter by the coordinate system this annotation is drawn in (its collection's own)")
+    traced_on: ID | None = Field(validation_alias=AliasChoices('traced_on', 'tracedOn'), serialization_alias='tracedOn', default=None, description='Filter to the shapes traced on this lens: the channel or layer they were drawn over, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where shapes lie')
     related_to: 'AnnotationRelationInput | None' = Field(validation_alias=AliasChoices('related_to', 'relatedTo'), serialization_alias='relatedTo', default=None, description="Filter to the annotations related to a lens, or to a dataset's whole lens, by `relation`. The mirror of `LensFilter.relatedTo`")
     dataset: Annotated[ID | None, Deprecated("Use `relatedTo: {lens: <the dataset's whole lens>, relation: DRAWN_ON}`. Kept because clients built on mikro < 16 still send it.")] = Field(default=None, description="Filter by the dataset the annotations are drawn over, following the collection's derivation edge")
     "Filter by the dataset the annotations are drawn over, following the collection's derivation edge\nDEPRECATED: Use `relatedTo: {lens: <the dataset's whole lens>, relation: DRAWN_ON}`. Kept because clients built on mikro < 16 still send it."
@@ -2796,6 +2801,7 @@ class LensFilter(BaseModel):
     not_derived: bool | None = Field(validation_alias=AliasChoices('not_derived', 'notDerived'), serialization_alias='notDerived', default=None, description='Filter array lenses by whether their dataset was acquired rather than computed: true keeps the lenses over the roots, false those over a derived dataset -- the same line `ArrayDatasetFilter.notDerived` draws. Only array lenses are judged: a lens over a table, sparse dataset, mesh, network or annotation collection passes true and fails false')
     search: str | None = Field(default=None, description="Search by the lens' own name or, since most lenses have none and are known by their container's, by its container's label: the name of a dataset, table, sparse dataset or annotation collection, the name or store key of a mesh or network collection (case-insensitive substring)")
     placeable_in: 'LensPlaceableFilter | None' = Field(validation_alias=AliasChoices('placeable_in', 'placeableIn'), serialization_alias='placeableIn', default=None, description='Filter to lenses placeable into a coordinate system: those whose space reaches it across steps that compose into one affine map, walking the transformation edges. Takes a *space*, not a scene -- pass `scene.worldCoordinateSystem.id` to ask it of a scene. `derivedOnly` and `asLayer` narrow the answer for a particular picker; with neither, this is the whole set layer creation would accept')
+    traced: ID | None = Field(default=None, description='Filter to the lens this annotation was traced on, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where the shape lies')
     related_to: 'LensRelationInput | None' = Field(validation_alias=AliasChoices('related_to', 'relatedTo'), serialization_alias='relatedTo', default=None, description='Filter to the lenses related to an annotation by `relation`. The mirror of `AnnotationFilter.relatedTo`')
     overlaps_annotation: Annotated[ID | None, Deprecated('Use `relatedTo: {annotation, relation: OVERLAPS}`. Kept because widget queries registered with mikro < 16 still send it.')] = Field(validation_alias=AliasChoices('overlaps_annotation', 'overlapsAnnotation'), serialization_alias='overlapsAnnotation', default=None, description='Filter to the lenses whose extent overlaps this annotation')
     'Filter to the lenses whose extent overlaps this annotation\nDEPRECATED: Use `relatedTo: {annotation, relation: OVERLAPS}`. Kept because widget queries registered with mikro < 16 still send it.'

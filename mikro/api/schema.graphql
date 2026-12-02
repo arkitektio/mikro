@@ -768,6 +768,11 @@ input AnnotationFilter {
   coordinateSystem: ID
 
   """
+  Filter to the shapes traced on this lens: the channel or layer they were drawn over, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where shapes lie
+  """
+  tracedOn: ID
+
+  """
   Filter to the annotations related to a lens, or to a dataset's whole lens, by `relation`. The mirror of `LensFilter.relatedTo`
   """
   relatedTo: AnnotationRelationInput
@@ -1039,12 +1044,12 @@ How an annotation relates to a lens. One vocabulary for both directions: an anno
 """
 enum AnnotationLensRelation {
   """The annotation's `tracedOn` is the lens."""
-  TRACED_ON
+  TRACED_ON @deprecated(reason: "Not a relation of spaces but what the shape was drawn over: filter annotations by `tracedOn`, lenses by `traced`.")
 
   """
   The annotation's collection has an edge into a space of the data the lens looks at: drawn on that dataset, whichever of its lenses.
   """
-  DRAWN_ON
+  DRAWN_ON @deprecated(reason: "A scene's shapes are registered into its world, never into one dataset, so this missed every calibrated image. Use OVERLAPS (or INSIDE); lineage answers what a collection was computed from.")
 
   """
   Co-registered: the lens lives in a space the collection's drawing space composes into. Geometry is not compared.
@@ -1055,6 +1060,16 @@ enum AnnotationLensRelation {
   Co-registered, and the shape's box meets the lens' extent in the nearest space both reach.
   """
   OVERLAPS
+
+  """
+  OVERLAPS, and the shape's box lies within the lens' extent on every axis both bound: all of the shape is in the lens. Decided on the box, so a shape that is inside but whose box (under a rotation) is not, reads as CROSSES_EDGE.
+  """
+  INSIDE
+
+  """
+  OVERLAPS but not INSIDE: part of the shape is outside the lens, e.g. a path cut off at a tile's edge.
+  """
+  CROSSES_EDGE
 }
 
 input AnnotationOrder @oneOf {
@@ -8743,6 +8758,11 @@ input LensFilter {
   Filter to lenses placeable into a coordinate system: those whose space reaches it across steps that compose into one affine map, walking the transformation edges. Takes a *space*, not a scene -- pass `scene.worldCoordinateSystem.id` to ask it of a scene. `derivedOnly` and `asLayer` narrow the answer for a particular picker; with neither, this is the whole set layer creation would accept
   """
   placeableIn: LensPlaceableFilter
+
+  """
+  Filter to the lens this annotation was traced on, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where the shape lies
+  """
+  traced: ID
 
   """
   Filter to the lenses related to an annotation by `relation`. The mirror of `AnnotationFilter.relatedTo`
