@@ -146,3 +146,12 @@ query NetworkFilterByOptions(
     ...FilterByOption
   }
 }
+
+# What an annotation layer over this collection may be coloured by: the tables it keys.
+query AnnotationColorByOptions($collection: ID!, $maxJoinDepth: Int! = 1) {
+  annotationCollection(id: $collection) {
+    colorByOptions(maxJoinDepth: $maxJoinDepth) {
+      ...ColorByOption
+    }
+  }
+}

@@ -326,6 +326,11 @@ type Annotation @key(fields: "id", resolvable: true) @identified(by: "@mikro/ann
   """
   collection: AnnotationCollection!
   name: String!
+
+  """
+  The shape's index in its collection: positive, unique there, never handed out twice. A table keyed by the collection is looked up by it, never by `id`. Null only for a shape no mutation drew
+  """
+  index: Int
   description: String
   kind: AnnotationKind!
   vectors: [[Float!]!]!
@@ -576,6 +581,11 @@ type AnnotationCollection @key(fields: "id", resolvable: true) @identified(by: "
   Every edge from this collection's space back into data the shapes are drawn over, in declared order -- the first is the primary parent, the one that places it. An identity into a scene's world for a scene-minted collection, an identity into a dataset's system for one drawn over an image. Empty for a freestanding collection
   """
   derivedFrom: [Transformation!]!
+
+  """
+  Every column an annotation layer over this collection can be coloured by -- the same set `createAnnotationLayer(colorBys:)` accepts: tables this collection keys, never tables keyed by what the shapes were drawn over
+  """
+  colorByOptions(maxJoinDepth: Int! = 1): [ColorByOption!]!
 }
 
 """
@@ -659,6 +669,16 @@ input AnnotationCollectionFilter {
 
   """Search by name (case-insensitive substring)"""
   search: String
+}
+
+"""
+The fields an ANNOTATION_COLLECTION identification reads. Published for codegen; the wire type is the flat IdentificationInput
+"""
+input AnnotationCollectionIdentifiesInput @unionElementOf(union: "IdentificationInput", discriminator: "kind", key: "ANNOTATION_COLLECTION") {
+  kind: IdentificationKind! = ANNOTATION_COLLECTION
+  name: String = null
+  validity: PlacementValidity = null
+  annotationCollection: ID!
 }
 
 input AnnotationCollectionOrder @oneOf {
@@ -761,6 +781,11 @@ input AnnotationFilter {
 
   """Filter by the collection this annotation belongs to"""
   collection: ID
+
+  """
+  Filter to the shapes with these indices: from a row of a table the collection keys back to its shape. Indices are unique per collection only, so pair it with `collection`
+  """
+  indices: [Int!]
 
   """
   Filter by the coordinate system this annotation is drawn in (its collection's own)
@@ -922,6 +947,11 @@ type AnnotationLayer implements Layer @key(fields: "id", resolvable: true) {
   lens: AnnotationLens!
 
   """
+  Which entry of `colorBys` is drawn, as an index into it. Null draws each shape in its own stroke and fill
+  """
+  activeColorBy: Int
+
+  """
   The lens' windows as a clip box in the collection's own space: geometry outside it is not drawn. The selection the layer draws, derived from the lens; empty for a whole lens
   """
   clip: [Window!]!
@@ -930,6 +960,11 @@ type AnnotationLayer implements Layer @key(fields: "id", resolvable: true) {
   The annotation collection whose shapes this layer renders: the container of the lens. Its own coordinate system is the layer's space
   """
   annotationCollection: AnnotationCollection!
+
+  """
+  The colourings this layer offers, in the order a picker should show them. Each names a column of a table keyed by this collection: a shape takes the value of the row its `index` keys. Empty means there is nothing to pick
+  """
+  colorBys: [LabelColorBy!]!
 }
 
 """
@@ -1110,6 +1145,36 @@ input AnnotationRelationInput {
   relation: AnnotationLensRelation! = OVERLAPS
 }
 
+"""
+An annotation collection whose shapes carry the ids. **Nothing is sampled at a coordinate here**: the id is the picked shape's `index` -- never its `id`, which addresses the row in the server, not the position along the keyed axis. Only shapes with an area carry one. A headless worker reads the shapes from `collection`
+"""
+type AnnotationSample implements SampleStep {
+  """
+  The coordinate system whose contents are the map. Equal to the queried system when the thing's own contents are the map (a label mask, a mesh collection); a different, array-backed system when the map is a separate field. `consumes` is stated in this system's axis order
+  """
+  system: CoordinateSystem!
+
+  """
+  The axes the point is resolved against, in the field system's axis order, e.g. ['y', 'x'] -- what you index an array with, or what your pick resolved for a collection
+  """
+  consumes: [String!]!
+
+  """
+  The axis names the resulting id produces, per-edge: two sibling edges off one mask may name their produced axis differently (`i`, `label_id`), so always zip the value against THIS edge's names, never a shared key set
+  """
+  produces: [String!]!
+
+  """
+  The axes the edge did not consume, e.g. ['t']: their coordinates pass through by name and join the produced values as lookup keys
+  """
+  passthrough: [String!]!
+
+  """
+  The annotation collection whose shapes are the map. Their `index` is the id
+  """
+  collection: AnnotationCollection!
+}
+
 """One shape a new shape was made from, and how"""
 input AnnotationSourceInput {
   annotation: ID!
@@ -1132,6 +1197,7 @@ input AnnotationSpecInput {
   filled: Boolean = null
   derivedFrom: [AnnotationSourceInput!] = null
   tracedOn: ID = null
+  index: Int = null
 }
 
 type AnnotationStats {
@@ -1340,6 +1406,11 @@ type ArrayDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/a
 
   """The dataset's shape: that of its level-0 array"""
   shape: [Int!]!
+
+  """
+  The compositions that draw this dataset: every scene, chart and grid with a layer through any lens of it -- its whole lens or a crop of it. Derived, never stored, kind by kind in registration order and oldest first within a kind. `scenes` is the scenes alone
+  """
+  visualizations: [Visualization!]!
 
   """
   The scenes this dataset is rendered in, reached through its lenses' layers. Derived, never stored: a scene is a composition and this is a fact of the graph, so there is no dataset-to-scene column that could disagree with it. A scene shows this dataset once a layer over one of its lenses is composed there -- typically by staging one of its spaces with createSceneFromCoordinateSystem
@@ -1894,7 +1965,7 @@ type AttributePlan {
   path: [PlacementStep!]!
 
   """
-  Where the id comes from: an `ArraySample` to read at the (path-mapped) point, or a `MeshSample`/`NetworkSample` whose id the client already picked
+  Where the id comes from: an `ArraySample` to read at the (path-mapped) point, or a `MeshSample`/`NetworkSample`/`AnnotationSample` whose id the client already picked
   """
   sample: SampleStep!
 
@@ -1905,11 +1976,12 @@ type AttributePlan {
 }
 
 """
-Show a coordinate system, or one lens, without choosing how. A space with exactly one metric, unit-carrying axis becomes a chart; a space of two enumerating axes (genes against cells, objects against channels) a grid; any other space with a time or space axis a scene; a table lens whose rows have no place a chart of its measurements' values. Over a `coordinateSystem`, either is bootstrapped from what already resides in the space; over a `lens`, it shows that lens' selection and nothing else of its container, the choice read off the space the selection lives in. Both use that kind's default policy and register nothing into any space. Provide exactly one of the two. For a say in the kind or the policy, use `createChartFromCoordinateSystem`, `createSceneFromCoordinateSystem` or `createSceneFromLens`
+Show a coordinate system, or one lens, without choosing how. A space with exactly one metric, unit-carrying axis becomes a chart; a space of two enumerating axes (genes against cells, objects against channels) a grid; any other space with a time or space axis a scene; a table lens whose rows have no place a chart of its measurements' values. Over a `coordinateSystem`, either is bootstrapped from what already resides in the space; over a `lens`, it shows that lens' selection and nothing else of its container, in the space `world` names or the one its axes call for (its own, or one it is registered into, see `visualizationOptions`). Both use that kind's default policy and register nothing into any space. Provide exactly one of the two. For a say in the kind or the policy, use `createChartFromCoordinateSystem`, `createSceneFromCoordinateSystem` or `createSceneFromLens`
 """
 input AutoVisualizeInput {
   coordinateSystem: ID = null
   lens: ID = null
+  world: ID = null
   name: String = null
 }
 
@@ -3873,6 +3945,7 @@ input CreateAnnotationInput {
   filled: Boolean = null
   derivedFrom: [AnnotationSourceInput!] = null
   tracedOn: ID = null
+  index: Int = null
 }
 
 """
@@ -3885,6 +3958,8 @@ input CreateAnnotationLayerInput {
   opacity: Float = null
   visible: Boolean = null
   order: Int = null
+  colorBys: [LabelColorByInput!] = null
+  activeColorBy: Int = null
 }
 
 """
@@ -7400,7 +7475,7 @@ input IDFilterLookup {
 }
 
 """
-What a column's values or an axis' positions **are**, as a discriminated union: `kind` selects which sort of thing is being named, and only that member's id field is read -- any other is rejected. Carried by a sparse dataset's axes and by a table's columns alike -- the one spelling of every 'values here identify things there' claim. `DATASET`, `MESH_COLLECTION` and `NETWORK_COLLECTION` author a FIELD edge from the source into this data, which is also what makes it reachable from a layer over that source (INDEX axes only -- the edge produces an axis); `TABLE` authors no edge and states a foreign key instead, on an INDEX axis or a plain data column; `NETWORK_COLLECTION_NODES` likewise authors none, on an INDEX axis scoped by a sibling object axis
+What a column's values or an axis' positions **are**, as a discriminated union: `kind` selects which sort of thing is being named, and only that member's id field is read -- any other is rejected. Carried by a sparse dataset's axes and by a table's columns alike -- the one spelling of every 'values here identify things there' claim. `DATASET`, `MESH_COLLECTION`, `NETWORK_COLLECTION` and `ANNOTATION_COLLECTION` author a FIELD edge from the source into this data, which is also what makes it reachable from a layer over that source (INDEX axes only -- the edge produces an axis); `TABLE` authors no edge and states a foreign key instead, on an INDEX axis or a plain data column; `NETWORK_COLLECTION_NODES` likewise authors none, on an INDEX axis scoped by a sibling object axis
 """
 input IdentificationInput {
   """
@@ -7422,6 +7497,11 @@ input IdentificationInput {
   (NETWORK_COLLECTION) The network collection whose **object** ids are the positions along this axis -- one per traced object, never per node; its coordinate system is both the edge's input and its field, exactly as a mesh collection's is. (NETWORK_COLLECTION_NODES) The collection whose **node** ids they are instead -- no edge, scoped by a sibling INDEX axis keyed by the same collection's objects; two such axes over one collection are its edges' (source, target), in axis declaration order. One field for both kinds because the id names the same sort of thing and `kind` already says which claim is being made
   """
   networkCollection: ID = null
+
+  """
+  (ANNOTATION_COLLECTION) The annotation collection whose shapes carry the positions: a point inside a shape with an area yields that shape's `index`. Its drawing space is both the edge's input and its field
+  """
+  annotationCollection: ID = null
 
   """
   (TABLE) The table whose rows this column's values are -- an INDEX axis' enumeration, or a plain data column's foreign key (an `instance_id` referencing a table of tracks: the edge of the join graph `colorBys` walks). Must be keyed by exactly one INDEX coordinate column, which is where a value is looked up -- the contract `Column.references` records. A matrix with 19 059 features costs one picker entry because of this, not 19 059
@@ -7462,6 +7542,11 @@ enum IdentificationKind {
   A network collection's **node** ids -- the values along this axis are node ids, scoped by a sibling INDEX axis keyed by the same collection's object ids (a node id is unique only within its traced object, so the pair is the row's key). Authors no edge, like TABLE, and for the same reason: the object axis' edge already supplies the one id an edge supplies, and this says what the *other* axis enumerates. One such axis makes the table per-node; two over one collection make it per-edge, (source, target) in axis declaration order. Node ids survive every octree level; edge rows resolve exactly at level 0 and on pruned levels and are void on simplified ones, where edges are re-linked chords.
   """
   NETWORK_COLLECTION_NODES
+
+  """
+  An annotation collection, through its drawing space: a position is the `index` of the shape containing it. Only shapes with an area (polygons, boxes, circles, ...) contain anything. Authors a FIELD edge, exactly as MESH_COLLECTION does.
+  """
+  ANNOTATION_COLLECTION
 
   """
   A table whose rows this axis' positions are -- the relation `Column.references` carries, said of the axis. Authors no edge and touches no coordinate system: a table is already in record-land, where the relation is a foreign key rather than a map between spaces. It is what lets a FIELD edge land beside it, because an axis identified this way is one the edge is not expected to supply. Valid on an INDEX axis only: a SPACE or TIME coordinate's values are positions, and a position in nanometres and a row id are different things.
@@ -10911,6 +10996,11 @@ type Mutation {
   createMeshLayer(input: CreateMeshLayerInput!): MeshLayer! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
+  Retune how an annotation layer is drawn: its colour picker over the tables the collection keys, and its compositing. A patch -- an omitted field keeps its value
+  """
+  updateAnnotationLayer(input: UpdateAnnotationLayerInput!): AnnotationLayer! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
   Retune how a mesh layer is drawn: its material, wireframe, compositing, and which table column colours its objects. A patch -- an omitted field keeps its value
   """
   updateMeshLayer(input: UpdateMeshLayerInput!): MeshLayer! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -13141,6 +13231,11 @@ type Query {
   nearestAnnotations(collection: ID!, point: [Float!]!, limit: Int! = 10): [Annotation!]! @auth(required_scopes: ["mikro_read"])
 
   """
+  Every space a lens could be shown in -- its own first, then the spaces it is registered into, nearest first -- with what it would be shown as in each (a chart, a grid, a scene) or why nothing can be, and which one `autoVisualize` takes when given the lens alone. Makes nothing
+  """
+  visualizationOptions(lens: ID!): [VisualizationOption!]! @auth(required_scopes: ["mikro_read"])
+
+  """
   Walk the coordinate graph out from one system: every coordinate system it reaches and every edge between them. Reachability is undirected (an edge pointing into the system relates to it as much as one pointing out), the edges keep their true direction, and nothing is composed -- what the list queries cannot answer is 'which edges relate to *this* one', because relatedness is transitive and a filter is not
   """
   coordinateGraph(coordinateSystem: ID!, maxDepth: Int = null, direction: GraphDirection! = BOTH): CoordinateGraph! @auth(required_scopes: ["mikro_read"])
@@ -13227,9 +13322,9 @@ type Query {
   ): DeletePreflight! @auth(required_scopes: ["mikro_read"])
 
   """
-  Every attribute plan reachable from one system: one per FIELD edge landing on a table, discovered across the fact component -- probe a source image and the plans of the instance mask derived from it come back, each carrying the `path` of steps from the probed system to its root. Registrations are never crossed (no scene, no world). A plan is instructions, never attributes -- map along the path, sample this array, look the value up in this parquet -- and takes no coordinate, so a client fetches it once and executes it per hover against the chunks it is already rendering. Cache it against the FIELD edge plus every path step (ids and versions); `maxDepth` bounds the discovery. Each plan is a chain of `hops`: the landing, then every declared reference reachable from it -- `Column.references` into another table, a matrix axis a table identifies, or the same axis walked into the matrix -- up to `maxJoinDepth` (default 1, at most 4; 0 is the landing alone), each bound from the hop before and executed by the client in order. The server reads no store and composes nothing
+  Every attribute plan reachable from one system: one per FIELD edge landing on a table, discovered across the fact component -- probe a source image and the plans of the instance mask derived from it come back, each carrying the `path` of steps from the probed system to its root. Registrations are never crossed (no scene, no world). A plan is instructions, never attributes -- map along the path, sample this array, look the value up in this parquet -- and takes no coordinate, so a client fetches it once and executes it per hover against the chunks it is already rendering. Cache it against the FIELD edge plus every path step (ids and versions); `maxDepth` bounds the discovery. Each plan is a chain of `hops`: the landing, then every declared reference reachable from it -- `Column.references` into another table, a matrix axis a table identifies, or the same axis walked into the matrix -- up to `maxJoinDepth` (default 1, at most 4; 0 is the landing alone), each bound from the hop before and executed by the client in order. `tables` keeps only the plans landing on those tables: several runs can key one source, and only the reader can say which it reads. The server reads no store and composes nothing
   """
-  attributePlans(system: ID!, maxDepth: Int = null, maxJoinDepth: Int! = 1): [AttributePlan!]! @auth(required_scopes: ["mikro_read"])
+  attributePlans(system: ID!, maxDepth: Int = null, maxJoinDepth: Int! = 1, tables: [ID!] = null): [AttributePlan!]! @auth(required_scopes: ["mikro_read"])
 
   """
   What a picked row of a table reaches -- a point of a chart of values: the row itself, then every hop the schema allows from it, as `attributePlans` describes its chain, plus REVERSE references (a cluster's member rows) and SAME_ROWS crossings (the PCA row of a measurement row). No sample: the picked row's INDEX value is the id. Instructions, never values, and no id argument, so fetch it once per table. Refused for a table not keyed by one INDEX column
@@ -16657,6 +16752,36 @@ input UpdateAnnotationInput {
 }
 
 """
+Retune how an annotation layer is drawn. A patch: an omitted field keeps its value, an explicit `null` on `activeColorBy` draws no colouring
+"""
+input UpdateAnnotationLayerInput {
+  """The ID of the annotation layer to update"""
+  id: ID!
+
+  """
+  Replaces the published picker wholesale. Pass `[]` to remove every colouring
+  """
+  colorBys: [LabelColorByInput!] = null
+
+  """
+  Which entry of `colorBys` is drawn. `null` draws none; omit to leave the choice alone. A new, shorter `colorBys` that loses the active entry draws none
+  """
+  activeColorBy: Int
+
+  """Layer-level blend mode"""
+  blending: Blending = null
+
+  """Layer alpha, from 0 (transparent) to 1 (opaque)"""
+  opacity: Float = null
+
+  """Whether the layer participates in compositing"""
+  visible: Boolean = null
+
+  """Explicit z-index for back-to-front compositing"""
+  order: Int = null
+}
+
+"""
 Input for renaming or redescribing a dataset. These two fields are the whole of what is editable: the arrays, the axes and the coordinate systems built from them are fixed at creation, and a recomputation is a new dataset
 """
 input UpdateArrayDatasetInput {
@@ -17329,6 +17454,41 @@ interface Visualization {
   The space this visualization is laid out over: a scene's place, an AXIS chart's one axis, a VALUES chart's rows (a table's space, not drawn). Never owned by it: several can share the space, it outlives each of them, and deleting one never deletes it
   """
   worldCoordinateSystem: CoordinateSystem!
+}
+
+"""
+The composition a space is shown as: a CHART along its one metric, unit-carrying axis, a GRID of two enumerating axes, a SCENE of any other space with a time or space axis
+"""
+enum VisualizationKind {
+  CHART
+  GRID
+  SCENE
+}
+
+"""
+One space a lens could be shown in, and what it would be shown as there: its own space or one it is registered into. The same rule `autoVisualize` follows, read without making anything
+"""
+type VisualizationOption {
+  """The space: the lens' own, or one it is registered into"""
+  world: CoordinateSystem!
+
+  """
+  What the lens would be shown as in this space; null when nothing can be shown there, and `reason` says why
+  """
+  kind: VisualizationKind
+
+  """
+  Why nothing can be shown in this space, in prose; null when something can
+  """
+  reason: String
+
+  """Whether this is the lens' own space"""
+  own: Boolean!
+
+  """
+  Whether `autoVisualize` takes this space when it is given the lens and no `world`. At most one option is chosen
+  """
+  chosen: Boolean!
 }
 
 """

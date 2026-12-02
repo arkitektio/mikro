@@ -125,3 +125,13 @@ mutation CreateTrackLayer($input: CreateTrackLayerInput!) {
 mutation UpdateTrackLayer($input: UpdateTrackLayerInput!) {
   updateTrackLayer(input: $input) { ...Layer }
 }
+
+# An annotation collection in another scene, optionally coloured by a table it keys.
+mutation CreateAnnotationLayer($input: CreateAnnotationLayerInput!) {
+  createAnnotationLayer(input: $input) { ...Layer }
+}
+
+# Switch or republish its colour picker; `[]` clears, an omitted field leaves alone.
+mutation UpdateAnnotationLayer($input: UpdateAnnotationLayerInput!) {
+  updateAnnotationLayer(input: $input) { ...Layer }
+}

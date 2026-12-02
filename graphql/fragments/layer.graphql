@@ -335,6 +335,25 @@ fragment Layer on Layer {
   # A point cloud over a table dataset. Its objects ARE rows of that table, so a
   # colouring by one of its own columns needs no FIELD edge -- the one way this
   # layer differs from the other two kinds.
+  # Shapes keyed into tables by their `index`: the picker colours each shape by its row.
+  # Aliased like the point arm's, so it does not collapse into the mesh arm's class.
+  ... on AnnotationLayer {
+    activeColorBy
+    annotationColorBys: colorBys {
+      kind
+      table
+      column
+      lens
+      joinPath {
+        table
+        column
+      }
+      colormap
+      min
+      max
+      label
+    }
+  }
   ... on PointLayer {
     tableLens: lens {
       id

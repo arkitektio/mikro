@@ -9,8 +9,18 @@
 # to run each hop. Anything wanting the full table metadata queries it by id. The sample
 # step is the one exception -- it spreads the whole store fragment, for the codegen reason
 # noted below.
-query AttributePlans($system: ID!, $maxDepth: Int, $maxJoinDepth: Int! = 1) {
-  attributePlans(system: $system, maxDepth: $maxDepth, maxJoinDepth: $maxJoinDepth) {
+query AttributePlans(
+  $system: ID!
+  $maxDepth: Int
+  $maxJoinDepth: Int! = 1
+  $tables: [ID!]
+) {
+  attributePlans(
+    system: $system
+    maxDepth: $maxDepth
+    maxJoinDepth: $maxJoinDepth
+    tables: $tables
+  ) {
     edge {
       id
       kind
@@ -63,6 +73,12 @@ query AttributePlans($system: ID!, $maxDepth: Int, $maxJoinDepth: Int! = 1) {
       ... on NetworkSample {
         store {
           ...KonnektionStore
+        }
+      }
+      # The id is the picked shape's `index`, never its `id`.
+      ... on AnnotationSample {
+        collection {
+          id
         }
       }
     }

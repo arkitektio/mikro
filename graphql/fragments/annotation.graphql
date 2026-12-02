@@ -1,6 +1,7 @@
 fragment Annotation on Annotation {
   descriptors
   id
+  index
   name
   kind
   vectors
