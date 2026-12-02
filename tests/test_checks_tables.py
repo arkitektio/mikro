@@ -409,7 +409,10 @@ def test_a_space_axis_may_not_say_what_it_enumerates(frame: pd.DataFrame) -> Non
             )
         ],
     )
-    assert got.columns[0].identified_by[0].table == "7"
+    keys = got.columns[0].identified_by
+    assert keys
+    key = keys[0]
+    assert isinstance(key, TableIdentifiesInput) and key.table == "7"
 
 
 def test_a_data_column_may_reference_a_table(frame: pd.DataFrame) -> None:
@@ -426,7 +429,10 @@ def test_a_data_column_may_reference_a_table(frame: pd.DataFrame) -> None:
         ],
     )
     assert got.columns[0].axis_type is None
-    assert got.columns[0].identified_by[0].table == "7"
+    keys = got.columns[0].identified_by
+    assert keys
+    key = keys[0]
+    assert isinstance(key, TableIdentifiesInput) and key.table == "7"
 
 
 def test_a_column_identified_by_two_tables_is_refused(frame: pd.DataFrame) -> None:

@@ -220,7 +220,10 @@ def test_the_input_carries_the_mask_a_table_is_keyed_by() -> None:
     )
     keyed = next(column for column in model.columns if column.name == "object_id")
     assert keyed.axis_type == AxisType.INDEX.value
-    assert keyed.identified_by[0].dataset == "17"
+    keys = keyed.identified_by
+    assert keys
+    key = keys[0]
+    assert isinstance(key, DatasetIdentifiesInput) and key.dataset == "17"
 
 
 def test_the_input_rejects_an_unknown_field() -> None:
