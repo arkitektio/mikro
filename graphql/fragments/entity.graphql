@@ -5,6 +5,20 @@ fragment EntityKind on EntityKind {
   label
   description
   category
+  targets {
+    id
+    key
+  }
+  host {
+    id
+    key
+  }
+  fluorophore {
+    id
+    key
+  }
+  excitationPeak
+  emissionPeak
 }
 
 # One thing in the world. Data mentions it; protocol events happen to it.
@@ -180,5 +194,71 @@ fragment MeasuredNode on MeasuredNode {
     kind
     id
     name
+  }
+}
+
+fragment EventRule on EventRule {
+  protocol
+  role
+  where {
+    parameter
+    equals
+  }
+  withKind
+  withEntity
+  after
+  before
+}
+
+# A project's design: slots, groups and their allocation, and blinding.
+fragment ProjectDesign on Project {
+  id
+  name
+  blinded
+  owned
+  codeNames
+  layout {
+    key
+    label
+    kinds
+    categories
+    min
+    max
+    include {
+      ...EventRule
+    }
+    members {
+      id
+      name
+    }
+    included
+  }
+  groups {
+    key
+    label
+    slot
+    rule {
+      ...EventRule
+    }
+    members {
+      id
+      name
+    }
+  }
+  allocation {
+    entity {
+      id
+      name
+    }
+    groups
+    status
+  }
+  blindTo {
+    protocol {
+      id
+      name
+    }
+    hide
+    roles
   }
 }

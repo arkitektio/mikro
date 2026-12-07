@@ -73,6 +73,14 @@ fragment MicroscopeState on OptikitStateGraph {
     averaging
     bidirectional
   }
+  channel {
+    excitation
+    emission
+    detection {
+      min
+      max
+    }
+  }
   devices {
     ...DeviceState
   }

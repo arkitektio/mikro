@@ -49,3 +49,10 @@ query AtlasStructureClaims($id: ID!, $below: Boolean! = true, $coarser: Boolean!
     }
   }
 }
+
+# The species' atlases for what a dataset measures (or an entity), the one already used first.
+query SuggestedAtlases($dataset: ID, $entity: ID) {
+  suggestedAtlases(dataset: $dataset, entity: $entity) {
+    ...Atlas
+  }
+}

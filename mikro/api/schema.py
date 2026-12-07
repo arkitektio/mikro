@@ -46,6 +46,13 @@ class UnsetType:
         return False
 UNSET = UnsetType()
 
+class AllocationStatus(str, Enum):
+    """Where a subject stands in a project's groups"""
+    ASSIGNED = 'ASSIGNED'
+    UNASSIGNED = 'UNASSIGNED'
+    CONFLICT = 'CONFLICT'
+    __str__ = str.__str__
+
 class AnnotationKind(str, Enum):
     """The physical unit used to express spatial dimensions, e.g. of pixel sizes or stage positions."""
     POINT = 'POINT'
@@ -186,6 +193,12 @@ class BlendingChoices(str, Enum):
     NORMAL = 'NORMAL'
     __str__ = str.__str__
 
+class BlindHide(str, Enum):
+    """How much of a protocol's events a blinded user sees"""
+    USED = 'USED'
+    ALL = 'ALL'
+    __str__ = str.__str__
+
 class BootstrapLayerKind(str, Enum):
     """The render recipe an image layer carries: which default graph createSceneFromCoordinateSystem builds, via `ScenePolicyInput.kind`."""
     RGB = 'RGB'
@@ -198,6 +211,14 @@ class BootstrapLayerKind(str, Enum):
     'A single categorical source mapping discrete integer labels to distinct colors. Never inferred from structure -- nothing about an array distinguishes a label map from an image -- so it comes either from a derivation declared CATEGORIZED or from stating it outright.'
     VECTOR = 'VECTOR'
     "A single VECTOR layer drawing the dataset's vectors as glyphs. Inferred whenever the dataset carries a DISPLACEMENT value axis -- like LABEL's CATEGORIZED edge, that axis type is something an author stated rather than a shape to guess from, so the inference is reading a declaration back. There are no channels to peel: the value axis's positions are components of one offset, not signals to layer separately."
+    __str__ = str.__str__
+
+class ChannelEvidence(str, Enum):
+    """Where a channel fact comes from: ASSERTED (a stored mention), NAME (its label), SPECTRUM (its wavelengths against the sample's fluorophores), DERIVED (the reagents that carried its fluorophore)"""
+    ASSERTED = 'ASSERTED'
+    NAME = 'NAME'
+    SPECTRUM = 'SPECTRUM'
+    DERIVED = 'DERIVED'
     __str__ = str.__str__
 
 class ChannelKind(str, Enum):
@@ -264,6 +285,7 @@ class ClassVerb(str, Enum):
     """What a class mention says about its kind"""
     LABELS = 'LABELS'
     CLASSIFIES = 'CLASSIFIES'
+    DETECTS = 'DETECTS'
     __str__ = str.__str__
 
 class ColorMap(str, Enum):
@@ -1780,6 +1802,7 @@ class AtlasFilter(BaseModel):
     requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     frame: ID | None = Field(default=None, description='Only atlases over this frame')
+    species: ID | None = Field(default=None, description='Only atlases of this species (an entity kind)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AtlasStructureFilter(BaseModel):
@@ -1838,6 +1861,14 @@ class BelowInput(BaseModel):
     'Default: 32'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class BlindToInput(BaseModel):
+    """A protocol blinded users are kept from: USED hides its values and reagents (and `roles`), ALL its events"""
+    protocol: ID
+    hide: Annotated[BlindHide | None, GraphQLDefault('USED')] = None
+    'Default: USED'
+    roles: tuple[str, ...] | None = Field(default=None, description='Roles withheld besides the reagents (USED)')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class BoundingBoxInput(BaseModel):
     """An axis-aligned box as a min and a max corner, in the coordinate order of the frame it is asked in"""
     min: tuple[float, ...]
@@ -1858,6 +1889,13 @@ class ChangeFolderInput(BaseModel):
     name: str = Field(description='The name of the folder')
     parent: ID | None = Field(default=None, description='The ID of the parent folder to nest this folder under')
     id: ID = Field(description='The ID of the folder to change')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ChannelSpectrumInput(BaseModel):
+    """What one channel excited and detected, written on its `{c: i}` anchor"""
+    excitation: Length | None = None
+    emission: Length | None = None
+    detection: 'SpectrumInput | None' = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ChartFilter(BaseModel):
@@ -2147,6 +2185,7 @@ class CreateAtlasInput(BaseModel):
     description: str | None = None
     source: str | None = None
     reference: str | None = None
+    species: ID | None = Field(default=None, description='The kind of subject it maps (Mouse); an entity finds its atlas up its part_of chain')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateCellsGridLayerInput(BaseModel):
@@ -2912,6 +2951,19 @@ class DescriptorConstraintInput(BaseModel):
     value: Any | None = Field(default=None, description='The value compared against: a number for GTE and LTE, a list for IN and NOT_IN, true or false for EXISTS, the member looked for with CONTAINS')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class DesignProjectInput(BaseModel):
+    """A project's design: unset fields keep what it has; `id` unset makes a new project"""
+    id: ID | None = None
+    name: str | None = None
+    description: str | None = None
+    layout: tuple['ProjectSlotInput', ...] | None = None
+    groups: tuple['ProjectGroupInput', ...] | None = None
+    blind_to: tuple[BlindToInput, ...] | None = Field(validation_alias=AliasChoices('blind_to', 'blindTo'), serialization_alias='blindTo', default=None, description='What blinded users are kept from')
+    code_names: bool | None = Field(validation_alias=AliasChoices('code_names', 'codeNames'), serialization_alias='codeNames', default=None, description='Whether blinded users see members by code')
+    entities: tuple[ID, ...] | None = Field(default=None, description='Members to add; each must fit a slot with room')
+    blind: tuple[ID, ...] | None = Field(default=None, description='Lok subs of users to keep blind to its groups')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DeviceStateInput(BaseModel):
     """One hardware device's recorded state: its identity in the setup plus its settings at this coordinate"""
     label: str = Field(description="The device's identity in the setup, e.g. 'filter-wheel-1'")
@@ -2985,6 +3037,11 @@ class EnsureEntityKindInput(BaseModel):
     label: str | None = None
     description: str | None = None
     category: KindCategory | None = Field(default=None, description='What its entities are; an existing kind without one takes it')
+    targets: ID | None = Field(default=None, description='What it binds: MAP2 for a primary, the host species for a secondary')
+    host: ID | None = Field(default=None, description='The species an antibody was raised in')
+    fluorophore: ID | None = Field(default=None, description='The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty')
+    excitation_peak: Length | None = Field(validation_alias=AliasChoices('excitation_peak', 'excitationPeak'), serialization_alias='excitationPeak', default=None, description="Its excitation peak, e.g. '495 nm'")
+    emission_peak: Length | None = Field(validation_alias=AliasChoices('emission_peak', 'emissionPeak'), serialization_alias='emissionPeak', default=None, description="Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EntityFilter(BaseModel):
@@ -3003,6 +3060,7 @@ class EntityFilter(BaseModel):
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
+    in_group: 'InGroupInput | None' = Field(validation_alias=AliasChoices('in_group', 'inGroup'), serialization_alias='inGroup', default=None, description="Only the subjects a project's group sorted in")
     kind: ID | None = Field(default=None, description='Only entities of this kind (its id)')
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only entities of this kind (its key)')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only entities whose kind is of these categories: SUBJECT, SPECIMEN, ...')
@@ -3028,6 +3086,7 @@ class EntityKindFilter(BaseModel):
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     search: str | None = Field(default=None, description='Search key and label (case-insensitive substring)')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only kinds of these categories')
+    fluorophore: bool | None = Field(default=None, description='Only kinds that glow (have an emission peak): what a channel can detect')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EulerInput(BaseModel):
@@ -3035,6 +3094,17 @@ class EulerInput(BaseModel):
     rx: float | None = None
     ry: float | None = None
     rz: float | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EventRuleInput(BaseModel):
+    """Which events: of a protocol, in a role, with values, alongside a kind or an entity, in a time window"""
+    protocol: ID
+    role: str | None = None
+    where: tuple['RuleConditionInput', ...] | None = None
+    with_kind: str | None = Field(validation_alias=AliasChoices('with_kind', 'withKind'), serialization_alias='withKind', default=None, description="Another participant is of this kind (a reagent's)")
+    with_entity: ID | None = Field(validation_alias=AliasChoices('with_entity', 'withEntity'), serialization_alias='withEntity', default=None, description='Another participant is this entity (a lot)')
+    after: datetime | None = None
+    before: datetime | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 ExportOfInput = Annotated[AnnotationCollectionExportOfInput | DatasetExportOfInput | MeshCollectionExportOfInput | TableDatasetExportOfInput, Field(discriminator='kind')]
 
@@ -3183,6 +3253,12 @@ class IDFilterLookup(BaseModel):
     i_regex: str | None = Field(validation_alias=AliasChoices('i_regex', 'iRegex'), serialization_alias='iRegex', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 IdentificationInput = Annotated[AnnotationCollectionIdentifiesInput | DatasetIdentifiesInput | MeshCollectionIdentifiesInput | NetworkCollectionIdentifiesInput | NetworkCollectionNodesIdentifiesInput | TableIdentifiesInput, Field(discriminator='kind')]
+
+class InGroupInput(BaseModel):
+    """The subjects one group of a project sorted in"""
+    project: ID
+    group: str
+    model_config = ConfigDict(frozen=True, extra='forbid')
 
 class InProjectInput(BaseModel):
     """The entities of a project"""
@@ -3627,6 +3703,7 @@ class OptikitStateInput(BaseModel):
     humidity: float | None = None
     co2: float | None = None
     scan: 'ScanStateInput | None' = None
+    channel: ChannelSpectrumInput | None = None
     devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
     instrument_graph: InstrumentInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
@@ -3732,6 +3809,12 @@ class Pose3DInput(BaseModel):
     orientation: EulerInput | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class ProjectBlindInput(BaseModel):
+    """Users to keep blind to a project's groups, or (unblinding, none named) everyone"""
+    project: ID
+    subs: tuple[ID, ...] | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class ProjectFilter(BaseModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -3750,10 +3833,30 @@ class ProjectFilter(BaseModel):
     entity: ID | None = Field(default=None, description='Only projects holding this entity: as a member, or through what it is part of')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class ProjectGroupInput(BaseModel):
+    """A group: the subjects a recorded event sorts into it"""
+    key: str
+    label: str | None = None
+    slot: str | None = Field(default=None, description='The slot whose members it sorts; the first if unset')
+    rule: EventRuleInput
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class ProjectMembersInput(BaseModel):
     """Entities to add to a project, or take out of it"""
     project: ID
     entities: tuple[ID, ...]
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ProjectSlotInput(BaseModel):
+    """A slot: which kinds go in and how many; `include` brings in whom a rule picks"""
+    key: str
+    label: str | None = None
+    kinds: tuple[str, ...] | None = None
+    categories: tuple[KindCategory, ...] | None = None
+    min: Annotated[int | None, GraphQLDefault('0')] = None
+    'Default: 0'
+    max: int | None = None
+    include: EventRuleInput | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ProtocolEventFilter(BaseModel):
@@ -3792,6 +3895,7 @@ class ProtocolFilter(BaseModel):
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     uses: KindCategory | None = Field(default=None, description='Only protocols with a role admitting kinds of this category (REAGENT: those using reagents)')
+    playable_by: ID | None = Field(validation_alias=AliasChoices('playable_by', 'playableBy'), serialization_alias='playableBy', default=None, description='Only protocols this entity can take part in: a role (IN) admits its kind, the implicit `reagent` role included')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordMeasurementInput(BaseModel):
@@ -3938,6 +4042,12 @@ class RoleInput(BaseModel):
     min: Annotated[int | None, GraphQLDefault('0')] = None
     'Default: 0'
     max: int | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RuleConditionInput(BaseModel):
+    """A value an event rule needs, on the event or on the participant"""
+    parameter: str
+    equals: Any
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScalarDatasetFilter(BaseModel):
@@ -4277,12 +4387,13 @@ class UpdateAnnotationLayerInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateAtlasInput(BaseModel):
-    """Rename or redescribe an atlas"""
+    """Rename or redescribe an atlas, or say which species it maps"""
     id: ID
     name: str | None = None
     version: str | None = None
     description: str | None = None
     source: str | None = None
+    species: ID | None = Field(default=None, description='The kind of subject it maps; null clears it')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateChartInput(BaseModel):
@@ -4352,6 +4463,11 @@ class UpdateEntityKindInput(BaseModel):
     label: str | None = None
     description: str | None = None
     category: KindCategory | None = None
+    targets: ID | None = Field(default=None, description='What it binds: MAP2 for a primary, the host species for a secondary; null clears')
+    host: ID | None = Field(default=None, description='The species an antibody was raised in; null clears')
+    fluorophore: ID | None = Field(default=None, description='The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty; null clears')
+    excitation_peak: Length | None = Field(validation_alias=AliasChoices('excitation_peak', 'excitationPeak'), serialization_alias='excitationPeak', default=None, description='Its excitation peak; null clears')
+    emission_peak: Length | None = Field(validation_alias=AliasChoices('emission_peak', 'emissionPeak'), serialization_alias='emissionPeak', default=None, description="Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect; null clears")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateFixtureLayerInput(BaseModel):
@@ -5676,6 +5792,30 @@ class DeletePreflight(MikroFetchable, BaseModel):
         name = 'DeletePreflight'
         type = 'DeletePreflight'
 
+class EntityKindTargets(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class EntityKindHost(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class EntityKindFluorophore(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
 class EntityKind(MikroFetchable, BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
@@ -5687,11 +5827,21 @@ class EntityKind(MikroFetchable, BaseModel):
     label: str
     description: str | None = Field(default=None)
     category: KindCategory
+    targets: EntityKindTargets | None = Field(default=None)
+    'What it binds: MAP2 for a primary, the host species for a secondary'
+    host: EntityKindHost | None = Field(default=None)
+    'The species an antibody was raised in'
+    fluorophore: EntityKindFluorophore | None = Field(default=None)
+    'The fluorophore it carries'
+    excitation_peak: Length | None = Field(default=None, alias='excitationPeak')
+    'Its excitation peak'
+    emission_peak: Length | None = Field(default=None, alias='emissionPeak')
+    'Its emission peak: set, the kind is a fluorophore'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for EntityKind"""
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}'
         name = 'EntityKind'
         type = 'EntityKind'
 
@@ -5701,6 +5851,7 @@ class InstanceMentionEntity(BaseModel):
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
     name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
 class InstanceMentionAnchor(BaseModel):
@@ -5888,6 +6039,7 @@ class ParticipantEntity(BaseModel):
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
     name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
 class Participant(MikroFetchable, BaseModel):
@@ -5896,7 +6048,7 @@ class Participant(MikroFetchable, BaseModel):
     id: ID
     role: str
     parameters: Any
-    "Its own parameter values (a reagent's volume)"
+    "Its own parameter values (a reagent's volume); empty for a user blind to what was used"
     entity: ParticipantEntity
     model_config = ConfigDict(frozen=True)
 
@@ -5958,6 +6110,33 @@ class MeasuredNode(MikroFetchable, BaseModel):
         document = 'fragment MeasuredNode on MeasuredNode {\n  key\n  kind\n  id\n  name\n  root\n  source {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}'
         name = 'MeasuredNode'
         type = 'MeasuredNode'
+
+class EventRuleWhere(BaseModel):
+    """A parameter an event rule needs: this value, on the event or the participant"""
+    typename: Literal['RuleCondition'] = Field(alias='__typename', default='RuleCondition', exclude=True)
+    parameter: str
+    equals: Any
+    model_config = ConfigDict(frozen=True)
+
+class EventRule(MikroFetchable, BaseModel):
+    """Which events a rule picks: of a protocol, in a role, with a value, alongside a kind or an entity, in a time window"""
+    typename: Literal['EventRule'] = Field(alias='__typename', default='EventRule', exclude=True)
+    protocol: ID
+    role: str | None = Field(default=None)
+    where: tuple[EventRuleWhere, ...]
+    with_kind: str | None = Field(default=None, alias='withKind')
+    "Another participant of that event is of this kind (a reagent's)"
+    with_entity: ID | None = Field(default=None, alias='withEntity')
+    'Another participant of that event is this entity (a lot)'
+    after: datetime | None = Field(default=None)
+    before: datetime | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for EventRule"""
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}'
+        name = 'EventRule'
+        type = 'EventRule'
 
 class FolderParent(BaseModel):
     """A folder is a collection of the things mikro stores. It mimics a folder in a file system and is the top-level container for organising data."""
@@ -7470,6 +7649,21 @@ class MicroscopeStateScan(BaseModel):
     bidirectional: bool | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
+class MicroscopeStateChannelDetection(BaseModel):
+    """Spectral window"""
+    typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
+    min: Length
+    max: Length
+    model_config = ConfigDict(frozen=True)
+
+class MicroscopeStateChannel(BaseModel):
+    """What one channel excited and detected"""
+    typename: Literal['ChannelSpectrum'] = Field(alias='__typename', default='ChannelSpectrum', exclude=True)
+    excitation: Length | None = Field(default=None)
+    emission: Length | None = Field(default=None)
+    detection: MicroscopeStateChannelDetection | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
 class MicroscopeState(MikroFetchable, BaseModel):
     """The recorded microscope state: the instrument it names and how that was set at the moment of acquisition"""
     typename: Literal['OptikitStateGraph'] = Field(alias='__typename', default='OptikitStateGraph', exclude=True)
@@ -7482,12 +7676,13 @@ class MicroscopeState(MikroFetchable, BaseModel):
     humidity: float | None = Field(default=None)
     co2: float | None = Field(default=None)
     scan: MicroscopeStateScan | None = Field(default=None)
+    channel: MicroscopeStateChannel | None = Field(default=None)
     devices: tuple[DeviceState, ...]
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for MicroscopeState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
         name = 'MicroscopeState'
         type = 'OptikitStateGraph'
 
@@ -7512,6 +7707,14 @@ class AnimationWaypoint(MikroFetchable, BaseModel):
         document = 'fragment CameraState on CameraState {\n  position\n  crossSectionOrientation\n  crossSectionScale\n  projectionOrientation\n  projectionScale\n  __typename\n}\n\nfragment AnimationWaypoint on AnimationWaypoint {\n  id\n  order\n  name\n  durationMs\n  easing\n  camera {\n    ...CameraState\n    __typename\n  }\n  __typename\n}'
         name = 'AnimationWaypoint'
         type = 'AnimationWaypoint'
+
+class AtlasSpecies(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
 
 class AtlasFrame(CoordinateSystemTrait, BaseModel):
     """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
@@ -7541,6 +7744,8 @@ class Atlas(MikroFetchable, BaseModel):
     description: str | None = Field(default=None)
     source: str | None = Field(default=None)
     reference: str | None = Field(default=None)
+    species: AtlasSpecies | None = Field(default=None)
+    'The kind of subject it maps (Mouse)'
     frame: AtlasFrame
     'The shared space samples align to'
     structure_table: AtlasStructureTable = Field(alias='structureTable')
@@ -7550,7 +7755,7 @@ class Atlas(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Atlas"""
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}'
         name = 'Atlas'
         type = 'Atlas'
 
@@ -7582,6 +7787,7 @@ class EntityPartOf(BaseModel):
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
     name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
 class Entity(MikroFetchable, BaseModel):
@@ -7592,8 +7798,11 @@ class Entity(MikroFetchable, BaseModel):
     "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
     id: ID
     name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
     description: str | None = Field(default=None)
+    'Withheld while blind'
     reference: str | None = Field(default=None)
+    'Withheld while blind'
     kind: EntityKind
     part_of: EntityPartOf | None = Field(default=None, alias='partOf')
     'The one thing this is part of'
@@ -7602,7 +7811,7 @@ class Entity(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Entity"""
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}'
         name = 'Entity'
         type = 'Entity'
 
@@ -7687,8 +7896,9 @@ class ProtocolEvent(MikroFetchable, BaseModel):
     retracts: bool
     supersedes: ProtocolEventSupersedes | None = Field(default=None)
     parameters: Any
-    'Its parameter values, keyed as the protocol declares them'
+    'Its parameter values, keyed as the protocol declares them; empty for a user blind to what was used'
     participants: tuple[Participant, ...]
+    'Who took part, in which role; reagents withheld from a user blind to what was used'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
@@ -7696,6 +7906,113 @@ class ProtocolEvent(MikroFetchable, BaseModel):
         document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}'
         name = 'ProtocolEvent'
         type = 'ProtocolEvent'
+
+class ProjectDesignLayoutMembers(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    model_config = ConfigDict(frozen=True)
+
+class ProjectDesignLayout(BaseModel):
+    """A slot of a project's layout: which kinds go in, how many, and whom a rule brings in"""
+    typename: Literal['ProjectSlot'] = Field(alias='__typename', default='ProjectSlot', exclude=True)
+    key: str
+    label: str | None = Field(default=None)
+    kinds: tuple[str, ...]
+    categories: tuple[KindCategory, ...]
+    min: int
+    max: int | None = Field(default=None)
+    include: EventRule | None = Field(default=None)
+    'Who joins by rule, without being added'
+    members: tuple[ProjectDesignLayoutMembers, ...]
+    'Its members: added, then joined by rule'
+    included: tuple[ID, ...]
+    'Which of them joined by rule'
+    model_config = ConfigDict(frozen=True)
+
+class ProjectDesignGroupsMembers(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    model_config = ConfigDict(frozen=True)
+
+class ProjectDesignGroups(BaseModel):
+    """An experimental group: the subjects a recorded event sorted into it"""
+    typename: Literal['ProjectGroup'] = Field(alias='__typename', default='ProjectGroup', exclude=True)
+    key: str
+    label: str | None = Field(default=None)
+    slot: str | None = Field(default=None)
+    'The slot whose members it sorts; the first if unset'
+    rule: EventRule
+    members: tuple[ProjectDesignGroupsMembers, ...]
+    model_config = ConfigDict(frozen=True)
+
+class ProjectDesignAllocationEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    model_config = ConfigDict(frozen=True)
+
+class ProjectDesignAllocation(BaseModel):
+    """One subject of the groups and the groups it fell in"""
+    typename: Literal['GroupAllocation'] = Field(alias='__typename', default='GroupAllocation', exclude=True)
+    entity: ProjectDesignAllocationEntity
+    groups: tuple[str, ...]
+    status: AllocationStatus
+    model_config = ConfigDict(frozen=True)
+
+class ProjectDesignBlindToProtocol(BaseModel):
+    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
+    __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
+    typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class ProjectDesignBlindTo(BaseModel):
+    """A protocol blinded users are kept from: USED hides its values and reagents (and `roles`), ALL its events"""
+    typename: Literal['BlindTo'] = Field(alias='__typename', default='BlindTo', exclude=True)
+    protocol: ProjectDesignBlindToProtocol
+    hide: BlindHide
+    roles: tuple[str, ...]
+    model_config = ConfigDict(frozen=True)
+
+class ProjectDesign(MikroFetchable, BaseModel):
+    """One piece of work, such as a study: the entities added to it, and everything they are made of"""
+    __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
+    typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)
+    id: ID
+    name: str
+    blinded: bool
+    'Whether you are blind to it: you see its members by code, and not its groups'
+    owned: bool
+    'Whether you own it: only its owner blinds and unblinds'
+    code_names: bool = Field(alias='codeNames')
+    'Whether its blinded users see its members by code'
+    layout: tuple[ProjectDesignLayout, ...]
+    'Its layout: the slots that decide what may be in it, with their members'
+    groups: tuple[ProjectDesignGroups, ...]
+    'Its experimental groups, decided by recorded events; empty for a user blind to it'
+    allocation: tuple[ProjectDesignAllocation, ...]
+    'Every subject of the groups: ASSIGNED to one, UNASSIGNED, or in CONFLICT between several; empty for a user blind to it'
+    blind_to: tuple[ProjectDesignBlindTo, ...] = Field(alias='blindTo')
+    'What its blinded users are kept from'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ProjectDesign"""
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  __typename\n}'
+        name = 'ProjectDesign'
+        type = 'Project'
 
 class TableLensTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
     """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
@@ -8078,7 +8395,7 @@ class AnchorState(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for AnchorState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}'
         name = 'AnchorState'
         type = 'CoordinateAnchor'
 
@@ -9004,7 +9321,7 @@ class CreateCoordinateAnchorMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateCoordinateAnchor """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nmutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {\n  createCoordinateAnchor(input: $input) {\n    ...AnchorState\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nmutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {\n  createCoordinateAnchor(input: $input) {\n    ...AnchorState\n    __typename\n  }\n}'
 
 class CreateAnimationMutation(BaseModel):
     """No documentation found for this operation."""
@@ -9160,7 +9477,7 @@ class CreateAtlasMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateAtlas """
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAtlas($input: CreateAtlasInput!) {\n  createAtlas(input: $input) {\n    ...Atlas\n    __typename\n  }\n}'
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAtlas($input: CreateAtlasInput!) {\n  createAtlas(input: $input) {\n    ...Atlas\n    __typename\n  }\n}'
 
 class UpdateAtlasMutation(BaseModel):
     """No documentation found for this operation."""
@@ -9173,7 +9490,7 @@ class UpdateAtlasMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateAtlas """
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateAtlas($input: UpdateAtlasInput!) {\n  updateAtlas(input: $input) {\n    ...Atlas\n    __typename\n  }\n}'
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateAtlas($input: UpdateAtlasInput!) {\n  updateAtlas(input: $input) {\n    ...Atlas\n    __typename\n  }\n}'
 
 class DeleteAtlasMutation(BaseModel):
     """No documentation found for this operation."""
@@ -10082,7 +10399,7 @@ class EnsureEntityKindMutation(BaseModel):
 
     class Meta:
         """Meta class for EnsureEntityKind """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nmutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nmutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class DeleteEntityKindMutation(BaseModel):
     """No documentation found for this operation."""
@@ -10108,7 +10425,7 @@ class CreateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateEntity """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class UpdateEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -10121,7 +10438,7 @@ class UpdateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntity """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class DeleteEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -10323,7 +10640,7 @@ class UpdateEntityKindMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntityKind """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class RecordMeasurementMutation(BaseModel):
     """No documentation found for this operation."""
@@ -10372,6 +10689,45 @@ class PinProjectMutation(BaseModel):
     class Meta:
         """Meta class for PinProject """
         document = 'mutation PinProject($input: PinProjectInput!) {\n  pinProject(input: $input) {\n    id\n    pinned\n    __typename\n  }\n}'
+
+class DesignProjectMutation(BaseModel):
+    """No documentation found for this operation."""
+    design_project: ProjectDesign = Field(alias='designProject')
+    'Make a project or change its design in one go: name, layout (slots that decide what may be in it, and whom a rule brings in), groups (sorted by recorded events), members to add, users to keep blind'
+
+    class Arguments(BaseModel):
+        """Arguments for DesignProject """
+        input: DesignProjectInput
+
+    class Meta:
+        """Meta class for DesignProject """
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  __typename\n}\n\nmutation DesignProject($input: DesignProjectInput!) {\n  designProject(input: $input) {\n    ...ProjectDesign\n    __typename\n  }\n}'
+
+class BlindProjectMutation(BaseModel):
+    """No documentation found for this operation."""
+    blind_project: ProjectDesign = Field(alias='blindProject')
+    "Keep users blind to a project's groups: they see its members by code, not the events that sorted them. Its owner only"
+
+    class Arguments(BaseModel):
+        """Arguments for BlindProject """
+        input: ProjectBlindInput
+
+    class Meta:
+        """Meta class for BlindProject """
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  __typename\n}\n\nmutation BlindProject($input: ProjectBlindInput!) {\n  blindProject(input: $input) {\n    ...ProjectDesign\n    __typename\n  }\n}'
+
+class UnblindProjectMutation(BaseModel):
+    """No documentation found for this operation."""
+    unblind_project: ProjectDesign = Field(alias='unblindProject')
+    'Lift the blinding for some users, or for everyone; each lifting is recorded. Its owner only'
+
+    class Arguments(BaseModel):
+        """Arguments for UnblindProject """
+        input: ProjectBlindInput
+
+    class Meta:
+        """Meta class for UnblindProject """
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  __typename\n}\n\nmutation UnblindProject($input: ProjectBlindInput!) {\n  unblindProject(input: $input) {\n    ...ProjectDesign\n    __typename\n  }\n}'
 
 class FromFileLikeMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11652,7 +12008,7 @@ class GetAnchorStatesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnchorStates """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nquery GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nquery GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'
 
 class GetLensAnchorStatesQueryLensBase(BaseModel):
     """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
@@ -11712,7 +12068,7 @@ class GetLensAnchorStatesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetLensAnchorStates """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nquery GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {\n  lens(id: $lens) {\n    id\n    activeAnchors(within: $within) {\n      ...AnchorState\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nquery GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {\n  lens(id: $lens) {\n    id\n    activeAnchors(within: $within) {\n      ...AnchorState\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAnimationQuery(BaseModel):
     """No documentation found for this operation."""
@@ -12107,7 +12463,7 @@ class GetAtlasQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAtlas """
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery GetAtlas($id: ID!) {\n  atlas(id: $id) {\n    ...Atlas\n    __typename\n  }\n}'
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery GetAtlas($id: ID!) {\n  atlas(id: $id) {\n    ...Atlas\n    __typename\n  }\n}'
 
 class ListAtlasesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -12121,7 +12477,7 @@ class ListAtlasesQuery(BaseModel):
 
     class Meta:
         """Meta class for ListAtlases """
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery ListAtlases($filters: AtlasFilter, $pagination: OffsetPaginationInput) {\n  atlases(filters: $filters, pagination: $pagination) {\n    ...Atlas\n    __typename\n  }\n}'
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery ListAtlases($filters: AtlasFilter, $pagination: OffsetPaginationInput) {\n  atlases(filters: $filters, pagination: $pagination) {\n    ...Atlas\n    __typename\n  }\n}'
 
 class SearchAtlasesQueryOptions(BaseModel):
     """An atlas: a shared frame, the volumes registered into it, and the structures its annotation volumes index"""
@@ -12225,6 +12581,20 @@ class AtlasStructureClaimsQuery(BaseModel):
     class Meta:
         """Meta class for AtlasStructureClaims """
         document = 'query AtlasStructureClaims($id: ID!, $below: Boolean! = true, $coarser: Boolean! = false) {\n  atlasStructure(id: $id) {\n    id\n    claimedDatasets(below: $below, coarser: $coarser) {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n}'
+
+class SuggestedAtlasesQuery(BaseModel):
+    """ The species' atlases for what a dataset measures (or an entity), the one already used first."""
+    suggested_atlases: tuple[Atlas, ...] = Field(alias='suggestedAtlases')
+    "Atlases of the species of what a dataset measures, or of an entity, found up its part_of chain; the one its subject's other data is registered in comes first"
+
+    class Arguments(BaseModel):
+        """Arguments for SuggestedAtlases """
+        dataset: ID | None = Field(default=None)
+        entity: ID | None = Field(default=None)
+
+    class Meta:
+        """Meta class for SuggestedAtlases """
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery SuggestedAtlases($dataset: ID, $entity: ID) {\n  suggestedAtlases(dataset: $dataset, entity: $entity) {\n    ...Atlas\n    __typename\n  }\n}'
 
 class AttributePlansQueryAttributePlansEdgeInput(CoordinateSystemTrait, BaseModel):
     """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
@@ -13179,7 +13549,7 @@ class GetEntityKindQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntityKind """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nquery GetEntityKind($id: ID!) {\n  entityKind(id: $id) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nquery GetEntityKind($id: ID!) {\n  entityKind(id: $id) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class ListEntityKindsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -13193,7 +13563,7 @@ class ListEntityKindsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntityKinds """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nquery ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nquery ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class SearchEntityKindsQueryOptions(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
@@ -13229,7 +13599,7 @@ class GetEntityQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntity """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
 
 class ListEntitiesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -13243,7 +13613,7 @@ class ListEntitiesQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntities """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
 
 class SearchEntitiesQueryOptions(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -13251,6 +13621,7 @@ class SearchEntitiesQueryOptions(BaseModel):
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     value: ID
     label: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
 class SearchEntitiesQuery(BaseModel):
@@ -13273,7 +13644,7 @@ class EntityHistoryQueryEntityHistory(BaseModel):
     typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
     role: str
     parameters: Any
-    "Its own parameter values (a reagent's volume)"
+    "Its own parameter values (a reagent's volume); empty for a user blind to what was used"
     event: ProtocolEvent
     model_config = ConfigDict(frozen=True)
 
@@ -13603,6 +13974,165 @@ class EntityMeasurementsQuery(BaseModel):
     class Meta:
         """Meta class for EntityMeasurements """
         document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  retracts\n  protocol {\n    id\n    name\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {\n  entity(id: $id) {\n    measurements(inherited: $inherited, parts: $parts) {\n      ...MeasurementEvent\n      __typename\n    }\n    __typename\n  }\n}'
+
+class ChannelLabellingQueryChannelLabellingEntities(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsAnchor(BaseModel):
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
+    typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsFluorophores(BaseModel):
+    """A fluorophore a channel detects, and how that is known"""
+    typename: Literal['DetectedFluorophore'] = Field(alias='__typename', default='DetectedFluorophore', exclude=True)
+    kind: ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind
+    source: ChannelEvidence
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsCandidates(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsShowsKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsShowsVia(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsShows(BaseModel):
+    """A kind a channel shows, and how that is known"""
+    typename: Literal['ShownKind'] = Field(alias='__typename', default='ShownKind', exclude=True)
+    kind: ChannelLabellingQueryChannelLabellingChannelsShowsKind
+    source: ChannelEvidence
+    via: ChannelLabellingQueryChannelLabellingChannelsShowsVia | None = Field(default=None)
+    'The fluorophore it shows through'
+    asserted: bool
+    'A stored LABELS says so too (redundant when DERIVED)'
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannels(BaseModel):
+    """One channel: what it detects and what it shows"""
+    typename: Literal['ChannelReading'] = Field(alias='__typename', default='ChannelReading', exclude=True)
+    index: int | None = Field(default=None)
+    'Its index on the `c` axis; null for a dataset without one'
+    name: str | None = Field(default=None)
+    'Its recorded label'
+    anchor: ChannelLabellingQueryChannelLabellingChannelsAnchor | None = Field(default=None)
+    'Its anchor, once anything was said about it'
+    fluorophores: tuple[ChannelLabellingQueryChannelLabellingChannelsFluorophores, ...]
+    candidates: tuple[ChannelLabellingQueryChannelLabellingChannelsCandidates, ...]
+    'Undecided: the fluorophores that could be it. Settle with a DETECTS mention'
+    shows: tuple[ChannelLabellingQueryChannelLabellingChannelsShows, ...]
+    conflict: str | None = Field(default=None)
+    'A stored LABELS the records contradict'
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabelling(BaseModel):
+    """What each channel of a dataset shows, computed from the records"""
+    typename: Literal['ChannelLabelling'] = Field(alias='__typename', default='ChannelLabelling', exclude=True)
+    acquired_at: datetime | None = Field(default=None, alias='acquiredAt')
+    'When it was acquired; null means unknown, so every event counted'
+    entities: tuple[ChannelLabellingQueryChannelLabellingEntities, ...]
+    'What the dataset measures'
+    channels: tuple[ChannelLabellingQueryChannelLabellingChannels, ...]
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQuery(BaseModel):
+    """ What each channel shows, computed from stains: nothing stored."""
+    channel_labelling: ChannelLabellingQueryChannelLabelling = Field(alias='channelLabelling')
+    'What each channel of a dataset shows, computed from its stains: its fluorophore (asserted, named or matched by spectrum) and the kinds the reagents carrying it bind. Nothing is stored; a contradicting LABELS is reported'
+
+    class Arguments(BaseModel):
+        """Arguments for ChannelLabelling """
+        dataset: ID
+
+    class Meta:
+        """Meta class for ChannelLabelling """
+        document = 'query ChannelLabelling($dataset: ID!) {\n  channelLabelling(dataset: $dataset) {\n    acquiredAt\n    entities {\n      id\n      name\n      __typename\n    }\n    channels {\n      index\n      name\n      anchor {\n        id\n        __typename\n      }\n      fluorophores {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        __typename\n      }\n      candidates {\n        id\n        key\n        __typename\n      }\n      shows {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        via {\n          id\n          key\n          __typename\n        }\n        asserted\n        __typename\n      }\n      conflict\n      __typename\n    }\n    __typename\n  }\n}'
+
+class GetProjectDesignQuery(BaseModel):
+    """No documentation found for this operation."""
+    project: ProjectDesign
+    'Get a project by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetProjectDesign """
+        id: ID
+
+    class Meta:
+        """Meta class for GetProjectDesign """
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  __typename\n}\n\nquery GetProjectDesign($id: ID!) {\n  project(id: $id) {\n    ...ProjectDesign\n    __typename\n  }\n}'
+
+class PreviewProjectDesignQueryPreviewProjectDesignSlots(BaseModel):
+    """A slot as the design would fill it"""
+    typename: Literal['SlotPreview'] = Field(alias='__typename', default='SlotPreview', exclude=True)
+    key: str
+    count: int
+    included: int
+    'How many its rule brings in'
+    model_config = ConfigDict(frozen=True)
+
+class PreviewProjectDesignQueryPreviewProjectDesignGroups(BaseModel):
+    """A group as the recorded events would fill it"""
+    typename: Literal['GroupPreview'] = Field(alias='__typename', default='GroupPreview', exclude=True)
+    key: str
+    count: int
+    model_config = ConfigDict(frozen=True)
+
+class PreviewProjectDesignQueryPreviewProjectDesign(BaseModel):
+    """What a design would do, worked out and thrown away: nothing is saved"""
+    typename: Literal['ProjectDesignPreview'] = Field(alias='__typename', default='ProjectDesignPreview', exclude=True)
+    slots: tuple[PreviewProjectDesignQueryPreviewProjectDesignSlots, ...]
+    groups: tuple[PreviewProjectDesignQueryPreviewProjectDesignGroups, ...]
+    unassigned: int
+    conflicts: int
+    error: str | None = Field(default=None)
+    'Why it would be refused, if it would'
+    model_config = ConfigDict(frozen=True)
+
+class PreviewProjectDesignQuery(BaseModel):
+    """No documentation found for this operation."""
+    preview_project_design: PreviewProjectDesignQueryPreviewProjectDesign = Field(alias='previewProjectDesign')
+    'What a project design would do: how full each slot, how big each group, how many subjects unassigned or in conflict, or why it would be refused. Worked out and rolled back; nothing is saved'
+
+    class Arguments(BaseModel):
+        """Arguments for PreviewProjectDesign """
+        input: DesignProjectInput
+
+    class Meta:
+        """Meta class for PreviewProjectDesign """
+        document = 'query PreviewProjectDesign($input: DesignProjectInput!) {\n  previewProjectDesign(input: $input) {\n    slots {\n      key\n      count\n      included\n      __typename\n    }\n    groups {\n      key\n      count\n      __typename\n    }\n    unassigned\n    conflicts\n    error\n    __typename\n  }\n}'
 
 class GetFileQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15699,7 +16229,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteArrayDatasetMutation, variables, task=task).delete_array_dataset
 
-    async def acreate_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible, structures: Iterable[AtlasStructureInput], version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+    async def acreate_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible, structures: Iterable[AtlasStructureInput], version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
         """CreateAtlas 
  With `reference`, get-or-create: the same reference names the same atlas.
 
@@ -15712,6 +16242,7 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     reference: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    species: The kind of subject it maps (Mouse); an entity finds its atlas up its part_of chain
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -15731,10 +16262,12 @@ Returns:
             _input['source'] = source
         if reference is not UNSET:
             _input['reference'] = reference
+        if species is not UNSET:
+            _input['species'] = species
         variables['input'] = _input
         return (await self.aexecute(CreateAtlasMutation, variables, task=task)).create_atlas
 
-    def create_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible, structures: Iterable[AtlasStructureInput], version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+    def create_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible, structures: Iterable[AtlasStructureInput], version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
         """CreateAtlas 
  With `reference`, get-or-create: the same reference names the same atlas.
 
@@ -15747,6 +16280,7 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     reference: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    species: The kind of subject it maps (Mouse); an entity finds its atlas up its part_of chain
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -15766,10 +16300,12 @@ Returns:
             _input['source'] = source
         if reference is not UNSET:
             _input['reference'] = reference
+        if species is not UNSET:
+            _input['species'] = species
         variables['input'] = _input
         return self.execute(CreateAtlasMutation, variables, task=task).create_atlas
 
-    async def aupdate_atlas(self, id: IDCoercible, name: str | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+    async def aupdate_atlas(self, id: IDCoercible, name: str | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
         """UpdateAtlas 
 
 Rename or redescribe an atlas
@@ -15780,6 +16316,7 @@ Args:
     version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    species: The kind of subject it maps; null clears it
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -15796,10 +16333,12 @@ Returns:
             _input['description'] = description
         if source is not UNSET:
             _input['source'] = source
+        if species is not UNSET:
+            _input['species'] = species
         variables['input'] = _input
         return (await self.aexecute(UpdateAtlasMutation, variables, task=task)).update_atlas
 
-    def update_atlas(self, id: IDCoercible, name: str | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+    def update_atlas(self, id: IDCoercible, name: str | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
         """UpdateAtlas 
 
 Rename or redescribe an atlas
@@ -15810,6 +16349,7 @@ Args:
     version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    species: The kind of subject it maps; null clears it
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -15826,6 +16366,8 @@ Returns:
             _input['description'] = description
         if source is not UNSET:
             _input['source'] = source
+        if species is not UNSET:
+            _input['species'] = species
         variables['input'] = _input
         return self.execute(UpdateAtlasMutation, variables, task=task).update_atlas
 
@@ -19071,7 +19613,7 @@ Returns:
             variables['ownOnly'] = own_only
         return self.execute(DeleteDerivedMutation, variables, task=task).delete_derived
 
-    async def aensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    async def aensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, targets: IDCoercible | None | UnsetType=UNSET, host: IDCoercible | None | UnsetType=UNSET, fluorophore: IDCoercible | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
@@ -19080,6 +19622,11 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: What its entities are; an existing kind without one takes it
+    targets: What it binds: MAP2 for a primary, the host species for a secondary
+    host: The species an antibody was raised in
+    fluorophore: The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty
+    excitation_peak: Its excitation peak, e.g. '495 nm'
+    emission_peak: Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -19094,10 +19641,20 @@ Returns:
             _input['description'] = description
         if category is not UNSET:
             _input['category'] = category
+        if targets is not UNSET:
+            _input['targets'] = targets
+        if host is not UNSET:
+            _input['host'] = host
+        if fluorophore is not UNSET:
+            _input['fluorophore'] = fluorophore
+        if excitation_peak is not UNSET:
+            _input['excitationPeak'] = excitation_peak
+        if emission_peak is not UNSET:
+            _input['emissionPeak'] = emission_peak
         variables['input'] = _input
         return (await self.aexecute(EnsureEntityKindMutation, variables, task=task)).ensure_entity_kind
 
-    def ensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    def ensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, targets: IDCoercible | None | UnsetType=UNSET, host: IDCoercible | None | UnsetType=UNSET, fluorophore: IDCoercible | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
@@ -19106,6 +19663,11 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: What its entities are; an existing kind without one takes it
+    targets: What it binds: MAP2 for a primary, the host species for a secondary
+    host: The species an antibody was raised in
+    fluorophore: The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty
+    excitation_peak: Its excitation peak, e.g. '495 nm'
+    emission_peak: Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -19120,6 +19682,16 @@ Returns:
             _input['description'] = description
         if category is not UNSET:
             _input['category'] = category
+        if targets is not UNSET:
+            _input['targets'] = targets
+        if host is not UNSET:
+            _input['host'] = host
+        if fluorophore is not UNSET:
+            _input['fluorophore'] = fluorophore
+        if excitation_peak is not UNSET:
+            _input['excitationPeak'] = excitation_peak
+        if emission_peak is not UNSET:
+            _input['emissionPeak'] = emission_peak
         variables['input'] = _input
         return self.execute(EnsureEntityKindMutation, variables, task=task).ensure_entity_kind
 
@@ -19953,7 +20525,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteProjectMutation, variables, task=task).delete_project
 
-    async def aupdate_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    async def aupdate_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, targets: IDCoercible | None | UnsetType=UNSET, host: IDCoercible | None | UnsetType=UNSET, fluorophore: IDCoercible | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """UpdateEntityKind 
 
 Relabel, redescribe or recategorize a kind
@@ -19963,6 +20535,11 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: KindCategory
+    targets: What it binds: MAP2 for a primary, the host species for a secondary; null clears
+    host: The species an antibody was raised in; null clears
+    fluorophore: The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty; null clears
+    excitation_peak: Its excitation peak; null clears
+    emission_peak: Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect; null clears
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -19977,10 +20554,20 @@ Returns:
             _input['description'] = description
         if category is not UNSET:
             _input['category'] = category
+        if targets is not UNSET:
+            _input['targets'] = targets
+        if host is not UNSET:
+            _input['host'] = host
+        if fluorophore is not UNSET:
+            _input['fluorophore'] = fluorophore
+        if excitation_peak is not UNSET:
+            _input['excitationPeak'] = excitation_peak
+        if emission_peak is not UNSET:
+            _input['emissionPeak'] = emission_peak
         variables['input'] = _input
         return (await self.aexecute(UpdateEntityKindMutation, variables, task=task)).update_entity_kind
 
-    def update_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    def update_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, targets: IDCoercible | None | UnsetType=UNSET, host: IDCoercible | None | UnsetType=UNSET, fluorophore: IDCoercible | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """UpdateEntityKind 
 
 Relabel, redescribe or recategorize a kind
@@ -19990,6 +20577,11 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: KindCategory
+    targets: What it binds: MAP2 for a primary, the host species for a secondary; null clears
+    host: The species an antibody was raised in; null clears
+    fluorophore: The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty; null clears
+    excitation_peak: Its excitation peak; null clears
+    emission_peak: Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect; null clears
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20004,6 +20596,16 @@ Returns:
             _input['description'] = description
         if category is not UNSET:
             _input['category'] = category
+        if targets is not UNSET:
+            _input['targets'] = targets
+        if host is not UNSET:
+            _input['host'] = host
+        if fluorophore is not UNSET:
+            _input['fluorophore'] = fluorophore
+        if excitation_peak is not UNSET:
+            _input['excitationPeak'] = excitation_peak
+        if emission_peak is not UNSET:
+            _input['emissionPeak'] = emission_peak
         variables['input'] = _input
         return self.execute(UpdateEntityKindMutation, variables, task=task).update_entity_kind
 
@@ -20214,6 +20816,176 @@ Returns:
         _input['pin'] = pin
         variables['input'] = _input
         return self.execute(PinProjectMutation, variables, task=task).pin_project
+
+    async def adesign_project(self, id: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, layout: Iterable[ProjectSlotInput] | None | UnsetType=UNSET, groups: Iterable[ProjectGroupInput] | None | UnsetType=UNSET, blind_to: Iterable[BlindToInput] | None | UnsetType=UNSET, code_names: bool | None | UnsetType=UNSET, entities: Iterable[IDCoercible] | None | UnsetType=UNSET, blind: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProjectDesign:
+        """DesignProject 
+
+Make a project or change its design in one go: name, layout (slots that decide what may be in it, and whom a rule brings in), groups (sorted by recorded events), members to add, users to keep blind
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    layout: A slot: which kinds go in and how many; `include` brings in whom a rule picks (required) (list)
+    groups: A group: the subjects a recorded event sorts into it (required) (list)
+    blind_to: What blinded users are kept from
+    code_names: Whether blinded users see members by code
+    entities: Members to add; each must fit a slot with room
+    blind: Lok subs of users to keep blind to its groups
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectDesign
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        if id is not UNSET:
+            _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if layout is not UNSET:
+            _input['layout'] = layout
+        if groups is not UNSET:
+            _input['groups'] = groups
+        if blind_to is not UNSET:
+            _input['blindTo'] = blind_to
+        if code_names is not UNSET:
+            _input['codeNames'] = code_names
+        if entities is not UNSET:
+            _input['entities'] = entities
+        if blind is not UNSET:
+            _input['blind'] = blind
+        variables['input'] = _input
+        return (await self.aexecute(DesignProjectMutation, variables, task=task)).design_project
+
+    def design_project(self, id: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, layout: Iterable[ProjectSlotInput] | None | UnsetType=UNSET, groups: Iterable[ProjectGroupInput] | None | UnsetType=UNSET, blind_to: Iterable[BlindToInput] | None | UnsetType=UNSET, code_names: bool | None | UnsetType=UNSET, entities: Iterable[IDCoercible] | None | UnsetType=UNSET, blind: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProjectDesign:
+        """DesignProject 
+
+Make a project or change its design in one go: name, layout (slots that decide what may be in it, and whom a rule brings in), groups (sorted by recorded events), members to add, users to keep blind
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    layout: A slot: which kinds go in and how many; `include` brings in whom a rule picks (required) (list)
+    groups: A group: the subjects a recorded event sorts into it (required) (list)
+    blind_to: What blinded users are kept from
+    code_names: Whether blinded users see members by code
+    entities: Members to add; each must fit a slot with room
+    blind: Lok subs of users to keep blind to its groups
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectDesign
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        if id is not UNSET:
+            _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if layout is not UNSET:
+            _input['layout'] = layout
+        if groups is not UNSET:
+            _input['groups'] = groups
+        if blind_to is not UNSET:
+            _input['blindTo'] = blind_to
+        if code_names is not UNSET:
+            _input['codeNames'] = code_names
+        if entities is not UNSET:
+            _input['entities'] = entities
+        if blind is not UNSET:
+            _input['blind'] = blind
+        variables['input'] = _input
+        return self.execute(DesignProjectMutation, variables, task=task).design_project
+
+    async def ablind_project(self, project: IDCoercible, subs: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProjectDesign:
+        """BlindProject 
+
+Keep users blind to a project's groups: they see its members by code, not the events that sorted them. Its owner only
+
+Args:
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    subs: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectDesign
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['project'] = project
+        if subs is not UNSET:
+            _input['subs'] = subs
+        variables['input'] = _input
+        return (await self.aexecute(BlindProjectMutation, variables, task=task)).blind_project
+
+    def blind_project(self, project: IDCoercible, subs: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProjectDesign:
+        """BlindProject 
+
+Keep users blind to a project's groups: they see its members by code, not the events that sorted them. Its owner only
+
+Args:
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    subs: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectDesign
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['project'] = project
+        if subs is not UNSET:
+            _input['subs'] = subs
+        variables['input'] = _input
+        return self.execute(BlindProjectMutation, variables, task=task).blind_project
+
+    async def aunblind_project(self, project: IDCoercible, subs: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProjectDesign:
+        """UnblindProject 
+
+Lift the blinding for some users, or for everyone; each lifting is recorded. Its owner only
+
+Args:
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    subs: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectDesign
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['project'] = project
+        if subs is not UNSET:
+            _input['subs'] = subs
+        variables['input'] = _input
+        return (await self.aexecute(UnblindProjectMutation, variables, task=task)).unblind_project
+
+    def unblind_project(self, project: IDCoercible, subs: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProjectDesign:
+        """UnblindProject 
+
+Lift the blinding for some users, or for everyone; each lifting is recorded. Its owner only
+
+Args:
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    subs: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectDesign
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['project'] = project
+        if subs is not UNSET:
+            _input['subs'] = subs
+        variables['input'] = _input
+        return self.execute(UnblindProjectMutation, variables, task=task).unblind_project
 
     async def afrom_file_like(self, file: ImageFileCoercible, file_name: str, folder: IDCoercible | None | UnsetType=UNSET, export_of: Iterable[ExportOfInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> File:
         """FromFileLike 
@@ -25929,6 +26701,44 @@ Returns:
             variables['coarser'] = coarser
         return self.execute(AtlasStructureClaimsQuery, variables, task=task).atlas_structure
 
+    async def asuggested_atlases(self, dataset: IDCoercible | None | UnsetType=UNSET, entity: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Atlas, ...]:
+        """SuggestedAtlases 
+ The species' atlases for what a dataset measures (or an entity), the one already used first.
+
+Args:
+    dataset (ID | None, optional): No description. 
+    entity (ID | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Atlas]
+"""
+        variables: dict[str, builtins.object] = {}
+        if dataset is not UNSET:
+            variables['dataset'] = dataset
+        if entity is not UNSET:
+            variables['entity'] = entity
+        return (await self.aexecute(SuggestedAtlasesQuery, variables, task=task)).suggested_atlases
+
+    def suggested_atlases(self, dataset: IDCoercible | None | UnsetType=UNSET, entity: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Atlas, ...]:
+        """SuggestedAtlases 
+ The species' atlases for what a dataset measures (or an entity), the one already used first.
+
+Args:
+    dataset (ID | None, optional): No description. 
+    entity (ID | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Atlas]
+"""
+        variables: dict[str, builtins.object] = {}
+        if dataset is not UNSET:
+            variables['dataset'] = dataset
+        if entity is not UNSET:
+            variables['entity'] = entity
+        return self.execute(SuggestedAtlasesQuery, variables, task=task).suggested_atlases
+
     async def aattribute_plans(self, system: IDCoercible, max_depth: int | None | UnsetType=UNSET, max_join_depth: int | UnsetType=UNSET, tables: list[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AttributePlansQueryAttributePlans, ...]:
         """AttributePlans 
  Every attribute plan reachable from one system: one per FIELD edge landing on a table.
@@ -28071,6 +28881,154 @@ Returns:
             variables['parts'] = parts
         return self.execute(EntityMeasurementsQuery, variables, task=task).entity
 
+    async def achannel_labelling(self, dataset: IDCoercible, task: TaskLike | None=None) -> ChannelLabellingQueryChannelLabelling:
+        """ChannelLabelling 
+ What each channel shows, computed from stains: nothing stored.
+
+Args:
+    dataset (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ChannelLabellingQueryChannelLabelling
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['dataset'] = dataset
+        return (await self.aexecute(ChannelLabellingQuery, variables, task=task)).channel_labelling
+
+    def channel_labelling(self, dataset: IDCoercible, task: TaskLike | None=None) -> ChannelLabellingQueryChannelLabelling:
+        """ChannelLabelling 
+ What each channel shows, computed from stains: nothing stored.
+
+Args:
+    dataset (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ChannelLabellingQueryChannelLabelling
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['dataset'] = dataset
+        return self.execute(ChannelLabellingQuery, variables, task=task).channel_labelling
+
+    async def aget_project_design(self, id: IDCoercible, task: TaskLike | None=None) -> ProjectDesign:
+        """GetProjectDesign 
+
+Get a project by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectDesign
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetProjectDesignQuery, variables, task=task)).project
+
+    def get_project_design(self, id: IDCoercible, task: TaskLike | None=None) -> ProjectDesign:
+        """GetProjectDesign 
+
+Get a project by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectDesign
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetProjectDesignQuery, variables, task=task).project
+
+    async def apreview_project_design(self, id: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, layout: Iterable[ProjectSlotInput] | None | UnsetType=UNSET, groups: Iterable[ProjectGroupInput] | None | UnsetType=UNSET, blind_to: Iterable[BlindToInput] | None | UnsetType=UNSET, code_names: bool | None | UnsetType=UNSET, entities: Iterable[IDCoercible] | None | UnsetType=UNSET, blind: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> PreviewProjectDesignQueryPreviewProjectDesign:
+        """PreviewProjectDesign 
+
+What a project design would do: how full each slot, how big each group, how many subjects unassigned or in conflict, or why it would be refused. Worked out and rolled back; nothing is saved
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    layout: A slot: which kinds go in and how many; `include` brings in whom a rule picks (required) (list)
+    groups: A group: the subjects a recorded event sorts into it (required) (list)
+    blind_to: What blinded users are kept from
+    code_names: Whether blinded users see members by code
+    entities: Members to add; each must fit a slot with room
+    blind: Lok subs of users to keep blind to its groups
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    PreviewProjectDesignQueryPreviewProjectDesign
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        if id is not UNSET:
+            _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if layout is not UNSET:
+            _input['layout'] = layout
+        if groups is not UNSET:
+            _input['groups'] = groups
+        if blind_to is not UNSET:
+            _input['blindTo'] = blind_to
+        if code_names is not UNSET:
+            _input['codeNames'] = code_names
+        if entities is not UNSET:
+            _input['entities'] = entities
+        if blind is not UNSET:
+            _input['blind'] = blind
+        variables['input'] = _input
+        return (await self.aexecute(PreviewProjectDesignQuery, variables, task=task)).preview_project_design
+
+    def preview_project_design(self, id: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, layout: Iterable[ProjectSlotInput] | None | UnsetType=UNSET, groups: Iterable[ProjectGroupInput] | None | UnsetType=UNSET, blind_to: Iterable[BlindToInput] | None | UnsetType=UNSET, code_names: bool | None | UnsetType=UNSET, entities: Iterable[IDCoercible] | None | UnsetType=UNSET, blind: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> PreviewProjectDesignQueryPreviewProjectDesign:
+        """PreviewProjectDesign 
+
+What a project design would do: how full each slot, how big each group, how many subjects unassigned or in conflict, or why it would be refused. Worked out and rolled back; nothing is saved
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    layout: A slot: which kinds go in and how many; `include` brings in whom a rule picks (required) (list)
+    groups: A group: the subjects a recorded event sorts into it (required) (list)
+    blind_to: What blinded users are kept from
+    code_names: Whether blinded users see members by code
+    entities: Members to add; each must fit a slot with room
+    blind: Lok subs of users to keep blind to its groups
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    PreviewProjectDesignQueryPreviewProjectDesign
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        if id is not UNSET:
+            _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if layout is not UNSET:
+            _input['layout'] = layout
+        if groups is not UNSET:
+            _input['groups'] = groups
+        if blind_to is not UNSET:
+            _input['blindTo'] = blind_to
+        if code_names is not UNSET:
+            _input['codeNames'] = code_names
+        if entities is not UNSET:
+            _input['entities'] = entities
+        if blind is not UNSET:
+            _input['blind'] = blind
+        variables['input'] = _input
+        return self.execute(PreviewProjectDesignQuery, variables, task=task).preview_project_design
+
     async def aget_file(self, id: IDCoercible, task: TaskLike | None=None) -> File:
         """GetFile 
 
@@ -29959,6 +30917,7 @@ AtlasStructureFilter.model_rebuild()
 BeamSplitterElementInput.model_rebuild()
 ByDimensionTransformInput.model_rebuild()
 CCDElementInput.model_rebuild()
+ChannelSpectrumInput.model_rebuild()
 ChartFilter.model_rebuild()
 ChartLayerFilter.model_rebuild()
 ClassMentionFilter.model_rebuild()
@@ -30002,12 +30961,14 @@ CreateTransformationInput.model_rebuild()
 CtStateInput.model_rebuild()
 CustomElementInput.model_rebuild()
 DatasetDerivedFromInput.model_rebuild()
+DesignProjectInput.model_rebuild()
 DetectorElementInput.model_rebuild()
 DeviceStateInput.model_rebuild()
 DimensionPartInput.model_rebuild()
 ElementStateInput.model_rebuild()
 EntityFilter.model_rebuild()
 EntityKindFilter.model_rebuild()
+EventRuleInput.model_rebuild()
 FilterElementInput.model_rebuild()
 FixtureFilter.model_rebuild()
 GridFilter.model_rebuild()

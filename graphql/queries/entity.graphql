@@ -183,3 +183,68 @@ query EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean!
     }
   }
 }
+
+# What each channel shows, computed from stains: nothing stored.
+query ChannelLabelling($dataset: ID!) {
+  channelLabelling(dataset: $dataset) {
+    acquiredAt
+    entities {
+      id
+      name
+    }
+    channels {
+      index
+      name
+      anchor {
+        id
+      }
+      fluorophores {
+        kind {
+          id
+          key
+        }
+        source
+      }
+      candidates {
+        id
+        key
+      }
+      shows {
+        kind {
+          id
+          key
+        }
+        source
+        via {
+          id
+          key
+        }
+        asserted
+      }
+      conflict
+    }
+  }
+}
+
+query GetProjectDesign($id: ID!) {
+  project(id: $id) {
+    ...ProjectDesign
+  }
+}
+
+query PreviewProjectDesign($input: DesignProjectInput!) {
+  previewProjectDesign(input: $input) {
+    slots {
+      key
+      count
+      included
+    }
+    groups {
+      key
+      count
+    }
+    unassigned
+    conflicts
+    error
+  }
+}

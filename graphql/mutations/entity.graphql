@@ -126,3 +126,21 @@ mutation PinProject($input: PinProjectInput!) {
     pinned
   }
 }
+
+mutation DesignProject($input: DesignProjectInput!) {
+  designProject(input: $input) {
+    ...ProjectDesign
+  }
+}
+
+mutation BlindProject($input: ProjectBlindInput!) {
+  blindProject(input: $input) {
+    ...ProjectDesign
+  }
+}
+
+mutation UnblindProject($input: ProjectBlindInput!) {
+  unblindProject(input: $input) {
+    ...ProjectDesign
+  }
+}

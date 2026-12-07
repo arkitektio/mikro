@@ -193,6 +193,13 @@ type AffineTransformation implements Transformation @key(fields: "id", resolvabl
   affine: [[Float!]!]!
 }
 
+"""Where a subject stands in a project's groups"""
+enum AllocationStatus {
+  ASSIGNED
+  UNASSIGNED
+  CONFLICT
+}
+
 """A plane angle (``"90 deg"``, ``"1.57 rad"``)."""
 scalar Angle
 
@@ -2013,6 +2020,9 @@ type Atlas @key(fields: "id", resolvable: true) @identified(by: "@mikro/atlas") 
   """One row per structure; its INDEX axis is the structure space"""
   structureTable: TableDataset!
   volumes: [AtlasVolume!]!
+
+  """The kind of subject it maps (Mouse)"""
+  species: EntityKind
   creator: User
   creatorClient: Client
   createdThrough: Task
@@ -2051,6 +2061,9 @@ input AtlasFilter {
 
   """Only atlases over this frame"""
   frame: ID
+
+  """Only atlases of this species (an entity kind)"""
+  species: ID
 }
 
 """
@@ -2509,6 +2522,32 @@ enum BlendingChoices {
   NORMAL
 }
 
+"""How much of a protocol's events a blinded user sees"""
+enum BlindHide {
+  USED
+  ALL
+}
+
+"""
+A protocol blinded users are kept from: USED hides its values and reagents (and `roles`), ALL its events
+"""
+type BlindTo {
+  protocol: Protocol!
+  hide: BlindHide!
+  roles: [String!]!
+}
+
+"""
+A protocol blinded users are kept from: USED hides its values and reagents (and `roles`), ALL its events
+"""
+input BlindToInput {
+  protocol: ID!
+  hide: BlindHide! = USED
+
+  """Roles withheld besides the reagents (USED)"""
+  roles: [String!] = null
+}
+
 """
 The render recipe an image layer carries: which default graph createSceneFromCoordinateSystem builds, via `ScenePolicyInput.kind`.
 """
@@ -2850,6 +2889,16 @@ input ChangeFolderInput {
   id: ID!
 }
 
+"""
+Where a channel fact comes from: ASSERTED (a stored mention), NAME (its label), SPECTRUM (its wavelengths against the sample's fluorophores), DERIVED (the reagents that carried its fluorophore)
+"""
+enum ChannelEvidence {
+  ASSERTED
+  NAME
+  SPECTRUM
+  DERIVED
+}
+
 enum ChannelKind {
   FREE_SPACE
   FIBER_SM
@@ -2865,6 +2914,42 @@ type ChannelLabel @key(fields: "id", resolvable: true) {
   label: String!
 }
 
+"""What each channel of a dataset shows, computed from the records"""
+type ChannelLabelling {
+  channels: [ChannelReading!]!
+
+  """What the dataset measures"""
+  entities: [Entity!]!
+
+  """When it was acquired; null means unknown, so every event counted"""
+  acquiredAt: DateTime
+}
+
+"""One channel: what it detects and what it shows"""
+type ChannelReading {
+  """Its index on the `c` axis; null for a dataset without one"""
+  index: Int
+
+  """Its anchor, once anything was said about it"""
+  anchor: CoordinateAnchor
+
+  """Its recorded label"""
+  name: String
+
+  """What it excited and detected, as recorded"""
+  spectrum: ChannelSpectrum
+  fluorophores: [DetectedFluorophore!]!
+
+  """
+  Undecided: the fluorophores that could be it. Settle with a DETECTS mention
+  """
+  candidates: [EntityKind!]!
+  shows: [ShownKind!]!
+
+  """A stored LABELS the records contradict"""
+  conflict: String
+}
+
 """
 A single intensity channel of the layer's lens, with its own transfer function
 """
@@ -2876,6 +2961,20 @@ type ChannelSourceNode implements LayerRenderNode {
   lens: ID
   visible: Boolean!
   transfer: TransferFunction!
+}
+
+"""What one channel excited and detected"""
+type ChannelSpectrum {
+  excitation: Length
+  emission: Length
+  detection: Spectrum
+}
+
+"""What one channel excited and detected, written on its `{c: i}` anchor"""
+input ChannelSpectrumInput {
+  excitation: Length = null
+  emission: Length = null
+  detection: SpectrumInput = null
 }
 
 """
@@ -3249,6 +3348,7 @@ input ClassMentionFilter {
 enum ClassVerb {
   LABELS
   CLASSIFIES
+  DETECTS
 }
 
 """
@@ -4320,6 +4420,11 @@ input CreateAtlasInput {
   description: String = null
   source: String = null
   reference: String = null
+
+  """
+  The kind of subject it maps (Mouse); an entity finds its atlas up its part_of chain
+  """
+  species: ID = null
 }
 
 """
@@ -4404,6 +4509,14 @@ input CreateDistributionChartLayerInput {
   valueColumn: String!
   groupColumn: String = null
   bins: Int = null
+}
+
+"""Save an entity's atlas view as a scene"""
+input CreateEntityAtlasSceneInput {
+  entity: ID!
+
+  """Default: the first atlas of its species"""
+  atlas: ID = null
 }
 
 """An entity; with a `reference`, the one already holding it is returned"""
@@ -5897,6 +6010,29 @@ type DescriptorValue {
 }
 
 """
+A project's design: unset fields keep what it has; `id` unset makes a new project
+"""
+input DesignProjectInput {
+  id: ID = null
+  name: String = null
+  description: String = null
+  layout: [ProjectSlotInput!] = null
+  groups: [ProjectGroupInput!] = null
+
+  """What blinded users are kept from"""
+  blindTo: [BlindToInput!] = null
+
+  """Whether blinded users see members by code"""
+  codeNames: Boolean = null
+
+  """Members to add; each must fit a slot with room"""
+  entities: [ID!] = null
+
+  """Lok subs of users to keep blind to its groups"""
+  blind: [ID!] = null
+}
+
+"""
 An input for releasing a set of items from another item, e.g. removing images from a dataset
 """
 input DesociateInput {
@@ -5905,6 +6041,12 @@ input DesociateInput {
 
   """The ID of the target item"""
   other: ID!
+}
+
+"""A fluorophore a channel detects, and how that is known"""
+type DetectedFluorophore {
+  kind: EntityKind!
+  source: ChannelEvidence!
 }
 
 """Detector"""
@@ -6294,6 +6436,25 @@ input EnsureEntityKindInput {
 
   """What its entities are; an existing kind without one takes it"""
   category: KindCategory = null
+
+  """What it binds: MAP2 for a primary, the host species for a secondary"""
+  targets: ID
+
+  """The species an antibody was raised in"""
+  host: ID
+
+  """
+  The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty
+  """
+  fluorophore: ID
+
+  """Its excitation peak, e.g. '495 nm'"""
+  excitationPeak: Length
+
+  """
+  Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect
+  """
+  emissionPeak: Length
 }
 
 """
@@ -6301,9 +6462,6 @@ One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions
 """
 type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity") {
   id: ID!
-  name: String!
-  description: String
-  reference: String
   createdAt: DateTime!
   kind: EntityKind!
 
@@ -6328,6 +6486,18 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
   The projects it was added to (not those it is in through what it is part of)
   """
   projects(filters: ProjectFilter, ordering: [ProjectOrder!]! = [], pagination: OffsetPaginationInput): [Project!]!
+
+  """Its name; its code (S-07) for a user blind to a project it is in"""
+  name: String!
+
+  """Withheld while blind"""
+  description: String
+
+  """Withheld while blind"""
+  reference: String
+
+  """Whether you see it by code: you are blind to a project it is in"""
+  blinded: Boolean!
 
   """The data mentioning it: MEASURES (about it) and MARKS (where it is)"""
   mentions(verb: InstanceVerb = null): [InstanceMention!]!
@@ -6356,6 +6526,34 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
   What was measured from the data pointing at it (MEASURED derivation edges), and from what was made from that data. Walked on every read, nothing stored; the first 100 pieces of data count
   """
   measured: [MeasuredNode!]!
+}
+
+"""A dataset of an entity's tree, as an atlas sees it"""
+type EntityAtlasData {
+  dataset: ArrayDataset!
+
+  """
+  The regions it claims in this atlas (lit in the scene, with everything below them)
+  """
+  structures: [AtlasStructure!]!
+
+  """
+  It has an edge into the atlas frame, so it is drawn in place; else only its regions are lit
+  """
+  placed: Boolean!
+}
+
+"""
+An entity in its atlas: the scene, and what each of its datasets says there
+"""
+type EntityAtlasView {
+  atlas: Atlas!
+
+  """
+  Unsaved: the template, the annotation with claimed regions lit, and placed data
+  """
+  scene: Scene!
+  data: [EntityAtlasData!]!
 }
 
 input EntityFilter {
@@ -6390,6 +6588,9 @@ input EntityFilter {
 
   """Search by name (case-insensitive substring)"""
   search: String
+
+  """Only the subjects a project's group sorted in"""
+  inGroup: InGroupInput
 
   """Only entities of this kind (its id)"""
   kind: ID
@@ -6436,6 +6637,21 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
   """
   descriptors: JSON!
 
+  """What it binds: MAP2 for a primary, the host species for a secondary"""
+  targets: EntityKind
+
+  """The species an antibody was raised in"""
+  host: EntityKind
+
+  """The fluorophore it carries"""
+  fluorophore: EntityKind
+
+  """Its excitation peak"""
+  excitationPeak: Length
+
+  """Its emission peak: set, the kind is a fluorophore"""
+  emissionPeak: Length
+
   """
   Its class mentions: channels showing it, shapes and mask labels classified as one
   """
@@ -6471,6 +6687,11 @@ input EntityKindFilter {
 
   """Only kinds of these categories"""
   category: [KindCategory!]
+
+  """
+  Only kinds that glow (have an emission peak): what a channel can detect
+  """
+  fluorophore: Boolean
 }
 
 input EntityKindOrder @oneOf {
@@ -6497,6 +6718,40 @@ input EulerInput {
   rx: Float = null
   ry: Float = null
   rz: Float = null
+}
+
+"""
+Which events a rule picks: of a protocol, in a role, with a value, alongside a kind or an entity, in a time window
+"""
+type EventRule {
+  protocol: ID!
+  role: String
+  where: [RuleCondition!]!
+
+  """Another participant of that event is of this kind (a reagent's)"""
+  withKind: String
+
+  """Another participant of that event is this entity (a lot)"""
+  withEntity: ID
+  after: DateTime
+  before: DateTime
+}
+
+"""
+Which events: of a protocol, in a role, with values, alongside a kind or an entity, in a time window
+"""
+input EventRuleInput {
+  protocol: ID!
+  role: String = null
+  where: [RuleConditionInput!] = null
+
+  """Another participant is of this kind (a reagent's)"""
+  withKind: String = null
+
+  """Another participant is this entity (a lot)"""
+  withEntity: ID = null
+  after: DateTime = null
+  before: DateTime = null
 }
 
 """
@@ -8202,6 +8457,20 @@ enum GridTimestampField {
   CREATED_AT
 }
 
+"""One subject of the groups and the groups it fell in"""
+type GroupAllocation {
+  entity: Entity!
+  groups: [String!]!
+  status: AllocationStatus!
+}
+
+"""A group as the recorded events would fill it"""
+type GroupPreview {
+  key: String!
+  label: String
+  count: Int!
+}
+
 """
 A layer that draws an array or a sparse matrix as a heatmap: its lens leaves free exactly the grid's axes, and each position is a cell coloured by the value there. Example: a sparse matrix of genes against cells, read through its whole lens
 """
@@ -8596,6 +8865,12 @@ type ImageLayer implements Layer @key(fields: "id", resolvable: true) {
   Per pyramid level, the path from that level's voxel grid to this scene's world system. What a multiscale renderer consumes directly: pick a level by zoom and use its path -- every level stars into the same intrinsic system, so the registration tail is shared. A level's path is null when the dataset is not registered into the scene
   """
   levelPaths: [LevelPlacement!]!
+}
+
+"""The subjects one group of a project sorted in"""
+input InGroupInput {
+  project: ID!
+  group: String!
 }
 
 """The entities of a project"""
@@ -12149,6 +12424,21 @@ type Mutation {
   """Pin a project to your home, or unpin it"""
   pinProject(input: PinProjectInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
+  """
+  Make a project or change its design in one go: name, layout (slots that decide what may be in it, and whom a rule brings in), groups (sorted by recorded events), members to add, users to keep blind
+  """
+  designProject(input: DesignProjectInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Keep users blind to a project's groups: they see its members by code, not the events that sorted them. Its owner only
+  """
+  blindProject(input: ProjectBlindInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Lift the blinding for some users, or for everyone; each lifting is recorded. Its owner only
+  """
+  unblindProject(input: ProjectBlindInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
   """Delete a project; its entities stay"""
   deleteProject(input: DeleteProjectInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
@@ -12156,6 +12446,9 @@ type Mutation {
   Create an atlas with its structures; with a `reference`, return the one holding it
   """
   createAtlas(input: CreateAtlasInput!): Atlas! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Save an entity's atlas view (`previewEntityAtlas`) as a scene"""
+  createEntityAtlasScene(input: CreateEntityAtlasSceneInput!): Scene! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Rename or redescribe an atlas"""
   updateAtlas(input: UpdateAtlasInput!): Atlas! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -13317,6 +13610,7 @@ type OptikitStateGraph {
   humidity: Float
   co2: Float
   scan: ScanState
+  channel: ChannelSpectrum
   devices: [DeviceState!]!
 }
 
@@ -13333,6 +13627,7 @@ input OptikitStateInput {
   humidity: Float = null
   co2: Float = null
   scan: ScanStateInput = null
+  channel: ChannelSpectrumInput = null
   devices: [DeviceStateInput!]! = []
   instrumentGraph: InstrumentInput = null
 }
@@ -13582,7 +13877,9 @@ type Participant @key(fields: "id", resolvable: true) {
   entity: Entity!
   role: String!
 
-  """Its own parameter values (a reagent's volume)"""
+  """
+  Its own parameter values (a reagent's volume); empty for a user blind to what was used
+  """
   parameters: JSON!
 }
 
@@ -14478,8 +14775,42 @@ type Project @key(fields: "id", resolvable: true) @identified(by: "@mikro/projec
   """
   descriptors: JSON!
 
+  """Whether its blinded users see its members by code"""
+  codeNames: Boolean!
+
   """Whether you pinned it to your home"""
   pinned: Boolean!
+
+  """
+  Its layout: the slots that decide what may be in it, with their members
+  """
+  layout: [ProjectSlot!]!
+
+  """
+  Its experimental groups, decided by recorded events; empty for a user blind to it
+  """
+  groups: [ProjectGroup!]!
+
+  """
+  Every subject of the groups: ASSIGNED to one, UNASSIGNED, or in CONFLICT between several; empty for a user blind to it
+  """
+  allocation: [GroupAllocation!]!
+
+  """
+  Whether you are blind to it: you see its members by code, and not its groups
+  """
+  blinded: Boolean!
+
+  """What its blinded users are kept from"""
+  blindTo: [BlindTo!]!
+
+  """Whether you own it: only its owner blinds and unblinds"""
+  owned: Boolean!
+
+  """
+  Who was kept blind to it, and when that was lifted; for its owner, else only your own
+  """
+  blindings: [ProjectBlinding!]!
 
   """
   How many entities it covers: its members, and (`inherited`) their parts
@@ -14495,6 +14826,37 @@ type Project @key(fields: "id", resolvable: true) @identified(by: "@mikro/projec
   What was measured from the data pointing at its entities and their parts (MEASURED derivation edges), and from what was made from that data. Walked on every read, nothing stored; the first 100 pieces of data count
   """
   measured: [MeasuredNode!]!
+}
+
+"""
+Users to keep blind to a project's groups, or (unblinding, none named) everyone
+"""
+input ProjectBlindInput {
+  project: ID!
+  subs: [ID!] = null
+}
+
+"""One user kept blind to a project: since when, until when, by whom"""
+type ProjectBlinding {
+  id: ID!
+
+  """The blinded user's lok sub"""
+  sub: ID!
+  blindedAt: DateTime!
+  blindedBy: User
+  unblindedAt: DateTime
+  unblindedBy: User
+}
+
+"""What a design would do, worked out and thrown away: nothing is saved"""
+type ProjectDesignPreview {
+  slots: [SlotPreview!]!
+  groups: [GroupPreview!]!
+  unassigned: Int!
+  conflicts: Int!
+
+  """Why it would be refused, if it would"""
+  error: String
 }
 
 input ProjectFilter {
@@ -14533,6 +14895,27 @@ input ProjectFilter {
   entity: ID
 }
 
+"""An experimental group: the subjects a recorded event sorted into it"""
+type ProjectGroup {
+  key: String!
+  label: String
+
+  """The slot whose members it sorts; the first if unset"""
+  slot: String
+  rule: EventRule!
+  members: [Entity!]!
+}
+
+"""A group: the subjects a recorded event sorts into it"""
+input ProjectGroupInput {
+  key: String!
+  label: String = null
+
+  """The slot whose members it sorts; the first if unset"""
+  slot: String = null
+  rule: EventRuleInput!
+}
+
 """Entities to add to a project, or take out of it"""
 input ProjectMembersInput {
   project: ID!
@@ -14542,6 +14925,40 @@ input ProjectMembersInput {
 input ProjectOrder @oneOf {
   name: Ordering
   createdAt: Ordering
+}
+
+"""
+A slot of a project's layout: which kinds go in, how many, and whom a rule brings in
+"""
+type ProjectSlot {
+  key: String!
+  label: String
+  kinds: [String!]!
+  categories: [KindCategory!]!
+  min: Int!
+  max: Int
+
+  """Who joins by rule, without being added"""
+  include: EventRule
+
+  """Its members: added, then joined by rule"""
+  members: [Entity!]!
+
+  """Which of them joined by rule"""
+  included: [ID!]!
+}
+
+"""
+A slot: which kinds go in and how many; `include` brings in whom a rule picks
+"""
+input ProjectSlotInput {
+  key: String!
+  label: String = null
+  kinds: [String!] = null
+  categories: [KindCategory!] = null
+  min: Int! = 0
+  max: Int = null
+  include: EventRuleInput = null
 }
 
 """
@@ -14632,7 +15049,6 @@ type ProtocolEvent @key(fields: "id", resolvable: true) @identified(by: "@mikro/
   createdAt: DateTime!
   supersedes: ProtocolEvent
   supersededBy(filters: ProtocolEventFilter, ordering: [ProtocolEventOrder!]! = [], pagination: OffsetPaginationInput): [ProtocolEvent!]!
-  participants: [Participant!]!
   creator: User
   createdThrough: Task
 
@@ -14644,8 +15060,20 @@ type ProtocolEvent @key(fields: "id", resolvable: true) @identified(by: "@mikro/
   """The version of its protocol it followed, pinned when it was recorded"""
   protocolVersion: ProtocolVersion!
 
-  """Its parameter values, keyed as the protocol declares them"""
+  """
+  Who took part, in which role; reagents withheld from a user blind to what was used
+  """
+  participants: [Participant!]!
+
+  """
+  Its parameter values, keyed as the protocol declares them; empty for a user blind to what was used
+  """
   parameters: JSON!
+
+  """
+  Whether you see it without what was used: you are blind to its protocol in a project
+  """
+  withheld: Boolean!
 }
 
 input ProtocolEventFilter {
@@ -14731,6 +15159,11 @@ input ProtocolFilter {
   Only protocols with a role admitting kinds of this category (REAGENT: those using reagents)
   """
   uses: KindCategory
+
+  """
+  Only protocols this entity can take part in: a role (IN) admits its kind, the implicit `reagent` role included
+  """
+  playableBy: ID
 }
 
 input ProtocolOrder @oneOf {
@@ -14753,6 +15186,11 @@ type ProtocolRole {
   categories: [KindCategory!]!
   min: Int!
   max: Int
+
+  """
+  Every protocol has it without declaring it: `reagent`, the reagents used
+  """
+  implicit: Boolean!
 }
 
 """
@@ -15140,6 +15578,26 @@ type Query {
   Get statistics about grids: counts and time-bucketed series over the grids of the current organization
   """
   gridsStats(filters: GridFilter = null): GridStats! @auth(required_scopes: ["mikro_read"])
+
+  """
+  What a project design would do: how full each slot, how big each group, how many subjects unassigned or in conflict, or why it would be refused. Worked out and rolled back; nothing is saved
+  """
+  previewProjectDesign(input: DesignProjectInput!): ProjectDesignPreview! @auth(required_scopes: ["mikro_read"])
+
+  """
+  What each channel of a dataset shows, computed from its stains: its fluorophore (asserted, named or matched by spectrum) and the kinds the reagents carrying it bind. Nothing is stored; a contradicting LABELS is reported
+  """
+  channelLabelling(dataset: ID!): ChannelLabelling! @auth(required_scopes: ["mikro_read"])
+
+  """
+  An entity in its atlas, built and not saved: the atlas's template and annotation, the regions its tree's data claims lit, and that data drawn where it is placed in the frame
+  """
+  previewEntityAtlas(entity: ID!, atlas: ID = null): EntityAtlasView! @auth(required_scopes: ["mikro_read"])
+
+  """
+  Atlases of the species of what a dataset measures, or of an entity, found up its part_of chain; the one its subject's other data is registered in comes first
+  """
+  suggestedAtlases(dataset: ID = null, entity: ID = null): [Atlas!]! @auth(required_scopes: ["mikro_read"])
 
   """
   The k annotations of one collection nearest to a point, by cube distance between the point and each annotation's intrinsic bounding box (GiST-accelerated; 0 inside the box). Scoped to one collection because boxes only compare within one frame; the point is in the collection's nearest-intrinsic space, in its coordinate order
@@ -15852,6 +16310,20 @@ type RowPlan {
   The chain, in execution order. `hops[0]` is the row in its own table, bound from `key`; each later hop binds from its `parent`
   """
   hops: [Hop!]!
+}
+
+"""
+A parameter an event rule needs: this value, on the event or the participant
+"""
+type RuleCondition {
+  parameter: String!
+  equals: JSON!
+}
+
+"""A value an event rule needs, on the event or on the participant"""
+input RuleConditionInput {
+  parameter: String!
+  equals: JSON!
 }
 
 """The sample"""
@@ -16878,6 +17350,21 @@ type SharedObject {
   object: ID!
 }
 
+"""A kind a channel shows, and how that is known"""
+type ShownKind {
+  kind: EntityKind!
+  source: ChannelEvidence!
+
+  """The fluorophore it shows through"""
+  via: EntityKind
+
+  """The events that put it there, oldest first"""
+  events: [ProtocolEvent!]!
+
+  """A stored LABELS says so too (redundant when DERIVED)"""
+  asserted: Boolean!
+}
+
 """
 A blocker: open or closed. An AOTF or EOM used purely as a gate is one of these
 """
@@ -16972,6 +17459,18 @@ input SliceInput {
   start: Int = null
   stop: Int = null
   step: Int = null
+}
+
+"""A slot as the design would fill it"""
+type SlotPreview {
+  key: String!
+  label: String
+  count: Int!
+  min: Int!
+  max: Int
+
+  """How many its rule brings in"""
+  included: Int!
 }
 
 """
@@ -19030,13 +19529,16 @@ input UpdateArrayDatasetInput {
   description: String = null
 }
 
-"""Rename or redescribe an atlas"""
+"""Rename or redescribe an atlas, or say which species it maps"""
 input UpdateAtlasInput {
   id: ID!
   name: String = null
   version: String = null
   description: String = null
   source: String = null
+
+  """The kind of subject it maps; null clears it"""
+  species: ID
 }
 
 """
@@ -19114,6 +19616,27 @@ input UpdateEntityKindInput {
   label: String = null
   description: String = null
   category: KindCategory = null
+
+  """
+  What it binds: MAP2 for a primary, the host species for a secondary; null clears
+  """
+  targets: ID
+
+  """The species an antibody was raised in; null clears"""
+  host: ID
+
+  """
+  The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty; null clears
+  """
+  fluorophore: ID
+
+  """Its excitation peak; null clears"""
+  excitationPeak: Length
+
+  """
+  Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect; null clears
+  """
+  emissionPeak: Length
 }
 
 """

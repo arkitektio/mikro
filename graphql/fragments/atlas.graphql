@@ -29,6 +29,10 @@ fragment Atlas on Atlas {
   description
   source
   reference
+  species {
+    id
+    key
+  }
   frame {
     id
     name

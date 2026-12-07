@@ -42,10 +42,12 @@ def port(
     Returns:
         The port.
     """
+    from rath.scalars import ID
+
     from mikro.api.schema import ChannelKind, LightPortInput
 
     return LightPortInput(
-        id=port_id,
+        id=ID(port_id),
         name=name,
         role=role,
         channel=ChannelKind.FREE_SPACE,
