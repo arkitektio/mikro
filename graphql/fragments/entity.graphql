@@ -5,15 +5,11 @@ fragment EntityKind on EntityKind {
   label
   description
   category
-  targets {
+  binds {
     id
     key
   }
-  host {
-    id
-    key
-  }
-  fluorophore {
+  bears {
     id
     key
   }

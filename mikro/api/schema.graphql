@@ -6437,16 +6437,15 @@ input EnsureEntityKindInput {
   """What its entities are; an existing kind without one takes it"""
   category: KindCategory = null
 
-  """What it binds: MAP2 for a primary, the host species for a secondary"""
-  targets: ID
-
-  """The species an antibody was raised in"""
-  host: ID
+  """
+  What it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI; added to what it has
+  """
+  binds: [ID!]
 
   """
-  The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty
+  What it bears covalently: the dye of a conjugate, the IgG of the species an antibody was raised in; added to what it has
   """
-  fluorophore: ID
+  bears: [ID!]
 
   """Its excitation peak, e.g. '495 nm'"""
   excitationPeak: Length
@@ -6637,20 +6636,17 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
   """
   descriptors: JSON!
 
-  """What it binds: MAP2 for a primary, the host species for a secondary"""
-  targets: EntityKind
-
-  """The species an antibody was raised in"""
-  host: EntityKind
-
-  """The fluorophore it carries"""
-  fluorophore: EntityKind
-
   """Its excitation peak"""
   excitationPeak: Length
 
   """Its emission peak: set, the kind is a fluorophore"""
   emissionPeak: Length
+
+  """What it binds by affinity: an antigen, a species' IgG, DNA"""
+  binds: [EntityKind!]!
+
+  """What it bears covalently: a conjugate's dye, an antibody's IgG"""
+  bears: [EntityKind!]!
 
   """
   Its class mentions: channels showing it, shapes and mask labels classified as one
@@ -17358,6 +17354,11 @@ type ShownKind {
   """The fluorophore it shows through"""
   via: EntityKind
 
+  """
+  From the fluorophore to the kind: the fluorophore, then each reagent in the chain
+  """
+  path: [EntityKind!]!
+
   """The events that put it there, oldest first"""
   events: [ProtocolEvent!]!
 
@@ -19618,17 +19619,14 @@ input UpdateEntityKindInput {
   category: KindCategory = null
 
   """
-  What it binds: MAP2 for a primary, the host species for a secondary; null clears
+  What it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI; replaces the list, null clears
   """
-  targets: ID
-
-  """The species an antibody was raised in; null clears"""
-  host: ID
+  binds: [ID!]
 
   """
-  The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty; null clears
+  What it bears covalently: the dye of a conjugate, the IgG of the species an antibody was raised in; replaces the list, null clears
   """
-  fluorophore: ID
+  bears: [ID!]
 
   """Its excitation peak; null clears"""
   excitationPeak: Length

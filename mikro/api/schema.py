@@ -3037,9 +3037,8 @@ class EnsureEntityKindInput(BaseModel):
     label: str | None = None
     description: str | None = None
     category: KindCategory | None = Field(default=None, description='What its entities are; an existing kind without one takes it')
-    targets: ID | None = Field(default=None, description='What it binds: MAP2 for a primary, the host species for a secondary')
-    host: ID | None = Field(default=None, description='The species an antibody was raised in')
-    fluorophore: ID | None = Field(default=None, description='The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty')
+    binds: tuple[ID, ...] | None = Field(default=None, description='What it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI; added to what it has')
+    bears: tuple[ID, ...] | None = Field(default=None, description='What it bears covalently: the dye of a conjugate, the IgG of the species an antibody was raised in; added to what it has')
     excitation_peak: Length | None = Field(validation_alias=AliasChoices('excitation_peak', 'excitationPeak'), serialization_alias='excitationPeak', default=None, description="Its excitation peak, e.g. '495 nm'")
     emission_peak: Length | None = Field(validation_alias=AliasChoices('emission_peak', 'emissionPeak'), serialization_alias='emissionPeak', default=None, description="Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect")
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -4463,9 +4462,8 @@ class UpdateEntityKindInput(BaseModel):
     label: str | None = None
     description: str | None = None
     category: KindCategory | None = None
-    targets: ID | None = Field(default=None, description='What it binds: MAP2 for a primary, the host species for a secondary; null clears')
-    host: ID | None = Field(default=None, description='The species an antibody was raised in; null clears')
-    fluorophore: ID | None = Field(default=None, description='The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty; null clears')
+    binds: tuple[ID, ...] | None = Field(default=None, description='What it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI; replaces the list, null clears')
+    bears: tuple[ID, ...] | None = Field(default=None, description='What it bears covalently: the dye of a conjugate, the IgG of the species an antibody was raised in; replaces the list, null clears')
     excitation_peak: Length | None = Field(validation_alias=AliasChoices('excitation_peak', 'excitationPeak'), serialization_alias='excitationPeak', default=None, description='Its excitation peak; null clears')
     emission_peak: Length | None = Field(validation_alias=AliasChoices('emission_peak', 'emissionPeak'), serialization_alias='emissionPeak', default=None, description="Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect; null clears")
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -5792,7 +5790,7 @@ class DeletePreflight(MikroFetchable, BaseModel):
         name = 'DeletePreflight'
         type = 'DeletePreflight'
 
-class EntityKindTargets(BaseModel):
+class EntityKindBinds(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
@@ -5800,15 +5798,7 @@ class EntityKindTargets(BaseModel):
     key: str
     model_config = ConfigDict(frozen=True)
 
-class EntityKindHost(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
-    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
-    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
-    id: ID
-    key: str
-    model_config = ConfigDict(frozen=True)
-
-class EntityKindFluorophore(BaseModel):
+class EntityKindBears(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
@@ -5827,12 +5817,10 @@ class EntityKind(MikroFetchable, BaseModel):
     label: str
     description: str | None = Field(default=None)
     category: KindCategory
-    targets: EntityKindTargets | None = Field(default=None)
-    'What it binds: MAP2 for a primary, the host species for a secondary'
-    host: EntityKindHost | None = Field(default=None)
-    'The species an antibody was raised in'
-    fluorophore: EntityKindFluorophore | None = Field(default=None)
-    'The fluorophore it carries'
+    binds: tuple[EntityKindBinds, ...]
+    "What it binds by affinity: an antigen, a species' IgG, DNA"
+    bears: tuple[EntityKindBears, ...]
+    "What it bears covalently: a conjugate's dye, an antibody's IgG"
     excitation_peak: Length | None = Field(default=None, alias='excitationPeak')
     'Its excitation peak'
     emission_peak: Length | None = Field(default=None, alias='emissionPeak')
@@ -5841,7 +5829,7 @@ class EntityKind(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for EntityKind"""
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}'
         name = 'EntityKind'
         type = 'EntityKind'
 
@@ -7811,7 +7799,7 @@ class Entity(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Entity"""
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}'
         name = 'Entity'
         type = 'Entity'
 
@@ -10399,7 +10387,7 @@ class EnsureEntityKindMutation(BaseModel):
 
     class Meta:
         """Meta class for EnsureEntityKind """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nmutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nmutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class DeleteEntityKindMutation(BaseModel):
     """No documentation found for this operation."""
@@ -10425,7 +10413,7 @@ class CreateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateEntity """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class UpdateEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -10438,7 +10426,7 @@ class UpdateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntity """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class DeleteEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -10640,7 +10628,7 @@ class UpdateEntityKindMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntityKind """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class RecordMeasurementMutation(BaseModel):
     """No documentation found for this operation."""
@@ -13549,7 +13537,7 @@ class GetEntityKindQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntityKind """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nquery GetEntityKind($id: ID!) {\n  entityKind(id: $id) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nquery GetEntityKind($id: ID!) {\n  entityKind(id: $id) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class ListEntityKindsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -13563,7 +13551,7 @@ class ListEntityKindsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntityKinds """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nquery ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nquery ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class SearchEntityKindsQueryOptions(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
@@ -13599,7 +13587,7 @@ class GetEntityQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntity """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
 
 class ListEntitiesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -13613,7 +13601,7 @@ class ListEntitiesQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntities """
-        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  targets {\n    id\n    key\n    __typename\n  }\n  host {\n    id\n    key\n    __typename\n  }\n  fluorophore {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  excitationPeak\n  emissionPeak\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
 
 class SearchEntitiesQueryOptions(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -14030,6 +14018,14 @@ class ChannelLabellingQueryChannelLabellingChannelsShowsVia(BaseModel):
     key: str
     model_config = ConfigDict(frozen=True)
 
+class ChannelLabellingQueryChannelLabellingChannelsShowsPath(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
 class ChannelLabellingQueryChannelLabellingChannelsShows(BaseModel):
     """A kind a channel shows, and how that is known"""
     typename: Literal['ShownKind'] = Field(alias='__typename', default='ShownKind', exclude=True)
@@ -14037,6 +14033,8 @@ class ChannelLabellingQueryChannelLabellingChannelsShows(BaseModel):
     source: ChannelEvidence
     via: ChannelLabellingQueryChannelLabellingChannelsShowsVia | None = Field(default=None)
     'The fluorophore it shows through'
+    path: tuple[ChannelLabellingQueryChannelLabellingChannelsShowsPath, ...]
+    'From the fluorophore to the kind: the fluorophore, then each reagent in the chain'
     asserted: bool
     'A stored LABELS says so too (redundant when DERIVED)'
     model_config = ConfigDict(frozen=True)
@@ -14079,7 +14077,7 @@ class ChannelLabellingQuery(BaseModel):
 
     class Meta:
         """Meta class for ChannelLabelling """
-        document = 'query ChannelLabelling($dataset: ID!) {\n  channelLabelling(dataset: $dataset) {\n    acquiredAt\n    entities {\n      id\n      name\n      __typename\n    }\n    channels {\n      index\n      name\n      anchor {\n        id\n        __typename\n      }\n      fluorophores {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        __typename\n      }\n      candidates {\n        id\n        key\n        __typename\n      }\n      shows {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        via {\n          id\n          key\n          __typename\n        }\n        asserted\n        __typename\n      }\n      conflict\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'query ChannelLabelling($dataset: ID!) {\n  channelLabelling(dataset: $dataset) {\n    acquiredAt\n    entities {\n      id\n      name\n      __typename\n    }\n    channels {\n      index\n      name\n      anchor {\n        id\n        __typename\n      }\n      fluorophores {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        __typename\n      }\n      candidates {\n        id\n        key\n        __typename\n      }\n      shows {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        via {\n          id\n          key\n          __typename\n        }\n        path {\n          id\n          key\n          __typename\n        }\n        asserted\n        __typename\n      }\n      conflict\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetProjectDesignQuery(BaseModel):
     """No documentation found for this operation."""
@@ -19613,7 +19611,7 @@ Returns:
             variables['ownOnly'] = own_only
         return self.execute(DeleteDerivedMutation, variables, task=task).delete_derived
 
-    async def aensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, targets: IDCoercible | None | UnsetType=UNSET, host: IDCoercible | None | UnsetType=UNSET, fluorophore: IDCoercible | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    async def aensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, binds: Iterable[IDCoercible] | None | UnsetType=UNSET, bears: Iterable[IDCoercible] | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
@@ -19622,9 +19620,8 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: What its entities are; an existing kind without one takes it
-    targets: What it binds: MAP2 for a primary, the host species for a secondary
-    host: The species an antibody was raised in
-    fluorophore: The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty
+    binds: What it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI; added to what it has
+    bears: What it bears covalently: the dye of a conjugate, the IgG of the species an antibody was raised in; added to what it has
     excitation_peak: Its excitation peak, e.g. '495 nm'
     emission_peak: Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -19641,12 +19638,10 @@ Returns:
             _input['description'] = description
         if category is not UNSET:
             _input['category'] = category
-        if targets is not UNSET:
-            _input['targets'] = targets
-        if host is not UNSET:
-            _input['host'] = host
-        if fluorophore is not UNSET:
-            _input['fluorophore'] = fluorophore
+        if binds is not UNSET:
+            _input['binds'] = binds
+        if bears is not UNSET:
+            _input['bears'] = bears
         if excitation_peak is not UNSET:
             _input['excitationPeak'] = excitation_peak
         if emission_peak is not UNSET:
@@ -19654,7 +19649,7 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(EnsureEntityKindMutation, variables, task=task)).ensure_entity_kind
 
-    def ensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, targets: IDCoercible | None | UnsetType=UNSET, host: IDCoercible | None | UnsetType=UNSET, fluorophore: IDCoercible | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    def ensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, binds: Iterable[IDCoercible] | None | UnsetType=UNSET, bears: Iterable[IDCoercible] | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
@@ -19663,9 +19658,8 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: What its entities are; an existing kind without one takes it
-    targets: What it binds: MAP2 for a primary, the host species for a secondary
-    host: The species an antibody was raised in
-    fluorophore: The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty
+    binds: What it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI; added to what it has
+    bears: What it bears covalently: the dye of a conjugate, the IgG of the species an antibody was raised in; added to what it has
     excitation_peak: Its excitation peak, e.g. '495 nm'
     emission_peak: Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -19682,12 +19676,10 @@ Returns:
             _input['description'] = description
         if category is not UNSET:
             _input['category'] = category
-        if targets is not UNSET:
-            _input['targets'] = targets
-        if host is not UNSET:
-            _input['host'] = host
-        if fluorophore is not UNSET:
-            _input['fluorophore'] = fluorophore
+        if binds is not UNSET:
+            _input['binds'] = binds
+        if bears is not UNSET:
+            _input['bears'] = bears
         if excitation_peak is not UNSET:
             _input['excitationPeak'] = excitation_peak
         if emission_peak is not UNSET:
@@ -20525,7 +20517,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteProjectMutation, variables, task=task).delete_project
 
-    async def aupdate_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, targets: IDCoercible | None | UnsetType=UNSET, host: IDCoercible | None | UnsetType=UNSET, fluorophore: IDCoercible | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    async def aupdate_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, binds: Iterable[IDCoercible] | None | UnsetType=UNSET, bears: Iterable[IDCoercible] | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """UpdateEntityKind 
 
 Relabel, redescribe or recategorize a kind
@@ -20535,9 +20527,8 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: KindCategory
-    targets: What it binds: MAP2 for a primary, the host species for a secondary; null clears
-    host: The species an antibody was raised in; null clears
-    fluorophore: The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty; null clears
+    binds: What it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI; replaces the list, null clears
+    bears: What it bears covalently: the dye of a conjugate, the IgG of the species an antibody was raised in; replaces the list, null clears
     excitation_peak: Its excitation peak; null clears
     emission_peak: Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect; null clears
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -20554,12 +20545,10 @@ Returns:
             _input['description'] = description
         if category is not UNSET:
             _input['category'] = category
-        if targets is not UNSET:
-            _input['targets'] = targets
-        if host is not UNSET:
-            _input['host'] = host
-        if fluorophore is not UNSET:
-            _input['fluorophore'] = fluorophore
+        if binds is not UNSET:
+            _input['binds'] = binds
+        if bears is not UNSET:
+            _input['bears'] = bears
         if excitation_peak is not UNSET:
             _input['excitationPeak'] = excitation_peak
         if emission_peak is not UNSET:
@@ -20567,7 +20556,7 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(UpdateEntityKindMutation, variables, task=task)).update_entity_kind
 
-    def update_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, targets: IDCoercible | None | UnsetType=UNSET, host: IDCoercible | None | UnsetType=UNSET, fluorophore: IDCoercible | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    def update_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, binds: Iterable[IDCoercible] | None | UnsetType=UNSET, bears: Iterable[IDCoercible] | None | UnsetType=UNSET, excitation_peak: Length | None | UnsetType=UNSET, emission_peak: Length | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """UpdateEntityKind 
 
 Relabel, redescribe or recategorize a kind
@@ -20577,9 +20566,8 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: KindCategory
-    targets: What it binds: MAP2 for a primary, the host species for a secondary; null clears
-    host: The species an antibody was raised in; null clears
-    fluorophore: The fluorophore it carries (a kind with an emission peak); a dye with peaks of its own leaves this empty; null clears
+    binds: What it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI; replaces the list, null clears
+    bears: What it bears covalently: the dye of a conjugate, the IgG of the species an antibody was raised in; replaces the list, null clears
     excitation_peak: Its excitation peak; null clears
     emission_peak: Its emission peak, e.g. '519 nm': set, the kind is a fluorophore a channel can detect; null clears
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -20596,12 +20584,10 @@ Returns:
             _input['description'] = description
         if category is not UNSET:
             _input['category'] = category
-        if targets is not UNSET:
-            _input['targets'] = targets
-        if host is not UNSET:
-            _input['host'] = host
-        if fluorophore is not UNSET:
-            _input['fluorophore'] = fluorophore
+        if binds is not UNSET:
+            _input['binds'] = binds
+        if bears is not UNSET:
+            _input['bears'] = bears
         if excitation_peak is not UNSET:
             _input['excitationPeak'] = excitation_peak
         if emission_peak is not UNSET:

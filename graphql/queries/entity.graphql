@@ -219,6 +219,10 @@ query ChannelLabelling($dataset: ID!) {
           id
           key
         }
+        path {
+          id
+          key
+        }
         asserted
       }
       conflict
