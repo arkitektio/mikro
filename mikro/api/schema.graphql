@@ -1288,7 +1288,7 @@ type ApertureElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -1296,14 +1296,13 @@ type ApertureElement implements OpticalElement {
   Where the model's frame sits in the element's. The model's coordinates are glTF metres
   """
   assetPose: Pose3D
-  diameter: Length
 }
 
 """
 The fields an APERTURE element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input ApertureElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "APERTURE") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = APERTURE
   pose: Pose3DInput = null
@@ -1313,7 +1312,6 @@ input ApertureElementInput @unionElementOf(union: "OpticalElementInput", discrim
   serialNumber: String = null
   asset: String = null
   assetPose: Pose3DInput = null
-  diameter: Length = null
 }
 
 """
@@ -2362,7 +2360,7 @@ type BeamSplitterElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -2380,7 +2378,7 @@ type BeamSplitterElement implements OpticalElement {
 The fields a BEAM_SPLITTER element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input BeamSplitterElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "BEAM_SPLITTER") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = BEAM_SPLITTER
   pose: Pose3DInput = null
@@ -2395,22 +2393,6 @@ input BeamSplitterElementInput @unionElementOf(union: "OpticalElementInput", dis
   bandMin: Length = null
   bandMax: Length = null
   surfaces: [OpticalSurfaceInput!] = []
-}
-
-"""Beam properties carried on a light edge"""
-type BeamState {
-  wavelength: Length
-  power: Power
-  polarization: String
-  modeHint: String
-}
-
-"""State of the optical beam on a particular path segment."""
-input BeamStateInput {
-  wavelength: Length = null
-  power: Power = null
-  polarization: String = null
-  modeHint: String = null
 }
 
 """A structure and how deep below it"""
@@ -2684,7 +2666,7 @@ type CCDElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -2700,7 +2682,7 @@ type CCDElement implements OpticalElement {
 The fields a CCD element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input CCDElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "CCD") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = CCD
   pose: Pose3DInput = null
@@ -3855,7 +3837,6 @@ type CoordinateAnchor @key(fields: "id", resolvable: true) @identified(by: "@mik
   What a person calls the data at this coordinate (`setPositionLabel`): read before `channelLabel` when a lens is named
   """
   positionLabel: PositionLabel
-  lightGraph: LightPath
 
   """When the data at these coordinates was acquired"""
   acquisitionWindow: AcquisitionWindow
@@ -3922,7 +3903,6 @@ input CoordinateAnchorInput {
   label: LabelInput = null
   segmentation: SegmentationInput = null
   defaultDisplay: DefaultDisplayInput = null
-  lightGraph: LightpathGraphInput = null
   phasorHistogram: PhasorHistogramInput = null
   phasorCalibration: PhasorCalibrationInput = null
   acquisitionWindow: AcquisitionWindowInput = null
@@ -5197,7 +5177,7 @@ type CustomElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -5215,7 +5195,7 @@ type CustomElement implements OpticalElement {
 The fields a CUSTOM element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input CustomElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "CUSTOM") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = CUSTOM
   pose: Pose3DInput = null
@@ -5949,7 +5929,7 @@ type DetectorElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -5958,15 +5938,13 @@ type DetectorElement implements OpticalElement {
   """
   assetPose: Pose3D
   nepdWPerSqrtHz: Float
-  amplifierGainDb: Float
-  gain: Float
 }
 
 """
 The fields a DETECTOR element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input DetectorElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "DETECTOR") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = DETECTOR
   pose: Pose3DInput = null
@@ -5977,8 +5955,6 @@ input DetectorElementInput @unionElementOf(union: "OpticalElementInput", discrim
   asset: String = null
   assetPose: Pose3DInput = null
   nepdWPerSqrtHz: Float = null
-  amplifierGainDb: Float = null
-  gain: Float = null
 }
 
 """One hardware device's recorded state"""
@@ -6170,6 +6146,24 @@ enum Easing {
   EASE_IN_OUT
 }
 
+"""The light on one edge of the instrument"""
+type EdgeBeam {
+  wavelength: Length
+  power: Power
+  polarization: String
+  modeHint: String
+  edge: ID!
+}
+
+"""The light on one edge of the instrument"""
+input EdgeBeamInput {
+  wavelength: Length = null
+  power: Power = null
+  polarization: String = null
+  modeHint: String = null
+  edge: ID!
+}
+
 """An electric charge (``"5 pC"``, ``"2 nC"``)."""
 scalar ElectricCharge
 
@@ -6181,6 +6175,22 @@ scalar ElectricPotential
 
 """An electrical resistance (``"100 MΩ"``, ``"5 GΩ"``)."""
 scalar ElectricalResistance
+
+"""
+Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider
+"""
+type ElementGroup {
+  name: String!
+  elements: [ID!]!
+}
+
+"""
+Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider.
+"""
+input ElementGroupInput {
+  name: String!
+  elements: [ID!]!
+}
 
 enum ElementKind {
   LASER
@@ -6201,6 +6211,73 @@ enum ElementKind {
   SAMPLE
   OTHER
   CUSTOM
+}
+
+"""
+How one element of the instrument was set; only the slots its kind reads are ever filled
+"""
+type ElementState {
+  element: ID!
+  kind: ElementKind
+  engaged: Boolean
+  pose: Pose3D
+  settings: [Setting!]!
+  on: Boolean
+  power: Power
+  wavelength: Length
+  repetitionRate: Frequency
+  intensity: Float
+  open: Boolean
+  transmission: Float
+  exposure: Duration
+  gain: Float
+  offset: Float
+  voltage: ElectricPotential
+  binning: Int
+  correctionCollar: Length
+  iris: Length
+  focalLength: Length
+  band: Spectrum
+  transmittance: Float
+  tiltX: Angle
+  tiltY: Angle
+  rFraction: Float
+  diameter: Length
+  angle: Angle
+  retardance: Float
+}
+
+"""
+How one element of the instrument was set. Besides `engaged`, `pose` and `settings`, only the slots its kind reads: LASER on/power/wavelength/repetitionRate; LAMP on/intensity; OTHER_SOURCE on/intensity/power/wavelength; SHUTTER open/transmission; DETECTOR exposure/gain/offset/voltage; CCD exposure/gain/offset/binning; OBJECTIVE correctionCollar/iris; LENS focalLength; FILTER band/transmittance; MIRROR tiltX/tiltY; BEAM_SPLITTER rFraction; PINHOLE and APERTURE diameter; POLARIZER angle; WAVEPLATE angle/retardance
+"""
+input ElementStateInput {
+  element: ID!
+  engaged: Boolean = null
+  pose: Pose3DInput = null
+  settings: [SettingInput!]! = []
+  on: Boolean = null
+  power: Power = null
+  wavelength: Length = null
+  repetitionRate: Frequency = null
+  intensity: Float = null
+  open: Boolean = null
+  transmission: Float = null
+  exposure: Duration = null
+  gain: Float = null
+  offset: Float = null
+  voltage: ElectricPotential = null
+  binning: Int = null
+  correctionCollar: Length = null
+  iris: Length = null
+  focalLength: Length = null
+  band: SpectrumInput = null
+  transmittance: Float = null
+  tiltX: Angle = null
+  tiltY: Angle = null
+  rFraction: Float = null
+  diameter: Length = null
+  angle: Angle = null
+  retardance: Float = null
 }
 
 """
@@ -7114,7 +7191,7 @@ type FilterElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -7132,7 +7209,7 @@ type FilterElement implements OpticalElement {
 The fields a FILTER element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input FilterElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "FILTER") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = FILTER
   pose: Pose3DInput = null
@@ -8632,6 +8709,38 @@ enum InstanceVerb {
   MARKS
 }
 
+"""
+A microscope's optics, stored once by content: every element it has (alternatives included), the edges light can take, and the groups of which one is engaged at a time. Immutable; an optikit state names it by `ref` and says how it was set
+"""
+type Instrument @key(fields: "id", resolvable: true) {
+  id: ID!
+
+  """
+  `sha256:` of its canonical JSON: the same optics always get the same ref
+  """
+  ref: String!
+
+  """When it was first stored"""
+  createdAt: DateTime!
+
+  """Its elements, edges and groups"""
+  graph: LightpathGraph!
+
+  """
+  The uploaded models the elements name as `asset`, one per ref. A ref nothing matches yet is absent
+  """
+  assets: [KulisseStore!]!
+}
+
+"""
+An instrument: every element it has, the edges light can take between their ports, and the groups of which one is engaged at a time. Stored once by its content; an optikit state names it and says how it was set.
+"""
+input InstrumentInput {
+  elements: [OpticalElementInput!]!
+  edges: [LightEdgeInput!]!
+  groups: [ElementGroupInput!]! = []
+}
+
 input IntFilterLookup {
   exact: Int
   iExact: Int
@@ -9208,7 +9317,7 @@ type LampElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -9224,7 +9333,7 @@ type LampElement implements OpticalElement {
 The fields a LAMP element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input LampElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "LAMP") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = LAMP
   pose: Pose3DInput = null
@@ -9260,7 +9369,7 @@ type LaserElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -9269,7 +9378,6 @@ type LaserElement implements OpticalElement {
   """
   assetPose: Pose3D
   nominalWavelength: Length
-  power: Power
   channel: ChannelKind
   laserMedium: String
   pulseKind: PulseKind
@@ -9282,7 +9390,7 @@ type LaserElement implements OpticalElement {
 The fields a LASER element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input LaserElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "LASER") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = LASER
   pose: Pose3DInput = null
@@ -9293,7 +9401,6 @@ input LaserElementInput @unionElementOf(union: "OpticalElementInput", discrimina
   asset: String = null
   assetPose: Pose3DInput = null
   nominalWavelength: Length!
-  power: Power = null
   channel: ChannelKind = null
   laserMedium: String = null
   pulseKind: PulseKind = null
@@ -9667,7 +9774,7 @@ type LensElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -9683,7 +9790,7 @@ type LensElement implements OpticalElement {
 The fields a LENS element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input LensElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "LENS") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = LENS
   pose: Pose3DInput = null
@@ -9987,12 +10094,11 @@ type LightEdge {
   pathLength: Length
   medium: String
   lossDb: Float
-  beam: BeamState
 }
 
 """Input for connecting two optical ports."""
 input LightEdgeInput {
-  id: String!
+  id: String = null
   sourceElementId: ID!
   sourcePortId: ID!
   targetElementId: ID!
@@ -10000,20 +10106,6 @@ input LightEdgeInput {
   pathLength: Length = null
   medium: String = "AIR"
   lossDb: Float = 0
-  beam: BeamStateInput = null
-}
-
-"""
-The light path truth: the optical light path graph pinned to a coordinate anchor
-"""
-type LightPath @key(fields: "id", resolvable: true) {
-  id: ID!
-  graph: LightpathGraph!
-
-  """
-  The uploaded models the elements name as `asset`, one per ref. A ref nothing matches yet is absent
-  """
-  assets: [KulisseStore!]!
 }
 
 """Optical port on an element"""
@@ -10028,23 +10120,20 @@ type LightPort {
 
 """Input definition for an optical port on an element."""
 input LightPortInput {
-  id: ID!
+  id: ID = null
   name: String!
   role: PortRole!
   channel: ChannelKind! = FREE_SPACE
   spectrum: SpectrumInput = null
 }
 
-"""Graph of optical elements and edges"""
+"""
+Optical elements and the edges between their ports: a whole instrument, or the part of it a state engaged
+"""
 type LightpathGraph {
   elements: [OpticalElement!]!
   edges: [LightEdge!]!
-}
-
-"""Bulk input for a full lightpath graph, including elements and edges."""
-input LightpathGraphInput {
-  elements: [OpticalElementInput!]!
-  edges: [LightEdgeInput!]!
+  groups: [ElementGroup!]!
 }
 
 """
@@ -11337,7 +11426,7 @@ type MirrorElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -11354,7 +11443,7 @@ type MirrorElement implements OpticalElement {
 The fields a MIRROR element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input MirrorElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "MIRROR") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = MIRROR
   pose: Pose3DInput = null
@@ -12119,6 +12208,11 @@ type Mutation {
 
   """Delete an existing network collection"""
   deleteNetworkCollection(input: DeleteNetworkCollectionInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """
+  Store an instrument -- a microscope's optics, alternatives included -- by its content: the existing one when the same optics were stored before. Name it from an optikit state by its `ref`
+  """
+  ensureInstrument(input: InstrumentInput!): Instrument! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
   Register a fixture -- a coverslip, a dish, a holder -- from an uploaded binary glTF, in a unit-carrying coordinate system of its own
@@ -12909,7 +13003,7 @@ type ObjectiveElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -12931,7 +13025,7 @@ type ObjectiveElement implements OpticalElement {
 The fields an OBJECTIVE element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input ObjectiveElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "OBJECTIVE") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = OBJECTIVE
   pose: Pose3DInput = null
@@ -12981,7 +13075,7 @@ input OmeMetadataInput {
 
 """Common interface for all optical elements"""
 interface OpticalElement {
-  """Element UUID"""
+  """The element's id, authored and unique within its instrument"""
   id: ID!
 
   """Element label"""
@@ -13002,7 +13096,7 @@ interface OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -13024,8 +13118,10 @@ input OpticalElementInput {
   """
   kind: ElementKind!
 
-  """Optional UUID of the element (provide for updates)."""
-  id: ID = null
+  """
+  The element's id, authored and unique within the instrument (e.g. 'obj-60x'): part of its content, and what a state names.
+  """
+  id: ID!
 
   """Optional spatial pose of the element."""
   pose: Pose3DInput = null
@@ -13055,9 +13151,6 @@ input OpticalElementInput {
   """(LASER) Nominal output wavelength (e.g. '488 nm')."""
   nominalWavelength: Length = null
 
-  """(LASER) Output power (e.g. '20 mW')."""
-  power: Power = null
-
   """(LASER, LAMP, OTHER_SOURCE) Propagation channel of the output."""
   channel: ChannelKind = null
 
@@ -13084,24 +13177,13 @@ input OpticalElementInput {
   """(DETECTOR) Noise-equivalent power density (W/√Hz)."""
   nepdWPerSqrtHz: Float = null
 
-  """(DETECTOR) Amplifier gain (dB)."""
-  amplifierGainDb: Float = null
-
-  """
-  (DETECTOR, SHUTTER) Overall gain, unitless -- the drive gain for an AOTF or EOM used as a gate.
-  """
-  gain: Float = null
-
   """(CCD) Pixel size (e.g. '6.5 µm')."""
   pixelSize: Length = null
 
   """(CCD) Sensor resolution (width, height) in pixels."""
   resolution: [Int!] = null
 
-  """(PINHOLE, APERTURE) Diameter of the hole (e.g. '50 µm')."""
-  diameter: Length = null
-
-  """(MIRROR, POLARIZER, WAVEPLATE) The relevant angle, in degrees."""
+  """(MIRROR) The fold angle, in degrees."""
   angleDeg: Float = null
 
   """
@@ -13158,9 +13240,6 @@ input OpticalElementInput {
   """
   designWavelength: Length = null
 
-  """(SHUTTER) Whether the shutter was open at this coordinate."""
-  isOpen: Boolean = null
-
   """(SHUTTER) How it switches, e.g. 'mechanical', 'AOTF', 'EOM'."""
   shutterType: String = null
 
@@ -13212,27 +13291,50 @@ type OptikitState @key(fields: "id", resolvable: true) {
   id: ID!
 
   """
-  The recorded microscope state, reconstructed into its typed form: stage pose and environment as quantities, everything else as per-device named settings
+  The recorded microscope state: the instrument's ref, how its elements were set, stage, focus and environment
   """
   state: OptikitStateGraph!
+
+  """The instrument the state names, null when it names none"""
+  instrument: Instrument
+
+  """
+  The light path at this coordinate: the instrument's part this state engaged. An element drops out when disengaged, or when another of its group is engaged
+  """
+  path: LightpathGraph
 }
 
 """
-The recorded microscope (Optikit) state: the hardware truth at the moment of acquisition
+The recorded microscope state: the instrument it names and how that was set at the moment of acquisition
 """
 type OptikitStateGraph {
+  instrument: String
+  elements: [ElementState!]!
+  beams: [EdgeBeam!]!
   stage: StageState
+  focus: Length
   temperature: Temperature
+  humidity: Float
+  co2: Float
+  scan: ScanState
   devices: [DeviceState!]!
 }
 
 """
-The recorded microscope (Optikit) state: the hardware truth at the moment of acquisition. The common facts (stage, environment) are first-class and quantity-typed; everything else is per-device named settings
+The recorded microscope state: which instrument (by ref, or inline to be stored by its content), how its elements were set, and the facts every microscope has
 """
 input OptikitStateInput {
+  instrument: String = null
+  elements: [ElementStateInput!]! = []
+  beams: [EdgeBeamInput!]! = []
   stage: StageStateInput = null
+  focus: Length = null
   temperature: Temperature = null
+  humidity: Float = null
+  co2: Float = null
+  scan: ScanStateInput = null
   devices: [DeviceStateInput!]! = []
+  instrumentGraph: InstrumentInput = null
 }
 
 enum Ordering {
@@ -13272,7 +13374,7 @@ type OtherElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -13287,7 +13389,7 @@ type OtherElement implements OpticalElement {
 The fields an OTHER element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input OtherElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "OTHER") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = OTHER
   pose: Pose3DInput = null
@@ -13322,7 +13424,7 @@ type OtherSourceElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -13338,7 +13440,7 @@ type OtherSourceElement implements OpticalElement {
 The fields an OTHER_SOURCE element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input OtherSourceElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "OTHER_SOURCE") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = OTHER_SOURCE
   pose: Pose3DInput = null
@@ -13860,7 +13962,7 @@ type PinholeElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -13868,14 +13970,13 @@ type PinholeElement implements OpticalElement {
   Where the model's frame sits in the element's. The model's coordinates are glTF metres
   """
   assetPose: Pose3D
-  diameter: Length
 }
 
 """
 The fields a PINHOLE element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input PinholeElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "PINHOLE") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = PINHOLE
   pose: Pose3DInput = null
@@ -13885,7 +13986,6 @@ input PinholeElementInput @unionElementOf(union: "OpticalElementInput", discrimi
   serialNumber: String = null
   asset: String = null
   assetPose: Pose3DInput = null
-  diameter: Length = null
 }
 
 """
@@ -14257,7 +14357,7 @@ type PolarizerElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -14265,7 +14365,6 @@ type PolarizerElement implements OpticalElement {
   Where the model's frame sits in the element's. The model's coordinates are glTF metres
   """
   assetPose: Pose3D
-  angleDeg: Float
   extinctionRatio: Float
 }
 
@@ -14273,7 +14372,7 @@ type PolarizerElement implements OpticalElement {
 The fields a POLARIZER element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input PolarizerElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "POLARIZER") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = POLARIZER
   pose: Pose3DInput = null
@@ -14283,7 +14382,6 @@ input PolarizerElementInput @unionElementOf(union: "OpticalElementInput", discri
   serialNumber: String = null
   asset: String = null
   assetPose: Pose3DInput = null
-  angleDeg: Float = null
   extinctionRatio: Float = null
 }
 
@@ -14951,6 +15049,12 @@ type Query {
 
   """Get a single fixture by ID"""
   fixture(id: ID!): Fixture! @auth(required_scopes: ["mikro_read"])
+
+  """List instruments (microscope optics, each stored once by its content)"""
+  instruments(pagination: OffsetPaginationInput): [Instrument!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a single instrument by ID"""
+  instrument(id: ID!): Instrument! @auth(required_scopes: ["mikro_read"])
 
   """
   List sparse datasets (matrices over two enumerated axes, stored as anndata-spelled zarr groups)
@@ -15768,7 +15872,7 @@ type SampleElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -15783,7 +15887,7 @@ type SampleElement implements OpticalElement {
 The fields a SAMPLE element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input SampleElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "SAMPLE") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = SAMPLE
   pose: Pose3DInput = null
@@ -16117,6 +16221,22 @@ type ScaleTransformation implements Transformation @key(fields: "id", resolvable
   The per-axis scale factors, in the axis order of the input system, expressed in the units of the output system's axes (dimensionless between pixel systems, e.g. within a pyramid). Absolute, not relative to another level
   """
   scale: [Float!]!
+}
+
+"""How a point scanner swept"""
+type ScanState {
+  dwellTime: Duration
+  zoom: Float
+  averaging: Int
+  bidirectional: Boolean
+}
+
+"""How a point scanner swept"""
+input ScanStateInput {
+  dwellTime: Duration = null
+  zoom: Float = null
+  averaging: Int = null
+  bidirectional: Boolean = null
 }
 
 """
@@ -16782,7 +16902,7 @@ type ShutterElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -16790,16 +16910,14 @@ type ShutterElement implements OpticalElement {
   Where the model's frame sits in the element's. The model's coordinates are glTF metres
   """
   assetPose: Pose3D
-  isOpen: Boolean
   shutterType: String
-  gain: Float
 }
 
 """
 The fields a SHUTTER element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input ShutterElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "SHUTTER") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = SHUTTER
   pose: Pose3DInput = null
@@ -16809,9 +16927,7 @@ input ShutterElementInput @unionElementOf(union: "OpticalElementInput", discrimi
   serialNumber: String = null
   asset: String = null
   assetPose: Pose3DInput = null
-  isOpen: Boolean = null
   shutterType: String = null
-  gain: Float = null
 }
 
 """
@@ -19740,7 +19856,7 @@ type WaveplateElement implements OpticalElement {
   serialNumber: String
 
   """
-  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
 
@@ -19748,7 +19864,6 @@ type WaveplateElement implements OpticalElement {
   Where the model's frame sits in the element's. The model's coordinates are glTF metres
   """
   assetPose: Pose3D
-  angleDeg: Float
   retardance: Float
   designWavelength: Length
 }
@@ -19757,7 +19872,7 @@ type WaveplateElement implements OpticalElement {
 The fields a WAVEPLATE element reads. Published for codegen; the wire type is the flat OpticalElementInput
 """
 input WaveplateElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "WAVEPLATE") {
-  id: ID = null
+  id: ID!
   label: String!
   kind: ElementKind! = WAVEPLATE
   pose: Pose3DInput = null
@@ -19767,7 +19882,6 @@ input WaveplateElementInput @unionElementOf(union: "OpticalElementInput", discri
   serialNumber: String = null
   asset: String = null
   assetPose: Pose3DInput = null
-  angleDeg: Float = null
   retardance: Float = null
   designWavelength: Length = null
 }
@@ -19898,7 +20012,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | LightPath | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

@@ -948,7 +948,7 @@ class AnnotationDerivedFromInput(BaseModel):
 class ApertureElementInput(BaseModel):
     """The fields an APERTURE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['APERTURE'] = Field(default='APERTURE')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -958,7 +958,6 @@ class ApertureElementInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
-    diameter: Length | None = None
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -967,7 +966,7 @@ class ApertureElementInput(BaseModel):
 class BeamSplitterElementInput(BaseModel):
     """The fields a BEAM_SPLITTER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['BEAM_SPLITTER'] = Field(default='BEAM_SPLITTER')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1000,7 +999,7 @@ class ByDimensionTransformInput(BaseModel):
 class CCDElementInput(BaseModel):
     """The fields a CCD element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['CCD'] = Field(default='CCD')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1047,7 +1046,7 @@ class CoordinateSystemDerivedFromInput(BaseModel):
 class CustomElementInput(BaseModel):
     """The fields a CUSTOM element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1104,7 +1103,7 @@ class DatasetIdentifiesInput(BaseModel):
 class DetectorElementInput(BaseModel):
     """The fields a DETECTOR element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['DETECTOR'] = Field(default='DETECTOR')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1115,8 +1114,6 @@ class DetectorElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nepd_w_per_sqrt_hz: float | None = Field(validation_alias=AliasChoices('nepd_w_per_sqrt_hz', 'nepdWPerSqrtHz'), serialization_alias='nepdWPerSqrtHz', default=None)
-    amplifier_gain_db: float | None = Field(validation_alias=AliasChoices('amplifier_gain_db', 'amplifierGainDb'), serialization_alias='amplifierGainDb', default=None)
-    gain: float | None = None
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -1125,7 +1122,7 @@ class DetectorElementInput(BaseModel):
 class FilterElementInput(BaseModel):
     """The fields a FILTER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['FILTER'] = Field(default='FILTER')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1171,7 +1168,7 @@ class IdentityTransformInput(BaseModel):
 class LampElementInput(BaseModel):
     """The fields a LAMP element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['LAMP'] = Field(default='LAMP')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1191,7 +1188,7 @@ class LampElementInput(BaseModel):
 class LaserElementInput(BaseModel):
     """The fields a LASER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['LASER'] = Field(default='LASER')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1202,7 +1199,6 @@ class LaserElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nominal_wavelength: Length = Field(validation_alias=AliasChoices('nominal_wavelength', 'nominalWavelength'), serialization_alias='nominalWavelength')
-    power: Power | None = None
     channel: ChannelKind | None = None
     laser_medium: str | None = Field(validation_alias=AliasChoices('laser_medium', 'laserMedium'), serialization_alias='laserMedium', default=None)
     pulse_kind: PulseKind | None = Field(validation_alias=AliasChoices('pulse_kind', 'pulseKind'), serialization_alias='pulseKind', default=None)
@@ -1228,7 +1224,7 @@ class LensDerivedFromInput(BaseModel):
 class LensElementInput(BaseModel):
     """The fields a LENS element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['LENS'] = Field(default='LENS')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1304,7 +1300,7 @@ class MeshObjectDerivedFromInput(BaseModel):
 class MirrorElementInput(BaseModel):
     """The fields a MIRROR element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['MIRROR'] = Field(default='MIRROR')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1347,7 +1343,7 @@ class NetworkCollectionNodesIdentifiesInput(BaseModel):
 class ObjectiveElementInput(BaseModel):
     """The fields an OBJECTIVE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['OBJECTIVE'] = Field(default='OBJECTIVE')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1373,7 +1369,7 @@ class ObjectiveElementInput(BaseModel):
 class OtherElementInput(BaseModel):
     """The fields an OTHER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['OTHER'] = Field(default='OTHER')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1392,7 +1388,7 @@ class OtherElementInput(BaseModel):
 class OtherSourceElementInput(BaseModel):
     """The fields an OTHER_SOURCE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['OTHER_SOURCE'] = Field(default='OTHER_SOURCE')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1412,7 +1408,7 @@ class OtherSourceElementInput(BaseModel):
 class PinholeElementInput(BaseModel):
     """The fields a PINHOLE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['PINHOLE'] = Field(default='PINHOLE')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1422,7 +1418,6 @@ class PinholeElementInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
-    diameter: Length | None = None
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -1431,7 +1426,7 @@ class PinholeElementInput(BaseModel):
 class PolarizerElementInput(BaseModel):
     """The fields a POLARIZER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['POLARIZER'] = Field(default='POLARIZER')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1441,7 +1436,6 @@ class PolarizerElementInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
-    angle_deg: float | None = Field(validation_alias=AliasChoices('angle_deg', 'angleDeg'), serialization_alias='angleDeg', default=None)
     extinction_ratio: float | None = Field(validation_alias=AliasChoices('extinction_ratio', 'extinctionRatio'), serialization_alias='extinctionRatio', default=None)
 
     def model_post_init(self, context: object, /) -> None:
@@ -1460,7 +1454,7 @@ class RotationTransformInput(BaseModel):
 class SampleElementInput(BaseModel):
     """The fields a SAMPLE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['SAMPLE'] = Field(default='SAMPLE')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1488,7 +1482,7 @@ class ScaleTransformInput(BaseModel):
 class ShutterElementInput(BaseModel):
     """The fields a SHUTTER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['SHUTTER'] = Field(default='SHUTTER')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1498,9 +1492,7 @@ class ShutterElementInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
-    is_open: bool | None = Field(validation_alias=AliasChoices('is_open', 'isOpen'), serialization_alias='isOpen', default=None)
     shutter_type: str | None = Field(validation_alias=AliasChoices('shutter_type', 'shutterType'), serialization_alias='shutterType', default=None)
-    gain: float | None = None
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -1571,7 +1563,7 @@ class UnmappableTransformInput(BaseModel):
 class WaveplateElementInput(BaseModel):
     """The fields a WAVEPLATE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['WAVEPLATE'] = Field(default='WAVEPLATE')
-    id: ID | None = None
+    id: ID
     label: str
     pose: 'Pose3DInput | None' = None
     ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1581,7 +1573,6 @@ class WaveplateElementInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
-    angle_deg: float | None = Field(validation_alias=AliasChoices('angle_deg', 'angleDeg'), serialization_alias='angleDeg', default=None)
     retardance: float | None = None
     design_wavelength: Length | None = Field(validation_alias=AliasChoices('design_wavelength', 'designWavelength'), serialization_alias='designWavelength', default=None)
 
@@ -1840,14 +1831,6 @@ class AxisInput(AxisInputTrait, BaseModel):
     description: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BeamStateInput(BaseModel):
-    """State of the optical beam on a particular path segment."""
-    wavelength: Length | None = None
-    power: Power | None = None
-    polarization: str | None = None
-    mode_hint: str | None = Field(validation_alias=AliasChoices('mode_hint', 'modeHint'), serialization_alias='modeHint', default=None)
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
 class BelowInput(BaseModel):
     """A structure and how deep below it"""
     structure: ID
@@ -2033,7 +2016,6 @@ class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
     label: 'LabelInput | None' = None
     segmentation: 'SegmentationInput | None' = None
     default_display: 'DefaultDisplayInput | None' = Field(validation_alias=AliasChoices('default_display', 'defaultDisplay'), serialization_alias='defaultDisplay', default=None)
-    light_graph: 'LightpathGraphInput | None' = Field(validation_alias=AliasChoices('light_graph', 'lightGraph'), serialization_alias='lightGraph', default=None)
     phasor_histogram: 'PhasorHistogramInput | None' = Field(validation_alias=AliasChoices('phasor_histogram', 'phasorHistogram'), serialization_alias='phasorHistogram', default=None)
     phasor_calibration: 'PhasorCalibrationInput | None' = Field(validation_alias=AliasChoices('phasor_calibration', 'phasorCalibration'), serialization_alias='phasorCalibration', default=None)
     acquisition_window: AcquisitionWindowInput | None = Field(validation_alias=AliasChoices('acquisition_window', 'acquisitionWindow'), serialization_alias='acquisitionWindow', default=None)
@@ -2950,6 +2932,53 @@ class DimensionPartInput(BaseModel):
     constant: tuple[int, ...] | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class EdgeBeamInput(BaseModel):
+    """The light on one edge of the instrument"""
+    wavelength: Length | None = None
+    power: Power | None = None
+    polarization: str | None = None
+    mode_hint: str | None = Field(validation_alias=AliasChoices('mode_hint', 'modeHint'), serialization_alias='modeHint', default=None)
+    edge: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ElementGroupInput(BaseModel):
+    """Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider."""
+    name: str
+    elements: tuple[ID, ...]
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ElementStateInput(BaseModel):
+    """How one element of the instrument was set. Besides `engaged`, `pose` and `settings`, only the slots its kind reads: LASER on/power/wavelength/repetitionRate; LAMP on/intensity; OTHER_SOURCE on/intensity/power/wavelength; SHUTTER open/transmission; DETECTOR exposure/gain/offset/voltage; CCD exposure/gain/offset/binning; OBJECTIVE correctionCollar/iris; LENS focalLength; FILTER band/transmittance; MIRROR tiltX/tiltY; BEAM_SPLITTER rFraction; PINHOLE and APERTURE diameter; POLARIZER angle; WAVEPLATE angle/retardance"""
+    element: ID
+    engaged: bool | None = None
+    pose: 'Pose3DInput | None' = None
+    settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    on: bool | None = None
+    power: Power | None = None
+    wavelength: Length | None = None
+    repetition_rate: Frequency | None = Field(validation_alias=AliasChoices('repetition_rate', 'repetitionRate'), serialization_alias='repetitionRate', default=None)
+    intensity: float | None = None
+    open: bool | None = None
+    transmission: float | None = None
+    exposure: Duration | None = None
+    gain: float | None = None
+    offset: float | None = None
+    voltage: ElectricPotential | None = None
+    binning: int | None = None
+    correction_collar: Length | None = Field(validation_alias=AliasChoices('correction_collar', 'correctionCollar'), serialization_alias='correctionCollar', default=None)
+    iris: Length | None = None
+    focal_length: Length | None = Field(validation_alias=AliasChoices('focal_length', 'focalLength'), serialization_alias='focalLength', default=None)
+    band: 'SpectrumInput | None' = None
+    transmittance: float | None = None
+    tilt_x: Angle | None = Field(validation_alias=AliasChoices('tilt_x', 'tiltX'), serialization_alias='tiltX', default=None)
+    tilt_y: Angle | None = Field(validation_alias=AliasChoices('tilt_y', 'tiltY'), serialization_alias='tiltY', default=None)
+    r_fraction: float | None = Field(validation_alias=AliasChoices('r_fraction', 'rFraction'), serialization_alias='rFraction', default=None)
+    diameter: Length | None = None
+    angle: Angle | None = None
+    retardance: float | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class EnsureEntityKindInput(BaseModel):
     """A kind, made on first ask"""
     key: str = Field(description='One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`')
@@ -3187,6 +3216,14 @@ class InstanceMentionFilter(BaseModel):
     underwent: 'UnderwentInput | None' = Field(default=None, description='Only mentions of entities that underwent a protocol')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class InstrumentInput(BaseModel):
+    """An instrument: every element it has, the edges light can take between their ports, and the groups of which one is engaged at a time. Stored once by its content; an optikit state names it and says how it was set."""
+    elements: tuple['OpticalElementInput', ...]
+    edges: tuple['LightEdgeInput', ...]
+    groups: Annotated[tuple[ElementGroupInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class JoinStepInput(BaseModel):
     """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     table: ID
@@ -3347,7 +3384,7 @@ class LensRelationInput(BaseModel):
 
 class LightEdgeInput(BaseModel):
     """Input for connecting two optical ports."""
-    id: str
+    id: str | None = None
     source_element_id: ID = Field(validation_alias=AliasChoices('source_element_id', 'sourceElementId'), serialization_alias='sourceElementId')
     source_port_id: ID = Field(validation_alias=AliasChoices('source_port_id', 'sourcePortId'), serialization_alias='sourcePortId')
     target_element_id: ID = Field(validation_alias=AliasChoices('target_element_id', 'targetElementId'), serialization_alias='targetElementId')
@@ -3357,23 +3394,16 @@ class LightEdgeInput(BaseModel):
     'Default: AIR'
     loss_db: Annotated[float | None, GraphQLDefault('0.0')] = Field(validation_alias=AliasChoices('loss_db', 'lossDb'), serialization_alias='lossDb', default=None)
     'Default: 0.0'
-    beam: BeamStateInput | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LightPortInput(BaseModel):
     """Input definition for an optical port on an element."""
-    id: ID
+    id: ID | None = None
     name: str
     role: PortRole
     channel: Annotated[ChannelKind | None, GraphQLDefault('FREE_SPACE')] = None
     'Default: FREE_SPACE'
     spectrum: 'SpectrumInput | None' = None
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class LightpathGraphInput(BaseModel):
-    """Bulk input for a full lightpath graph, including elements and edges."""
-    elements: tuple['OpticalElementInput', ...]
-    edges: tuple[LightEdgeInput, ...]
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LineageRootInput(BaseModel):
@@ -3585,11 +3615,21 @@ class OpticalSurfaceInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class OptikitStateInput(BaseModel):
-    """The recorded microscope (Optikit) state: the hardware truth at the moment of acquisition. The common facts (stage, environment) are first-class and quantity-typed; everything else is per-device named settings"""
+    """The recorded microscope state: which instrument (by ref, or inline to be stored by its content), how its elements were set, and the facts every microscope has"""
+    instrument: str | None = None
+    elements: Annotated[tuple[ElementStateInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    beams: Annotated[tuple[EdgeBeamInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
     stage: 'StageStateInput | None' = None
+    focus: Length | None = None
     temperature: Temperature | None = None
+    humidity: float | None = None
+    co2: float | None = None
+    scan: 'ScanStateInput | None' = None
     devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+    instrument_graph: InstrumentInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ParameterInput(BaseModel):
@@ -3951,6 +3991,14 @@ class ScaleInput(BaseModel):
     scale_method: ScaleMethod | None = Field(validation_alias=AliasChoices('scale_method', 'scaleMethod'), serialization_alias='scaleMethod', default=None)
     scale: tuple[float, ...] | None = Field(default=None, description="This level's absolute scale per axis, in array order: level voxel i sits at scale * i + translation in level-0 voxels. Stated with `translation` or not at all. Checked against the shapes -- the level must hold floor or ceil of level 0's extent over the scale -- and needed whenever the shapes alone mislead: trimmed halvings (36 -> 18 -> 9 -> 4 is 8, not 36/4) and strides. Omitted, the level is read as a resize: scale shape_0 / shape_level, translation (scale - 1) / 2. A categorical axis takes 1")
     translation: tuple[float, ...] | None = Field(default=None, description="This level's offset per axis, in level-0 voxels and array order: where its voxel 0's centre sits. 0 for a stride (`[::2]` keeps voxel 0); (scale - 1) / 2 for a block reduction (a mean or max of 2 voxels is centred at 0.5). Stated with `scale` or not at all. A categorical axis takes 0")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ScanStateInput(BaseModel):
+    """How a point scanner swept"""
+    dwell_time: Duration | None = Field(validation_alias=AliasChoices('dwell_time', 'dwellTime'), serialization_alias='dwellTime', default=None)
+    zoom: float | None = None
+    averaging: int | None = None
+    bidirectional: bool | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScenePolicyInput(BaseModel):
@@ -4571,6 +4619,53 @@ class DeviceState(MikroFetchable, BaseModel):
         document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}'
         name = 'DeviceState'
         type = 'DeviceState'
+
+class ElementStateSettings(BaseModel):
+    """One named device setting, exactly one value slot filled"""
+    typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
+    name: str
+    quantity: GenericQuantity | None = Field(default=None)
+    number: float | None = Field(default=None)
+    text: str | None = Field(default=None)
+    flag: bool | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class ElementState(MikroFetchable, BaseModel):
+    """How one element of the instrument was set; only the slots its kind reads are ever filled"""
+    typename: Literal['ElementState'] = Field(alias='__typename', default='ElementState', exclude=True)
+    element: ID
+    kind: ElementKind | None = Field(default=None)
+    engaged: bool | None = Field(default=None)
+    settings: tuple[ElementStateSettings, ...]
+    on: bool | None = Field(default=None)
+    power: Power | None = Field(default=None)
+    wavelength: Length | None = Field(default=None)
+    repetition_rate: Frequency | None = Field(default=None, alias='repetitionRate')
+    intensity: float | None = Field(default=None)
+    open: bool | None = Field(default=None)
+    transmission: float | None = Field(default=None)
+    exposure: Duration | None = Field(default=None)
+    gain: float | None = Field(default=None)
+    offset: float | None = Field(default=None)
+    voltage: ElectricPotential | None = Field(default=None)
+    binning: int | None = Field(default=None)
+    correction_collar: Length | None = Field(default=None, alias='correctionCollar')
+    iris: Length | None = Field(default=None)
+    focal_length: Length | None = Field(default=None, alias='focalLength')
+    transmittance: float | None = Field(default=None)
+    tilt_x: Angle | None = Field(default=None, alias='tiltX')
+    tilt_y: Angle | None = Field(default=None, alias='tiltY')
+    r_fraction: float | None = Field(default=None, alias='rFraction')
+    diameter: Length | None = Field(default=None)
+    angle: Angle | None = Field(default=None)
+    retardance: float | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ElementState"""
+        document = 'fragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}'
+        name = 'ElementState'
+        type = 'ElementState'
 
 class CameraState(MikroFetchable, BaseModel):
     """Where a viewer's camera is in a scene, and how it is looking at it. Carries a flat cross-section view and a volumetric projection view of one position, so a single pose serves both and `Scene.preferredView` picks which is used. Every number is read against the scene's world coordinate system, whose axes carry the units"""
@@ -6047,6 +6142,139 @@ class GridLayerHeatmapGridLayer(GridLayerBase, BaseModel):
     heatmap_lens: Annotated[GridLayerHeatmapLensBaseAnnotationLens | GridLayerHeatmapLensBaseArrayLens | GridLayerHeatmapLensBaseFixtureLens | GridLayerHeatmapLensBaseMeshLens | GridLayerHeatmapLensBaseNetworkLens | GridLayerHeatmapLensBaseSparseLens | GridLayerHeatmapLensBaseTableLens, Field(discriminator='typename')] | GridLayerHeatmapLensBaseCatchAll = Field(alias='heatmapLens')
     'The array or sparse lens whose values are drawn'
 
+class InstrumentGraphElementsBase(BaseModel):
+    """Common interface for all optical elements"""
+    id: ID
+    "The element's id, authored and unique within its instrument"
+    label: str
+    'Element label'
+    kind: ElementKind
+    'Element kind'
+    manufacturer: str | None = Field(default=None)
+    model: str | None = Field(default=None)
+    asset: str | None = Field(default=None)
+    'What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are'
+    model_config = ConfigDict(frozen=True)
+
+class InstrumentGraphElementsBaseApertureElement(InstrumentGraphElementsBase, BaseModel):
+    """A stop: a hole of some diameter. A pinhole with no confocal claim attached"""
+    typename: Literal['ApertureElement'] = Field(alias='__typename', default='ApertureElement', exclude=True)
+
+class InstrumentGraphElementsBaseBeamSplitterElement(InstrumentGraphElementsBase, BaseModel):
+    """Beam splitter"""
+    typename: Literal['BeamSplitterElement'] = Field(alias='__typename', default='BeamSplitterElement', exclude=True)
+
+class InstrumentGraphElementsBaseCCDElement(InstrumentGraphElementsBase, BaseModel):
+    """Detector"""
+    typename: Literal['CCDElement'] = Field(alias='__typename', default='CCDElement', exclude=True)
+
+class InstrumentGraphElementsBaseCustomElement(InstrumentGraphElementsBase, BaseModel):
+    """An element no other kind fits, named by what it is"""
+    typename: Literal['CustomElement'] = Field(alias='__typename', default='CustomElement', exclude=True)
+
+class InstrumentGraphElementsBaseDetectorElement(InstrumentGraphElementsBase, BaseModel):
+    """Detector"""
+    typename: Literal['DetectorElement'] = Field(alias='__typename', default='DetectorElement', exclude=True)
+
+class InstrumentGraphElementsBaseFilterElement(InstrumentGraphElementsBase, BaseModel):
+    """A filter"""
+    typename: Literal['FilterElement'] = Field(alias='__typename', default='FilterElement', exclude=True)
+
+class InstrumentGraphElementsBaseLampElement(InstrumentGraphElementsBase, BaseModel):
+    """Light source"""
+    typename: Literal['LampElement'] = Field(alias='__typename', default='LampElement', exclude=True)
+
+class InstrumentGraphElementsBaseLaserElement(InstrumentGraphElementsBase, BaseModel):
+    """Light source"""
+    typename: Literal['LaserElement'] = Field(alias='__typename', default='LaserElement', exclude=True)
+
+class InstrumentGraphElementsBaseLensElement(InstrumentGraphElementsBase, BaseModel):
+    """A lens"""
+    typename: Literal['LensElement'] = Field(alias='__typename', default='LensElement', exclude=True)
+
+class InstrumentGraphElementsBaseMirrorElement(InstrumentGraphElementsBase, BaseModel):
+    """Mirror"""
+    typename: Literal['MirrorElement'] = Field(alias='__typename', default='MirrorElement', exclude=True)
+
+class InstrumentGraphElementsBaseObjectiveElement(InstrumentGraphElementsBase, BaseModel):
+    """Microscope objective"""
+    typename: Literal['ObjectiveElement'] = Field(alias='__typename', default='ObjectiveElement', exclude=True)
+
+class InstrumentGraphElementsBaseOtherElement(InstrumentGraphElementsBase, BaseModel):
+    """An element no kind names"""
+    typename: Literal['OtherElement'] = Field(alias='__typename', default='OtherElement', exclude=True)
+
+class InstrumentGraphElementsBaseOtherSourceElement(InstrumentGraphElementsBase, BaseModel):
+    """Light source"""
+    typename: Literal['OtherSourceElement'] = Field(alias='__typename', default='OtherSourceElement', exclude=True)
+
+class InstrumentGraphElementsBasePinholeElement(InstrumentGraphElementsBase, BaseModel):
+    """Pinhole"""
+    typename: Literal['PinholeElement'] = Field(alias='__typename', default='PinholeElement', exclude=True)
+
+class InstrumentGraphElementsBasePolarizerElement(InstrumentGraphElementsBase, BaseModel):
+    """A polarization filter, at an angle"""
+    typename: Literal['PolarizerElement'] = Field(alias='__typename', default='PolarizerElement', exclude=True)
+
+class InstrumentGraphElementsBaseSampleElement(InstrumentGraphElementsBase, BaseModel):
+    """The sample"""
+    typename: Literal['SampleElement'] = Field(alias='__typename', default='SampleElement', exclude=True)
+
+class InstrumentGraphElementsBaseShutterElement(InstrumentGraphElementsBase, BaseModel):
+    """A blocker: open or closed. An AOTF or EOM used purely as a gate is one of these"""
+    typename: Literal['ShutterElement'] = Field(alias='__typename', default='ShutterElement', exclude=True)
+
+class InstrumentGraphElementsBaseWaveplateElement(InstrumentGraphElementsBase, BaseModel):
+    """A retarder: a fraction of a wave, at an angle"""
+    typename: Literal['WaveplateElement'] = Field(alias='__typename', default='WaveplateElement', exclude=True)
+
+class InstrumentGraphElementsBaseCatchAll(InstrumentGraphElementsBase, BaseModel):
+    """Catch all class for InstrumentGraphElementsBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class InstrumentGraphEdges(BaseModel):
+    """Directed edge connecting two ports"""
+    typename: Literal['LightEdge'] = Field(alias='__typename', default='LightEdge', exclude=True)
+    id: ID
+    source_element_id: ID = Field(alias='sourceElementId')
+    source_port_id: ID = Field(alias='sourcePortId')
+    target_element_id: ID = Field(alias='targetElementId')
+    target_port_id: ID = Field(alias='targetPortId')
+    model_config = ConfigDict(frozen=True)
+
+class InstrumentGraphGroups(BaseModel):
+    """Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider"""
+    typename: Literal['ElementGroup'] = Field(alias='__typename', default='ElementGroup', exclude=True)
+    name: str
+    elements: tuple[ID, ...]
+    model_config = ConfigDict(frozen=True)
+
+class InstrumentGraph(BaseModel):
+    """Optical elements and the edges between their ports: a whole instrument, or the part of it a state engaged"""
+    typename: Literal['LightpathGraph'] = Field(alias='__typename', default='LightpathGraph', exclude=True)
+    elements: tuple[Annotated[InstrumentGraphElementsBaseApertureElement | InstrumentGraphElementsBaseBeamSplitterElement | InstrumentGraphElementsBaseCCDElement | InstrumentGraphElementsBaseCustomElement | InstrumentGraphElementsBaseDetectorElement | InstrumentGraphElementsBaseFilterElement | InstrumentGraphElementsBaseLampElement | InstrumentGraphElementsBaseLaserElement | InstrumentGraphElementsBaseLensElement | InstrumentGraphElementsBaseMirrorElement | InstrumentGraphElementsBaseObjectiveElement | InstrumentGraphElementsBaseOtherElement | InstrumentGraphElementsBaseOtherSourceElement | InstrumentGraphElementsBasePinholeElement | InstrumentGraphElementsBasePolarizerElement | InstrumentGraphElementsBaseSampleElement | InstrumentGraphElementsBaseShutterElement | InstrumentGraphElementsBaseWaveplateElement, Field(discriminator='typename')] | InstrumentGraphElementsBaseCatchAll, ...]
+    edges: tuple[InstrumentGraphEdges, ...]
+    groups: tuple[InstrumentGraphGroups, ...]
+    model_config = ConfigDict(frozen=True)
+
+class Instrument(MikroFetchable, BaseModel):
+    """A microscope's optics, stored once by content: every element it has (alternatives included), the edges light can take, and the groups of which one is engaged at a time. Immutable; an optikit state names it by `ref` and says how it was set"""
+    typename: Literal['Instrument'] = Field(alias='__typename', default='Instrument', exclude=True)
+    id: ID
+    ref: str
+    '`sha256:` of its canonical JSON: the same optics always get the same ref'
+    created_at: datetime = Field(alias='createdAt')
+    'When it was first stored'
+    graph: InstrumentGraph
+    'Its elements, edges and groups'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Instrument"""
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'Instrument'
+        type = 'Instrument'
+
 class LayerScene(SceneTrait, BaseModel):
     """A composition that shows **where**: every screen axis is an axis of its world -- a place, with a time or space axis -- and each layer is placed there by the graph's edges, so refining a registration moves what is drawn. Values are drawn as appearance: an image's intensity as colour, a table's `area` as the colour or size of its points. The counterpart of a chart, which shows *how much*: there values are drawn as position. The same table lens may be drawn both ways -- nuclei at their `(y, x)` on the image here, at `(area, volume)` in a VALUES chart. If rotating the view makes sense, it is a scene. The scene carries no units of its own -- they are per-axis, on the axes of its world system"""
     __identifier__: ClassVar[Literal['@mikro/scene']] = '@mikro/scene'
@@ -7120,28 +7348,6 @@ class ColumnOptionJoinStep(MikroFetchable, BaseModel):
         name = 'ColumnOptionJoinStep'
         type = 'ColumnOptionJoinStep'
 
-class MicroscopeStateStage(BaseModel):
-    """Where the stage was, per axis, as physical lengths"""
-    typename: Literal['StageState'] = Field(alias='__typename', default='StageState', exclude=True)
-    x: Length | None = Field(default=None)
-    y: Length | None = Field(default=None)
-    z: Length | None = Field(default=None)
-    model_config = ConfigDict(frozen=True)
-
-class MicroscopeState(MikroFetchable, BaseModel):
-    """The recorded microscope (Optikit) state: the hardware truth at the moment of acquisition"""
-    typename: Literal['OptikitStateGraph'] = Field(alias='__typename', default='OptikitStateGraph', exclude=True)
-    stage: MicroscopeStateStage | None = Field(default=None)
-    temperature: Temperature | None = Field(default=None)
-    devices: tuple[DeviceState, ...]
-    model_config = ConfigDict(frozen=True)
-
-    class Meta:
-        """Meta class for MicroscopeState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
-        name = 'MicroscopeState'
-        type = 'OptikitStateGraph'
-
 class RigState(MikroFetchable, BaseModel):
     """The recorded electrophysiology rig state: the hardware truth at the moment of acquisition"""
     typename: Literal['RigStateGraph'] = Field(alias='__typename', default='RigStateGraph', exclude=True)
@@ -7237,6 +7443,53 @@ class CtState(MikroFetchable, BaseModel):
         document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
         name = 'CtState'
         type = 'CtStateGraph'
+
+class MicroscopeStateBeams(BaseModel):
+    """The light on one edge of the instrument"""
+    typename: Literal['EdgeBeam'] = Field(alias='__typename', default='EdgeBeam', exclude=True)
+    edge: ID
+    wavelength: Length | None = Field(default=None)
+    power: Power | None = Field(default=None)
+    polarization: str | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class MicroscopeStateStage(BaseModel):
+    """Where the stage was, per axis, as physical lengths"""
+    typename: Literal['StageState'] = Field(alias='__typename', default='StageState', exclude=True)
+    x: Length | None = Field(default=None)
+    y: Length | None = Field(default=None)
+    z: Length | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class MicroscopeStateScan(BaseModel):
+    """How a point scanner swept"""
+    typename: Literal['ScanState'] = Field(alias='__typename', default='ScanState', exclude=True)
+    dwell_time: Duration | None = Field(default=None, alias='dwellTime')
+    zoom: float | None = Field(default=None)
+    averaging: int | None = Field(default=None)
+    bidirectional: bool | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class MicroscopeState(MikroFetchable, BaseModel):
+    """The recorded microscope state: the instrument it names and how that was set at the moment of acquisition"""
+    typename: Literal['OptikitStateGraph'] = Field(alias='__typename', default='OptikitStateGraph', exclude=True)
+    instrument: str | None = Field(default=None)
+    elements: tuple[ElementState, ...]
+    beams: tuple[MicroscopeStateBeams, ...]
+    stage: MicroscopeStateStage | None = Field(default=None)
+    focus: Length | None = Field(default=None)
+    temperature: Temperature | None = Field(default=None)
+    humidity: float | None = Field(default=None)
+    co2: float | None = Field(default=None)
+    scan: MicroscopeStateScan | None = Field(default=None)
+    devices: tuple[DeviceState, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for MicroscopeState"""
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        name = 'MicroscopeState'
+        type = 'OptikitStateGraph'
 
 class AnimationWaypoint(MikroFetchable, BaseModel):
     """One camera pose in a tour, and how the viewer travels to it"""
@@ -7773,7 +8026,7 @@ class AnchorStateMicroscope(BaseModel):
     """The hardware truth: the recorded microscope (Optikit) state pinned to a coordinate anchor"""
     typename: Literal['OptikitState'] = Field(alias='__typename', default='OptikitState', exclude=True)
     state: MicroscopeState
-    'The recorded microscope state, reconstructed into its typed form: stage pose and environment as quantities, everything else as per-device named settings'
+    "The recorded microscope state: the instrument's ref, how its elements were set, stage, focus and environment"
     model_config = ConfigDict(frozen=True)
 
 class AnchorStateRig(BaseModel):
@@ -7825,7 +8078,7 @@ class AnchorState(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for AnchorState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}'
         name = 'AnchorState'
         type = 'CoordinateAnchor'
 
@@ -8751,7 +9004,7 @@ class CreateCoordinateAnchorMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateCoordinateAnchor """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nmutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {\n  createCoordinateAnchor(input: $input) {\n    ...AnchorState\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nmutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {\n  createCoordinateAnchor(input: $input) {\n    ...AnchorState\n    __typename\n  }\n}'
 
 class CreateAnimationMutation(BaseModel):
     """No documentation found for this operation."""
@@ -10332,6 +10585,19 @@ class DeleteGridLayerMutation(BaseModel):
         """Meta class for DeleteGridLayer """
         document = 'mutation DeleteGridLayer($input: DeleteGridLayerInput!) {\n  deleteGridLayer(input: $input)\n}'
 
+class EnsureInstrumentMutation(BaseModel):
+    """ Idempotent: the same optics come back as the same instrument, with the same ref."""
+    ensure_instrument: Instrument = Field(alias='ensureInstrument')
+    "Store an instrument -- a microscope's optics, alternatives included -- by its content: the existing one when the same optics were stored before. Name it from an optikit state by its `ref`"
+
+    class Arguments(BaseModel):
+        """Arguments for EnsureInstrument """
+        input: InstrumentInput
+
+    class Meta:
+        """Meta class for EnsureInstrument """
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureInstrument($input: InstrumentInput!) {\n  ensureInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+
 class CreateLayerMutation(BaseModel):
     """No documentation found for this operation."""
     create_layer: LayerImageLayer = Field(alias='createLayer')
@@ -11386,7 +11652,7 @@ class GetAnchorStatesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnchorStates """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nquery GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nquery GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'
 
 class GetLensAnchorStatesQueryLensBase(BaseModel):
     """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
@@ -11446,7 +11712,7 @@ class GetLensAnchorStatesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetLensAnchorStates """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nquery GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {\n  lens(id: $lens) {\n    id\n    activeAnchors(within: $within) {\n      ...AnchorState\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nquery GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {\n  lens(id: $lens) {\n    id\n    activeAnchors(within: $within) {\n      ...AnchorState\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAnimationQuery(BaseModel):
     """No documentation found for this operation."""
@@ -13516,6 +13782,19 @@ class ListGridsQuery(BaseModel):
     class Meta:
         """Meta class for ListGrids """
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment GridLayer on GridLayer {\n  id\n  kind\n  name\n  grid {\n    id\n    name\n    __typename\n  }\n  visible\n  order\n  opacity\n  colormap\n  min\n  max\n  placement\n  asAffine {\n    matrix\n    inputAxes\n    outputAxes\n    total\n    __typename\n  }\n  ... on HeatmapGridLayer {\n    heatmapLens: lens {\n      id\n      name\n    }\n  }\n  ... on CellsGridLayer {\n    cellsLens: lens {\n      id\n      name\n      windows {\n        axis\n        min\n        max\n      }\n    }\n    cellsTable: tableDataset {\n      id\n      name\n    }\n    valueColumn\n    valueUnit\n  }\n  __typename\n}\n\nfragment Grid on Grid {\n  descriptors\n  id\n  name\n  description\n  rowAxis {\n    ...Axis\n    __typename\n  }\n  columnAxis {\n    ...Axis\n    __typename\n  }\n  worldCoordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  gridLayers: layers {\n    ...GridLayer\n    __typename\n  }\n  __typename\n}\n\nquery ListGrids($filters: GridFilter, $pagination: OffsetPaginationInput) {\n  grids(filters: $filters, pagination: $pagination) {\n    ...Grid\n    __typename\n  }\n}'
+
+class GetInstrumentQuery(BaseModel):
+    """No documentation found for this operation."""
+    instrument: Instrument
+    'Get a single instrument by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetInstrument """
+        id: ID
+
+    class Meta:
+        """Meta class for GetInstrument """
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetInstrument($id: ID!) {\n  instrument(id: $id) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class GetLayerQueryLayerBase(BaseModel):
     """A layer placed in a scene and alpha-blended over the layers below it. It carries view state only: a spatial fact is a coordinate system or a transformation edge, never a field here, and every spatial question a layer answers -- `pathToWorld`, `placement`, `placementValidity`, `placementInvariance` -- is derived from the graph on read and stored nowhere, so refining one edge updates every layer that looks through it. Which columns hold a point layer's coordinates is likewise the table dataset's declaration, not a per-layer copy. The concrete kind carries its own data source and render settings: IntensityLayer, RgbLayer, PhasorLayer and LabelLayer each state a recipe of fixed shape as fields, ImageLayer carries a composable render graph for the layers that genuinely composite, and AnnotationLayer, PointLayer, TrackLayer, MeshLayer and NetworkLayer draw through a lens over a collection or a table -- every layer, of every kind, draws through a lens of its source's kind."""
@@ -20721,6 +21000,50 @@ Returns:
         _input['id'] = id
         variables['input'] = _input
         return self.execute(DeleteGridLayerMutation, variables, task=task).delete_grid_layer
+
+    async def aensure_instrument(self, elements: Iterable[OpticalElementInput], edges: Iterable[LightEdgeInput], groups: Iterable[ElementGroupInput] | UnsetType=UNSET, task: TaskLike | None=None) -> Instrument:
+        """EnsureInstrument 
+ Idempotent: the same optics come back as the same instrument, with the same ref.
+
+Args:
+    elements: One optical element, as a discriminated union: `kind` selects a member, and only that member's fields are read -- any other supplied field is rejected, never carried. The member inputs annotated `@unionElementOf(union: "OpticalElementInput")` say which fields each kind reads (required) (list) (required)
+    edges: Input for connecting two optical ports. (required) (list) (required)
+    groups: Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider. (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Instrument
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['elements'] = elements
+        _input['edges'] = edges
+        if groups is not UNSET:
+            _input['groups'] = groups
+        variables['input'] = _input
+        return (await self.aexecute(EnsureInstrumentMutation, variables, task=task)).ensure_instrument
+
+    def ensure_instrument(self, elements: Iterable[OpticalElementInput], edges: Iterable[LightEdgeInput], groups: Iterable[ElementGroupInput] | UnsetType=UNSET, task: TaskLike | None=None) -> Instrument:
+        """EnsureInstrument 
+ Idempotent: the same optics come back as the same instrument, with the same ref.
+
+Args:
+    elements: One optical element, as a discriminated union: `kind` selects a member, and only that member's fields are read -- any other supplied field is rejected, never carried. The member inputs annotated `@unionElementOf(union: "OpticalElementInput")` say which fields each kind reads (required) (list) (required)
+    edges: Input for connecting two optical ports. (required) (list) (required)
+    groups: Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider. (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Instrument
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['elements'] = elements
+        _input['edges'] = edges
+        if groups is not UNSET:
+            _input['groups'] = groups
+        variables['input'] = _input
+        return self.execute(EnsureInstrumentMutation, variables, task=task).ensure_instrument
 
     async def acreate_layer(self, lens: IDCoercible, scene: IDCoercible, render_graph: LayerRenderGraphInput, blending: Blending | None | UnsetType=UNSET, opacity: float | None | UnsetType=UNSET, visible: bool | None | UnsetType=UNSET, order: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> LayerImageLayer:
         """CreateLayer 
@@ -28170,6 +28493,38 @@ Returns:
             variables['pagination'] = pagination
         return self.execute(ListGridsQuery, variables, task=task).grids
 
+    async def aget_instrument(self, id: IDCoercible, task: TaskLike | None=None) -> Instrument:
+        """GetInstrument 
+
+Get a single instrument by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Instrument
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetInstrumentQuery, variables, task=task)).instrument
+
+    def get_instrument(self, id: IDCoercible, task: TaskLike | None=None) -> Instrument:
+        """GetInstrument 
+
+Get a single instrument by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Instrument
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetInstrumentQuery, variables, task=task).instrument
+
     async def aget_layer(self, id: IDCoercible, task: TaskLike | None=None) -> Annotated[GetLayerQueryLayerBaseAnnotationLayer | GetLayerQueryLayerBaseFixtureLayer | GetLayerQueryLayerBaseImageLayer | GetLayerQueryLayerBaseIntensityLayer | GetLayerQueryLayerBaseLabelLayer | GetLayerQueryLayerBaseMeshLayer | GetLayerQueryLayerBaseNetworkLayer | GetLayerQueryLayerBasePhasorLayer | GetLayerQueryLayerBasePointLayer | GetLayerQueryLayerBaseRgbLayer | GetLayerQueryLayerBaseTrackLayer | GetLayerQueryLayerBaseVectorLayer, Field(discriminator='typename')] | GetLayerQueryLayerBaseCatchAll:
         """GetLayer 
  Read a layer back. The server has had `layer` and `layers` all along; no document ever
@@ -29650,12 +30005,14 @@ DatasetDerivedFromInput.model_rebuild()
 DetectorElementInput.model_rebuild()
 DeviceStateInput.model_rebuild()
 DimensionPartInput.model_rebuild()
+ElementStateInput.model_rebuild()
 EntityFilter.model_rebuild()
 EntityKindFilter.model_rebuild()
 FilterElementInput.model_rebuild()
 FixtureFilter.model_rebuild()
 GridFilter.model_rebuild()
 InstanceMentionFilter.model_rebuild()
+InstrumentInput.model_rebuild()
 LampElementInput.model_rebuild()
 LaserElementInput.model_rebuild()
 LayerFilter.model_rebuild()
@@ -29665,7 +30022,6 @@ LensDerivedFromInput.model_rebuild()
 LensElementInput.model_rebuild()
 LensFilter.model_rebuild()
 LightPortInput.model_rebuild()
-LightpathGraphInput.model_rebuild()
 MeasuredInput.model_rebuild()
 MeasurementEventFilter.model_rebuild()
 MeshCollectionDerivedFromInput.model_rebuild()

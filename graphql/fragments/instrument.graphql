@@ -1,0 +1,28 @@
+# An instrument's elements are an interface; the client reads what every element has.
+# Kind-specific fields are on the server's concrete types.
+fragment Instrument on Instrument {
+  id
+  ref
+  createdAt
+  graph {
+    elements {
+      id
+      label
+      kind
+      manufacturer
+      model
+      asset
+    }
+    edges {
+      id
+      sourceElementId
+      sourcePortId
+      targetElementId
+      targetPortId
+    }
+    groups {
+      name
+      elements
+    }
+  }
+}

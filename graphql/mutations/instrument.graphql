@@ -1,0 +1,6 @@
+# Idempotent: the same optics come back as the same instrument, with the same ref.
+mutation EnsureInstrument($input: InstrumentInput!) {
+  ensureInstrument(input: $input) {
+    ...Instrument
+  }
+}

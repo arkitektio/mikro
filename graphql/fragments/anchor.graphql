@@ -12,13 +12,67 @@ fragment DeviceState on DeviceState {
   }
 }
 
+fragment ElementState on ElementState {
+  element
+  kind
+  engaged
+  settings {
+    name
+    quantity
+    number
+    text
+    flag
+  }
+  on
+  power
+  wavelength
+  repetitionRate
+  intensity
+  open
+  transmission
+  exposure
+  gain
+  offset
+  voltage
+  binning
+  correctionCollar
+  iris
+  focalLength
+  transmittance
+  tiltX
+  tiltY
+  rFraction
+  diameter
+  angle
+  retardance
+}
+
 fragment MicroscopeState on OptikitStateGraph {
+  instrument
+  elements {
+    ...ElementState
+  }
+  beams {
+    edge
+    wavelength
+    power
+    polarization
+  }
   stage {
     x
     y
     z
   }
+  focus
   temperature
+  humidity
+  co2
+  scan {
+    dwellTime
+    zoom
+    averaging
+    bidirectional
+  }
   devices {
     ...DeviceState
   }

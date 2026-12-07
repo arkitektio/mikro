@@ -1,6 +1,6 @@
-"""Light-path graphs: the optical elements a photon passes through.
+"""Instruments: the optical elements a photon can pass through.
 
-An element in a `LightpathGraphInput` is joined to its neighbours by *ports* rather
+An element in an `InstrumentInput` is joined to its neighbours by *ports* rather
 than by position, so even the simplest element — a filter with one thing before it and
 one after — needs an explicit input and output port before it can be wired up. These
 builders cover that shape, which is nearly every element.
@@ -34,7 +34,7 @@ def port(
     """One free-space port on an optical element.
 
     Args:
-        port_id: Unique within the element.
+        port_id: Unique within the element; an edge names the port by it.
         name: Human-readable label.
         role: `PortRole.INPUT` or `PortRole.OUTPUT`.
         spectrum: What leaves through this port; only meaningful on an output.
