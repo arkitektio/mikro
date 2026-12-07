@@ -239,17 +239,27 @@ pint reads) or a `code`, never both, under a key namespaced by whoever measured 
 space with no axes, and `derived_from` names what it was computed from, without a `transform`.
 
 ```python
-from mikro.api.schema import AnnotationDerivedFromInput, DatasetDerivedFromInput, ScalarInput
+from mikro.api.schema import (
+    AnnotationDerivedFromInput,
+    DatasetDerivedFromInput,
+    ScalarInput,
+)
 
 mikro.create_scalar_dataset(
-    key="my_app/mean_intensity", magnitude=812.4, unit="dimensionless",
+    key="my_app/mean_intensity",
+    magnitude=812.4,
+    unit="dimensionless",
     derived_from=[DatasetDerivedFromInput(dataset=dataset.id)],
 )
 # Up to 1000 in one transaction.
 mikro.create_scalar_datasets(
     scalars=[
-        ScalarInput(key="my_app/area", magnitude=a, unit="µm**2",
-                    derived_from=[AnnotationDerivedFromInput(annotation=roi.id)])
+        ScalarInput(
+            key="my_app/area",
+            magnitude=a,
+            unit="µm**2",
+            derived_from=[AnnotationDerivedFromInput(annotation=roi.id)],
+        )
         for roi, a in zip(rois, areas)
     ]
 )
@@ -268,14 +278,38 @@ was acquired, of which entity and region. A kind's `category` says what its enti
 SPECIMEN, STRUCTURE, REGION). A project collects entities for one piece of work; their parts come along.
 
 ```python
-mouse = mikro.create_entity(name="Mouse 7", kind_key="Animal", reference="mgi:animal/4411")
-inject = mikro.create_protocol(name="AAV injection", roles=[RoleInput(key="subject", kinds=["Animal"], min=1)])
-mikro.record_protocol_event(protocol=inject.id, start=when, participants=[ParticipantInput(role="subject", entity=mouse.id)])
-mikro.create_instance_mention(verb=InstanceVerb.MARKS, entity=mouse.id, source=MentionSourceInput(annotation=roi.id))
+mouse = mikro.create_entity(
+    name="Mouse 7", kind_key="Animal", reference="mgi:animal/4411"
+)
+inject = mikro.create_protocol(
+    name="AAV injection", roles=[RoleInput(key="subject", kinds=["Animal"], min=1)]
+)
+mikro.record_protocol_event(
+    protocol=inject.id,
+    start=when,
+    participants=[ParticipantInput(role="subject", entity=mouse.id)],
+)
+mikro.create_instance_mention(
+    verb=InstanceVerb.MARKS,
+    entity=mouse.id,
+    source=MentionSourceInput(annotation=roi.id),
+)
 mikro.list_entities(filters=EntityFilter(underwent=UnderwentInput(protocol=inject.id)))
-mikro.record_measurement(start=when, name="Confocal", measured=[MeasuredInput(source=MentionSourceInput(anchor=anchor.id), entity=slice_.id, region_key="Hippocampus")])
+mikro.record_measurement(
+    start=when,
+    name="Confocal",
+    measured=[
+        MeasuredInput(
+            source=MentionSourceInput(anchor=anchor.id),
+            entity=slice_.id,
+            region_key="Hippocampus",
+        )
+    ],
+)
 study = mikro.create_project(name="AIS development", entities=[mouse.id])
-mikro.list_entities(filters=EntityFilter(project=InProjectInput(project=study.id)))  # Mouse 7 and its slices
+mikro.list_entities(
+    filters=EntityFilter(project=InProjectInput(project=study.id))
+)  # Mouse 7 and its slices
 ```
 
 ### Standalone

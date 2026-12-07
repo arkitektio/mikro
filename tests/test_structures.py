@@ -38,11 +38,19 @@ IDENTIFIERS = {
     "@mikro/folder",
     "@mikro/file",
     "@mikro/arraylens",
+    "@mikro/atlas",
+    "@mikro/atlasstructure",
+    "@mikro/entity",
+    "@mikro/entitykind",
+    "@mikro/measurementevent",
     "@mikro/meshcollection",
     "@mikro/meshlens",
-    "@mikro/metric",
     "@mikro/networkcollection",
     "@mikro/networklens",
+    "@mikro/project",
+    "@mikro/protocol",
+    "@mikro/protocolevent",
+    "@mikro/scalardataset",
     "@mikro/scene",
     "@mikro/scenesnapshot",
     "@mikro/sparsedataset",
@@ -96,10 +104,10 @@ def test_every_structure_mikro_describes_is_described_by_what_was_fetched() -> N
     assert all(STRUCTURES[i].describe is descriptors_of for i in described)
 
 
-def test_a_metric_is_picked_by_its_key_narrowed_by_the_ports_constraints() -> None:
+def test_a_scalar_is_picked_by_its_key_narrowed_by_the_ports_constraints() -> None:
     from arkitekt_spec.scalars import get_search_query_variables
 
-    widget = STRUCTURES["@mikro/metric"].default_widget
+    widget = STRUCTURES["@mikro/scalardataset"].default_widget
     assert widget is not None and widget.kind == "SEARCH" and widget.ward == "mikro"
     assert get_search_query_variables(widget.query)[:3] == [
         "search",

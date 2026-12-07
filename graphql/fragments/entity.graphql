@@ -15,9 +15,7 @@ fragment Entity on Entity {
   description
   reference
   kind {
-    id
-    key
-    category
+    ...EntityKind
   }
   partOf {
     id

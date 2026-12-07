@@ -5600,45 +5600,6 @@ class EntityKind(MikroFetchable, BaseModel):
         name = 'EntityKind'
         type = 'EntityKind'
 
-class EntityKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
-    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
-    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
-    id: ID
-    key: str
-    category: KindCategory
-    model_config = ConfigDict(frozen=True)
-
-class EntityPartOf(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
-    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
-    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
-    id: ID
-    name: str
-    model_config = ConfigDict(frozen=True)
-
-class Entity(MikroFetchable, BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
-    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
-    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
-    descriptors: Any
-    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
-    id: ID
-    name: str
-    description: str | None = Field(default=None)
-    reference: str | None = Field(default=None)
-    kind: EntityKind
-    part_of: EntityPartOf | None = Field(default=None, alias='partOf')
-    'The one thing this is part of'
-    created_at: datetime = Field(alias='createdAt')
-    model_config = ConfigDict(frozen=True)
-
-    class Meta:
-        """Meta class for Entity"""
-        document = 'fragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    id\n    key\n    category\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}'
-        name = 'Entity'
-        type = 'Entity'
-
 class InstanceMentionEntity(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
@@ -7361,6 +7322,36 @@ class CoordinateSystem(CoordinateSystemTrait, MikroFetchable, BaseModel):
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}'
         name = 'CoordinateSystem'
         type = 'CoordinateSystem'
+
+class EntityPartOf(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class Entity(MikroFetchable, BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    descriptors: Any
+    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
+    id: ID
+    name: str
+    description: str | None = Field(default=None)
+    reference: str | None = Field(default=None)
+    kind: EntityKind
+    part_of: EntityPartOf | None = Field(default=None, alias='partOf')
+    'The one thing this is part of'
+    created_at: datetime = Field(alias='createdAt')
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Entity"""
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}'
+        name = 'Entity'
+        type = 'Entity'
 
 class MeasurementEventProtocol(BaseModel):
     """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
@@ -9864,7 +9855,7 @@ class CreateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateEntity """
-        document = 'fragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    id\n    key\n    category\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class UpdateEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -9877,7 +9868,7 @@ class UpdateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntity """
-        document = 'fragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    id\n    key\n    category\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class DeleteEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12972,7 +12963,7 @@ class GetEntityQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntity """
-        document = 'fragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    id\n    key\n    category\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
 
 class ListEntitiesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -12986,7 +12977,7 @@ class ListEntitiesQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntities """
-        document = 'fragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    id\n    key\n    category\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
 
 class SearchEntitiesQueryOptions(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
