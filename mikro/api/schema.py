@@ -910,6 +910,8 @@ class ApertureElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     diameter: Length | None = None
 
     def model_post_init(self, context: object, /) -> None:
@@ -927,6 +929,8 @@ class BeamSplitterElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     r_fraction: float | None = Field(validation_alias=AliasChoices('r_fraction', 'rFraction'), serialization_alias='rFraction', default=None)
     t_fraction: float | None = Field(validation_alias=AliasChoices('t_fraction', 'tFraction'), serialization_alias='tFraction', default=None)
     band_min: Length | None = Field(validation_alias=AliasChoices('band_min', 'bandMin'), serialization_alias='bandMin', default=None)
@@ -958,6 +962,8 @@ class CCDElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None)
     resolution: tuple[int, ...] | None = None
 
@@ -1003,6 +1009,8 @@ class CustomElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     custom_kind: str = Field(validation_alias=AliasChoices('custom_kind', 'customKind'), serialization_alias='customKind')
     description: str | None = None
     settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]')] = None
@@ -1058,6 +1066,8 @@ class DetectorElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nepd_w_per_sqrt_hz: float | None = Field(validation_alias=AliasChoices('nepd_w_per_sqrt_hz', 'nepdWPerSqrtHz'), serialization_alias='nepdWPerSqrtHz', default=None)
     amplifier_gain_db: float | None = Field(validation_alias=AliasChoices('amplifier_gain_db', 'amplifierGainDb'), serialization_alias='amplifierGainDb', default=None)
     gain: float | None = None
@@ -1077,6 +1087,8 @@ class FilterElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
     filter_kind: FilterKind | None = Field(validation_alias=AliasChoices('filter_kind', 'filterKind'), serialization_alias='filterKind', default=None)
     transmittance: float | None = None
@@ -1121,6 +1133,8 @@ class LampElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
@@ -1139,6 +1153,8 @@ class LaserElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nominal_wavelength: Length = Field(validation_alias=AliasChoices('nominal_wavelength', 'nominalWavelength'), serialization_alias='nominalWavelength')
     power: Power | None = None
     channel: ChannelKind | None = None
@@ -1174,6 +1190,8 @@ class LensElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     focal_length: Length | None = Field(validation_alias=AliasChoices('focal_length', 'focalLength'), serialization_alias='focalLength', default=None)
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
@@ -1248,6 +1266,8 @@ class MirrorElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     angle_deg: float | None = Field(validation_alias=AliasChoices('angle_deg', 'angleDeg'), serialization_alias='angleDeg', default=None)
     band_min: Length | None = Field(validation_alias=AliasChoices('band_min', 'bandMin'), serialization_alias='bandMin', default=None)
     band_max: Length | None = Field(validation_alias=AliasChoices('band_max', 'bandMax'), serialization_alias='bandMax', default=None)
@@ -1289,6 +1309,8 @@ class ObjectiveElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     magnification: float | None = None
     numerical_aperture: float | None = Field(validation_alias=AliasChoices('numerical_aperture', 'numericalAperture'), serialization_alias='numericalAperture', default=None)
     brand: str | None = None
@@ -1313,6 +1335,8 @@ class OtherElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
     def model_post_init(self, context: object, /) -> None:
@@ -1330,6 +1354,8 @@ class OtherSourceElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
@@ -1348,6 +1374,8 @@ class PinholeElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     diameter: Length | None = None
 
     def model_post_init(self, context: object, /) -> None:
@@ -1365,6 +1393,8 @@ class PolarizerElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     angle_deg: float | None = Field(validation_alias=AliasChoices('angle_deg', 'angleDeg'), serialization_alias='angleDeg', default=None)
     extinction_ratio: float | None = Field(validation_alias=AliasChoices('extinction_ratio', 'extinctionRatio'), serialization_alias='extinctionRatio', default=None)
 
@@ -1392,6 +1422,8 @@ class SampleElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
     def model_post_init(self, context: object, /) -> None:
@@ -1418,6 +1450,8 @@ class ShutterElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     is_open: bool | None = Field(validation_alias=AliasChoices('is_open', 'isOpen'), serialization_alias='isOpen', default=None)
     shutter_type: str | None = Field(validation_alias=AliasChoices('shutter_type', 'shutterType'), serialization_alias='shutterType', default=None)
     gain: float | None = None
@@ -1499,6 +1533,8 @@ class WaveplateElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    asset: str | None = None
+    asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     angle_deg: float | None = Field(validation_alias=AliasChoices('angle_deg', 'angleDeg'), serialization_alias='angleDeg', default=None)
     retardance: float | None = None
     design_wavelength: Length | None = Field(validation_alias=AliasChoices('design_wavelength', 'designWavelength'), serialization_alias='designWavelength', default=None)
@@ -3285,7 +3321,7 @@ class PinSceneSnapshotInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class Pose3DInput(BaseModel):
-    """A 3D pose consisting of position and orientation."""
+    """A frame placed in its parent's: position in mm, then XYZ Euler angles in degrees. An element's frame has its origin at its first surface's vertex (its centre without one) and light leaving along +z."""
     position: 'Vec3Input | None' = None
     orientation: EulerInput | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')

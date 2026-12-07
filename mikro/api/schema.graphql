@@ -1264,7 +1264,9 @@ type ApertureElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -1272,6 +1274,16 @@ type ApertureElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   diameter: Length
 }
 
@@ -1287,6 +1299,8 @@ input ApertureElementInput @unionElementOf(union: "OpticalElementInput", discrim
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   diameter: Length = null
 }
 
@@ -2185,7 +2199,9 @@ type BeamSplitterElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -2193,6 +2209,16 @@ type BeamSplitterElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   rFraction: Float!
   tFraction: Float!
   band: Spectrum
@@ -2211,6 +2237,8 @@ input BeamSplitterElementInput @unionElementOf(union: "OpticalElementInput", dis
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   rFraction: Float = null
   tFraction: Float = null
   bandMin: Length = null
@@ -2487,7 +2515,9 @@ type CCDElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -2495,6 +2525,16 @@ type CCDElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   pixelSize: Length
   resolution: [Int!]
 }
@@ -2511,6 +2551,8 @@ input CCDElementInput @unionElementOf(union: "OpticalElementInput", discriminato
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   pixelSize: Length = null
   resolution: [Int!] = null
 }
@@ -4832,7 +4874,9 @@ type CustomElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -4840,6 +4884,16 @@ type CustomElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   customKind: String!
   description: String
   settings: [Setting!]!
@@ -4858,6 +4912,8 @@ input CustomElementInput @unionElementOf(union: "OpticalElementInput", discrimin
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   customKind: String!
   description: String = null
   settings: [SettingInput!] = []
@@ -5534,7 +5590,9 @@ type DetectorElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -5542,6 +5600,16 @@ type DetectorElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   nepdWPerSqrtHz: Float
   amplifierGainDb: Float
   gain: Float
@@ -5559,6 +5627,8 @@ input DetectorElementInput @unionElementOf(union: "OpticalElementInput", discrim
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   nepdWPerSqrtHz: Float = null
   amplifierGainDb: Float = null
   gain: Float = null
@@ -6484,7 +6554,9 @@ type FilterElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -6492,6 +6564,16 @@ type FilterElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   description: String
   filterKind: FilterKind
   transmittance: Float
@@ -6510,6 +6592,8 @@ input FilterElementInput @unionElementOf(union: "OpticalElementInput", discrimin
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   description: String = null
   filterKind: FilterKind = null
   transmittance: Float = null
@@ -8428,7 +8512,9 @@ type LampElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -8436,6 +8522,16 @@ type LampElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   channel: ChannelKind
   lampType: String
 }
@@ -8452,6 +8548,8 @@ input LampElementInput @unionElementOf(union: "OpticalElementInput", discriminat
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   channel: ChannelKind = null
   lampType: String = null
 }
@@ -8466,7 +8564,9 @@ type LaserElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -8474,6 +8574,16 @@ type LaserElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   nominalWavelength: Length
   power: Power
   channel: ChannelKind
@@ -8496,6 +8606,8 @@ input LaserElementInput @unionElementOf(union: "OpticalElementInput", discrimina
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   nominalWavelength: Length!
   power: Power = null
   channel: ChannelKind = null
@@ -8859,7 +8971,9 @@ type LensElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -8867,6 +8981,16 @@ type LensElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   focalLength: Length
   surfaces: [OpticalSurface!]!
 }
@@ -8883,6 +9007,8 @@ input LensElementInput @unionElementOf(union: "OpticalElementInput", discriminat
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   focalLength: Length = null
   surfaces: [OpticalSurfaceInput!] = []
 }
@@ -9199,6 +9325,11 @@ The light path truth: the optical light path graph pinned to a coordinate anchor
 type LightPath @key(fields: "id", resolvable: true) {
   id: ID!
   graph: LightpathGraph!
+
+  """
+  The uploaded models the elements name as `asset`, one per ref. A ref nothing matches yet is absent
+  """
+  assets: [KulisseStore!]!
 }
 
 """Optical port on an element"""
@@ -10482,7 +10613,9 @@ type MirrorElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -10490,6 +10623,16 @@ type MirrorElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   angleDeg: Float
   band: Spectrum
   surfaces: [OpticalSurface!]!
@@ -10507,6 +10650,8 @@ input MirrorElementInput @unionElementOf(union: "OpticalElementInput", discrimin
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   angleDeg: Float = null
   bandMin: Length = null
   bandMax: Length = null
@@ -11944,7 +12089,9 @@ type ObjectiveElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -11952,6 +12099,16 @@ type ObjectiveElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   magnification: Float
   numericalAperture: Float
   workingDistance: Length
@@ -11974,6 +12131,8 @@ input ObjectiveElementInput @unionElementOf(union: "OpticalElementInput", discri
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   magnification: Float = null
   numericalAperture: Float = null
   brand: String = null
@@ -12023,7 +12182,9 @@ interface OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -12031,6 +12192,16 @@ interface OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
 }
 
 """
@@ -12062,6 +12233,16 @@ input OpticalElementInput {
 
   """Serial number of the optical element."""
   serialNumber: String = null
+
+  """
+  What the element looks like: a kulisse model by content, `sha256:` and the hex digest of its GLB. Accepted before the model is uploaded.
+  """
+  asset: String = null
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres.
+  """
+  assetPose: Pose3DInput = null
 
   """(LASER) Nominal output wavelength (e.g. '488 nm')."""
   nominalWavelength: Length = null
@@ -12271,7 +12452,9 @@ type OtherElement implements OpticalElement {
   label: String!
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -12279,6 +12462,16 @@ type OtherElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   description: String
 }
 
@@ -12294,6 +12487,8 @@ input OtherElementInput @unionElementOf(union: "OpticalElementInput", discrimina
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   description: String = null
 }
 
@@ -12307,7 +12502,9 @@ type OtherSourceElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -12315,6 +12512,16 @@ type OtherSourceElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   channel: ChannelKind
   lampType: String
 }
@@ -12331,6 +12538,8 @@ input OtherSourceElementInput @unionElementOf(union: "OpticalElementInput", disc
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   channel: ChannelKind = null
   lampType: String = null
 }
@@ -12773,7 +12982,9 @@ type PinholeElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -12781,6 +12992,16 @@ type PinholeElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   diameter: Length
 }
 
@@ -12796,6 +13017,8 @@ input PinholeElementInput @unionElementOf(union: "OpticalElementInput", discrimi
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   diameter: Length = null
 }
 
@@ -13156,7 +13379,9 @@ type PolarizerElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -13164,6 +13389,16 @@ type PolarizerElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   angleDeg: Float
   extinctionRatio: Float
 }
@@ -13180,6 +13415,8 @@ input PolarizerElementInput @unionElementOf(union: "OpticalElementInput", discri
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   angleDeg: Float = null
   extinctionRatio: Float = null
 }
@@ -13189,13 +13426,17 @@ enum PortRole {
   OUTPUT
 }
 
-"""Optional 3D pose; position and/or orientation can be omitted"""
+"""
+A frame placed in its parent's: position in mm, then XYZ Euler angles in degrees. An element's frame has its origin at its first surface's vertex (its centre without one) and light leaving along +z
+"""
 type Pose3D {
   position: Vec3
   orientation: Euler
 }
 
-"""A 3D pose consisting of position and orientation."""
+"""
+A frame placed in its parent's: position in mm, then XYZ Euler angles in degrees. An element's frame has its origin at its first surface's vertex (its centre without one) and light leaving along +z.
+"""
 input Pose3DInput {
   position: Vec3Input = null
   orientation: EulerInput = null
@@ -14238,7 +14479,9 @@ type SampleElement implements OpticalElement {
   label: String!
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -14246,6 +14489,16 @@ type SampleElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   description: String
 }
 
@@ -14261,6 +14514,8 @@ input SampleElementInput @unionElementOf(union: "OpticalElementInput", discrimin
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   description: String = null
 }
 
@@ -15087,7 +15342,9 @@ type ShutterElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -15095,6 +15352,16 @@ type ShutterElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   isOpen: Boolean
   shutterType: String
   gain: Float
@@ -15112,6 +15379,8 @@ input ShutterElementInput @unionElementOf(union: "OpticalElementInput", discrimi
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   isOpen: Boolean = null
   shutterType: String = null
   gain: Float = null
@@ -17950,7 +18219,9 @@ type WaveplateElement implements OpticalElement {
   """Element kind"""
   kind: ElementKind!
 
-  """3D pose of the element"""
+  """
+  Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength`
+  """
   pose: Pose3D
   manufacturer: String
   model: String
@@ -17958,6 +18229,16 @@ type WaveplateElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `LightPath.assets` holds those that are
+  """
+  asset: String
+
+  """
+  Where the model's frame sits in the element's. The model's coordinates are glTF metres
+  """
+  assetPose: Pose3D
   angleDeg: Float
   retardance: Float
   designWavelength: Length
@@ -17975,6 +18256,8 @@ input WaveplateElementInput @unionElementOf(union: "OpticalElementInput", discri
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  asset: String = null
+  assetPose: Pose3DInput = null
   angleDeg: Float = null
   retardance: Float = null
   designWavelength: Length = null
