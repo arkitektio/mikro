@@ -1,0 +1,43 @@
+fragment AtlasStructure on AtlasStructure {
+  id
+  index
+  acronym
+  name
+  color
+  parent {
+    id
+    index
+  }
+}
+
+fragment AtlasVolume on AtlasVolume {
+  id
+  role
+  resolution
+  dataset {
+    id
+    name
+  }
+}
+
+# A shared frame, its volumes, and the table its annotation volumes key.
+fragment Atlas on Atlas {
+  descriptors
+  id
+  name
+  version
+  description
+  source
+  reference
+  frame {
+    id
+    name
+  }
+  structureTable {
+    id
+    name
+  }
+  volumes {
+    ...AtlasVolume
+  }
+}

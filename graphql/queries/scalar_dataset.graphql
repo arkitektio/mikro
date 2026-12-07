@@ -1,0 +1,28 @@
+query GetScalarDataset($id: ID!) {
+  scalarDataset(id: $id) {
+    ...ScalarDataset
+  }
+}
+
+query ListScalarDatasets($filters: ScalarDatasetFilter, $pagination: OffsetPaginationInput) {
+  scalarDatasets(filters: $filters, pagination: $pagination) {
+    ...ScalarDataset
+  }
+}
+
+# Searched by key, narrowed by what the port requires.
+query SearchScalarDatasets(
+  $search: String
+  $values: [ID!]
+  $requires: [DescriptorConstraintInput!]
+  $limit: Int
+  $offset: Int = 0
+) {
+  options: scalarDatasets(
+    filters: { key: { iContains: $search }, ids: $values, requires: $requires }
+    pagination: { limit: $limit, offset: $offset }
+  ) {
+    value: id
+    label: key
+  }
+}

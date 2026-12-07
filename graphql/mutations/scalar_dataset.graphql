@@ -1,0 +1,16 @@
+# No `transform` in `derivedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE.
+mutation CreateScalarDataset($input: ScalarInput!) {
+  createScalarDataset(input: $input) {
+    ...ScalarDataset
+  }
+}
+
+mutation CreateScalarDatasets($input: CreateScalarDatasetsInput!) {
+  createScalarDatasets(input: $input) {
+    ...ScalarDataset
+  }
+}
+
+mutation DeleteScalarDataset($input: DeleteScalarDatasetInput!) {
+  deleteScalarDataset(input: $input)
+}

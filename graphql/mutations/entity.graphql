@@ -1,0 +1,128 @@
+# Get-or-create by key.
+mutation EnsureEntityKind($input: EnsureEntityKindInput!) {
+  ensureEntityKind(input: $input) {
+    ...EntityKind
+  }
+}
+
+mutation DeleteEntityKind($input: DeleteEntityKindInput!) {
+  deleteEntityKind(input: $input)
+}
+
+# With `reference`, get-or-create: the same reference names the same entity.
+mutation CreateEntity($input: CreateEntityInput!) {
+  createEntity(input: $input) {
+    ...Entity
+  }
+}
+
+mutation UpdateEntity($input: UpdateEntityInput!) {
+  updateEntity(input: $input) {
+    ...Entity
+  }
+}
+
+mutation DeleteEntity($input: DeleteEntityInput!) {
+  deleteEntity(input: $input)
+}
+
+mutation CreateInstanceMention($input: CreateInstanceMentionInput!) {
+  createInstanceMention(input: $input) {
+    ...InstanceMention
+  }
+}
+
+mutation CreateClassMention($input: CreateClassMentionInput!) {
+  createClassMention(input: $input) {
+    ...ClassMention
+  }
+}
+
+# A whole mask in one call: instance labels to entities, class labels to kinds.
+mutation MentionLabels($input: MentionLabelsInput!) {
+  mentionLabels(input: $input) {
+    instances {
+      ...InstanceMention
+    }
+    classes {
+      ...ClassMention
+    }
+  }
+}
+
+mutation DeleteInstanceMention($input: DeleteMentionInput!) {
+  deleteInstanceMention(input: $input)
+}
+
+mutation DeleteClassMention($input: DeleteMentionInput!) {
+  deleteClassMention(input: $input)
+}
+
+mutation CreateProtocol($input: CreateProtocolInput!) {
+  createProtocol(input: $input) {
+    ...Protocol
+  }
+}
+
+mutation DeleteProtocol($input: DeleteProtocolInput!) {
+  deleteProtocol(input: $input)
+}
+
+mutation RecordProtocolEvent($input: RecordProtocolEventInput!) {
+  recordProtocolEvent(input: $input) {
+    ...ProtocolEvent
+  }
+}
+
+mutation CreateProject($input: CreateProjectInput!) {
+  createProject(input: $input) {
+    ...Project
+  }
+}
+
+mutation UpdateProject($input: UpdateProjectInput!) {
+  updateProject(input: $input) {
+    ...Project
+  }
+}
+
+mutation AddToProject($input: ProjectMembersInput!) {
+  addToProject(input: $input) {
+    ...Project
+  }
+}
+
+mutation RemoveFromProject($input: ProjectMembersInput!) {
+  removeFromProject(input: $input) {
+    ...Project
+  }
+}
+
+mutation DeleteProject($input: DeleteProjectInput!) {
+  deleteProject(input: $input)
+}
+
+mutation UpdateEntityKind($input: UpdateEntityKindInput!) {
+  updateEntityKind(input: $input) {
+    ...EntityKind
+  }
+}
+
+mutation RecordMeasurement($input: RecordMeasurementInput!) {
+  recordMeasurement(input: $input) {
+    ...MeasurementEvent
+  }
+}
+
+mutation UpdateProtocol($input: UpdateProtocolInput!) {
+  updateProtocol(input: $input) {
+    ...Protocol
+  }
+}
+
+mutation PinProject($input: PinProjectInput!) {
+  pinProject(input: $input) {
+    id
+    pinned
+  }
+}

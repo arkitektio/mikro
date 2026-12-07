@@ -93,9 +93,6 @@
                 "AxisInput": [
                     "mikro.traits.AxisInputTrait"
                 ],
-                "MetricTargetInput": [
-                    "mikro.traits.MetricTargetInputTrait"
-                ],
                 "ValueHistogramInput": [
                     "mikro.traits.ValueHistogramInputTrait"
                 ],
@@ -281,8 +278,7 @@
                         "ID": "rath.scalars.IDCoercible"
                     },
                     "coercible_inputs": {
-                        "AxisInput": "mikro.scalars.AxisName",
-                        "MetricTargetInput": "mikro.scalars.MetricTargetCoercible"
+                        "AxisInput": "mikro.scalars.AxisName"
                     },
                     "expand_input_types": [
                         "input"

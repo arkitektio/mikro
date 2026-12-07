@@ -1,0 +1,51 @@
+query GetAtlas($id: ID!) {
+  atlas(id: $id) {
+    ...Atlas
+  }
+}
+
+query ListAtlases($filters: AtlasFilter, $pagination: OffsetPaginationInput) {
+  atlases(filters: $filters, pagination: $pagination) {
+    ...Atlas
+  }
+}
+
+query SearchAtlases($search: String, $values: [ID!]) {
+  options: atlases(filters: { search: $search, ids: $values }, pagination: { limit: 10 }) {
+    value: id
+    label: name
+  }
+}
+
+query GetAtlasStructure($id: ID!) {
+  atlasStructure(id: $id) {
+    ...AtlasStructure
+  }
+}
+
+query ListAtlasStructures($filters: AtlasStructureFilter, $pagination: OffsetPaginationInput) {
+  atlasStructures(filters: $filters, pagination: $pagination) {
+    ...AtlasStructure
+  }
+}
+
+query SearchAtlasStructures($search: String, $values: [ID!]) {
+  options: atlasStructures(
+    filters: { search: $search, ids: $values }
+    pagination: { limit: 10 }
+  ) {
+    value: id
+    label: acronym
+  }
+}
+
+# Datasets claimed within a structure, or below it.
+query AtlasStructureClaims($id: ID!, $below: Boolean! = true, $coarser: Boolean! = false) {
+  atlasStructure(id: $id) {
+    id
+    claimedDatasets(below: $below, coarser: $coarser) {
+      id
+      name
+    }
+  }
+}

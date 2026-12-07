@@ -1,0 +1,185 @@
+query GetEntityKind($id: ID!) {
+  entityKind(id: $id) {
+    ...EntityKind
+  }
+}
+
+query ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {
+  entityKinds(filters: $filters, pagination: $pagination) {
+    ...EntityKind
+  }
+}
+
+query SearchEntityKinds($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!]) {
+  options: entityKinds(
+    filters: { search: $search, ids: $values, requires: $requires }
+    pagination: { limit: 10 }
+  ) {
+    value: id
+    label: key
+  }
+}
+
+query GetEntity($id: ID!) {
+  entity(id: $id) {
+    ...Entity
+  }
+}
+
+query ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {
+  entities(filters: $filters, pagination: $pagination) {
+    ...Entity
+  }
+}
+
+query SearchEntities($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!]) {
+  options: entities(
+    filters: { search: $search, ids: $values, requires: $requires }
+    pagination: { limit: 10 }
+  ) {
+    value: id
+    label: name
+  }
+}
+
+# Its protocol events, current versions only; `inherited` adds those of what it is part of.
+query EntityHistory($id: ID!, $inherited: Boolean! = true) {
+  entity(id: $id) {
+    history(inherited: $inherited) {
+      role
+      parameters
+      event {
+        ...ProtocolEvent
+      }
+    }
+  }
+}
+
+# Scalars about an entity: its own, and those one hop below data that measures or marks it.
+query EntityScalars($id: ID!, $key: String) {
+  entity(id: $id) {
+    scalars(key: $key) {
+      ...ScalarDataset
+    }
+  }
+}
+
+query ListInstanceMentions($filters: InstanceMentionFilter, $pagination: OffsetPaginationInput) {
+  instanceMentions(filters: $filters, pagination: $pagination) {
+    ...InstanceMention
+  }
+}
+
+query ListClassMentions($filters: ClassMentionFilter, $pagination: OffsetPaginationInput) {
+  classMentions(filters: $filters, pagination: $pagination) {
+    ...ClassMention
+  }
+}
+
+query GetProtocol($id: ID!) {
+  protocol(id: $id) {
+    ...Protocol
+  }
+}
+
+query ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {
+  protocols(filters: $filters, pagination: $pagination) {
+    ...Protocol
+  }
+}
+
+query SearchProtocols($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!]) {
+  options: protocols(
+    filters: { search: $search, ids: $values, requires: $requires }
+    pagination: { limit: 10 }
+  ) {
+    value: id
+    label: name
+  }
+}
+
+query GetProtocolEvent($id: ID!) {
+  protocolEvent(id: $id) {
+    ...ProtocolEvent
+  }
+}
+
+query ListProtocolEvents($filters: ProtocolEventFilter, $pagination: OffsetPaginationInput) {
+  protocolEvents(filters: $filters, pagination: $pagination) {
+    ...ProtocolEvent
+  }
+}
+
+query GetProject($id: ID!) {
+  project(id: $id) {
+    ...Project
+  }
+}
+
+query ListProjects($filters: ProjectFilter, $pagination: OffsetPaginationInput) {
+  projects(filters: $filters, pagination: $pagination) {
+    ...Project
+  }
+}
+
+query SearchProjects($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!]) {
+  options: projects(
+    filters: { search: $search, ids: $values, requires: $requires }
+    pagination: { limit: 10 }
+  ) {
+    value: id
+    label: name
+  }
+}
+
+query ProjectScalars($id: ID!, $key: String) {
+  project(id: $id) {
+    scalars(key: $key) {
+      ...ScalarDataset
+    }
+  }
+}
+
+# What was measured from the data pointing at an entity (MEASURED edges), walked at query time.
+query EntityMeasured($id: ID!) {
+  entity(id: $id) {
+    measured {
+      ...MeasuredNode
+    }
+  }
+}
+
+query ProjectMeasured($id: ID!) {
+  project(id: $id) {
+    measured {
+      ...MeasuredNode
+    }
+  }
+}
+
+# What was measured from data, and (viaDerived) from what was made from it.
+query MeasuredFrom($starts: [LineageRootInput!]!, $viaDerived: Boolean! = true) {
+  measured(starts: $starts, viaDerived: $viaDerived) {
+    ...MeasuredNode
+  }
+}
+
+query GetMeasurementEvent($id: ID!) {
+  measurementEvent(id: $id) {
+    ...MeasurementEvent
+  }
+}
+
+query ListMeasurementEvents($filters: MeasurementEventFilter, $pagination: OffsetPaginationInput) {
+  measurementEvents(filters: $filters, pagination: $pagination) {
+    ...MeasurementEvent
+  }
+}
+
+query EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {
+  entity(id: $id) {
+    measurements(inherited: $inherited, parts: $parts) {
+      ...MeasurementEvent
+    }
+  }
+}

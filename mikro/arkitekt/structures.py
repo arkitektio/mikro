@@ -16,15 +16,23 @@ from mikro.api.schema import (
     AnnotationLens,
     ArrayDataset,
     ArrayLens,
+    Atlas,
+    AtlasStructure,
     Chart,
     CoordinateSystem,
+    Entity,
+    EntityKind,
     File,
     Folder,
+    MeasurementEvent,
     MeshCollection,
     MeshLens,
-    Metric,
     NetworkCollection,
     NetworkLens,
+    Project,
+    Protocol,
+    ProtocolEvent,
+    ScalarDataset,
     Scene,
     SceneSnapshot,
     SearchAnimationsQuery,
@@ -33,15 +41,21 @@ from mikro.api.schema import (
     SearchAnnotationsQuery,
     SearchArrayDatasetsQuery,
     SearchArrayLensesQuery,
+    SearchAtlasesQuery,
+    SearchAtlasStructuresQuery,
     SearchChartsQuery,
     SearchCoordinateSystemsQuery,
+    SearchEntitiesQuery,
+    SearchEntityKindsQuery,
     SearchFilesQuery,
     SearchFoldersQuery,
     SearchMeshCollectionsQuery,
     SearchMeshLensesQuery,
-    SearchMetricsQuery,
     SearchNetworkCollectionsQuery,
     SearchNetworkLensesQuery,
+    SearchProjectsQuery,
+    SearchProtocolsQuery,
+    SearchScalarDatasetsQuery,
     SearchSceneSnapshotsQuery,
     SearchScenesQuery,
     SearchSparseDatasetsQuery,
@@ -237,11 +251,75 @@ async def expand_chart(id: str, mikro: Mikro) -> Chart:
 
 
 # Searched by key, narrowed by what the port requires: a port typed on one key is
-# offered the metrics of that key.
-@structure("@mikro/metric", widget=_search(SearchMetricsQuery), describe=descriptors_of)
-async def expand_metric(id: str, mikro: Mikro) -> Metric:
-    """A metric, by id."""
-    return await mikro.aget_metric(id)
+# offered the scalars of that key.
+@structure(
+    "@mikro/scalardataset",
+    widget=_search(SearchScalarDatasetsQuery),
+    describe=descriptors_of,
+)
+async def expand_scalar_dataset(id: str, mikro: Mikro) -> ScalarDataset:
+    """A scalar dataset, by id."""
+    return await mikro.aget_scalar_dataset(id)
+
+
+@structure(
+    "@mikro/entitykind",
+    widget=_search(SearchEntityKindsQuery),
+    describe=descriptors_of,
+)
+async def expand_entity_kind(id: str, mikro: Mikro) -> EntityKind:
+    """An entity kind, by id."""
+    return await mikro.aget_entity_kind(id)
+
+
+@structure(
+    "@mikro/entity", widget=_search(SearchEntitiesQuery), describe=descriptors_of
+)
+async def expand_entity(id: str, mikro: Mikro) -> Entity:
+    """An entity, by id."""
+    return await mikro.aget_entity(id)
+
+
+@structure("@mikro/atlas", widget=_search(SearchAtlasesQuery), describe=descriptors_of)
+async def expand_atlas(id: str, mikro: Mikro) -> Atlas:
+    """An atlas, by id."""
+    return await mikro.aget_atlas(id)
+
+
+@structure("@mikro/atlasstructure", widget=_search(SearchAtlasStructuresQuery))
+async def expand_atlas_structure(id: str, mikro: Mikro) -> AtlasStructure:
+    """An atlas structure, by id."""
+    return await mikro.aget_atlas_structure(id)
+
+
+@structure(
+    "@mikro/protocol", widget=_search(SearchProtocolsQuery), describe=descriptors_of
+)
+async def expand_protocol(id: str, mikro: Mikro) -> Protocol:
+    """A protocol, by id."""
+    return await mikro.aget_protocol(id)
+
+
+@structure(
+    "@mikro/project", widget=_search(SearchProjectsQuery), describe=descriptors_of
+)
+async def expand_project(id: str, mikro: Mikro) -> Project:
+    """A project, by id."""
+    return await mikro.aget_project(id)
+
+
+# A measurement is reached from its data or its entities, like an event.
+@structure("@mikro/measurementevent", describe=descriptors_of)
+async def expand_measurement_event(id: str, mikro: Mikro) -> MeasurementEvent:
+    """A measurement, by id."""
+    return await mikro.aget_measurement_event(id)
+
+
+# An event has no search query: it is reached from its protocol or its entities.
+@structure("@mikro/protocolevent", describe=descriptors_of)
+async def expand_protocol_event(id: str, mikro: Mikro) -> ProtocolEvent:
+    """A protocol event, by id."""
+    return await mikro.aget_protocol_event(id)
 
 
 @structure(

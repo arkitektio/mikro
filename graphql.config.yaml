@@ -76,7 +76,6 @@ projects:
               ID: rath.scalars.IDCoercible
             coercible_inputs:
               AxisInput: mikro.scalars.AxisName
-              MetricTargetInput: mikro.scalars.MetricTargetCoercible
             expand_input_types:
               - input
         scalar_definitions:
@@ -123,8 +122,6 @@ projects:
         additional_bases:
           AxisInput:
             - mikro.traits.AxisInputTrait
-          MetricTargetInput:
-            - mikro.traits.MetricTargetInputTrait
           ValueHistogramInput:
             - mikro.traits.ValueHistogramInputTrait
           TransferFunctionInput:

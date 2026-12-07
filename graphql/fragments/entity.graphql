@@ -1,0 +1,186 @@
+fragment EntityKind on EntityKind {
+  descriptors
+  id
+  key
+  label
+  description
+  category
+}
+
+# One thing in the world. Data mentions it; protocol events happen to it.
+fragment Entity on Entity {
+  descriptors
+  id
+  name
+  description
+  reference
+  kind {
+    id
+    key
+    category
+  }
+  partOf {
+    id
+    name
+  }
+  createdAt
+}
+
+fragment InstanceMention on InstanceMention {
+  id
+  verb
+  entity {
+    id
+    name
+  }
+  anchor {
+    id
+  }
+  annotation {
+    id
+  }
+  segmentation {
+    id
+  }
+  label
+  scalar {
+    id
+  }
+  region {
+    id
+    key
+  }
+  measurement {
+    id
+    start
+  }
+}
+
+fragment ClassMention on ClassMention {
+  id
+  verb
+  kind {
+    id
+    key
+  }
+  anchor {
+    id
+  }
+  annotation {
+    id
+  }
+  segmentation {
+    id
+  }
+  label
+}
+
+fragment Protocol on Protocol {
+  descriptors
+  id
+  name
+  description
+  document
+  action
+  roles {
+    key
+    direction
+    kinds
+    categories
+    min
+    max
+  }
+  parameters {
+    key
+    type
+    unit
+  }
+  participantParameters {
+    key
+    type
+    unit
+  }
+  version {
+    id
+    number
+  }
+}
+
+fragment Participant on Participant {
+  id
+  role
+  parameters
+  entity {
+    id
+    name
+  }
+}
+
+# Immutable: a correction or a retraction supersedes it.
+fragment ProtocolEvent on ProtocolEvent {
+  descriptors
+  id
+  protocol {
+    id
+    name
+  }
+  protocolVersion {
+    id
+    number
+  }
+  start
+  end
+  note
+  retracts
+  supersedes {
+    id
+  }
+  parameters
+  participants {
+    ...Participant
+  }
+}
+
+fragment Project on Project {
+  descriptors
+  id
+  name
+  description
+}
+
+# One time data was acquired; `measured` says of what and where.
+fragment MeasurementEvent on MeasurementEvent {
+  descriptors
+  id
+  name
+  start
+  end
+  note
+  parameters
+  retracts
+  protocol {
+    id
+    name
+  }
+  supersedes {
+    id
+  }
+  measured {
+    ...InstanceMention
+  }
+}
+
+# A value measured from data: the child of a MEASURED derivation edge, and where it was measured.
+fragment MeasuredNode on MeasuredNode {
+  key
+  kind
+  id
+  name
+  root
+  source {
+    key
+    kind
+    id
+    name
+  }
+}

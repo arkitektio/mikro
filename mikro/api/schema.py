@@ -3,8 +3,8 @@ from collections.abc import AsyncIterator, Iterable, Iterator
 from datetime import datetime
 from enum import Enum
 from kanne.scalars import Angle, Capacitance, Duration, ElectricCharge, ElectricCurrent, ElectricPotential, ElectricalResistance, Frequency, GenericQuantity, Length, MagneticFluxDensity, Power, Temperature, Unit
-from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, ByteCount, ByteCountCoercible, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, MetricTargetCoercible, ParquetCoercible, ParquetLike, RGBAColor, SporadikCoercible, SporadikLike, ThreeDVector
-from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, CoordinateAnchorInputTrait, CoordinateSystemTrait, CreateADatasetTrait, CreateSparseDatasetTrait, CreateTableDatasetTrait, DataArrayTrait, DatasetTrait, FileTrait, GraphColorByInputTrait, GridTrait, HasDownloadAccessor, HasMediaDownloadAccessor, HasParquestStoreTrait, HasParquetStoreAccesor, HasZarrStoreAccessor, Lensable, MeshCollectionTrait, MetricTargetInputTrait, MikroFetchable, NetworkCollectionTrait, RGBAColorInputTrait, SceneTrait, SparseAxisInputTrait, SparseColorByInputTrait, SparseDatasetTrait, TableDatasetLensTrait, TransformationTrait, ValueHistogramInputTrait
+from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, ByteCount, ByteCountCoercible, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, ParquetCoercible, ParquetLike, RGBAColor, SporadikCoercible, SporadikLike, ThreeDVector
+from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, CoordinateAnchorInputTrait, CoordinateSystemTrait, CreateADatasetTrait, CreateSparseDatasetTrait, CreateTableDatasetTrait, DataArrayTrait, DatasetTrait, FileTrait, GraphColorByInputTrait, GridTrait, HasDownloadAccessor, HasMediaDownloadAccessor, HasParquestStoreTrait, HasParquetStoreAccesor, HasZarrStoreAccessor, Lensable, MeshCollectionTrait, MikroFetchable, NetworkCollectionTrait, RGBAColorInputTrait, SceneTrait, SparseAxisInputTrait, SparseColorByInputTrait, SparseDatasetTrait, TableDatasetLensTrait, TransformationTrait, ValueHistogramInputTrait
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from rath.task import TaskLike
@@ -260,6 +260,12 @@ class ClampMode(str, Enum):
     ZERO_CURRENT = 'ZERO_CURRENT'
     __str__ = str.__str__
 
+class ClassVerb(str, Enum):
+    """What a class mention says about its kind"""
+    LABELS = 'LABELS'
+    CLASSIFIES = 'CLASSIFIES'
+    __str__ = str.__str__
+
 class ColorMap(str, Enum):
     """The color space format used to interpret color component values."""
     VIRIDIS = 'VIRIDIS'
@@ -510,6 +516,22 @@ class IdentificationKind(str, Enum):
     "A table whose rows this axis' positions are -- the relation `Column.references` carries, said of the axis. Authors no edge and touches no coordinate system: a table is already in record-land, where the relation is a foreign key rather than a map between spaces. It is what lets a FIELD edge land beside it, because an axis identified this way is one the edge is not expected to supply. Valid on an INDEX axis only: a SPACE or TIME coordinate's values are positions, and a position in nanometres and a row id are different things."
     __str__ = str.__str__
 
+class InstanceVerb(str, Enum):
+    """What an instance mention says about its entity"""
+    MEASURES = 'MEASURES'
+    MARKS = 'MARKS'
+    __str__ = str.__str__
+
+class KindCategory(str, Enum):
+    """What a kind's entities are: SUBJECT (studied whole), SPECIMEN (taken for measuring), STRUCTURE (found within), REGION (a place a measurement names), REAGENT (used in a protocol), OTHER"""
+    SUBJECT = 'SUBJECT'
+    SPECIMEN = 'SPECIMEN'
+    STRUCTURE = 'STRUCTURE'
+    REGION = 'REGION'
+    REAGENT = 'REAGENT'
+    OTHER = 'OTHER'
+    __str__ = str.__str__
+
 class LayerKind(str, Enum):
     """The kind of a layer, discriminating which data source it renders and which rendering settings apply."""
     IMAGE = 'IMAGE'
@@ -570,6 +592,7 @@ class LineageNodeKind(str, Enum):
     DATASET = 'DATASET'
     TABLE_DATASET = 'TABLE_DATASET'
     SPARSE_DATASET = 'SPARSE_DATASET'
+    SCALAR_DATASET = 'SCALAR_DATASET'
     MESH_COLLECTION = 'MESH_COLLECTION'
     NETWORK_COLLECTION = 'NETWORK_COLLECTION'
     ANNOTATION_COLLECTION = 'ANNOTATION_COLLECTION'
@@ -618,6 +641,14 @@ class ObjectiveImmersion(str, Enum):
     OTHER = 'OTHER'
     __str__ = str.__str__
 
+class ParameterType(str, Enum):
+    """The type of a protocol parameter's value"""
+    FLOAT = 'FLOAT'
+    INT = 'INT'
+    STRING = 'STRING'
+    BOOL = 'BOOL'
+    __str__ = str.__str__
+
 class PartKind(str, Enum):
     """The kind of one part of a BY_DIMENSION: how it maps its own input axes onto its own output axes."""
     IDENTITY = 'IDENTITY'
@@ -632,6 +663,8 @@ class PartKind(str, Enum):
     'A rotation. Takes `affine`: the orthonormal matrix, in the layout an AFFINE uses.'
     FIELD = 'FIELD'
     "A map given by the values of an array rather than by a formula. Takes `field`: the array's coordinate system (a node of this graph), and the unit and declared range of its values. Whether the values are absolute POSITIONS or per-point OFFSETS is read from the array's value axis -- COORDINATE or DISPLACEMENT -- and a scalar array gives one axis: a time, or an id. Values landing on an INDEX axis are ids, so the part is a key -- a label mask, whose own pixels are the map -- and places nothing. Not invertible in closed form, so a path never walks it backwards."
+    CONSTANT = 'CONSTANT'
+    "Every point of the input onto one position of the output's INDEX axes: a coarse key (a stack within atlas structure 382). Takes `constant`, one id per output axis, and no input axes. Places nothing."
     __str__ = str.__str__
 
 class PhasorColorMode(str, Enum):
@@ -714,6 +747,12 @@ class PulseKind(str, Enum):
     REPETITIVE = 'REPETITIVE'
     MODE_LOCKED = 'MODE_LOCKED'
     OTHER = 'OTHER'
+    __str__ = str.__str__
+
+class RoleDirection(str, Enum):
+    """Whether a role takes entities in, or brings them out"""
+    IN = 'IN'
+    OUT = 'OUT'
     __str__ = str.__str__
 
 class ScaleMethod(str, Enum):
@@ -836,13 +875,20 @@ class TransformKindChoices(str, Enum):
     __str__ = str.__str__
 
 class ValueRelation(str, Enum):
-    """What a derivation did to the values -- the axis the spatial kind says nothing about. A threshold is spatially IDENTITY with categorized values; a crop is value-identical. Stated on the derivation edge (one event, one row, two orthogonal statements); the algorithm and its parameters belong to task provenance, not here."""
+    """What a derivation did to the values -- the axis the spatial kind says nothing about. A threshold is spatially IDENTITY with categorized values; a crop is value-identical; a table of per-object intensities is measured. Stated on the derivation edge (one event, one row, two orthogonal statements); the algorithm and its parameters belong to task provenance, not here."""
     IDENTICAL = 'IDENTICAL'
     "The target's numbers are the source's numbers (a crop, an axis reorder): value statistics -- histograms, contrast limits -- transfer across the edge."
     TRANSFORMED = 'TRANSFORMED'
     "The same quantity with new numbers (a deconvolution, a normalization, a denoise): still an intensity, but nothing computed on the source's values transfers."
     CATEGORIZED = 'CATEGORIZED'
     'The values became labels or classes (a threshold, a segmentation): a different value domain. This is the structural signal that lets a bootstrapped scene render the data as a label map.'
+    MEASURED = 'MEASURED'
+    __str__ = str.__str__
+
+class VolumeRole(str, Enum):
+    """What an atlas volume is: TEMPLATE (to register against) or ANNOTATION (structure indices)"""
+    TEMPLATE = 'TEMPLATE'
+    ANNOTATION = 'ANNOTATION'
     __str__ = str.__str__
 
 class AffineTransformInput(BaseModel):
@@ -1554,6 +1600,14 @@ class AcquisitionWindowInput(BaseModel):
     end: datetime | None = Field(default=None, description='When the last of it was acquired. Defaults to start: one instant')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class AddAtlasVolumeInput(BaseModel):
+    """Add a dataset to an atlas. An ANNOTATION volume must already key the structure table"""
+    atlas: ID
+    dataset: ID
+    role: VolumeRole
+    resolution: float | None = Field(default=None, description="Voxel size in the frame's length unit")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class AddManyToCollaborationInput(BaseModel):
     """Objects to put in a collaboration at once: all of them, or none"""
     collaboration: ID = Field(description="The collaboration's key (lok's)")
@@ -1722,6 +1776,47 @@ class ArrayDatasetFilter(BaseModel):
     has_default_scene: bool | None = Field(validation_alias=AliasChoices('has_default_scene', 'hasDefaultScene'), serialization_alias='hasDefaultScene', default=None, description='Filter by whether the dataset nominates a scene to open (through its whole lens). False finds the ones with no thumbnail')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class AtlasFilter(BaseModel):
+    """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    id: ID | None = None
+    reference: 'StrFilterLookup | None' = None
+    and_: 'AtlasFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'AtlasFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'AtlasFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
+    frame: ID | None = Field(default=None, description='Only atlases over this frame')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class AtlasStructureFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    id: ID | None = None
+    and_: 'AtlasStructureFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'AtlasStructureFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'AtlasStructureFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    atlas: ID | None = Field(default=None, description='Only structures of this atlas')
+    search: str | None = Field(default=None, description='Search acronym and name (case-insensitive substring)')
+    indices: tuple[int, ...] | None = Field(default=None, description='Only these structure indices')
+    roots: bool | None = Field(default=None, description='Only roots (true) or only non-roots (false)')
+    parent: ID | None = Field(default=None, description='Only the direct children of this structure')
+    below: 'BelowInput | None' = Field(default=None, description='Only the structures below this one, transitively (not itself)')
+    claimed_by: ID | None = Field(validation_alias=AliasChoices('claimed_by', 'claimedBy'), serialization_alias='claimedBy', default=None, description='Only the structures this dataset is claimed within')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class AtlasStructureInput(BaseModel):
+    """One structure: its index in annotation volumes, and its parent's"""
+    index: int
+    acronym: str
+    name: str
+    color: str | None = Field(default=None, description='#rrggbb')
+    parent: int | None = Field(default=None, description="The parent's index; none for a root")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class AutoVisualizeInput(BaseModel):
     """Show a coordinate system, or one lens, without choosing how. A space with exactly one metric, unit-carrying axis becomes a chart; a space of two enumerating axes (genes against cells, objects against channels) a grid; any other space with a time or space axis a scene; a table lens whose rows have no place a chart of its measurements' values. Over a `coordinateSystem`, either is bootstrapped from what already resides in the space; over a `lens`, it shows that lens' selection and nothing else of its container, in the space `world` names or the one its axes call for (its own, or one it is registered into, see `visualizationOptions`). Both use that kind's default policy and register nothing into any space. Provide exactly one of the two. For a say in the kind or the policy, use `createChartFromCoordinateSystem`, `createSceneFromCoordinateSystem` or `createSceneFromLens`"""
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None)
@@ -1751,6 +1846,13 @@ class BeamStateInput(BaseModel):
     power: Power | None = None
     polarization: str | None = None
     mode_hint: str | None = Field(validation_alias=AliasChoices('mode_hint', 'modeHint'), serialization_alias='modeHint', default=None)
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class BelowInput(BaseModel):
+    """A structure and how deep below it"""
+    structure: ID
+    depth: Annotated[int | None, GraphQLDefault('32')] = None
+    'Default: 32'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BoundingBoxInput(BaseModel):
@@ -1811,6 +1913,31 @@ class ChartPolicyInput(BaseModel):
     """How a chart is drawn from what is already placed in a space"""
     nchildren: Annotated[int | None, GraphQLDefault('32')] = None
     'Default: 32'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ClaimAtlasStructureInput(BaseModel):
+    """State that a dataset lies within a structure, before any pixel alignment. Re-claiming replaces the dataset's claim in that atlas"""
+    dataset: ID
+    structure: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ClassMentionFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    id: ID | None = None
+    and_: 'ClassMentionFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'ClassMentionFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'ClassMentionFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    verb: ClassVerb | None = Field(default=None, description='Only mentions saying this')
+    kind: ID | None = Field(default=None, description='Only mentions of this kind (its id)')
+    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only mentions of this kind (its key)')
+    dataset: ID | None = Field(default=None, description='Only mentions from this array dataset: its anchors and its mask labels')
+    annotation_collection: ID | None = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection', default=None, description='Only mentions from shapes of this annotation collection')
+    annotation: ID | None = Field(default=None, description='Only mentions from this shape')
+    anchor: ID | None = Field(default=None, description='Only mentions from this anchor')
+    table_dataset: ID | None = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset', default=None, description='Only mentions from anchors of this table dataset')
+    sparse_dataset: ID | None = Field(validation_alias=AliasChoices('sparse_dataset', 'sparseDataset'), serialization_alias='sparseDataset', default=None, description='Only mentions from anchors of this sparse dataset')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ClearCoordinateSystemInput(BaseModel):
@@ -2028,6 +2155,18 @@ class CreateArrayDatasetInput(CreateADatasetTrait, BaseModel):
     source_files: tuple['SourceFileInput', ...] | None = Field(validation_alias=AliasChoices('source_files', 'sourceFiles'), serialization_alias='sourceFiles', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CreateAtlasInput(BaseModel):
+    """An atlas over a shared frame, with its structures. With a `reference`, returns the atlas already holding it"""
+    name: str
+    frame: ID = Field(description='The shared coordinate system its volumes are registered into')
+    structure_table: ID = Field(validation_alias=AliasChoices('structure_table', 'structureTable'), serialization_alias='structureTable', description='A table dataset whose one coordinate is an INDEX column: the structure index')
+    structures: tuple[AtlasStructureInput, ...]
+    version: str | None = None
+    description: str | None = None
+    source: str | None = None
+    reference: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class CreateCellsGridLayerInput(BaseModel):
     """Input for drawing a table's rows in a grid: each row a cell at its position along the grid's axes -- the table's frame -- coloured by the value of `valueColumn`"""
     name: str | None = None
@@ -2058,6 +2197,14 @@ class CreateChartInput(BaseModel):
     axis: 'PhysicalAxisInput | None' = None
     layout: Annotated[ChartLayout | None, GraphQLDefault('SHARED')] = None
     'Default: SHARED'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class CreateClassMentionInput(BaseModel):
+    """Data showing a kind (LABELS: an anchor) or one of it (CLASSIFIES: a shape or a semantic-mask label)"""
+    verb: ClassVerb
+    source: 'MentionSourceInput'
+    kind: ID | None = None
+    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateCoordinateAnchorInput(BaseModel):
@@ -2091,6 +2238,17 @@ class CreateDistributionChartLayerInput(BaseModel):
     value_column: str = Field(validation_alias=AliasChoices('value_column', 'valueColumn'), serialization_alias='valueColumn')
     group_column: str | None = Field(validation_alias=AliasChoices('group_column', 'groupColumn'), serialization_alias='groupColumn', default=None)
     bins: int | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class CreateEntityInput(BaseModel):
+    """An entity; with a `reference`, the one already holding it is returned"""
+    name: str
+    kind: ID | None = Field(default=None, description='Its kind, by id')
+    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Its kind, by key (made on first ask)')
+    part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='The one thing it is part of')
+    frame: ID | None = Field(default=None, description='Its own coordinate system, if it has one')
+    reference: str | None = Field(default=None, description="Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's")
+    description: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateFixtureInput(BaseModel):
@@ -2155,6 +2313,16 @@ class CreateHeatmapGridLayerInput(BaseModel):
     max: float | None = None
     grid: ID
     lens: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class CreateInstanceMentionInput(BaseModel):
+    """Data about one thing (MEASURES: an anchor or a scalar), or where it is (MARKS: a shape or an instance-mask label)"""
+    verb: InstanceVerb
+    entity: ID
+    source: 'MentionSourceInput'
+    measurement: ID | None = Field(default=None, description='(MEASURES from an anchor) The measurement that acquired the data')
+    region: ID | None = Field(default=None, description="(MEASURES from an anchor) Where in the entity: a REGION kind's id")
+    region_key: str | None = Field(validation_alias=AliasChoices('region_key', 'regionKey'), serialization_alias='regionKey', default=None, description='As `region`, by key (made as a REGION on first ask)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateIntensityLayerInput(BaseModel):
@@ -2236,11 +2404,6 @@ class CreateMeshLensInput(BaseModel):
     mesh_collection: ID | None = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection', default=None, description='The mesh collection to select over. Exactly one of this and `lens`')
     lens: ID | None = Field(default=None, description="A lens over the mesh collection to select within, in place of the container: the windows then intersect with its own, and the result is the mesh collection's lens for what that keeps")
     windows: tuple['WindowInput', ...] | None = Field(default=None, description="Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the mesh collection's whole lens, or the lens cut from")
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class CreateMetricsInput(BaseModel):
-    """Many metrics in one transaction, at most 5000"""
-    metrics: tuple['MetricInput', ...]
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateNetworkCollectionInput(BaseModel):
@@ -2360,6 +2523,24 @@ class CreatePointsChartLayerInput(BaseModel):
     z_column: str | None = Field(validation_alias=AliasChoices('z_column', 'zColumn'), serialization_alias='zColumn', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CreateProjectInput(BaseModel):
+    """A project, with the entities it starts with"""
+    name: str
+    description: str | None = None
+    entities: tuple[ID, ...] | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class CreateProtocolInput(BaseModel):
+    """A procedure; change it later with `updateProtocol`"""
+    name: str
+    description: str | None = None
+    document: Any | None = None
+    roles: tuple['RoleInput', ...] | None = None
+    parameters: tuple['ParameterInput', ...] | None = None
+    participant_parameters: tuple['ParameterInput', ...] | None = Field(validation_alias=AliasChoices('participant_parameters', 'participantParameters'), serialization_alias='participantParameters', default=None)
+    action: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class CreateRgbLayerInput(BaseModel):
     """Create a layer that composites three single-channel lenses, each a crop of `lens`, as the red, green and blue components of one picture"""
     lens: ID
@@ -2373,6 +2554,11 @@ class CreateRgbLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class CreateScalarDatasetsInput(BaseModel):
+    """Many scalars in one transaction, at most 1000"""
+    scalars: tuple['ScalarInput', ...]
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateSceneFromCoordinateSystemInput(BaseModel):
@@ -2594,6 +2780,11 @@ class DeleteArrayDatasetInput(BaseModel):
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class DeleteAtlasInput(BaseModel):
+    """Delete an atlas and its structures. Its frame, structure table and datasets stay"""
+    id: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DeleteChartInput(BaseModel):
     """Input for deleting a chart by ID. Deletes its layers and nothing they drew: the data, and the chart's world, are untouched"""
     id: ID = Field(description='The ID of the chart to delete')
@@ -2607,6 +2798,18 @@ class DeleteChartLayerInput(BaseModel):
 class DeleteCoordinateSystemInput(BaseModel):
     """Input for deleting a shared coordinate system by ID"""
     id: ID = Field(description='The ID of the shared coordinate system to delete')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeleteEntityInput(BaseModel):
+    """Delete by id; `cascade` also takes its parts, mentions and participations"""
+    id: ID
+    cascade: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeleteEntityKindInput(BaseModel):
+    """Delete a kind nothing is of and nothing mentions"""
+    id: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteFixtureInput(BaseModel):
@@ -2636,6 +2839,11 @@ class DeleteLensInput(BaseModel):
     id: ID = Field(description='The ID of the lens to delete')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class DeleteMentionInput(BaseModel):
+    """Delete a mention by id"""
+    id: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DeleteMeshCollectionInput(BaseModel):
     """Input for deleting a mesh collection by ID"""
     id: ID = Field(description='The ID of the mesh collection to delete')
@@ -2643,16 +2851,21 @@ class DeleteMeshCollectionInput(BaseModel):
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteMetricInput(BaseModel):
-    """The metric to delete"""
-    id: ID
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
 class DeleteNetworkCollectionInput(BaseModel):
     """Input for deleting a network collection by ID"""
     id: ID = Field(description='The ID of the network collection to delete')
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeleteProjectInput(BaseModel):
+    """Delete a project; its entities stay"""
+    id: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeleteProtocolInput(BaseModel):
+    """Delete a protocol no event cites"""
+    id: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteRegistrationInput(BaseModel):
@@ -2663,6 +2876,13 @@ class DeleteRegistrationInput(BaseModel):
     annotation_collection: ID | None = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection', default=None)
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None)
     world: ID = Field(description='The shared space the registration goes into')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeleteScalarDatasetInput(BaseModel):
+    """The scalar to delete"""
+    id: ID
+    cascade: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteSceneInput(BaseModel):
@@ -2727,6 +2947,58 @@ class DimensionPartInput(BaseModel):
     translation: tuple[float, ...] | None = None
     affine: tuple[tuple[float, ...], ...] | None = None
     field: 'FieldInput | None' = None
+    constant: tuple[int, ...] | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EnsureEntityKindInput(BaseModel):
+    """A kind, made on first ask"""
+    key: str = Field(description='One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`')
+    label: str | None = None
+    description: str | None = None
+    category: KindCategory | None = Field(default=None, description='What its entities are; an existing kind without one takes it')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EntityFilter(BaseModel):
+    """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
+    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
+    owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
+    id: ID | None = None
+    name: 'StrFilterLookup | None' = None
+    reference: 'StrFilterLookup | None' = None
+    and_: 'EntityFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'EntityFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'EntityFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
+    kind: ID | None = Field(default=None, description='Only entities of this kind (its id)')
+    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only entities of this kind (its key)')
+    category: tuple[KindCategory, ...] | None = Field(default=None, description='Only entities whose kind is of these categories: SUBJECT, SPECIMEN, ...')
+    part_of: 'PartOfInput | None' = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='Only the parts of this entity, transitively (not the entity itself)')
+    project: 'InProjectInput | None' = Field(default=None, description='Only the entities of a project')
+    underwent: 'UnderwentInput | None' = Field(default=None, description='Only entities that underwent a protocol')
+    measured_in: ID | None = Field(validation_alias=AliasChoices('measured_in', 'measuredIn'), serialization_alias='measuredIn', default=None, description='Only entities measured by data of this array dataset (any of its anchors)')
+    marked_in: ID | None = Field(validation_alias=AliasChoices('marked_in', 'markedIn'), serialization_alias='markedIn', default=None, description='Only entities marked by a shape of this annotation collection')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EntityKindFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
+    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
+    owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
+    id: ID | None = None
+    key: 'StrFilterLookup | None' = None
+    and_: 'EntityKindFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'EntityKindFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'EntityKindFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    search: str | None = Field(default=None, description='Search key and label (case-insensitive substring)')
+    category: tuple[KindCategory, ...] | None = Field(default=None, description='Only kinds of these categories')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EulerInput(BaseModel):
@@ -2883,10 +3155,48 @@ class IDFilterLookup(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 IdentificationInput = Annotated[AnnotationCollectionIdentifiesInput | DatasetIdentifiesInput | MeshCollectionIdentifiesInput | NetworkCollectionIdentifiesInput | NetworkCollectionNodesIdentifiesInput | TableIdentifiesInput, Field(discriminator='kind')]
 
+class InProjectInput(BaseModel):
+    """The entities of a project"""
+    project: ID
+    inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description="Count what its members are made of: a mouse's slices and cells")
+    "Count what its members are made of: a mouse's slices and cells\nDefault: True"
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class InstanceMentionFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    id: ID | None = None
+    and_: 'InstanceMentionFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'InstanceMentionFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'InstanceMentionFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    verb: InstanceVerb | None = Field(default=None, description='Only mentions saying this')
+    entity: ID | None = Field(default=None, description='Only mentions of this entity')
+    within: ID | None = Field(default=None, description='Only mentions of this entity or anything it is made of: all data of Mouse 7, its slices and cells')
+    region: ID | None = Field(default=None, description="Only data taken in this region (a REGION kind's id)")
+    measurement: ID | None = Field(default=None, description='Only data acquired by this measurement (any record of it)')
+    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only mentions of entities of this kind (its key)')
+    dataset: ID | None = Field(default=None, description='Only mentions from this array dataset: its anchors and its mask labels')
+    annotation_collection: ID | None = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection', default=None, description='Only mentions from shapes of this annotation collection')
+    annotation: ID | None = Field(default=None, description='Only mentions from this shape')
+    anchor: ID | None = Field(default=None, description='Only mentions from this anchor')
+    table_dataset: ID | None = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset', default=None, description='Only mentions from anchors of this table dataset')
+    sparse_dataset: ID | None = Field(validation_alias=AliasChoices('sparse_dataset', 'sparseDataset'), serialization_alias='sparseDataset', default=None, description='Only mentions from anchors of this sparse dataset')
+    scalar: ID | None = Field(default=None, description='Only mentions from this scalar')
+    project: ID | None = Field(default=None, description="Only mentions of a project's entities and their parts")
+    underwent: 'UnderwentInput | None' = Field(default=None, description='Only mentions of entities that underwent a protocol')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class JoinStepInput(BaseModel):
     """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     table: ID
     column: str
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class LabelClassInput(BaseModel):
+    """One mask value and the kind it classifies"""
+    label: int
+    kind_key: str = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey')
     model_config = ConfigDict(frozen=True, extra='forbid')
 LabelColorByInput = Annotated[ColumnColorByInput | SparseColorByInput, Field(discriminator='kind')]
 
@@ -2910,6 +3220,12 @@ class LabelFilterByInput(BaseModel):
 class LabelInput(BaseModel):
     """Input type for a label, which specifies a label to associate with a coordinate anchor or an image"""
     label: str
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class LabelInstanceInput(BaseModel):
+    """One mask value and the entity it marks"""
+    label: int
+    entity: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LabelRenderInput(BaseModel):
@@ -3060,10 +3376,69 @@ class LightpathGraphInput(BaseModel):
     edges: tuple[LightEdgeInput, ...]
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class LineageRootInput(BaseModel):
+    """The node a lineage walk starts from"""
+    kind: LineageNodeKind = Field(description='What the root is')
+    id: ID = Field(description='Its ID')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class LookupStopInput(BaseModel):
     """One control point of an intensity transfer curve: a raw intensity, and the normalized value it maps to. The two sides are on different scales -- `position` in the data's units, `value` in the 0..1 the colormap is indexed with"""
     position: float
     value: float
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MeasuredFromInput(BaseModel):
+    """Data, and whether what was made from it counts too"""
+    kind: LineageNodeKind = Field(description='What it is')
+    id: ID = Field(description='Its ID')
+    via_derived: Annotated[bool | None, GraphQLDefault('True')] = Field(validation_alias=AliasChoices('via_derived', 'viaDerived'), serialization_alias='viaDerived', default=None, description='Also what was measured from anything made from it: a deconvolution, a crop, a mask')
+    'Also what was measured from anything made from it: a deconvolution, a crop, a mask\nDefault: True'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MeasuredInput(BaseModel):
+    """One piece of acquired data, of what, and where in it"""
+    source: 'MentionSourceInput' = Field(description='The data: an anchor (a dataset, or a channel of it)')
+    entity: ID = Field(description='What it was taken of')
+    region: ID | None = Field(default=None, description="Where in it: a REGION kind's id")
+    region_key: str | None = Field(validation_alias=AliasChoices('region_key', 'regionKey'), serialization_alias='regionKey', default=None, description='As `region`, by key (made as a REGION on first ask)')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MeasurementEventFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
+    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
+    owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
+    id: ID | None = None
+    and_: 'MeasurementEventFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'MeasurementEventFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'MeasurementEventFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
+    after: datetime | None = Field(default=None, description='Only measurements that started at or after this')
+    before: datetime | None = Field(default=None, description='Only measurements that started at or before this')
+    protocol: ID | None = Field(default=None, description='Only measurements following this protocol, whichever version')
+    entity: ID | None = Field(default=None, description='Only current measurements of this entity or anything it is made of')
+    project: ID | None = Field(default=None, description="Only current measurements of a project's entities and their parts")
+    current: bool | None = Field(default=None, description='Only the heads of correction chains, retractions dropped')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MentionLabelsInput(BaseModel):
+    """A whole mask's labels in one call"""
+    segmentation: ID = Field(description="The anchor carrying the mask's Segmentation spoke")
+    instances: tuple[LabelInstanceInput, ...] | None = None
+    classes: tuple[LabelClassInput, ...] | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MentionSourceInput(BaseModel):
+    """What a mention points from: exactly one (`label` goes with `segmentation`)"""
+    anchor: ID | None = Field(default=None, description='A coordinate anchor: a dataset, or a position in it')
+    annotation: ID | None = Field(default=None, description='A shape')
+    segmentation: ID | None = Field(default=None, description="The anchor carrying a mask's Segmentation spoke")
+    label: int | None = Field(default=None, description='The mask value (positive)')
+    scalar: ID | None = Field(default=None, description='A scalar dataset')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeshCollectionFilter(BaseModel):
@@ -3105,46 +3480,6 @@ class MeshFilterByInput(BaseModel):
     exclude: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
     label: str | None = None
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class MetricFilter(BaseModel):
-    """No documentation"""
-    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
-    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
-    in_collaboration: ID | None = Field(validation_alias=AliasChoices('in_collaboration', 'inCollaboration'), serialization_alias='inCollaboration', default=None, description='Only what is in this collaboration (its key): put in, or part of what was')
-    created_under: ID | None = Field(validation_alias=AliasChoices('created_under', 'createdUnder'), serialization_alias='createdUnder', default=None, description='Only what the workflow (its root task id) created')
-    id: ID | None = None
-    key: 'StrFilterLookup | None' = None
-    and_: 'MetricFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
-    or_: 'MetricFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
-    not_: 'MetricFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
-    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
-    target_identifier: str | None = Field(validation_alias=AliasChoices('target_identifier', 'targetIdentifier'), serialization_alias='targetIdentifier', default=None, description='Filter to the metrics about objects of this structure: @mikro/annotation, @mikro/arraydataset, @mikro/tabledataset or @mikro/sparsedataset')
-    target: 'MetricTargetFilter | None' = Field(default=None, description='Filter to the metrics about one object')
-    is_correction: bool | None = Field(validation_alias=AliasChoices('is_correction', 'isCorrection'), serialization_alias='isCorrection', default=None, description='Filter to the metrics correcting nothing, or only to corrections')
-    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class MetricInput(BaseModel):
-    """One value about one object: a quantity (magnitude and unit) or a code, exactly one"""
-    target: 'MetricTargetInput'
-    key: str
-    magnitude: float | None = None
-    unit: str | None = None
-    code: str | None = None
-    supersedes: ID | None = None
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class MetricTargetFilter(BaseModel):
-    """An object metrics are about: its structure and id, as a signal spells them"""
-    identifier: str = Field(description='@mikro/annotation, @mikro/arraydataset, @mikro/tabledataset or @mikro/sparsedataset')
-    object: ID = Field(description='The id of the object within its structure')
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class MetricTargetInput(MetricTargetInputTrait, BaseModel):
-    """The object a metric is about: its structure and id, as rekuest's signals and STRUCTURE ports spell them"""
-    identifier: str
-    object: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrDiffusionInput(BaseModel):
@@ -3257,6 +3592,31 @@ class OptikitStateInput(BaseModel):
     'Default: []'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class ParameterInput(BaseModel):
+    """A parameter: its key, type and unit (a number is in this unit)"""
+    key: str
+    type: ParameterType
+    unit: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PartOfInput(BaseModel):
+    """An entity and how deep below it"""
+    entity: ID
+    depth: Annotated[int | None, GraphQLDefault('16')] = None
+    'Default: 16'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ParticipantInput(BaseModel):
+    """An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kindKey`, `name`)"""
+    role: str
+    entity: ID | None = None
+    parameters: Any | None = None
+    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None)
+    name: str | None = None
+    part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None)
+    reference: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class PhasorCalibrationInput(BaseModel):
     """Input type for an instrument-response correction: the phase offset and modulation factor taking a raw phasor to a calibrated one"""
     axis: str = Field(description='The axis the correction applies to')
@@ -3314,6 +3674,12 @@ class PhysicalAxisInput(BaseModel):
     description: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class PinProjectInput(BaseModel):
+    """Pin a project to your home, or unpin it"""
+    id: ID
+    pin: bool = Field(description='True to pin, false to unpin')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class PinSceneSnapshotInput(BaseModel):
     """Input for pinning or unpinning a lens snapshot for quick access"""
     id: ID = Field(description='The ID of the snapshot to pin or unpin')
@@ -3324,6 +3690,95 @@ class Pose3DInput(BaseModel):
     """A frame placed in its parent's: position in mm, then XYZ Euler angles in degrees. An element's frame has its origin at its first surface's vertex (its centre without one) and light leaving along +z."""
     position: 'Vec3Input | None' = None
     orientation: EulerInput | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ProjectFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
+    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
+    owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
+    pinned: bool | None = Field(default=None, description='Filter by whether the current user has pinned the item')
+    id: ID | None = None
+    name: 'StrFilterLookup | None' = None
+    and_: 'ProjectFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'ProjectFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'ProjectFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
+    entity: ID | None = Field(default=None, description='Only projects holding this entity: as a member, or through what it is part of')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ProjectMembersInput(BaseModel):
+    """Entities to add to a project, or take out of it"""
+    project: ID
+    entities: tuple[ID, ...]
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ProtocolEventFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
+    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
+    owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
+    id: ID | None = None
+    and_: 'ProtocolEventFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'ProtocolEventFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'ProtocolEventFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    after: datetime | None = Field(default=None, description='Only events that started at or after this')
+    before: datetime | None = Field(default=None, description='Only events that started at or before this')
+    protocol: ID | None = Field(default=None, description='Only events of this protocol, whichever version they followed')
+    protocol_version: ID | None = Field(validation_alias=AliasChoices('protocol_version', 'protocolVersion'), serialization_alias='protocolVersion', default=None, description='Only events that followed this version (a `ProtocolVersion` id)')
+    entity: ID | None = Field(default=None, description='Only events this entity took part in')
+    project: ID | None = Field(default=None, description="Only events of a project's entities, their parts, and what its members are part of")
+    current: bool | None = Field(default=None, description='Only the heads of correction chains, retractions dropped')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ProtocolFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
+    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
+    owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
+    id: ID | None = None
+    name: 'StrFilterLookup | None' = None
+    and_: 'ProtocolFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'ProtocolFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'ProtocolFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
+    uses: KindCategory | None = Field(default=None, description='Only protocols with a role admitting kinds of this category (REAGENT: those using reagents)')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RecordMeasurementInput(BaseModel):
+    """One time data was acquired; `supersedes` corrects a record, with `retracts` withdraws it"""
+    start: datetime
+    end: datetime | None = None
+    name: str | None = Field(default=None, description="What it was: Head CT, Confocal (default: its protocol's name)")
+    protocol: ID | None = Field(default=None, description='The recipe it followed; `parameters` are checked against it')
+    parameters: Any | None = None
+    note: str | None = None
+    measured: tuple[MeasuredInput, ...] | None = None
+    supersedes: ID | None = None
+    retracts: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RecordProtocolEventInput(BaseModel):
+    """One time a protocol was done. `supersedes` corrects an event; with `retracts` it withdraws it"""
+    protocol: ID
+    start: datetime
+    end: datetime | None = None
+    parameters: Any | None = None
+    participants: tuple[ParticipantInput, ...] | None = None
+    note: str | None = None
+    supersedes: ID | None = None
+    retracts: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RefreshUploadInput(BaseModel):
@@ -3341,6 +3796,11 @@ class RegistrationPathInput(BaseModel):
     transform: 'TransformInput | None' = None
     name: str | None = None
     validity: PlacementValidity | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RemoveAtlasVolumeInput(BaseModel):
+    """Remove a volume from its atlas; the dataset stays"""
+    id: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RequestBigFileAccessInput(BaseModel):
@@ -3426,6 +3886,62 @@ class RigStateInput(BaseModel):
     temperature: Temperature | None = None
     devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RoleInput(BaseModel):
+    """A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many"""
+    key: str
+    direction: Annotated[RoleDirection | None, GraphQLDefault('IN')] = None
+    'Default: IN'
+    kinds: tuple[str, ...] | None = None
+    categories: tuple[KindCategory, ...] | None = None
+    min: Annotated[int | None, GraphQLDefault('0')] = None
+    'Default: 0'
+    max: int | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ScalarDatasetFilter(BaseModel):
+    """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
+    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
+    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
+    owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
+    created_through_task: str | None = Field(validation_alias=AliasChoices('created_through_task', 'createdThroughTask'), serialization_alias='createdThroughTask', default=None, description='Filter by the rekuest task id the item was created through')
+    created_through: ID | None = Field(validation_alias=AliasChoices('created_through', 'createdThrough'), serialization_alias='createdThrough', default=None, description='Filter by the database ID of the task the item was created through (the `createdThrough { id }` field)')
+    assigned_by: ID | None = Field(validation_alias=AliasChoices('assigned_by', 'assignedBy'), serialization_alias='assignedBy', default=None, description='Filter by the sub of the user that assigned the creating task')
+    created_through_by: ID | None = Field(validation_alias=AliasChoices('created_through_by', 'createdThroughBy'), serialization_alias='createdThroughBy', default=None, description='Filter by the database ID of the user that assigned the creating task (the `createdThroughBy { id }` field)')
+    in_collaboration: ID | None = Field(validation_alias=AliasChoices('in_collaboration', 'inCollaboration'), serialization_alias='inCollaboration', default=None, description='Only what is in this collaboration (its key): put in, or part of what was')
+    created_under: ID | None = Field(validation_alias=AliasChoices('created_under', 'createdUnder'), serialization_alias='createdUnder', default=None, description='Only what the workflow (its root task id) created')
+    id: ID | None = None
+    key: 'StrFilterLookup | None' = None
+    code: 'StrFilterLookup | None' = None
+    and_: 'ScalarDatasetFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'ScalarDatasetFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'ScalarDatasetFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    current: bool | None = Field(default=None, description='Only the heads: scalars no correction supersedes (default: every scalar)')
+    derived_from: 'ScalarSourceInput | None' = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None, description='The scalars computed from this node, one hop: their edge lands in one of its spaces, or names the shape')
+    measured_from: MeasuredFromInput | None = Field(validation_alias=AliasChoices('measured_from', 'measuredFrom'), serialization_alias='measuredFrom', default=None, description='The scalars measured from this data (its MEASURED derivation edges), and by default from what was made from it')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ScalarInput(BaseModel):
+    """One value: a quantity (magnitude and unit) or a code, exactly one, and what it was computed from"""
+    key: str
+    magnitude: float | None = None
+    unit: str | None = None
+    code: str | None = None
+    name: str | None = None
+    supersedes: ID | None = None
+    derived_from: tuple[DerivedFromInput, ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ScalarSourceInput(BaseModel):
+    """A lineage node: what a scalar was derived from"""
+    kind: str = Field(description='Its lineage kind: dataset, tabledataset, sparsedataset, meshcollection, networkcollection, annotationcollection, fixture or annotation')
+    id: ID = Field(description='Its ID')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScaleInput(BaseModel):
@@ -3623,6 +4139,7 @@ class TableDatasetFilter(BaseModel):
     not_: 'TableDatasetFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    measured_from: MeasuredFromInput | None = Field(validation_alias=AliasChoices('measured_from', 'measuredFrom'), serialization_alias='measuredFrom', default=None, description='The tables measured from this data (its MEASURED derivation edges), and by default from what was made from it')
     folder: ID | None = Field(default=None, description='Filter by the folder this table dataset is filed in')
     folders: tuple[ID, ...] | None = Field(default=None, description='Filter by a list of folder IDs')
     has_source_file: bool | None = Field(validation_alias=AliasChoices('has_source_file', 'hasSourceFile'), serialization_alias='hasSourceFile', default=None, description='Filter by whether the table was converted out of a file: true for the tables a converter read from an upload, false for those written straight in')
@@ -3667,6 +4184,16 @@ class TransformationFilter(BaseModel):
     output: ID | None = Field(default=None, description='Filter by the coordinate system this transformation maps to')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class UnderwentInput(BaseModel):
+    """Entities that underwent a protocol (any version of it)"""
+    protocol: ID
+    role: str | None = None
+    after: datetime | None = None
+    before: datetime | None = None
+    inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description='Count what an entity is part of: a cell was injected because its mouse was')
+    'Count what an entity is part of: a cell was injected because its mouse was\nDefault: True'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class UpdateAnimationInput(BaseModel):
     """Input for re-authoring a camera tour. Passing `waypoints` replaces every stop -- which is also how a tour is reordered, since a stop's position in the tour is its position in this list"""
     id: ID = Field(description='The ID of the tour to update')
@@ -3699,6 +4226,15 @@ class UpdateAnnotationLayerInput(BaseModel):
     opacity: float | None = Field(default=None, description='Layer alpha, from 0 (transparent) to 1 (opaque)')
     visible: bool | None = Field(default=None, description='Whether the layer participates in compositing')
     order: int | None = Field(default=None, description='Explicit z-index for back-to-front compositing')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class UpdateAtlasInput(BaseModel):
+    """Rename or redescribe an atlas"""
+    id: ID
+    name: str | None = None
+    version: str | None = None
+    description: str | None = None
+    source: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateChartInput(BaseModel):
@@ -3752,6 +4288,22 @@ class UpdateDistributionChartLayerInput(BaseModel):
     'Default: False'
     clear_bins: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('clear_bins', 'clearBins'), serialization_alias='clearBins', default=None)
     'Default: False'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class UpdateEntityInput(BaseModel):
+    """Rename or redescribe an entity, or set its frame. What it is part of is fixed"""
+    id: ID
+    name: str | None = None
+    description: str | None = None
+    frame: ID | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class UpdateEntityKindInput(BaseModel):
+    """Relabel, redescribe or recategorize a kind. Its key is fixed"""
+    id: ID
+    label: str | None = None
+    description: str | None = None
+    category: KindCategory | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateFixtureLayerInput(BaseModel):
@@ -3866,6 +4418,26 @@ class UpdatePointsChartLayerInput(BaseModel):
     z_column: str | None = Field(validation_alias=AliasChoices('z_column', 'zColumn'), serialization_alias='zColumn', default=None)
     clear_z_column: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('clear_z_column', 'clearZColumn'), serialization_alias='clearZColumn', default=None)
     'Default: False'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class UpdateProjectInput(BaseModel):
+    """Rename or redescribe a project"""
+    id: ID
+    name: str | None = None
+    description: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class UpdateProtocolInput(BaseModel):
+    """Edit a protocol: the save is its next version; recorded events keep the version they followed"""
+    id: ID
+    name: str | None = None
+    description: str | None = None
+    document: Any | None = None
+    roles: tuple[RoleInput, ...] | None = None
+    parameters: tuple[ParameterInput, ...] | None = None
+    participant_parameters: tuple[ParameterInput, ...] | None = Field(validation_alias=AliasChoices('participant_parameters', 'participantParameters'), serialization_alias='participantParameters', default=None)
+    action: str | None = None
+    change: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateSceneInput(BaseModel):
@@ -4169,6 +4741,56 @@ class LensPlacement(MikroFetchable, BaseModel):
         document = 'fragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
         name = 'LensPlacement'
         type = 'LensPlacement'
+
+class AtlasStructureParent(BaseModel):
+    """One structure of an atlas: an index of its annotation volumes, a node of its tree"""
+    __identifier__: ClassVar[Literal['@mikro/atlasstructure']] = '@mikro/atlasstructure'
+    typename: Literal['AtlasStructure'] = Field(alias='__typename', default='AtlasStructure', exclude=True)
+    id: ID
+    index: int
+    model_config = ConfigDict(frozen=True)
+
+class AtlasStructure(MikroFetchable, BaseModel):
+    """One structure of an atlas: an index of its annotation volumes, a node of its tree"""
+    __identifier__: ClassVar[Literal['@mikro/atlasstructure']] = '@mikro/atlasstructure'
+    typename: Literal['AtlasStructure'] = Field(alias='__typename', default='AtlasStructure', exclude=True)
+    id: ID
+    index: int
+    acronym: str
+    name: str
+    color: str | None = Field(default=None)
+    parent: AtlasStructureParent | None = Field(default=None)
+    'The structure this is part of'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for AtlasStructure"""
+        document = 'fragment AtlasStructure on AtlasStructure {\n  id\n  index\n  acronym\n  name\n  color\n  parent {\n    id\n    index\n    __typename\n  }\n  __typename\n}'
+        name = 'AtlasStructure'
+        type = 'AtlasStructure'
+
+class AtlasVolumeDataset(DatasetTrait, BaseModel):
+    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
+    __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
+    typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class AtlasVolume(MikroFetchable, BaseModel):
+    """A dataset of an atlas: a template, or an annotation volume keying its structure table"""
+    typename: Literal['AtlasVolume'] = Field(alias='__typename', default='AtlasVolume', exclude=True)
+    id: ID
+    role: VolumeRole
+    resolution: float | None = Field(default=None)
+    dataset: AtlasVolumeDataset
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for AtlasVolume"""
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        name = 'AtlasVolume'
+        type = 'AtlasVolume'
 
 class ChartLayerChart(ChartTrait, BaseModel):
     """A composition that shows **how much**: values drawn as position. The counterpart of a scene, which shows **where**: in a scene every screen axis is a world axis, data is placed by the graph's edges and values are drawn as appearance (a colour, a size); in a chart at most one axis is drawn from the world and every other position is a value. Every chart has a world -- the domain its layers' rows live in -- and every layer is placed into it. An **AXIS** chart draws its world, one metric axis with a unit, and lays TRACE, SERIES and ANNOTATION layers along it: a timelapse's intensity against `t`. A **VALUES** chart does not draw its world, which says whose rows -- a table's space, usually its INDEX axis -- and its POINTS and DISTRIBUTION layers draw those rows at the values of the columns they name: nuclei at `area` against `volume`, a histogram of `area` per `condition`. Two layers in one VALUES world are about the same rows (a table and the PCA derived from it). The same table lens may be drawn as a scene, at its `(y, x)` coloured by `area`, and as a chart at `(area, volume)`. A chart names data through lenses and owns none of it; if rotating its view would mix units, it is a chart, and if it would not, a scene"""
@@ -4958,6 +5580,328 @@ class DeletePreflight(MikroFetchable, BaseModel):
         document = 'fragment DeletePreflight on DeletePreflight {\n  target\n  casualties {\n    key\n    kind\n    id\n    name\n    depth\n    parent\n    __typename\n  }\n  blockers {\n    key\n    kind\n    id\n    reason\n    __typename\n  }\n  cascadeCounts {\n    label\n    count\n    __typename\n  }\n  truncated\n  needsCascade\n  deletable\n  __typename\n}'
         name = 'DeletePreflight'
         type = 'DeletePreflight'
+
+class EntityKind(MikroFetchable, BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    descriptors: Any
+    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
+    id: ID
+    key: str
+    label: str
+    description: str | None = Field(default=None)
+    category: KindCategory
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for EntityKind"""
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}'
+        name = 'EntityKind'
+        type = 'EntityKind'
+
+class EntityKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    category: KindCategory
+    model_config = ConfigDict(frozen=True)
+
+class EntityPartOf(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class Entity(MikroFetchable, BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    descriptors: Any
+    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
+    id: ID
+    name: str
+    description: str | None = Field(default=None)
+    reference: str | None = Field(default=None)
+    kind: EntityKind
+    part_of: EntityPartOf | None = Field(default=None, alias='partOf')
+    'The one thing this is part of'
+    created_at: datetime = Field(alias='createdAt')
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Entity"""
+        document = 'fragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    id\n    key\n    category\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}'
+        name = 'Entity'
+        type = 'Entity'
+
+class InstanceMentionEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class InstanceMentionAnchor(BaseModel):
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
+    typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class InstanceMentionAnnotation(AnnotationTrait, BaseModel):
+    """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
+    __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
+    typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class InstanceMentionSegmentation(BaseModel):
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
+    typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class InstanceMentionScalar(BaseModel):
+    """One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it"""
+    __identifier__: ClassVar[Literal['@mikro/scalardataset']] = '@mikro/scalardataset'
+    typename: Literal['ScalarDataset'] = Field(alias='__typename', default='ScalarDataset', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class InstanceMentionRegion(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class InstanceMentionMeasurement(BaseModel):
+    """One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Immutable: a correction or a retraction supersedes it"""
+    __identifier__: ClassVar[Literal['@mikro/measurementevent']] = '@mikro/measurementevent'
+    typename: Literal['MeasurementEvent'] = Field(alias='__typename', default='MeasurementEvent', exclude=True)
+    id: ID
+    start: datetime
+    model_config = ConfigDict(frozen=True)
+
+class InstanceMention(MikroFetchable, BaseModel):
+    """Data pointing at one thing: MEASURES (an anchor or a scalar is about it) or MARKS (a shape or an instance-mask label shows where it is)"""
+    typename: Literal['InstanceMention'] = Field(alias='__typename', default='InstanceMention', exclude=True)
+    id: ID
+    verb: InstanceVerb
+    entity: InstanceMentionEntity
+    anchor: InstanceMentionAnchor | None = Field(default=None)
+    annotation: InstanceMentionAnnotation | None = Field(default=None)
+    segmentation: InstanceMentionSegmentation | None = Field(default=None)
+    'The anchor carrying the mask; `label` is the value'
+    label: int | None = Field(default=None)
+    scalar: InstanceMentionScalar | None = Field(default=None)
+    region: InstanceMentionRegion | None = Field(default=None)
+    '(MEASURES) Where in the entity the data was taken: a REGION kind'
+    measurement: InstanceMentionMeasurement | None = Field(default=None)
+    '(MEASURES) The measurement that acquired the data, as last corrected; null when retracted or never recorded'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for InstanceMention"""
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}'
+        name = 'InstanceMention'
+        type = 'InstanceMention'
+
+class ClassMentionKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ClassMentionAnchor(BaseModel):
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
+    typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class ClassMentionAnnotation(AnnotationTrait, BaseModel):
+    """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
+    __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
+    typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class ClassMentionSegmentation(BaseModel):
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
+    typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class ClassMention(MikroFetchable, BaseModel):
+    """Data pointing at a kind: LABELS (a channel shows it) or CLASSIFIES (a shape or a semantic-mask label is one of it)"""
+    typename: Literal['ClassMention'] = Field(alias='__typename', default='ClassMention', exclude=True)
+    id: ID
+    verb: ClassVerb
+    kind: ClassMentionKind
+    anchor: ClassMentionAnchor | None = Field(default=None)
+    annotation: ClassMentionAnnotation | None = Field(default=None)
+    segmentation: ClassMentionSegmentation | None = Field(default=None)
+    label: int | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ClassMention"""
+        document = 'fragment ClassMention on ClassMention {\n  id\n  verb\n  kind {\n    id\n    key\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  __typename\n}'
+        name = 'ClassMention'
+        type = 'ClassMention'
+
+class ProtocolRoles(BaseModel):
+    """A role a protocol's events fill"""
+    typename: Literal['ProtocolRole'] = Field(alias='__typename', default='ProtocolRole', exclude=True)
+    key: str
+    direction: RoleDirection
+    kinds: tuple[str, ...]
+    categories: tuple[KindCategory, ...]
+    min: int
+    max: int | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class ProtocolParameters(BaseModel):
+    """A parameter a protocol's events (or participants) carry"""
+    typename: Literal['ProtocolParameter'] = Field(alias='__typename', default='ProtocolParameter', exclude=True)
+    key: str
+    type: ParameterType
+    unit: str | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class ProtocolParticipantParameters(BaseModel):
+    """A parameter a protocol's events (or participants) carry"""
+    typename: Literal['ProtocolParameter'] = Field(alias='__typename', default='ProtocolParameter', exclude=True)
+    key: str
+    type: ParameterType
+    unit: str | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class ProtocolVersion(BaseModel):
+    """A protocol as it read after one save: what an event that pinned it followed"""
+    typename: Literal['ProtocolVersion'] = Field(alias='__typename', default='ProtocolVersion', exclude=True)
+    id: ID
+    "The history row's id"
+    number: int
+    '1 for the protocol as made, then one up per save'
+    model_config = ConfigDict(frozen=True)
+
+class Protocol(MikroFetchable, BaseModel):
+    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
+    __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
+    typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
+    descriptors: Any
+    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
+    id: ID
+    name: str
+    description: str | None = Field(default=None)
+    document: Any | None = Field(default=None)
+    'The written procedure: a rich-text document (Plate nodes); `description` holds its text'
+    action: str | None = Field(default=None)
+    roles: tuple[ProtocolRoles, ...]
+    'The roles its events fill'
+    parameters: tuple[ProtocolParameters, ...]
+    'The parameters each event carries'
+    participant_parameters: tuple[ProtocolParticipantParameters, ...] = Field(alias='participantParameters')
+    'The parameters each participant carries'
+    version: ProtocolVersion
+    'Its current version: what an event recorded now follows'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Protocol"""
+        document = 'fragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds\n    categories\n    min\n    max\n    __typename\n  }\n  parameters {\n    key\n    type\n    unit\n    __typename\n  }\n  participantParameters {\n    key\n    type\n    unit\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
+        name = 'Protocol'
+        type = 'Protocol'
+
+class ParticipantEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class Participant(MikroFetchable, BaseModel):
+    """An entity in a role of an event"""
+    typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
+    id: ID
+    role: str
+    parameters: Any
+    "Its own parameter values (a reagent's volume)"
+    entity: ParticipantEntity
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Participant"""
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        name = 'Participant'
+        type = 'Participant'
+
+class Project(MikroFetchable, BaseModel):
+    """One piece of work, such as a study: the entities added to it, and everything they are made of"""
+    __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
+    typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)
+    descriptors: Any
+    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
+    id: ID
+    name: str
+    description: str | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Project"""
+        document = 'fragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}'
+        name = 'Project'
+        type = 'Project'
+
+class MeasuredNodeSource(BaseModel):
+    """A lineage node, named"""
+    typename: Literal['LineageRef'] = Field(alias='__typename', default='LineageRef', exclude=True)
+    key: ID
+    '`<kind>:<id>`, the key `lineage` gives it'
+    kind: LineageNodeKind
+    'What it is'
+    id: ID
+    'Its ID, as its own query takes it'
+    name: str
+    'Its name'
+    model_config = ConfigDict(frozen=True)
+
+class MeasuredNode(MikroFetchable, BaseModel):
+    """A value measured from data: the child of a MEASURED derivation edge -- a table of per-object intensities, a length, a count, a trace"""
+    typename: Literal['MeasuredNode'] = Field(alias='__typename', default='MeasuredNode', exclude=True)
+    key: ID
+    '`<kind>:<id>`, the key `lineage` gives it'
+    kind: LineageNodeKind
+    'What it is'
+    id: ID
+    'Its ID, as its own query takes it'
+    name: str
+    'Its name'
+    root: ID
+    'The key of the start it is listed under'
+    source: MeasuredNodeSource
+    'What it was measured from: the start itself, or (`viaDerived`) something made from it'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for MeasuredNode"""
+        document = 'fragment MeasuredNode on MeasuredNode {\n  key\n  kind\n  id\n  name\n  root\n  source {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        name = 'MeasuredNode'
+        type = 'MeasuredNode'
 
 class FolderParent(BaseModel):
     """A folder is a collection of the things mikro stores. It mimics a folder in a file system and is the top-level container for organising data."""
@@ -5880,59 +6824,6 @@ class Window(MikroFetchable, BaseModel):
         name = 'Window'
         type = 'Window'
 
-class MetricTarget(BaseModel):
-    """An object metrics are recorded about: its structure and id, as rekuest's signals and STRUCTURE ports spell them, and a uuid of its own"""
-    typename: Literal['MetricTarget'] = Field(alias='__typename', default='MetricTarget', exclude=True)
-    id: ID
-    identifier: str
-    'The structure of the object: @mikro/annotation, @mikro/arraydataset, @mikro/tabledataset or @mikro/sparsedataset'
-    object: ID
-    'The id of the object within its structure'
-    uuid: str
-    "The object's uuid as a metric target: what a reader of the change feed keys it on"
-    model_config = ConfigDict(frozen=True)
-
-class MetricSupersedes(BaseModel):
-    """One value recorded about an annotation or a dataset, by an app or a person: a quantity (`magnitude` in `unit`) or a `code` a process emitted. Immutable: a correction is a new metric that `supersedes` it. What a metric means is not said here: kraph, reading every metric from mikro's change feed, says it"""
-    __identifier__: ClassVar[Literal['@mikro/metric']] = '@mikro/metric'
-    typename: Literal['Metric'] = Field(alias='__typename', default='Metric', exclude=True)
-    id: ID
-    model_config = ConfigDict(frozen=True)
-
-class Metric(MikroFetchable, BaseModel):
-    """One value recorded about an annotation or a dataset, by an app or a person: a quantity (`magnitude` in `unit`) or a `code` a process emitted. Immutable: a correction is a new metric that `supersedes` it. What a metric means is not said here: kraph, reading every metric from mikro's change feed, says it"""
-    __identifier__: ClassVar[Literal['@mikro/metric']] = '@mikro/metric'
-    typename: Literal['Metric'] = Field(alias='__typename', default='Metric', exclude=True)
-    descriptors: Any
-    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
-    id: ID
-    uuid: str
-    'What a reader of the change feed keys this metric on'
-    key: str
-    'What was measured, namespaced by who measured it: `ais_suite.measure_profile/threshold_distance`, `user:<sub>/spine_count`'
-    magnitude: float | None = Field(default=None)
-    '(quantity) The number, in `unit`'
-    unit: str | None = Field(default=None)
-    '(quantity) The unit of `magnitude`'
-    code: str | None = Field(default=None)
-    '(code) The category a process emitted'
-    target: MetricTarget
-    'The object this value is about'
-    supersedes: MetricSupersedes | None = Field(default=None)
-    'The metric this one corrects, if any'
-    producer_app: str | None = Field(default=None, alias='producerApp')
-    'The identifier of the app that recorded it; null when recorded by hand'
-    producer_version: str | None = Field(default=None, alias='producerVersion')
-    'The release of that app'
-    created_at: datetime = Field(alias='createdAt')
-    model_config = ConfigDict(frozen=True)
-
-    class Meta:
-        """Meta class for Metric"""
-        document = 'fragment Metric on Metric {\n  descriptors\n  id\n  uuid\n  key\n  magnitude\n  unit\n  code\n  target {\n    id\n    identifier\n    object\n    uuid\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  producerApp\n  producerVersion\n  createdAt\n  __typename\n}'
-        name = 'Metric'
-        type = 'Metric'
-
 class PhasorCalibration(MikroFetchable, BaseModel):
     """The instrument-response correction taking a raw phasor to a calibrated one, pinned to a coordinate anchor. An acquisition fact, not a display choice: two layers over one dataset cannot coherently disagree about it. Its absence means the phasor is uncalibrated, which still renders"""
     typename: Literal['PhasorCalibration'] = Field(alias='__typename', default='PhasorCalibration', exclude=True)
@@ -5974,6 +6865,40 @@ class PhasorHistogram(MikroFetchable, BaseModel):
         document = 'fragment PhasorHistogram on PhasorHistogram {\n  id\n  axis\n  harmonic\n  bins\n  gMin\n  gMax\n  sMin\n  sMax\n  total\n  calibrated\n  counts\n  profile\n  __typename\n}'
         name = 'PhasorHistogram'
         type = 'PhasorHistogram'
+
+class ScalarDatasetSupersedes(BaseModel):
+    """One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it"""
+    __identifier__: ClassVar[Literal['@mikro/scalardataset']] = '@mikro/scalardataset'
+    typename: Literal['ScalarDataset'] = Field(alias='__typename', default='ScalarDataset', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class ScalarDataset(MikroFetchable, BaseModel):
+    """One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it"""
+    __identifier__: ClassVar[Literal['@mikro/scalardataset']] = '@mikro/scalardataset'
+    typename: Literal['ScalarDataset'] = Field(alias='__typename', default='ScalarDataset', exclude=True)
+    descriptors: Any
+    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
+    id: ID
+    name: str
+    key: str
+    'What was measured, namespaced by who measured it: `ais_suite/ais_length`'
+    magnitude: float | None = Field(default=None)
+    '(quantity) The number, in `unit`'
+    unit: str | None = Field(default=None)
+    '(quantity) The unit of `magnitude`, as pint reads it'
+    code: str | None = Field(default=None)
+    '(code) An opaque category a process emitted'
+    supersedes: ScalarDatasetSupersedes | None = Field(default=None)
+    'The scalar this one corrects'
+    created_at: datetime = Field(alias='createdAt')
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ScalarDataset"""
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}'
+        name = 'ScalarDataset'
+        type = 'ScalarDataset'
 
 class SparseAxisReferenceReferences(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
     """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
@@ -6374,6 +7299,47 @@ class AnimationWaypoint(MikroFetchable, BaseModel):
         name = 'AnimationWaypoint'
         type = 'AnimationWaypoint'
 
+class AtlasFrame(CoordinateSystemTrait, BaseModel):
+    """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
+    __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
+    typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class AtlasStructureTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
+    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
+    __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
+    typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class Atlas(MikroFetchable, BaseModel):
+    """An atlas: a shared frame, the volumes registered into it, and the structures its annotation volumes index"""
+    __identifier__: ClassVar[Literal['@mikro/atlas']] = '@mikro/atlas'
+    typename: Literal['Atlas'] = Field(alias='__typename', default='Atlas', exclude=True)
+    descriptors: Any
+    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
+    id: ID
+    name: str
+    version: str | None = Field(default=None)
+    description: str | None = Field(default=None)
+    source: str | None = Field(default=None)
+    reference: str | None = Field(default=None)
+    frame: AtlasFrame
+    'The shared space samples align to'
+    structure_table: AtlasStructureTable = Field(alias='structureTable')
+    'One row per structure; its INDEX axis is the structure space'
+    volumes: tuple[AtlasVolume, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Atlas"""
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}'
+        name = 'Atlas'
+        type = 'Atlas'
+
 class CoordinateSystem(CoordinateSystemTrait, MikroFetchable, BaseModel):
     """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
     __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
@@ -6395,6 +7361,97 @@ class CoordinateSystem(CoordinateSystemTrait, MikroFetchable, BaseModel):
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}'
         name = 'CoordinateSystem'
         type = 'CoordinateSystem'
+
+class MeasurementEventProtocol(BaseModel):
+    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
+    __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
+    typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class MeasurementEventSupersedes(BaseModel):
+    """One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Immutable: a correction or a retraction supersedes it"""
+    __identifier__: ClassVar[Literal['@mikro/measurementevent']] = '@mikro/measurementevent'
+    typename: Literal['MeasurementEvent'] = Field(alias='__typename', default='MeasurementEvent', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class MeasurementEvent(MikroFetchable, BaseModel):
+    """One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Immutable: a correction or a retraction supersedes it"""
+    __identifier__: ClassVar[Literal['@mikro/measurementevent']] = '@mikro/measurementevent'
+    typename: Literal['MeasurementEvent'] = Field(alias='__typename', default='MeasurementEvent', exclude=True)
+    descriptors: Any
+    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
+    id: ID
+    name: str | None = Field(default=None)
+    start: datetime
+    end: datetime | None = Field(default=None)
+    note: str | None = Field(default=None)
+    parameters: Any
+    'Its parameter values, keyed as its protocol declares them'
+    retracts: bool
+    protocol: MeasurementEventProtocol | None = Field(default=None)
+    supersedes: MeasurementEventSupersedes | None = Field(default=None)
+    measured: tuple[InstanceMention, ...]
+    'The data it acquired, of what and where: the MEASURES mentions of every record of this measurement'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for MeasurementEvent"""
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  retracts\n  protocol {\n    id\n    name\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}'
+        name = 'MeasurementEvent'
+        type = 'MeasurementEvent'
+
+class ProtocolEventProtocol(BaseModel):
+    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
+    __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
+    typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class ProtocolEventProtocolVersion(BaseModel):
+    """A protocol as it read after one save: what an event that pinned it followed"""
+    typename: Literal['ProtocolVersion'] = Field(alias='__typename', default='ProtocolVersion', exclude=True)
+    id: ID
+    "The history row's id"
+    number: int
+    '1 for the protocol as made, then one up per save'
+    model_config = ConfigDict(frozen=True)
+
+class ProtocolEventSupersedes(BaseModel):
+    """One time a protocol was done. Immutable: a correction or a retraction supersedes it"""
+    __identifier__: ClassVar[Literal['@mikro/protocolevent']] = '@mikro/protocolevent'
+    typename: Literal['ProtocolEvent'] = Field(alias='__typename', default='ProtocolEvent', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class ProtocolEvent(MikroFetchable, BaseModel):
+    """One time a protocol was done. Immutable: a correction or a retraction supersedes it"""
+    __identifier__: ClassVar[Literal['@mikro/protocolevent']] = '@mikro/protocolevent'
+    typename: Literal['ProtocolEvent'] = Field(alias='__typename', default='ProtocolEvent', exclude=True)
+    descriptors: Any
+    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
+    id: ID
+    protocol: ProtocolEventProtocol
+    protocol_version: ProtocolEventProtocolVersion = Field(alias='protocolVersion')
+    'The version of its protocol it followed, pinned when it was recorded'
+    start: datetime
+    end: datetime | None = Field(default=None)
+    note: str | None = Field(default=None)
+    retracts: bool
+    supersedes: ProtocolEventSupersedes | None = Field(default=None)
+    parameters: Any
+    'Its parameter values, keyed as the protocol declares them'
+    participants: tuple[Participant, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ProtocolEvent"""
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}'
+        name = 'ProtocolEvent'
+        type = 'ProtocolEvent'
 
 class TableLensTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
     """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
@@ -7848,6 +8905,137 @@ class DeleteArrayDatasetMutation(BaseModel):
         """Meta class for DeleteArrayDataset """
         document = 'mutation DeleteArrayDataset($input: DeleteArrayDatasetInput!) {\n  deleteArrayDataset(input: $input)\n}'
 
+class CreateAtlasMutation(BaseModel):
+    """ With `reference`, get-or-create: the same reference names the same atlas."""
+    create_atlas: Atlas = Field(alias='createAtlas')
+    'Create an atlas with its structures; with a `reference`, return the one holding it'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateAtlas """
+        input: CreateAtlasInput
+
+    class Meta:
+        """Meta class for CreateAtlas """
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAtlas($input: CreateAtlasInput!) {\n  createAtlas(input: $input) {\n    ...Atlas\n    __typename\n  }\n}'
+
+class UpdateAtlasMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_atlas: Atlas = Field(alias='updateAtlas')
+    'Rename or redescribe an atlas'
+
+    class Arguments(BaseModel):
+        """Arguments for UpdateAtlas """
+        input: UpdateAtlasInput
+
+    class Meta:
+        """Meta class for UpdateAtlas """
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateAtlas($input: UpdateAtlasInput!) {\n  updateAtlas(input: $input) {\n    ...Atlas\n    __typename\n  }\n}'
+
+class DeleteAtlasMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_atlas: ID = Field(alias='deleteAtlas')
+    'Delete an atlas and its structures'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteAtlas """
+        input: DeleteAtlasInput
+
+    class Meta:
+        """Meta class for DeleteAtlas """
+        document = 'mutation DeleteAtlas($input: DeleteAtlasInput!) {\n  deleteAtlas(input: $input)\n}'
+
+class AddAtlasVolumeMutation(BaseModel):
+    """No documentation found for this operation."""
+    add_atlas_volume: AtlasVolume = Field(alias='addAtlasVolume')
+    'Add a template or annotation volume to an atlas'
+
+    class Arguments(BaseModel):
+        """Arguments for AddAtlasVolume """
+        input: AddAtlasVolumeInput
+
+    class Meta:
+        """Meta class for AddAtlasVolume """
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nmutation AddAtlasVolume($input: AddAtlasVolumeInput!) {\n  addAtlasVolume(input: $input) {\n    ...AtlasVolume\n    __typename\n  }\n}'
+
+class RemoveAtlasVolumeMutation(BaseModel):
+    """No documentation found for this operation."""
+    remove_atlas_volume: ID = Field(alias='removeAtlasVolume')
+    'Remove a volume from its atlas'
+
+    class Arguments(BaseModel):
+        """Arguments for RemoveAtlasVolume """
+        input: RemoveAtlasVolumeInput
+
+    class Meta:
+        """Meta class for RemoveAtlasVolume """
+        document = 'mutation RemoveAtlasVolume($input: RemoveAtlasVolumeInput!) {\n  removeAtlasVolume(input: $input)\n}'
+
+class ClaimAtlasStructureMutationClaimAtlasStructureBase(BaseModel):
+    """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
+    model_config = ConfigDict(frozen=True)
+
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation(TransformationAffineTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+    """A general affine map, given as an M x (N+1) matrix with rows outermost"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
+
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation(TransformationByDimensionTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+    """Parts side by side, each mapping its own input axes onto its own output axes by one kind -- a pixel size on (y, x), the instants of each frame read from an array on t, a label mask's ids. Disjoint on both sides, so every axis has one map. An axis no part names is one the edge says nothing about: nothing passes through implicitly, which is how a registration crosses a rank boundary -- a (c,y,x) dataset placed into a (t,z,y,x) world names y and x and says nothing about c, t and z. `inputAxes` and `outputAxes` are the parts' axes, in part order"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
+
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation(TransformationIdentityTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+    """The identity map: input and output coordinates are the same"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
+
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation(TransformationMapAxisTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+    """A permutation of axes, mapping each input axis to an output axis by name"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
+
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation(TransformationRotationTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+    """A rotation, given as an orthonormal matrix"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
+
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation(TransformationScaleTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+    """A per-axis multiplication, with one entry per input axis"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
+
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation(TransformationSequenceTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+    """An ordered composition of steps, applied first to last: one edge, carrying its map as `steps`. The ingest writes one for a stepped lens and for a downsampled pyramid level (a scale, then the half-voxel translation)"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
+
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation(TransformationTranslationTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+    """A per-axis offset, with one entry per input axis"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
+
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation(TransformationUnmappableTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+    """A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like"""
+    __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
+    typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
+
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll(ClaimAtlasStructureMutationClaimAtlasStructureBase, BaseModel):
+    """Catch all class for ClaimAtlasStructureMutationClaimAtlasStructureBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class ClaimAtlasStructureMutation(BaseModel):
+    """ Region tier: a CONSTANT key from the dataset's space into the structure space."""
+    claim_atlas_structure: Annotated[ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation, Field(discriminator='typename')] | ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll = Field(alias='claimAtlasStructure')
+    'Claim a dataset lies within an atlas structure: a CONSTANT key from its space into the structure space'
+
+    class Arguments(BaseModel):
+        """Arguments for ClaimAtlasStructure """
+        input: ClaimAtlasStructureInput
+
+    class Meta:
+        """Meta class for ClaimAtlasStructure """
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nmutation ClaimAtlasStructure($input: ClaimAtlasStructureInput!) {\n  claimAtlasStructure(input: $input) {\n    ...Transformation\n    __typename\n  }\n}'
+
 class CreateChartMutation(BaseModel):
     """ A chart adopts a world with exactly one metric, unit-carrying axis -- an existing
  `coordinateSystem`, or one made from a single `axis` -- and is then filled with layers,
@@ -8639,6 +9827,308 @@ class DeleteDerivedMutation(BaseModel):
         """Meta class for DeleteDerived """
         document = 'mutation DeleteDerived($kind: LineageNodeKind!, $id: ID!, $ownOnly: Boolean! = false) {\n  deleteDerived(input: { kind: $kind, id: $id, ownOnly: $ownOnly })\n}'
 
+class EnsureEntityKindMutation(BaseModel):
+    """ Get-or-create by key."""
+    ensure_entity_kind: EntityKind = Field(alias='ensureEntityKind')
+    'The kind of this key, made on first ask'
+
+    class Arguments(BaseModel):
+        """Arguments for EnsureEntityKind """
+        input: EnsureEntityKindInput
+
+    class Meta:
+        """Meta class for EnsureEntityKind """
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nmutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+
+class DeleteEntityKindMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_entity_kind: ID = Field(alias='deleteEntityKind')
+    'Delete a kind nothing is of and nothing mentions'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteEntityKind """
+        input: DeleteEntityKindInput
+
+    class Meta:
+        """Meta class for DeleteEntityKind """
+        document = 'mutation DeleteEntityKind($input: DeleteEntityKindInput!) {\n  deleteEntityKind(input: $input)\n}'
+
+class CreateEntityMutation(BaseModel):
+    """ With `reference`, get-or-create: the same reference names the same entity."""
+    create_entity: Entity = Field(alias='createEntity')
+    'Create an entity; with a `reference`, return the one holding it'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateEntity """
+        input: CreateEntityInput
+
+    class Meta:
+        """Meta class for CreateEntity """
+        document = 'fragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    id\n    key\n    category\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+
+class UpdateEntityMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_entity: Entity = Field(alias='updateEntity')
+    'Rename or redescribe an entity, or set its frame'
+
+    class Arguments(BaseModel):
+        """Arguments for UpdateEntity """
+        input: UpdateEntityInput
+
+    class Meta:
+        """Meta class for UpdateEntity """
+        document = 'fragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    id\n    key\n    category\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+
+class DeleteEntityMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_entity: ID = Field(alias='deleteEntity')
+    'Delete an entity; refused while it has parts, mentions or participations unless `cascade`'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteEntity """
+        input: DeleteEntityInput
+
+    class Meta:
+        """Meta class for DeleteEntity """
+        document = 'mutation DeleteEntity($input: DeleteEntityInput!) {\n  deleteEntity(input: $input)\n}'
+
+class CreateInstanceMentionMutation(BaseModel):
+    """No documentation found for this operation."""
+    create_instance_mention: InstanceMention = Field(alias='createInstanceMention')
+    'Say data is about a thing (MEASURES) or shows where it is (MARKS)'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateInstanceMention """
+        input: CreateInstanceMentionInput
+
+    class Meta:
+        """Meta class for CreateInstanceMention """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nmutation CreateInstanceMention($input: CreateInstanceMentionInput!) {\n  createInstanceMention(input: $input) {\n    ...InstanceMention\n    __typename\n  }\n}'
+
+class CreateClassMentionMutation(BaseModel):
+    """No documentation found for this operation."""
+    create_class_mention: ClassMention = Field(alias='createClassMention')
+    'Say data shows a kind (LABELS) or one of it (CLASSIFIES)'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateClassMention """
+        input: CreateClassMentionInput
+
+    class Meta:
+        """Meta class for CreateClassMention """
+        document = 'fragment ClassMention on ClassMention {\n  id\n  verb\n  kind {\n    id\n    key\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  __typename\n}\n\nmutation CreateClassMention($input: CreateClassMentionInput!) {\n  createClassMention(input: $input) {\n    ...ClassMention\n    __typename\n  }\n}'
+
+class MentionLabelsMutationMentionLabels(BaseModel):
+    """The mentions a mask's labels made"""
+    typename: Literal['LabelMentions'] = Field(alias='__typename', default='LabelMentions', exclude=True)
+    instances: tuple[InstanceMention, ...]
+    classes: tuple[ClassMention, ...]
+    model_config = ConfigDict(frozen=True)
+
+class MentionLabelsMutation(BaseModel):
+    """ A whole mask in one call: instance labels to entities, class labels to kinds."""
+    mention_labels: MentionLabelsMutationMentionLabels = Field(alias='mentionLabels')
+    "Mention a whole mask's labels: instance labels MARK entities, semantic ones CLASSIFY kinds"
+
+    class Arguments(BaseModel):
+        """Arguments for MentionLabels """
+        input: MentionLabelsInput
+
+    class Meta:
+        """Meta class for MentionLabels """
+        document = 'fragment ClassMention on ClassMention {\n  id\n  verb\n  kind {\n    id\n    key\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  __typename\n}\n\nfragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nmutation MentionLabels($input: MentionLabelsInput!) {\n  mentionLabels(input: $input) {\n    instances {\n      ...InstanceMention\n      __typename\n    }\n    classes {\n      ...ClassMention\n      __typename\n    }\n    __typename\n  }\n}'
+
+class DeleteInstanceMentionMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_instance_mention: ID = Field(alias='deleteInstanceMention')
+    'Delete an instance mention'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteInstanceMention """
+        input: DeleteMentionInput
+
+    class Meta:
+        """Meta class for DeleteInstanceMention """
+        document = 'mutation DeleteInstanceMention($input: DeleteMentionInput!) {\n  deleteInstanceMention(input: $input)\n}'
+
+class DeleteClassMentionMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_class_mention: ID = Field(alias='deleteClassMention')
+    'Delete a class mention'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteClassMention """
+        input: DeleteMentionInput
+
+    class Meta:
+        """Meta class for DeleteClassMention """
+        document = 'mutation DeleteClassMention($input: DeleteMentionInput!) {\n  deleteClassMention(input: $input)\n}'
+
+class CreateProtocolMutation(BaseModel):
+    """No documentation found for this operation."""
+    create_protocol: Protocol = Field(alias='createProtocol')
+    'Create a protocol, or a new version of one'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateProtocol """
+        input: CreateProtocolInput
+
+    class Meta:
+        """Meta class for CreateProtocol """
+        document = 'fragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds\n    categories\n    min\n    max\n    __typename\n  }\n  parameters {\n    key\n    type\n    unit\n    __typename\n  }\n  participantParameters {\n    key\n    type\n    unit\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+
+class DeleteProtocolMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_protocol: ID = Field(alias='deleteProtocol')
+    'Delete a protocol no event cites'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteProtocol """
+        input: DeleteProtocolInput
+
+    class Meta:
+        """Meta class for DeleteProtocol """
+        document = 'mutation DeleteProtocol($input: DeleteProtocolInput!) {\n  deleteProtocol(input: $input)\n}'
+
+class RecordProtocolEventMutation(BaseModel):
+    """No documentation found for this operation."""
+    record_protocol_event: ProtocolEvent = Field(alias='recordProtocolEvent')
+    'Record one time a protocol was done, its participants, and the entities it brought out'
+
+    class Arguments(BaseModel):
+        """Arguments for RecordProtocolEvent """
+        input: RecordProtocolEventInput
+
+    class Meta:
+        """Meta class for RecordProtocolEvent """
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nmutation RecordProtocolEvent($input: RecordProtocolEventInput!) {\n  recordProtocolEvent(input: $input) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+
+class CreateProjectMutation(BaseModel):
+    """No documentation found for this operation."""
+    create_project: Project = Field(alias='createProject')
+    'Create a project, with the entities it starts with'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateProject """
+        input: CreateProjectInput
+
+    class Meta:
+        """Meta class for CreateProject """
+        document = 'fragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}\n\nmutation CreateProject($input: CreateProjectInput!) {\n  createProject(input: $input) {\n    ...Project\n    __typename\n  }\n}'
+
+class UpdateProjectMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_project: Project = Field(alias='updateProject')
+    'Rename or redescribe a project'
+
+    class Arguments(BaseModel):
+        """Arguments for UpdateProject """
+        input: UpdateProjectInput
+
+    class Meta:
+        """Meta class for UpdateProject """
+        document = 'fragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}\n\nmutation UpdateProject($input: UpdateProjectInput!) {\n  updateProject(input: $input) {\n    ...Project\n    __typename\n  }\n}'
+
+class AddToProjectMutation(BaseModel):
+    """No documentation found for this operation."""
+    add_to_project: Project = Field(alias='addToProject')
+    'Add entities to a project; their parts come along'
+
+    class Arguments(BaseModel):
+        """Arguments for AddToProject """
+        input: ProjectMembersInput
+
+    class Meta:
+        """Meta class for AddToProject """
+        document = 'fragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}\n\nmutation AddToProject($input: ProjectMembersInput!) {\n  addToProject(input: $input) {\n    ...Project\n    __typename\n  }\n}'
+
+class RemoveFromProjectMutation(BaseModel):
+    """No documentation found for this operation."""
+    remove_from_project: Project = Field(alias='removeFromProject')
+    'Take entities out of a project; the entities stay'
+
+    class Arguments(BaseModel):
+        """Arguments for RemoveFromProject """
+        input: ProjectMembersInput
+
+    class Meta:
+        """Meta class for RemoveFromProject """
+        document = 'fragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}\n\nmutation RemoveFromProject($input: ProjectMembersInput!) {\n  removeFromProject(input: $input) {\n    ...Project\n    __typename\n  }\n}'
+
+class DeleteProjectMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_project: ID = Field(alias='deleteProject')
+    'Delete a project; its entities stay'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteProject """
+        input: DeleteProjectInput
+
+    class Meta:
+        """Meta class for DeleteProject """
+        document = 'mutation DeleteProject($input: DeleteProjectInput!) {\n  deleteProject(input: $input)\n}'
+
+class UpdateEntityKindMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_entity_kind: EntityKind = Field(alias='updateEntityKind')
+    'Relabel, redescribe or recategorize a kind'
+
+    class Arguments(BaseModel):
+        """Arguments for UpdateEntityKind """
+        input: UpdateEntityKindInput
+
+    class Meta:
+        """Meta class for UpdateEntityKind """
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+
+class RecordMeasurementMutation(BaseModel):
+    """No documentation found for this operation."""
+    record_measurement: MeasurementEvent = Field(alias='recordMeasurement')
+    'Record one time data was acquired, and of what and where each piece of it was taken; or correct or retract a record'
+
+    class Arguments(BaseModel):
+        """Arguments for RecordMeasurement """
+        input: RecordMeasurementInput
+
+    class Meta:
+        """Meta class for RecordMeasurement """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  retracts\n  protocol {\n    id\n    name\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation RecordMeasurement($input: RecordMeasurementInput!) {\n  recordMeasurement(input: $input) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+
+class UpdateProtocolMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_protocol: Protocol = Field(alias='updateProtocol')
+    'Edit a protocol; the save is its next version, and recorded events keep theirs'
+
+    class Arguments(BaseModel):
+        """Arguments for UpdateProtocol """
+        input: UpdateProtocolInput
+
+    class Meta:
+        """Meta class for UpdateProtocol """
+        document = 'fragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds\n    categories\n    min\n    max\n    __typename\n  }\n  parameters {\n    key\n    type\n    unit\n    __typename\n  }\n  participantParameters {\n    key\n    type\n    unit\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocol($input: UpdateProtocolInput!) {\n  updateProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+
+class PinProjectMutationPinProject(BaseModel):
+    """One piece of work, such as a study: the entities added to it, and everything they are made of"""
+    __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
+    typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)
+    id: ID
+    pinned: bool
+    'Whether you pinned it to your home'
+    model_config = ConfigDict(frozen=True)
+
+class PinProjectMutation(BaseModel):
+    """No documentation found for this operation."""
+    pin_project: PinProjectMutationPinProject = Field(alias='pinProject')
+    'Pin a project to your home, or unpin it'
+
+    class Arguments(BaseModel):
+        """Arguments for PinProject """
+        input: PinProjectInput
+
+    class Meta:
+        """Meta class for PinProject """
+        document = 'mutation PinProject($input: PinProjectInput!) {\n  pinProject(input: $input) {\n    id\n    pinned\n    __typename\n  }\n}'
+
 class FromFileLikeMutation(BaseModel):
     """No documentation found for this operation."""
     from_file_like: File = Field(alias='fromFileLike')
@@ -9411,49 +10901,6 @@ class DeleteMeshCollectionMutation(BaseModel):
         """Meta class for DeleteMeshCollection """
         document = 'mutation DeleteMeshCollection($input: DeleteMeshCollectionInput!) {\n  deleteMeshCollection(input: $input)\n}'
 
-class CreateMetricMutation(BaseModel):
-    """ A metric is immutable: a correction is a new metric that `supersedes` the old one,
- and there is no update. `createMetric` announces itself (a CREATED @mikro/metric
- signal); `createMetrics` records at most 5000 in one transaction and announces none,
- a reader finds them in mikro's change feed. Who recorded it (app, release, client,
- task) is read off the request, never sent."""
-    create_metric: Metric = Field(alias='createMetric')
-    "Record one value about an annotation or a dataset: a quantity or a code. Announced to the hub's rekuest (a CREATED @mikro/metric signal) once committed"
-
-    class Arguments(BaseModel):
-        """Arguments for CreateMetric """
-        input: MetricInput
-
-    class Meta:
-        """Meta class for CreateMetric """
-        document = 'fragment Metric on Metric {\n  descriptors\n  id\n  uuid\n  key\n  magnitude\n  unit\n  code\n  target {\n    id\n    identifier\n    object\n    uuid\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  producerApp\n  producerVersion\n  createdAt\n  __typename\n}\n\nmutation CreateMetric($input: MetricInput!) {\n  createMetric(input: $input) {\n    ...Metric\n    __typename\n  }\n}'
-
-class CreateMetricsMutation(BaseModel):
-    """No documentation found for this operation."""
-    create_metrics: tuple[Metric, ...] = Field(alias='createMetrics')
-    "Record many values in one transaction. No signal is sent for each: a reader finds them in mikro's change feed"
-
-    class Arguments(BaseModel):
-        """Arguments for CreateMetrics """
-        input: CreateMetricsInput
-
-    class Meta:
-        """Meta class for CreateMetrics """
-        document = 'fragment Metric on Metric {\n  descriptors\n  id\n  uuid\n  key\n  magnitude\n  unit\n  code\n  target {\n    id\n    identifier\n    object\n    uuid\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  producerApp\n  producerVersion\n  createdAt\n  __typename\n}\n\nmutation CreateMetrics($input: CreateMetricsInput!) {\n  createMetrics(input: $input) {\n    ...Metric\n    __typename\n  }\n}'
-
-class DeleteMetricMutation(BaseModel):
-    """ A metric a correction supersedes is kept while the correction stands."""
-    delete_metric: ID = Field(alias='deleteMetric')
-    'Delete a metric. One a correction supersedes is kept while the correction stands'
-
-    class Arguments(BaseModel):
-        """Arguments for DeleteMetric """
-        input: DeleteMetricInput
-
-    class Meta:
-        """Meta class for DeleteMetric """
-        document = 'mutation DeleteMetric($input: DeleteMetricInput!) {\n  deleteMetric(input: $input)\n}'
-
 class CreateNetworkCollectionMutation(BaseModel):
     """No documentation found for this operation."""
     create_network_collection: NetworkCollection = Field(alias='createNetworkCollection')
@@ -9518,6 +10965,45 @@ class CreatePhasorCalibrationMutation(BaseModel):
     class Meta:
         """Meta class for CreatePhasorCalibration """
         document = 'fragment PhasorCalibration on PhasorCalibration {\n  id\n  axis\n  harmonic\n  phaseOffset\n  modulationFactor\n  reference\n  __typename\n}\n\nmutation CreatePhasorCalibration($input: CreatePhasorCalibrationInput!) {\n  createPhasorCalibration(input: $input) {\n    ...PhasorCalibration\n    __typename\n  }\n}'
+
+class CreateScalarDatasetMutation(BaseModel):
+    """ No `transform` in `derivedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE."""
+    create_scalar_dataset: ScalarDataset = Field(alias='createScalarDataset')
+    'Record one value (a quantity or a code) in a space of its own with no axes, derived from what it was computed from'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateScalarDataset """
+        input: ScalarInput
+
+    class Meta:
+        """Meta class for CreateScalarDataset """
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateScalarDataset($input: ScalarInput!) {\n  createScalarDataset(input: $input) {\n    ...ScalarDataset\n    __typename\n  }\n}'
+
+class CreateScalarDatasetsMutation(BaseModel):
+    """No documentation found for this operation."""
+    create_scalar_datasets: tuple[ScalarDataset, ...] = Field(alias='createScalarDatasets')
+    'Record many scalars in one transaction'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateScalarDatasets """
+        input: CreateScalarDatasetsInput
+
+    class Meta:
+        """Meta class for CreateScalarDatasets """
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateScalarDatasets($input: CreateScalarDatasetsInput!) {\n  createScalarDatasets(input: $input) {\n    ...ScalarDataset\n    __typename\n  }\n}'
+
+class DeleteScalarDatasetMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_scalar_dataset: ID = Field(alias='deleteScalarDataset')
+    'Delete a scalar. One a correction supersedes is kept while the correction stands'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteScalarDataset """
+        input: DeleteScalarDatasetInput
+
+    class Meta:
+        """Meta class for DeleteScalarDataset """
+        document = 'mutation DeleteScalarDataset($input: DeleteScalarDatasetInput!) {\n  deleteScalarDataset(input: $input)\n}'
 
 class CreateSceneMutation(BaseModel):
     """No documentation found for this operation."""
@@ -10352,6 +11838,136 @@ class SearchArrayDatasetsQuery(BaseModel):
     class Meta:
         """Meta class for SearchArrayDatasets """
         document = 'query SearchArrayDatasets($search: String, $values: [ID!], $fits: [FitsConstraintInput!], $limit: Int, $offset: Int = 0) {\n  options: arrayDatasets(\n    filters: { search: $search, ids: $values, fits: $fits }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label: name\n    __typename\n  }\n}'
+
+class GetAtlasQuery(BaseModel):
+    """No documentation found for this operation."""
+    atlas: Atlas
+    'Get an atlas by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetAtlas """
+        id: ID
+
+    class Meta:
+        """Meta class for GetAtlas """
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery GetAtlas($id: ID!) {\n  atlas(id: $id) {\n    ...Atlas\n    __typename\n  }\n}'
+
+class ListAtlasesQuery(BaseModel):
+    """No documentation found for this operation."""
+    atlases: tuple[Atlas, ...]
+    'List atlases: shared frames with their volumes and structure trees'
+
+    class Arguments(BaseModel):
+        """Arguments for ListAtlases """
+        filters: AtlasFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListAtlases """
+        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery ListAtlases($filters: AtlasFilter, $pagination: OffsetPaginationInput) {\n  atlases(filters: $filters, pagination: $pagination) {\n    ...Atlas\n    __typename\n  }\n}'
+
+class SearchAtlasesQueryOptions(BaseModel):
+    """An atlas: a shared frame, the volumes registered into it, and the structures its annotation volumes index"""
+    __identifier__: ClassVar[Literal['@mikro/atlas']] = '@mikro/atlas'
+    typename: Literal['Atlas'] = Field(alias='__typename', default='Atlas', exclude=True)
+    value: ID
+    label: str
+    model_config = ConfigDict(frozen=True)
+
+class SearchAtlasesQuery(BaseModel):
+    """No documentation found for this operation."""
+    options: tuple[SearchAtlasesQueryOptions, ...]
+    'List atlases: shared frames with their volumes and structure trees'
+
+    class Arguments(BaseModel):
+        """Arguments for SearchAtlases """
+        search: str | None = Field(default=None)
+        values: list[ID] | None = Field(default=None)
+
+    class Meta:
+        """Meta class for SearchAtlases """
+        document = 'query SearchAtlases($search: String, $values: [ID!]) {\n  options: atlases(\n    filters: { search: $search, ids: $values }\n    pagination: { limit: 10 }\n  ) {\n    value: id\n    label: name\n    __typename\n  }\n}'
+
+class GetAtlasStructureQuery(BaseModel):
+    """No documentation found for this operation."""
+    atlas_structure: AtlasStructure = Field(alias='atlasStructure')
+    'Get an atlas structure by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetAtlasStructure """
+        id: ID
+
+    class Meta:
+        """Meta class for GetAtlasStructure """
+        document = 'fragment AtlasStructure on AtlasStructure {\n  id\n  index\n  acronym\n  name\n  color\n  parent {\n    id\n    index\n    __typename\n  }\n  __typename\n}\n\nquery GetAtlasStructure($id: ID!) {\n  atlasStructure(id: $id) {\n    ...AtlasStructure\n    __typename\n  }\n}'
+
+class ListAtlasStructuresQuery(BaseModel):
+    """No documentation found for this operation."""
+    atlas_structures: tuple[AtlasStructure, ...] = Field(alias='atlasStructures')
+    'List atlas structures'
+
+    class Arguments(BaseModel):
+        """Arguments for ListAtlasStructures """
+        filters: AtlasStructureFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListAtlasStructures """
+        document = 'fragment AtlasStructure on AtlasStructure {\n  id\n  index\n  acronym\n  name\n  color\n  parent {\n    id\n    index\n    __typename\n  }\n  __typename\n}\n\nquery ListAtlasStructures($filters: AtlasStructureFilter, $pagination: OffsetPaginationInput) {\n  atlasStructures(filters: $filters, pagination: $pagination) {\n    ...AtlasStructure\n    __typename\n  }\n}'
+
+class SearchAtlasStructuresQueryOptions(BaseModel):
+    """One structure of an atlas: an index of its annotation volumes, a node of its tree"""
+    __identifier__: ClassVar[Literal['@mikro/atlasstructure']] = '@mikro/atlasstructure'
+    typename: Literal['AtlasStructure'] = Field(alias='__typename', default='AtlasStructure', exclude=True)
+    value: ID
+    label: str
+    model_config = ConfigDict(frozen=True)
+
+class SearchAtlasStructuresQuery(BaseModel):
+    """No documentation found for this operation."""
+    options: tuple[SearchAtlasStructuresQueryOptions, ...]
+    'List atlas structures'
+
+    class Arguments(BaseModel):
+        """Arguments for SearchAtlasStructures """
+        search: str | None = Field(default=None)
+        values: list[ID] | None = Field(default=None)
+
+    class Meta:
+        """Meta class for SearchAtlasStructures """
+        document = 'query SearchAtlasStructures($search: String, $values: [ID!]) {\n  options: atlasStructures(\n    filters: { search: $search, ids: $values }\n    pagination: { limit: 10 }\n  ) {\n    value: id\n    label: acronym\n    __typename\n  }\n}'
+
+class AtlasStructureClaimsQueryAtlasStructureClaimedDatasets(DatasetTrait, BaseModel):
+    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
+    __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
+    typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class AtlasStructureClaimsQueryAtlasStructure(BaseModel):
+    """One structure of an atlas: an index of its annotation volumes, a node of its tree"""
+    __identifier__: ClassVar[Literal['@mikro/atlasstructure']] = '@mikro/atlasstructure'
+    typename: Literal['AtlasStructure'] = Field(alias='__typename', default='AtlasStructure', exclude=True)
+    id: ID
+    claimed_datasets: tuple[AtlasStructureClaimsQueryAtlasStructureClaimedDatasets, ...] = Field(alias='claimedDatasets')
+    'Datasets claimed within it; `below` counts claims on its descendants, `coarser` claims on its ancestors'
+    model_config = ConfigDict(frozen=True)
+
+class AtlasStructureClaimsQuery(BaseModel):
+    """ Datasets claimed within a structure, or below it."""
+    atlas_structure: AtlasStructureClaimsQueryAtlasStructure = Field(alias='atlasStructure')
+    'Get an atlas structure by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for AtlasStructureClaims """
+        id: ID
+        below: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None)
+        coarser: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None)
+
+    class Meta:
+        """Meta class for AtlasStructureClaims """
+        document = 'query AtlasStructureClaims($id: ID!, $below: Boolean! = true, $coarser: Boolean! = false) {\n  atlasStructure(id: $id) {\n    id\n    claimedDatasets(below: $below, coarser: $coarser) {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n}'
 
 class AttributePlansQueryAttributePlansEdgeInput(CoordinateSystemTrait, BaseModel):
     """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
@@ -11189,6 +12805,19 @@ class PreflightDeleteSparseDatasetQuery(BaseModel):
         """Meta class for PreflightDeleteSparseDataset """
         document = 'fragment DeletePreflight on DeletePreflight {\n  target\n  casualties {\n    key\n    kind\n    id\n    name\n    depth\n    parent\n    __typename\n  }\n  blockers {\n    key\n    kind\n    id\n    reason\n    __typename\n  }\n  cascadeCounts {\n    label\n    count\n    __typename\n  }\n  truncated\n  needsCascade\n  deletable\n  __typename\n}\n\nquery PreflightDeleteSparseDataset($id: ID!) {\n  preflightDeleteSparseDataset(id: $id) {\n    ...DeletePreflight\n    __typename\n  }\n}'
 
+class PreflightDeleteScalarDatasetQuery(BaseModel):
+    """No documentation found for this operation."""
+    preflight_delete_scalar_dataset: DeletePreflight = Field(alias='preflightDeleteScalarDataset')
+    'What deleting this scalar would cost, without deleting it: what was made from it, what stops the delete, and what else goes with it'
+
+    class Arguments(BaseModel):
+        """Arguments for PreflightDeleteScalarDataset """
+        id: ID
+
+    class Meta:
+        """Meta class for PreflightDeleteScalarDataset """
+        document = 'fragment DeletePreflight on DeletePreflight {\n  target\n  casualties {\n    key\n    kind\n    id\n    name\n    depth\n    parent\n    __typename\n  }\n  blockers {\n    key\n    kind\n    id\n    reason\n    __typename\n  }\n  cascadeCounts {\n    label\n    count\n    __typename\n  }\n  truncated\n  needsCascade\n  deletable\n  __typename\n}\n\nquery PreflightDeleteScalarDataset($id: ID!) {\n  preflightDeleteScalarDataset(id: $id) {\n    ...DeletePreflight\n    __typename\n  }\n}'
+
 class PreflightDeleteMeshCollectionQuery(BaseModel):
     """No documentation found for this operation."""
     preflight_delete_mesh_collection: DeletePreflight = Field(alias='preflightDeleteMeshCollection')
@@ -11281,6 +12910,442 @@ class PreflightDeleteDerivedQuery(BaseModel):
     class Meta:
         """Meta class for PreflightDeleteDerived """
         document = 'fragment DeletePreflight on DeletePreflight {\n  target\n  casualties {\n    key\n    kind\n    id\n    name\n    depth\n    parent\n    __typename\n  }\n  blockers {\n    key\n    kind\n    id\n    reason\n    __typename\n  }\n  cascadeCounts {\n    label\n    count\n    __typename\n  }\n  truncated\n  needsCascade\n  deletable\n  __typename\n}\n\nquery PreflightDeleteDerived($kind: LineageNodeKind!, $id: ID!, $ownOnly: Boolean! = false) {\n  preflightDeleteDerived(kind: $kind, id: $id, ownOnly: $ownOnly) {\n    ...DeletePreflight\n    __typename\n  }\n}'
+
+class GetEntityKindQuery(BaseModel):
+    """No documentation found for this operation."""
+    entity_kind: EntityKind = Field(alias='entityKind')
+    'Get a kind by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetEntityKind """
+        id: ID
+
+    class Meta:
+        """Meta class for GetEntityKind """
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nquery GetEntityKind($id: ID!) {\n  entityKind(id: $id) {\n    ...EntityKind\n    __typename\n  }\n}'
+
+class ListEntityKindsQuery(BaseModel):
+    """No documentation found for this operation."""
+    entity_kinds: tuple[EntityKind, ...] = Field(alias='entityKinds')
+    'List the kinds of things (Animal, Cell, MAP2)'
+
+    class Arguments(BaseModel):
+        """Arguments for ListEntityKinds """
+        filters: EntityKindFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListEntityKinds """
+        document = 'fragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  __typename\n}\n\nquery ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...EntityKind\n    __typename\n  }\n}'
+
+class SearchEntityKindsQueryOptions(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    value: ID
+    label: str
+    model_config = ConfigDict(frozen=True)
+
+class SearchEntityKindsQuery(BaseModel):
+    """No documentation found for this operation."""
+    options: tuple[SearchEntityKindsQueryOptions, ...]
+    'List the kinds of things (Animal, Cell, MAP2)'
+
+    class Arguments(BaseModel):
+        """Arguments for SearchEntityKinds """
+        search: str | None = Field(default=None)
+        values: list[ID] | None = Field(default=None)
+        requires: list[DescriptorConstraintInput] | None = Field(default=None)
+
+    class Meta:
+        """Meta class for SearchEntityKinds """
+        document = 'query SearchEntityKinds($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!]) {\n  options: entityKinds(\n    filters: { search: $search, ids: $values, requires: $requires }\n    pagination: { limit: 10 }\n  ) {\n    value: id\n    label: key\n    __typename\n  }\n}'
+
+class GetEntityQuery(BaseModel):
+    """No documentation found for this operation."""
+    entity: Entity
+    'Get an entity by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetEntity """
+        id: ID
+
+    class Meta:
+        """Meta class for GetEntity """
+        document = 'fragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    id\n    key\n    category\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
+
+class ListEntitiesQuery(BaseModel):
+    """No documentation found for this operation."""
+    entities: tuple[Entity, ...]
+    'List entities: the things data is about and protocols happen to'
+
+    class Arguments(BaseModel):
+        """Arguments for ListEntities """
+        filters: EntityFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListEntities """
+        document = 'fragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    id\n    key\n    category\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
+
+class SearchEntitiesQueryOptions(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    value: ID
+    label: str
+    model_config = ConfigDict(frozen=True)
+
+class SearchEntitiesQuery(BaseModel):
+    """No documentation found for this operation."""
+    options: tuple[SearchEntitiesQueryOptions, ...]
+    'List entities: the things data is about and protocols happen to'
+
+    class Arguments(BaseModel):
+        """Arguments for SearchEntities """
+        search: str | None = Field(default=None)
+        values: list[ID] | None = Field(default=None)
+        requires: list[DescriptorConstraintInput] | None = Field(default=None)
+
+    class Meta:
+        """Meta class for SearchEntities """
+        document = 'query SearchEntities($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!]) {\n  options: entities(\n    filters: { search: $search, ids: $values, requires: $requires }\n    pagination: { limit: 10 }\n  ) {\n    value: id\n    label: name\n    __typename\n  }\n}'
+
+class EntityHistoryQueryEntityHistory(BaseModel):
+    """An entity in a role of an event"""
+    typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
+    role: str
+    parameters: Any
+    "Its own parameter values (a reagent's volume)"
+    event: ProtocolEvent
+    model_config = ConfigDict(frozen=True)
+
+class EntityHistoryQueryEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    history: tuple[EntityHistoryQueryEntityHistory, ...]
+    'Its protocol events in time order, current versions only; `inherited` adds those of what it is part of'
+    model_config = ConfigDict(frozen=True)
+
+class EntityHistoryQuery(BaseModel):
+    """ Its protocol events, current versions only; `inherited` adds those of what it is part of."""
+    entity: EntityHistoryQueryEntity
+    'Get an entity by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for EntityHistory """
+        id: ID
+        inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None)
+
+    class Meta:
+        """Meta class for EntityHistory """
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery EntityHistory($id: ID!, $inherited: Boolean! = true) {\n  entity(id: $id) {\n    history(inherited: $inherited) {\n      role\n      parameters\n      event {\n        ...ProtocolEvent\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}'
+
+class EntityScalarsQueryEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    scalars: tuple[ScalarDataset, ...]
+    'Scalars about it: measuring it, or computed one hop from data that measures or marks it'
+    model_config = ConfigDict(frozen=True)
+
+class EntityScalarsQuery(BaseModel):
+    """ Scalars about an entity: its own, and those one hop below data that measures or marks it."""
+    entity: EntityScalarsQueryEntity
+    'Get an entity by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for EntityScalars """
+        id: ID
+        key: str | None = Field(default=None)
+
+    class Meta:
+        """Meta class for EntityScalars """
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery EntityScalars($id: ID!, $key: String) {\n  entity(id: $id) {\n    scalars(key: $key) {\n      ...ScalarDataset\n      __typename\n    }\n    __typename\n  }\n}'
+
+class ListInstanceMentionsQuery(BaseModel):
+    """No documentation found for this operation."""
+    instance_mentions: tuple[InstanceMention, ...] = Field(alias='instanceMentions')
+    'List instance mentions: data about a thing (MEASURES) or showing where it is (MARKS)'
+
+    class Arguments(BaseModel):
+        """Arguments for ListInstanceMentions """
+        filters: InstanceMentionFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListInstanceMentions """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nquery ListInstanceMentions($filters: InstanceMentionFilter, $pagination: OffsetPaginationInput) {\n  instanceMentions(filters: $filters, pagination: $pagination) {\n    ...InstanceMention\n    __typename\n  }\n}'
+
+class ListClassMentionsQuery(BaseModel):
+    """No documentation found for this operation."""
+    class_mentions: tuple[ClassMention, ...] = Field(alias='classMentions')
+    'List class mentions: data showing a kind (LABELS) or one of it (CLASSIFIES)'
+
+    class Arguments(BaseModel):
+        """Arguments for ListClassMentions """
+        filters: ClassMentionFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListClassMentions """
+        document = 'fragment ClassMention on ClassMention {\n  id\n  verb\n  kind {\n    id\n    key\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  __typename\n}\n\nquery ListClassMentions($filters: ClassMentionFilter, $pagination: OffsetPaginationInput) {\n  classMentions(filters: $filters, pagination: $pagination) {\n    ...ClassMention\n    __typename\n  }\n}'
+
+class GetProtocolQuery(BaseModel):
+    """No documentation found for this operation."""
+    protocol: Protocol
+    'Get a protocol by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetProtocol """
+        id: ID
+
+    class Meta:
+        """Meta class for GetProtocol """
+        document = 'fragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds\n    categories\n    min\n    max\n    __typename\n  }\n  parameters {\n    key\n    type\n    unit\n    __typename\n  }\n  participantParameters {\n    key\n    type\n    unit\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocol($id: ID!) {\n  protocol(id: $id) {\n    ...Protocol\n    __typename\n  }\n}'
+
+class ListProtocolsQuery(BaseModel):
+    """No documentation found for this operation."""
+    protocols: tuple[Protocol, ...]
+    'List protocols'
+
+    class Arguments(BaseModel):
+        """Arguments for ListProtocols """
+        filters: ProtocolFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListProtocols """
+        document = 'fragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds\n    categories\n    min\n    max\n    __typename\n  }\n  parameters {\n    key\n    type\n    unit\n    __typename\n  }\n  participantParameters {\n    key\n    type\n    unit\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'
+
+class SearchProtocolsQueryOptions(BaseModel):
+    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
+    __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
+    typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
+    value: ID
+    label: str
+    model_config = ConfigDict(frozen=True)
+
+class SearchProtocolsQuery(BaseModel):
+    """No documentation found for this operation."""
+    options: tuple[SearchProtocolsQueryOptions, ...]
+    'List protocols'
+
+    class Arguments(BaseModel):
+        """Arguments for SearchProtocols """
+        search: str | None = Field(default=None)
+        values: list[ID] | None = Field(default=None)
+        requires: list[DescriptorConstraintInput] | None = Field(default=None)
+
+    class Meta:
+        """Meta class for SearchProtocols """
+        document = 'query SearchProtocols($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!]) {\n  options: protocols(\n    filters: { search: $search, ids: $values, requires: $requires }\n    pagination: { limit: 10 }\n  ) {\n    value: id\n    label: name\n    __typename\n  }\n}'
+
+class GetProtocolEventQuery(BaseModel):
+    """No documentation found for this operation."""
+    protocol_event: ProtocolEvent = Field(alias='protocolEvent')
+    'Get a protocol event by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetProtocolEvent """
+        id: ID
+
+    class Meta:
+        """Meta class for GetProtocolEvent """
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocolEvent($id: ID!) {\n  protocolEvent(id: $id) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+
+class ListProtocolEventsQuery(BaseModel):
+    """No documentation found for this operation."""
+    protocol_events: tuple[ProtocolEvent, ...] = Field(alias='protocolEvents')
+    'List protocol events'
+
+    class Arguments(BaseModel):
+        """Arguments for ListProtocolEvents """
+        filters: ProtocolEventFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListProtocolEvents """
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocolEvents($filters: ProtocolEventFilter, $pagination: OffsetPaginationInput) {\n  protocolEvents(filters: $filters, pagination: $pagination) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+
+class GetProjectQuery(BaseModel):
+    """No documentation found for this operation."""
+    project: Project
+    'Get a project by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetProject """
+        id: ID
+
+    class Meta:
+        """Meta class for GetProject """
+        document = 'fragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}\n\nquery GetProject($id: ID!) {\n  project(id: $id) {\n    ...Project\n    __typename\n  }\n}'
+
+class ListProjectsQuery(BaseModel):
+    """No documentation found for this operation."""
+    projects: tuple[Project, ...]
+    'List projects: pieces of work and the entities they cover'
+
+    class Arguments(BaseModel):
+        """Arguments for ListProjects """
+        filters: ProjectFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListProjects """
+        document = 'fragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}\n\nquery ListProjects($filters: ProjectFilter, $pagination: OffsetPaginationInput) {\n  projects(filters: $filters, pagination: $pagination) {\n    ...Project\n    __typename\n  }\n}'
+
+class SearchProjectsQueryOptions(BaseModel):
+    """One piece of work, such as a study: the entities added to it, and everything they are made of"""
+    __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
+    typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)
+    value: ID
+    label: str
+    model_config = ConfigDict(frozen=True)
+
+class SearchProjectsQuery(BaseModel):
+    """No documentation found for this operation."""
+    options: tuple[SearchProjectsQueryOptions, ...]
+    'List projects: pieces of work and the entities they cover'
+
+    class Arguments(BaseModel):
+        """Arguments for SearchProjects """
+        search: str | None = Field(default=None)
+        values: list[ID] | None = Field(default=None)
+        requires: list[DescriptorConstraintInput] | None = Field(default=None)
+
+    class Meta:
+        """Meta class for SearchProjects """
+        document = 'query SearchProjects($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!]) {\n  options: projects(\n    filters: { search: $search, ids: $values, requires: $requires }\n    pagination: { limit: 10 }\n  ) {\n    value: id\n    label: name\n    __typename\n  }\n}'
+
+class ProjectScalarsQueryProject(BaseModel):
+    """One piece of work, such as a study: the entities added to it, and everything they are made of"""
+    __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
+    typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)
+    scalars: tuple[ScalarDataset, ...]
+    'Scalars about its entities and their parts: measuring them, or computed one hop from data that does'
+    model_config = ConfigDict(frozen=True)
+
+class ProjectScalarsQuery(BaseModel):
+    """No documentation found for this operation."""
+    project: ProjectScalarsQueryProject
+    'Get a project by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for ProjectScalars """
+        id: ID
+        key: str | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ProjectScalars """
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ProjectScalars($id: ID!, $key: String) {\n  project(id: $id) {\n    scalars(key: $key) {\n      ...ScalarDataset\n      __typename\n    }\n    __typename\n  }\n}'
+
+class EntityMeasuredQueryEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    measured: tuple[MeasuredNode, ...]
+    'What was measured from the data pointing at it (MEASURED derivation edges), and from what was made from that data. Walked on every read, nothing stored; the first 100 pieces of data count'
+    model_config = ConfigDict(frozen=True)
+
+class EntityMeasuredQuery(BaseModel):
+    """ What was measured from the data pointing at an entity (MEASURED edges), walked at query time."""
+    entity: EntityMeasuredQueryEntity
+    'Get an entity by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for EntityMeasured """
+        id: ID
+
+    class Meta:
+        """Meta class for EntityMeasured """
+        document = 'fragment MeasuredNode on MeasuredNode {\n  key\n  kind\n  id\n  name\n  root\n  source {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nquery EntityMeasured($id: ID!) {\n  entity(id: $id) {\n    measured {\n      ...MeasuredNode\n      __typename\n    }\n    __typename\n  }\n}'
+
+class ProjectMeasuredQueryProject(BaseModel):
+    """One piece of work, such as a study: the entities added to it, and everything they are made of"""
+    __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
+    typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)
+    measured: tuple[MeasuredNode, ...]
+    'What was measured from the data pointing at its entities and their parts (MEASURED derivation edges), and from what was made from that data. Walked on every read, nothing stored; the first 100 pieces of data count'
+    model_config = ConfigDict(frozen=True)
+
+class ProjectMeasuredQuery(BaseModel):
+    """No documentation found for this operation."""
+    project: ProjectMeasuredQueryProject
+    'Get a project by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for ProjectMeasured """
+        id: ID
+
+    class Meta:
+        """Meta class for ProjectMeasured """
+        document = 'fragment MeasuredNode on MeasuredNode {\n  key\n  kind\n  id\n  name\n  root\n  source {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nquery ProjectMeasured($id: ID!) {\n  project(id: $id) {\n    measured {\n      ...MeasuredNode\n      __typename\n    }\n    __typename\n  }\n}'
+
+class MeasuredFromQuery(BaseModel):
+    """ What was measured from data, and (viaDerived) from what was made from it."""
+    measured: tuple[MeasuredNode, ...]
+    'What was measured from each start: the children of its derivation edges declared MEASURED (a table of per-object intensities, a length, a count, a trace). With `viaDerived` (the default) also what was measured from anything made from it within `down` hops -- a deconvolution, a crop, a mask -- with `source` naming where. Computed on every read; nothing is stored'
+
+    class Arguments(BaseModel):
+        """Arguments for MeasuredFrom """
+        starts: list[LineageRootInput]
+        via_derived: Annotated[bool | None, GraphQLDefault('True')] = Field(validation_alias=AliasChoices('via_derived', 'viaDerived'), serialization_alias='viaDerived', default=None)
+
+    class Meta:
+        """Meta class for MeasuredFrom """
+        document = 'fragment MeasuredNode on MeasuredNode {\n  key\n  kind\n  id\n  name\n  root\n  source {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nquery MeasuredFrom($starts: [LineageRootInput!]!, $viaDerived: Boolean! = true) {\n  measured(starts: $starts, viaDerived: $viaDerived) {\n    ...MeasuredNode\n    __typename\n  }\n}'
+
+class GetMeasurementEventQuery(BaseModel):
+    """No documentation found for this operation."""
+    measurement_event: MeasurementEvent = Field(alias='measurementEvent')
+    'Get a measurement by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetMeasurementEvent """
+        id: ID
+
+    class Meta:
+        """Meta class for GetMeasurementEvent """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  retracts\n  protocol {\n    id\n    name\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery GetMeasurementEvent($id: ID!) {\n  measurementEvent(id: $id) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+
+class ListMeasurementEventsQuery(BaseModel):
+    """No documentation found for this operation."""
+    measurement_events: tuple[MeasurementEvent, ...] = Field(alias='measurementEvents')
+    'List measurements: each time data was acquired, of what and where'
+
+    class Arguments(BaseModel):
+        """Arguments for ListMeasurementEvents """
+        filters: MeasurementEventFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListMeasurementEvents """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  retracts\n  protocol {\n    id\n    name\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery ListMeasurementEvents($filters: MeasurementEventFilter, $pagination: OffsetPaginationInput) {\n  measurementEvents(filters: $filters, pagination: $pagination) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+
+class EntityMeasurementsQueryEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    measurements: tuple[MeasurementEvent, ...]
+    'Its measurements in time order, current records only; `inherited` adds those of what it is part of, `parts` those of what it is made of'
+    model_config = ConfigDict(frozen=True)
+
+class EntityMeasurementsQuery(BaseModel):
+    """No documentation found for this operation."""
+    entity: EntityMeasurementsQueryEntity
+    'Get an entity by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for EntityMeasurements """
+        id: ID
+        inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None)
+        parts: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None)
+
+    class Meta:
+        """Meta class for EntityMeasurements """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  retracts\n  protocol {\n    id\n    name\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {\n  entity(id: $id) {\n    measurements(inherited: $inherited, parts: $parts) {\n      ...MeasurementEvent\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetFileQuery(BaseModel):
     """No documentation found for this operation."""
@@ -12235,60 +14300,6 @@ class SearchMeshCollectionsQuery(BaseModel):
         """Meta class for SearchMeshCollections """
         document = 'query SearchMeshCollections($search: String, $values: [ID!], $limit: Int, $offset: Int = 0) {\n  options: meshCollections(\n    filters: { search: $search, ids: $values }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label\n    __typename\n  }\n}'
 
-class GetMetricQuery(BaseModel):
-    """No documentation found for this operation."""
-    metric: Metric
-    'Get a single metric by ID'
-
-    class Arguments(BaseModel):
-        """Arguments for GetMetric """
-        id: ID
-
-    class Meta:
-        """Meta class for GetMetric """
-        document = 'fragment Metric on Metric {\n  descriptors\n  id\n  uuid\n  key\n  magnitude\n  unit\n  code\n  target {\n    id\n    identifier\n    object\n    uuid\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  producerApp\n  producerVersion\n  createdAt\n  __typename\n}\n\nquery GetMetric($id: ID!) {\n  metric(id: $id) {\n    ...Metric\n    __typename\n  }\n}'
-
-class SearchMetricsQueryOptions(BaseModel):
-    """One value recorded about an annotation or a dataset, by an app or a person: a quantity (`magnitude` in `unit`) or a `code` a process emitted. Immutable: a correction is a new metric that `supersedes` it. What a metric means is not said here: kraph, reading every metric from mikro's change feed, says it"""
-    __identifier__: ClassVar[Literal['@mikro/metric']] = '@mikro/metric'
-    typename: Literal['Metric'] = Field(alias='__typename', default='Metric', exclude=True)
-    value: ID
-    label: str
-    'What was measured, namespaced by who measured it: `ais_suite.measure_profile/threshold_distance`, `user:<sub>/spine_count`'
-    model_config = ConfigDict(frozen=True)
-
-class SearchMetricsQuery(BaseModel):
-    """ What a port's picker asks: `$requires` is the port's own constraints, handed on
- unchanged. A metric has no name, so it is searched and labelled by its key."""
-    options: tuple[SearchMetricsQueryOptions, ...]
-    'List metrics: values recorded about annotations and datasets, by apps and people'
-
-    class Arguments(BaseModel):
-        """Arguments for SearchMetrics """
-        search: str | None = Field(default=None)
-        values: list[ID] | None = Field(default=None)
-        requires: list[DescriptorConstraintInput] | None = Field(default=None)
-        limit: int | None = Field(default=None)
-        offset: Annotated[int | None, GraphQLDefault('0')] = Field(default=None)
-
-    class Meta:
-        """Meta class for SearchMetrics """
-        document = 'query SearchMetrics($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!], $limit: Int, $offset: Int = 0) {\n  options: metrics(\n    filters: { key: { iContains: $search }, ids: $values, requires: $requires }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label: key\n    __typename\n  }\n}'
-
-class ListMetricsQuery(BaseModel):
-    """No documentation found for this operation."""
-    metrics: tuple[Metric, ...]
-    'List metrics: values recorded about annotations and datasets, by apps and people'
-
-    class Arguments(BaseModel):
-        """Arguments for ListMetrics """
-        filters: MetricFilter | None = Field(default=None)
-        pagination: OffsetPaginationInput | None = Field(default=None)
-
-    class Meta:
-        """Meta class for ListMetrics """
-        document = 'fragment Metric on Metric {\n  descriptors\n  id\n  uuid\n  key\n  magnitude\n  unit\n  code\n  target {\n    id\n    identifier\n    object\n    uuid\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  producerApp\n  producerVersion\n  createdAt\n  __typename\n}\n\nquery ListMetrics($filters: MetricFilter, $pagination: OffsetPaginationInput) {\n  metrics(filters: $filters, pagination: $pagination) {\n    ...Metric\n    __typename\n  }\n}'
-
 class GetNetworkCollectionQuery(BaseModel):
     """No documentation found for this operation."""
     network_collection: NetworkCollection = Field(alias='networkCollection')
@@ -12340,6 +14351,59 @@ class SearchNetworkCollectionsQuery(BaseModel):
     class Meta:
         """Meta class for SearchNetworkCollections """
         document = 'query SearchNetworkCollections($search: String, $values: [ID!], $limit: Int, $offset: Int = 0) {\n  options: networkCollections(\n    filters: { search: $search, ids: $values }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label\n    __typename\n  }\n}'
+
+class GetScalarDatasetQuery(BaseModel):
+    """No documentation found for this operation."""
+    scalar_dataset: ScalarDataset = Field(alias='scalarDataset')
+    'Get a single scalar dataset by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetScalarDataset """
+        id: ID
+
+    class Meta:
+        """Meta class for GetScalarDataset """
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery GetScalarDataset($id: ID!) {\n  scalarDataset(id: $id) {\n    ...ScalarDataset\n    __typename\n  }\n}'
+
+class ListScalarDatasetsQuery(BaseModel):
+    """No documentation found for this operation."""
+    scalar_datasets: tuple[ScalarDataset, ...] = Field(alias='scalarDatasets')
+    'List scalar datasets: single values (a quantity or a code), each derived from what it was computed from'
+
+    class Arguments(BaseModel):
+        """Arguments for ListScalarDatasets """
+        filters: ScalarDatasetFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListScalarDatasets """
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ListScalarDatasets($filters: ScalarDatasetFilter, $pagination: OffsetPaginationInput) {\n  scalarDatasets(filters: $filters, pagination: $pagination) {\n    ...ScalarDataset\n    __typename\n  }\n}'
+
+class SearchScalarDatasetsQueryOptions(BaseModel):
+    """One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it"""
+    __identifier__: ClassVar[Literal['@mikro/scalardataset']] = '@mikro/scalardataset'
+    typename: Literal['ScalarDataset'] = Field(alias='__typename', default='ScalarDataset', exclude=True)
+    value: ID
+    label: str
+    'What was measured, namespaced by who measured it: `ais_suite/ais_length`'
+    model_config = ConfigDict(frozen=True)
+
+class SearchScalarDatasetsQuery(BaseModel):
+    """ Searched by key, narrowed by what the port requires."""
+    options: tuple[SearchScalarDatasetsQueryOptions, ...]
+    'List scalar datasets: single values (a quantity or a code), each derived from what it was computed from'
+
+    class Arguments(BaseModel):
+        """Arguments for SearchScalarDatasets """
+        search: str | None = Field(default=None)
+        values: list[ID] | None = Field(default=None)
+        requires: list[DescriptorConstraintInput] | None = Field(default=None)
+        limit: int | None = Field(default=None)
+        offset: Annotated[int | None, GraphQLDefault('0')] = Field(default=None)
+
+    class Meta:
+        """Meta class for SearchScalarDatasets """
+        document = 'query SearchScalarDatasets($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!], $limit: Int, $offset: Int = 0) {\n  options: scalarDatasets(\n    filters: { key: { iContains: $search }, ids: $values, requires: $requires }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label: key\n    __typename\n  }\n}'
 
 class GetSceneQuery(BaseModel):
     """No documentation found for this operation."""
@@ -13364,6 +15428,296 @@ Returns:
             _input['cascade'] = cascade
         variables['input'] = _input
         return self.execute(DeleteArrayDatasetMutation, variables, task=task).delete_array_dataset
+
+    async def acreate_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible, structures: Iterable[AtlasStructureInput], version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+        """CreateAtlas 
+ With `reference`, get-or-create: the same reference names the same atlas.
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    frame: The shared coordinate system its volumes are registered into
+    structure_table: A table dataset whose one coordinate is an INDEX column: the structure index
+    structures: One structure: its index in annotation volumes, and its parent's (required) (list) (required)
+    version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    reference: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Atlas
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        _input['frame'] = frame
+        _input['structureTable'] = structure_table
+        _input['structures'] = structures
+        if version is not UNSET:
+            _input['version'] = version
+        if description is not UNSET:
+            _input['description'] = description
+        if source is not UNSET:
+            _input['source'] = source
+        if reference is not UNSET:
+            _input['reference'] = reference
+        variables['input'] = _input
+        return (await self.aexecute(CreateAtlasMutation, variables, task=task)).create_atlas
+
+    def create_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible, structures: Iterable[AtlasStructureInput], version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+        """CreateAtlas 
+ With `reference`, get-or-create: the same reference names the same atlas.
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    frame: The shared coordinate system its volumes are registered into
+    structure_table: A table dataset whose one coordinate is an INDEX column: the structure index
+    structures: One structure: its index in annotation volumes, and its parent's (required) (list) (required)
+    version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    reference: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Atlas
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        _input['frame'] = frame
+        _input['structureTable'] = structure_table
+        _input['structures'] = structures
+        if version is not UNSET:
+            _input['version'] = version
+        if description is not UNSET:
+            _input['description'] = description
+        if source is not UNSET:
+            _input['source'] = source
+        if reference is not UNSET:
+            _input['reference'] = reference
+        variables['input'] = _input
+        return self.execute(CreateAtlasMutation, variables, task=task).create_atlas
+
+    async def aupdate_atlas(self, id: IDCoercible, name: str | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+        """UpdateAtlas 
+
+Rename or redescribe an atlas
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Atlas
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if version is not UNSET:
+            _input['version'] = version
+        if description is not UNSET:
+            _input['description'] = description
+        if source is not UNSET:
+            _input['source'] = source
+        variables['input'] = _input
+        return (await self.aexecute(UpdateAtlasMutation, variables, task=task)).update_atlas
+
+    def update_atlas(self, id: IDCoercible, name: str | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+        """UpdateAtlas 
+
+Rename or redescribe an atlas
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Atlas
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if version is not UNSET:
+            _input['version'] = version
+        if description is not UNSET:
+            _input['description'] = description
+        if source is not UNSET:
+            _input['source'] = source
+        variables['input'] = _input
+        return self.execute(UpdateAtlasMutation, variables, task=task).update_atlas
+
+    async def adelete_atlas(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteAtlas 
+
+Delete an atlas and its structures
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(DeleteAtlasMutation, variables, task=task)).delete_atlas
+
+    def delete_atlas(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteAtlas 
+
+Delete an atlas and its structures
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(DeleteAtlasMutation, variables, task=task).delete_atlas
+
+    async def aadd_atlas_volume(self, atlas: IDCoercible, dataset: IDCoercible, role: VolumeRole, resolution: float | None | UnsetType=UNSET, task: TaskLike | None=None) -> AtlasVolume:
+        """AddAtlasVolume 
+
+Add a template or annotation volume to an atlas
+
+Args:
+    atlas: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    dataset: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    role: VolumeRole (required)
+    resolution: Voxel size in the frame's length unit
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    AtlasVolume
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['atlas'] = atlas
+        _input['dataset'] = dataset
+        _input['role'] = role
+        if resolution is not UNSET:
+            _input['resolution'] = resolution
+        variables['input'] = _input
+        return (await self.aexecute(AddAtlasVolumeMutation, variables, task=task)).add_atlas_volume
+
+    def add_atlas_volume(self, atlas: IDCoercible, dataset: IDCoercible, role: VolumeRole, resolution: float | None | UnsetType=UNSET, task: TaskLike | None=None) -> AtlasVolume:
+        """AddAtlasVolume 
+
+Add a template or annotation volume to an atlas
+
+Args:
+    atlas: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    dataset: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    role: VolumeRole (required)
+    resolution: Voxel size in the frame's length unit
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    AtlasVolume
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['atlas'] = atlas
+        _input['dataset'] = dataset
+        _input['role'] = role
+        if resolution is not UNSET:
+            _input['resolution'] = resolution
+        variables['input'] = _input
+        return self.execute(AddAtlasVolumeMutation, variables, task=task).add_atlas_volume
+
+    async def aremove_atlas_volume(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """RemoveAtlasVolume 
+
+Remove a volume from its atlas
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(RemoveAtlasVolumeMutation, variables, task=task)).remove_atlas_volume
+
+    def remove_atlas_volume(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """RemoveAtlasVolume 
+
+Remove a volume from its atlas
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(RemoveAtlasVolumeMutation, variables, task=task).remove_atlas_volume
+
+    async def aclaim_atlas_structure(self, dataset: IDCoercible, structure: IDCoercible, task: TaskLike | None=None) -> Annotated[ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation, Field(discriminator='typename')] | ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll:
+        """ClaimAtlasStructure 
+ Region tier: a CONSTANT key from the dataset's space into the structure space.
+
+Args:
+    dataset: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    structure: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Transformation
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['dataset'] = dataset
+        _input['structure'] = structure
+        variables['input'] = _input
+        return (await self.aexecute(ClaimAtlasStructureMutation, variables, task=task)).claim_atlas_structure
+
+    def claim_atlas_structure(self, dataset: IDCoercible, structure: IDCoercible, task: TaskLike | None=None) -> Annotated[ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation, Field(discriminator='typename')] | ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll:
+        """ClaimAtlasStructure 
+ Region tier: a CONSTANT key from the dataset's space into the structure space.
+
+Args:
+    dataset: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    structure: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Transformation
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['dataset'] = dataset
+        _input['structure'] = structure
+        variables['input'] = _input
+        return self.execute(ClaimAtlasStructureMutation, variables, task=task).claim_atlas_structure
 
     async def acreate_chart(self, name: str, description: str | None | UnsetType=UNSET, coordinate_system: IDCoercible | None | UnsetType=UNSET, axis: PhysicalAxisInput | None | UnsetType=UNSET, layout: ChartLayout | UnsetType=UNSET, task: TaskLike | None=None) -> Chart:
         """CreateChart 
@@ -16446,6 +18800,1150 @@ Returns:
         if own_only is not UNSET:
             variables['ownOnly'] = own_only
         return self.execute(DeleteDerivedMutation, variables, task=task).delete_derived
+
+    async def aensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+        """EnsureEntityKind 
+ Get-or-create by key.
+
+Args:
+    key: One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`
+    label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    category: What its entities are; an existing kind without one takes it
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityKind
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['key'] = key
+        if label is not UNSET:
+            _input['label'] = label
+        if description is not UNSET:
+            _input['description'] = description
+        if category is not UNSET:
+            _input['category'] = category
+        variables['input'] = _input
+        return (await self.aexecute(EnsureEntityKindMutation, variables, task=task)).ensure_entity_kind
+
+    def ensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+        """EnsureEntityKind 
+ Get-or-create by key.
+
+Args:
+    key: One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`
+    label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    category: What its entities are; an existing kind without one takes it
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityKind
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['key'] = key
+        if label is not UNSET:
+            _input['label'] = label
+        if description is not UNSET:
+            _input['description'] = description
+        if category is not UNSET:
+            _input['category'] = category
+        variables['input'] = _input
+        return self.execute(EnsureEntityKindMutation, variables, task=task).ensure_entity_kind
+
+    async def adelete_entity_kind(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteEntityKind 
+
+Delete a kind nothing is of and nothing mentions
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(DeleteEntityKindMutation, variables, task=task)).delete_entity_kind
+
+    def delete_entity_kind(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteEntityKind 
+
+Delete a kind nothing is of and nothing mentions
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(DeleteEntityKindMutation, variables, task=task).delete_entity_kind
+
+    async def acreate_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+        """CreateEntity 
+ With `reference`, get-or-create: the same reference names the same entity.
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    kind: Its kind, by id
+    kind_key: Its kind, by key (made on first ask)
+    part_of: The one thing it is part of
+    frame: Its own coordinate system, if it has one
+    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Entity
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if kind is not UNSET:
+            _input['kind'] = kind
+        if kind_key is not UNSET:
+            _input['kindKey'] = kind_key
+        if part_of is not UNSET:
+            _input['partOf'] = part_of
+        if frame is not UNSET:
+            _input['frame'] = frame
+        if reference is not UNSET:
+            _input['reference'] = reference
+        if description is not UNSET:
+            _input['description'] = description
+        variables['input'] = _input
+        return (await self.aexecute(CreateEntityMutation, variables, task=task)).create_entity
+
+    def create_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+        """CreateEntity 
+ With `reference`, get-or-create: the same reference names the same entity.
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    kind: Its kind, by id
+    kind_key: Its kind, by key (made on first ask)
+    part_of: The one thing it is part of
+    frame: Its own coordinate system, if it has one
+    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Entity
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if kind is not UNSET:
+            _input['kind'] = kind
+        if kind_key is not UNSET:
+            _input['kindKey'] = kind_key
+        if part_of is not UNSET:
+            _input['partOf'] = part_of
+        if frame is not UNSET:
+            _input['frame'] = frame
+        if reference is not UNSET:
+            _input['reference'] = reference
+        if description is not UNSET:
+            _input['description'] = description
+        variables['input'] = _input
+        return self.execute(CreateEntityMutation, variables, task=task).create_entity
+
+    async def aupdate_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+        """UpdateEntity 
+
+Rename or redescribe an entity, or set its frame
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    frame: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Entity
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if frame is not UNSET:
+            _input['frame'] = frame
+        variables['input'] = _input
+        return (await self.aexecute(UpdateEntityMutation, variables, task=task)).update_entity
+
+    def update_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+        """UpdateEntity 
+
+Rename or redescribe an entity, or set its frame
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    frame: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Entity
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if frame is not UNSET:
+            _input['frame'] = frame
+        variables['input'] = _input
+        return self.execute(UpdateEntityMutation, variables, task=task).update_entity
+
+    async def adelete_entity(self, id: IDCoercible, cascade: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ID:
+        """DeleteEntity 
+
+Delete an entity; refused while it has parts, mentions or participations unless `cascade`
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    cascade: The `Boolean` scalar type represents `true` or `false`. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if cascade is not UNSET:
+            _input['cascade'] = cascade
+        variables['input'] = _input
+        return (await self.aexecute(DeleteEntityMutation, variables, task=task)).delete_entity
+
+    def delete_entity(self, id: IDCoercible, cascade: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ID:
+        """DeleteEntity 
+
+Delete an entity; refused while it has parts, mentions or participations unless `cascade`
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    cascade: The `Boolean` scalar type represents `true` or `false`. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if cascade is not UNSET:
+            _input['cascade'] = cascade
+        variables['input'] = _input
+        return self.execute(DeleteEntityMutation, variables, task=task).delete_entity
+
+    async def acreate_instance_mention(self, verb: InstanceVerb, entity: IDCoercible, source: MentionSourceInput, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+        """CreateInstanceMention 
+
+Say data is about a thing (MEASURES) or shows where it is (MARKS)
+
+Args:
+    verb: InstanceVerb (required)
+    entity: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    source: What a mention points from: exactly one (`label` goes with `segmentation`) (required)
+    measurement: (MEASURES from an anchor) The measurement that acquired the data
+    region: (MEASURES from an anchor) Where in the entity: a REGION kind's id
+    region_key: As `region`, by key (made as a REGION on first ask)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    InstanceMention
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['verb'] = verb
+        _input['entity'] = entity
+        _input['source'] = source
+        if measurement is not UNSET:
+            _input['measurement'] = measurement
+        if region is not UNSET:
+            _input['region'] = region
+        if region_key is not UNSET:
+            _input['regionKey'] = region_key
+        variables['input'] = _input
+        return (await self.aexecute(CreateInstanceMentionMutation, variables, task=task)).create_instance_mention
+
+    def create_instance_mention(self, verb: InstanceVerb, entity: IDCoercible, source: MentionSourceInput, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+        """CreateInstanceMention 
+
+Say data is about a thing (MEASURES) or shows where it is (MARKS)
+
+Args:
+    verb: InstanceVerb (required)
+    entity: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    source: What a mention points from: exactly one (`label` goes with `segmentation`) (required)
+    measurement: (MEASURES from an anchor) The measurement that acquired the data
+    region: (MEASURES from an anchor) Where in the entity: a REGION kind's id
+    region_key: As `region`, by key (made as a REGION on first ask)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    InstanceMention
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['verb'] = verb
+        _input['entity'] = entity
+        _input['source'] = source
+        if measurement is not UNSET:
+            _input['measurement'] = measurement
+        if region is not UNSET:
+            _input['region'] = region
+        if region_key is not UNSET:
+            _input['regionKey'] = region_key
+        variables['input'] = _input
+        return self.execute(CreateInstanceMentionMutation, variables, task=task).create_instance_mention
+
+    async def acreate_class_mention(self, verb: ClassVerb, source: MentionSourceInput, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ClassMention:
+        """CreateClassMention 
+
+Say data shows a kind (LABELS) or one of it (CLASSIFIES)
+
+Args:
+    verb: ClassVerb (required)
+    source: What a mention points from: exactly one (`label` goes with `segmentation`) (required)
+    kind: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    kind_key: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ClassMention
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['verb'] = verb
+        _input['source'] = source
+        if kind is not UNSET:
+            _input['kind'] = kind
+        if kind_key is not UNSET:
+            _input['kindKey'] = kind_key
+        variables['input'] = _input
+        return (await self.aexecute(CreateClassMentionMutation, variables, task=task)).create_class_mention
+
+    def create_class_mention(self, verb: ClassVerb, source: MentionSourceInput, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ClassMention:
+        """CreateClassMention 
+
+Say data shows a kind (LABELS) or one of it (CLASSIFIES)
+
+Args:
+    verb: ClassVerb (required)
+    source: What a mention points from: exactly one (`label` goes with `segmentation`) (required)
+    kind: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    kind_key: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ClassMention
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['verb'] = verb
+        _input['source'] = source
+        if kind is not UNSET:
+            _input['kind'] = kind
+        if kind_key is not UNSET:
+            _input['kindKey'] = kind_key
+        variables['input'] = _input
+        return self.execute(CreateClassMentionMutation, variables, task=task).create_class_mention
+
+    async def amention_labels(self, segmentation: IDCoercible, instances: Iterable[LabelInstanceInput] | None | UnsetType=UNSET, classes: Iterable[LabelClassInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MentionLabelsMutationMentionLabels:
+        """MentionLabels 
+ A whole mask in one call: instance labels to entities, class labels to kinds.
+
+Args:
+    segmentation: The anchor carrying the mask's Segmentation spoke
+    instances: One mask value and the entity it marks (required) (list)
+    classes: One mask value and the kind it classifies (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MentionLabelsMutationMentionLabels
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['segmentation'] = segmentation
+        if instances is not UNSET:
+            _input['instances'] = instances
+        if classes is not UNSET:
+            _input['classes'] = classes
+        variables['input'] = _input
+        return (await self.aexecute(MentionLabelsMutation, variables, task=task)).mention_labels
+
+    def mention_labels(self, segmentation: IDCoercible, instances: Iterable[LabelInstanceInput] | None | UnsetType=UNSET, classes: Iterable[LabelClassInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MentionLabelsMutationMentionLabels:
+        """MentionLabels 
+ A whole mask in one call: instance labels to entities, class labels to kinds.
+
+Args:
+    segmentation: The anchor carrying the mask's Segmentation spoke
+    instances: One mask value and the entity it marks (required) (list)
+    classes: One mask value and the kind it classifies (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MentionLabelsMutationMentionLabels
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['segmentation'] = segmentation
+        if instances is not UNSET:
+            _input['instances'] = instances
+        if classes is not UNSET:
+            _input['classes'] = classes
+        variables['input'] = _input
+        return self.execute(MentionLabelsMutation, variables, task=task).mention_labels
+
+    async def adelete_instance_mention(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteInstanceMention 
+
+Delete an instance mention
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(DeleteInstanceMentionMutation, variables, task=task)).delete_instance_mention
+
+    def delete_instance_mention(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteInstanceMention 
+
+Delete an instance mention
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(DeleteInstanceMentionMutation, variables, task=task).delete_instance_mention
+
+    async def adelete_class_mention(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteClassMention 
+
+Delete a class mention
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(DeleteClassMentionMutation, variables, task=task)).delete_class_mention
+
+    def delete_class_mention(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteClassMention 
+
+Delete a class mention
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(DeleteClassMentionMutation, variables, task=task).delete_class_mention
+
+    async def acreate_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, participant_parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+        """CreateProtocol 
+
+Create a protocol, or a new version of one
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    roles: A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many (required) (list)
+    parameters: A parameter: its key, type and unit (a number is in this unit) (required) (list)
+    participant_parameters: A parameter: its key, type and unit (a number is in this unit) (required) (list)
+    action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Protocol
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if document is not UNSET:
+            _input['document'] = document
+        if roles is not UNSET:
+            _input['roles'] = roles
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if participant_parameters is not UNSET:
+            _input['participantParameters'] = participant_parameters
+        if action is not UNSET:
+            _input['action'] = action
+        variables['input'] = _input
+        return (await self.aexecute(CreateProtocolMutation, variables, task=task)).create_protocol
+
+    def create_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, participant_parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+        """CreateProtocol 
+
+Create a protocol, or a new version of one
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    roles: A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many (required) (list)
+    parameters: A parameter: its key, type and unit (a number is in this unit) (required) (list)
+    participant_parameters: A parameter: its key, type and unit (a number is in this unit) (required) (list)
+    action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Protocol
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if document is not UNSET:
+            _input['document'] = document
+        if roles is not UNSET:
+            _input['roles'] = roles
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if participant_parameters is not UNSET:
+            _input['participantParameters'] = participant_parameters
+        if action is not UNSET:
+            _input['action'] = action
+        variables['input'] = _input
+        return self.execute(CreateProtocolMutation, variables, task=task).create_protocol
+
+    async def adelete_protocol(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteProtocol 
+
+Delete a protocol no event cites
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(DeleteProtocolMutation, variables, task=task)).delete_protocol
+
+    def delete_protocol(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteProtocol 
+
+Delete a protocol no event cites
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(DeleteProtocolMutation, variables, task=task).delete_protocol
+
+    async def arecord_protocol_event(self, protocol: IDCoercible, start: datetime, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
+        """RecordProtocolEvent 
+
+Record one time a protocol was done, its participants, and the entities it brought out
+
+Args:
+    protocol: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    start: Date with time (isoformat) (required)
+    end: Date with time (isoformat)
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kindKey`, `name`) (required) (list)
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    retracts: The `Boolean` scalar type represents `true` or `false`. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProtocolEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['protocol'] = protocol
+        _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if participants is not UNSET:
+            _input['participants'] = participants
+        if note is not UNSET:
+            _input['note'] = note
+        if supersedes is not UNSET:
+            _input['supersedes'] = supersedes
+        if retracts is not UNSET:
+            _input['retracts'] = retracts
+        variables['input'] = _input
+        return (await self.aexecute(RecordProtocolEventMutation, variables, task=task)).record_protocol_event
+
+    def record_protocol_event(self, protocol: IDCoercible, start: datetime, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
+        """RecordProtocolEvent 
+
+Record one time a protocol was done, its participants, and the entities it brought out
+
+Args:
+    protocol: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    start: Date with time (isoformat) (required)
+    end: Date with time (isoformat)
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kindKey`, `name`) (required) (list)
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    retracts: The `Boolean` scalar type represents `true` or `false`. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProtocolEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['protocol'] = protocol
+        _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if participants is not UNSET:
+            _input['participants'] = participants
+        if note is not UNSET:
+            _input['note'] = note
+        if supersedes is not UNSET:
+            _input['supersedes'] = supersedes
+        if retracts is not UNSET:
+            _input['retracts'] = retracts
+        variables['input'] = _input
+        return self.execute(RecordProtocolEventMutation, variables, task=task).record_protocol_event
+
+    async def acreate_project(self, name: str, description: str | None | UnsetType=UNSET, entities: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Project:
+        """CreateProject 
+
+Create a project, with the entities it starts with
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    entities: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Project
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if entities is not UNSET:
+            _input['entities'] = entities
+        variables['input'] = _input
+        return (await self.aexecute(CreateProjectMutation, variables, task=task)).create_project
+
+    def create_project(self, name: str, description: str | None | UnsetType=UNSET, entities: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Project:
+        """CreateProject 
+
+Create a project, with the entities it starts with
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    entities: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Project
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if entities is not UNSET:
+            _input['entities'] = entities
+        variables['input'] = _input
+        return self.execute(CreateProjectMutation, variables, task=task).create_project
+
+    async def aupdate_project(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Project:
+        """UpdateProject 
+
+Rename or redescribe a project
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Project
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        variables['input'] = _input
+        return (await self.aexecute(UpdateProjectMutation, variables, task=task)).update_project
+
+    def update_project(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Project:
+        """UpdateProject 
+
+Rename or redescribe a project
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Project
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        variables['input'] = _input
+        return self.execute(UpdateProjectMutation, variables, task=task).update_project
+
+    async def aadd_to_project(self, project: IDCoercible, entities: Iterable[IDCoercible], task: TaskLike | None=None) -> Project:
+        """AddToProject 
+
+Add entities to a project; their parts come along
+
+Args:
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    entities: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Project
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['project'] = project
+        _input['entities'] = entities
+        variables['input'] = _input
+        return (await self.aexecute(AddToProjectMutation, variables, task=task)).add_to_project
+
+    def add_to_project(self, project: IDCoercible, entities: Iterable[IDCoercible], task: TaskLike | None=None) -> Project:
+        """AddToProject 
+
+Add entities to a project; their parts come along
+
+Args:
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    entities: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Project
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['project'] = project
+        _input['entities'] = entities
+        variables['input'] = _input
+        return self.execute(AddToProjectMutation, variables, task=task).add_to_project
+
+    async def aremove_from_project(self, project: IDCoercible, entities: Iterable[IDCoercible], task: TaskLike | None=None) -> Project:
+        """RemoveFromProject 
+
+Take entities out of a project; the entities stay
+
+Args:
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    entities: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Project
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['project'] = project
+        _input['entities'] = entities
+        variables['input'] = _input
+        return (await self.aexecute(RemoveFromProjectMutation, variables, task=task)).remove_from_project
+
+    def remove_from_project(self, project: IDCoercible, entities: Iterable[IDCoercible], task: TaskLike | None=None) -> Project:
+        """RemoveFromProject 
+
+Take entities out of a project; the entities stay
+
+Args:
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    entities: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Project
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['project'] = project
+        _input['entities'] = entities
+        variables['input'] = _input
+        return self.execute(RemoveFromProjectMutation, variables, task=task).remove_from_project
+
+    async def adelete_project(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteProject 
+
+Delete a project; its entities stay
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(DeleteProjectMutation, variables, task=task)).delete_project
+
+    def delete_project(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteProject 
+
+Delete a project; its entities stay
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(DeleteProjectMutation, variables, task=task).delete_project
+
+    async def aupdate_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+        """UpdateEntityKind 
+
+Relabel, redescribe or recategorize a kind
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    category: KindCategory
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityKind
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if label is not UNSET:
+            _input['label'] = label
+        if description is not UNSET:
+            _input['description'] = description
+        if category is not UNSET:
+            _input['category'] = category
+        variables['input'] = _input
+        return (await self.aexecute(UpdateEntityKindMutation, variables, task=task)).update_entity_kind
+
+    def update_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+        """UpdateEntityKind 
+
+Relabel, redescribe or recategorize a kind
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    category: KindCategory
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityKind
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if label is not UNSET:
+            _input['label'] = label
+        if description is not UNSET:
+            _input['description'] = description
+        if category is not UNSET:
+            _input['category'] = category
+        variables['input'] = _input
+        return self.execute(UpdateEntityKindMutation, variables, task=task).update_entity_kind
+
+    async def arecord_measurement(self, start: datetime, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
+        """RecordMeasurement 
+
+Record one time data was acquired, and of what and where each piece of it was taken; or correct or retract a record
+
+Args:
+    start: Date with time (isoformat) (required)
+    end: Date with time (isoformat)
+    name: What it was: Head CT, Confocal (default: its protocol's name)
+    protocol: The recipe it followed; `parameters` are checked against it
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    measured: One piece of acquired data, of what, and where in it (required) (list)
+    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    retracts: The `Boolean` scalar type represents `true` or `false`. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MeasurementEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if name is not UNSET:
+            _input['name'] = name
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if note is not UNSET:
+            _input['note'] = note
+        if measured is not UNSET:
+            _input['measured'] = measured
+        if supersedes is not UNSET:
+            _input['supersedes'] = supersedes
+        if retracts is not UNSET:
+            _input['retracts'] = retracts
+        variables['input'] = _input
+        return (await self.aexecute(RecordMeasurementMutation, variables, task=task)).record_measurement
+
+    def record_measurement(self, start: datetime, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
+        """RecordMeasurement 
+
+Record one time data was acquired, and of what and where each piece of it was taken; or correct or retract a record
+
+Args:
+    start: Date with time (isoformat) (required)
+    end: Date with time (isoformat)
+    name: What it was: Head CT, Confocal (default: its protocol's name)
+    protocol: The recipe it followed; `parameters` are checked against it
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    measured: One piece of acquired data, of what, and where in it (required) (list)
+    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    retracts: The `Boolean` scalar type represents `true` or `false`. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MeasurementEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if name is not UNSET:
+            _input['name'] = name
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if note is not UNSET:
+            _input['note'] = note
+        if measured is not UNSET:
+            _input['measured'] = measured
+        if supersedes is not UNSET:
+            _input['supersedes'] = supersedes
+        if retracts is not UNSET:
+            _input['retracts'] = retracts
+        variables['input'] = _input
+        return self.execute(RecordMeasurementMutation, variables, task=task).record_measurement
+
+    async def aupdate_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, participant_parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+        """UpdateProtocol 
+
+Edit a protocol; the save is its next version, and recorded events keep theirs
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    roles: A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many (required) (list)
+    parameters: A parameter: its key, type and unit (a number is in this unit) (required) (list)
+    participant_parameters: A parameter: its key, type and unit (a number is in this unit) (required) (list)
+    action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Protocol
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if document is not UNSET:
+            _input['document'] = document
+        if roles is not UNSET:
+            _input['roles'] = roles
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if participant_parameters is not UNSET:
+            _input['participantParameters'] = participant_parameters
+        if action is not UNSET:
+            _input['action'] = action
+        if change is not UNSET:
+            _input['change'] = change
+        variables['input'] = _input
+        return (await self.aexecute(UpdateProtocolMutation, variables, task=task)).update_protocol
+
+    def update_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, participant_parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+        """UpdateProtocol 
+
+Edit a protocol; the save is its next version, and recorded events keep theirs
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    roles: A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many (required) (list)
+    parameters: A parameter: its key, type and unit (a number is in this unit) (required) (list)
+    participant_parameters: A parameter: its key, type and unit (a number is in this unit) (required) (list)
+    action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Protocol
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if document is not UNSET:
+            _input['document'] = document
+        if roles is not UNSET:
+            _input['roles'] = roles
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if participant_parameters is not UNSET:
+            _input['participantParameters'] = participant_parameters
+        if action is not UNSET:
+            _input['action'] = action
+        if change is not UNSET:
+            _input['change'] = change
+        variables['input'] = _input
+        return self.execute(UpdateProtocolMutation, variables, task=task).update_protocol
+
+    async def apin_project(self, id: IDCoercible, pin: bool, task: TaskLike | None=None) -> PinProjectMutationPinProject:
+        """PinProject 
+
+Pin a project to your home, or unpin it
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    pin: True to pin, false to unpin
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    PinProjectMutationPinProject
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        _input['pin'] = pin
+        variables['input'] = _input
+        return (await self.aexecute(PinProjectMutation, variables, task=task)).pin_project
+
+    def pin_project(self, id: IDCoercible, pin: bool, task: TaskLike | None=None) -> PinProjectMutationPinProject:
+        """PinProject 
+
+Pin a project to your home, or unpin it
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    pin: True to pin, false to unpin
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    PinProjectMutationPinProject
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        _input['pin'] = pin
+        variables['input'] = _input
+        return self.execute(PinProjectMutation, variables, task=task).pin_project
 
     async def afrom_file_like(self, file: ImageFileCoercible, file_name: str, folder: IDCoercible | None | UnsetType=UNSET, export_of: Iterable[ExportOfInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> File:
         """FromFileLike 
@@ -19581,146 +23079,6 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteMeshCollectionMutation, variables, task=task).delete_mesh_collection
 
-    async def acreate_metric(self, target: MetricTargetInput | MetricTargetCoercible, key: str, magnitude: float | None | UnsetType=UNSET, unit: str | None | UnsetType=UNSET, code: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Metric:
-        """CreateMetric 
- A metric is immutable: a correction is a new metric that `supersedes` the old one,
- and there is no update. `createMetric` announces itself (a CREATED @mikro/metric
- signal); `createMetrics` records at most 5000 in one transaction and announces none,
- a reader finds them in mikro's change feed. Who recorded it (app, release, client,
- task) is read off the request, never sent.
-
-Args:
-    target: The object a metric is about: its structure and id, as rekuest's signals and STRUCTURE ports spell them (required)
-    key: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
-    magnitude: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
-    unit: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    code: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    Metric
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        _input['target'] = target
-        _input['key'] = key
-        if magnitude is not UNSET:
-            _input['magnitude'] = magnitude
-        if unit is not UNSET:
-            _input['unit'] = unit
-        if code is not UNSET:
-            _input['code'] = code
-        if supersedes is not UNSET:
-            _input['supersedes'] = supersedes
-        variables['input'] = _input
-        return (await self.aexecute(CreateMetricMutation, variables, task=task)).create_metric
-
-    def create_metric(self, target: MetricTargetInput | MetricTargetCoercible, key: str, magnitude: float | None | UnsetType=UNSET, unit: str | None | UnsetType=UNSET, code: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Metric:
-        """CreateMetric 
- A metric is immutable: a correction is a new metric that `supersedes` the old one,
- and there is no update. `createMetric` announces itself (a CREATED @mikro/metric
- signal); `createMetrics` records at most 5000 in one transaction and announces none,
- a reader finds them in mikro's change feed. Who recorded it (app, release, client,
- task) is read off the request, never sent.
-
-Args:
-    target: The object a metric is about: its structure and id, as rekuest's signals and STRUCTURE ports spell them (required)
-    key: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
-    magnitude: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
-    unit: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    code: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    Metric
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        _input['target'] = target
-        _input['key'] = key
-        if magnitude is not UNSET:
-            _input['magnitude'] = magnitude
-        if unit is not UNSET:
-            _input['unit'] = unit
-        if code is not UNSET:
-            _input['code'] = code
-        if supersedes is not UNSET:
-            _input['supersedes'] = supersedes
-        variables['input'] = _input
-        return self.execute(CreateMetricMutation, variables, task=task).create_metric
-
-    async def acreate_metrics(self, metrics: Iterable[MetricInput], task: TaskLike | None=None) -> tuple[Metric, ...]:
-        """CreateMetrics 
-
-Record many values in one transaction. No signal is sent for each: a reader finds them in mikro's change feed
-
-Args:
-    metrics: One value about one object: a quantity (magnitude and unit) or a code, exactly one (required) (list) (required)
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[Metric]
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        _input['metrics'] = metrics
-        variables['input'] = _input
-        return (await self.aexecute(CreateMetricsMutation, variables, task=task)).create_metrics
-
-    def create_metrics(self, metrics: Iterable[MetricInput], task: TaskLike | None=None) -> tuple[Metric, ...]:
-        """CreateMetrics 
-
-Record many values in one transaction. No signal is sent for each: a reader finds them in mikro's change feed
-
-Args:
-    metrics: One value about one object: a quantity (magnitude and unit) or a code, exactly one (required) (list) (required)
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[Metric]
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        _input['metrics'] = metrics
-        variables['input'] = _input
-        return self.execute(CreateMetricsMutation, variables, task=task).create_metrics
-
-    async def adelete_metric(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
-        """DeleteMetric 
- A metric a correction supersedes is kept while the correction stands.
-
-Args:
-    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    ID
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        _input['id'] = id
-        variables['input'] = _input
-        return (await self.aexecute(DeleteMetricMutation, variables, task=task)).delete_metric
-
-    def delete_metric(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
-        """DeleteMetric 
- A metric a correction supersedes is kept while the correction stands.
-
-Args:
-    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    ID
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        _input['id'] = id
-        variables['input'] = _input
-        return self.execute(DeleteMetricMutation, variables, task=task).delete_metric
-
     async def acreate_network_collection(self, store: KonnektionCoercible, axes: Iterable[AxisInput | AxisName], name: str | None | UnsetType=UNSET, folder: IDCoercible | None | UnsetType=UNSET, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, source_files: Iterable[SourceFileInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> NetworkCollection:
         """CreateNetworkCollection 
 
@@ -20088,6 +23446,154 @@ Returns:
             _input['axisAnchors'] = axis_anchors
         variables['input'] = _input
         return self.execute(CreatePhasorCalibrationMutation, variables, task=task).create_phasor_calibration
+
+    async def acreate_scalar_dataset(self, key: str, magnitude: float | None | UnsetType=UNSET, unit: str | None | UnsetType=UNSET, code: str | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ScalarDataset:
+        """CreateScalarDataset 
+ No `transform` in `derivedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE.
+
+Args:
+    key: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    magnitude: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
+    unit: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    code: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ScalarDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['key'] = key
+        if magnitude is not UNSET:
+            _input['magnitude'] = magnitude
+        if unit is not UNSET:
+            _input['unit'] = unit
+        if code is not UNSET:
+            _input['code'] = code
+        if name is not UNSET:
+            _input['name'] = name
+        if supersedes is not UNSET:
+            _input['supersedes'] = supersedes
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        variables['input'] = _input
+        return (await self.aexecute(CreateScalarDatasetMutation, variables, task=task)).create_scalar_dataset
+
+    def create_scalar_dataset(self, key: str, magnitude: float | None | UnsetType=UNSET, unit: str | None | UnsetType=UNSET, code: str | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ScalarDataset:
+        """CreateScalarDataset 
+ No `transform` in `derivedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE.
+
+Args:
+    key: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    magnitude: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
+    unit: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    code: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ScalarDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['key'] = key
+        if magnitude is not UNSET:
+            _input['magnitude'] = magnitude
+        if unit is not UNSET:
+            _input['unit'] = unit
+        if code is not UNSET:
+            _input['code'] = code
+        if name is not UNSET:
+            _input['name'] = name
+        if supersedes is not UNSET:
+            _input['supersedes'] = supersedes
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        variables['input'] = _input
+        return self.execute(CreateScalarDatasetMutation, variables, task=task).create_scalar_dataset
+
+    async def acreate_scalar_datasets(self, scalars: Iterable[ScalarInput], task: TaskLike | None=None) -> tuple[ScalarDataset, ...]:
+        """CreateScalarDatasets 
+
+Record many scalars in one transaction
+
+Args:
+    scalars: One value: a quantity (magnitude and unit) or a code, exactly one, and what it was computed from (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ScalarDataset]
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['scalars'] = scalars
+        variables['input'] = _input
+        return (await self.aexecute(CreateScalarDatasetsMutation, variables, task=task)).create_scalar_datasets
+
+    def create_scalar_datasets(self, scalars: Iterable[ScalarInput], task: TaskLike | None=None) -> tuple[ScalarDataset, ...]:
+        """CreateScalarDatasets 
+
+Record many scalars in one transaction
+
+Args:
+    scalars: One value: a quantity (magnitude and unit) or a code, exactly one, and what it was computed from (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ScalarDataset]
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['scalars'] = scalars
+        variables['input'] = _input
+        return self.execute(CreateScalarDatasetsMutation, variables, task=task).create_scalar_datasets
+
+    async def adelete_scalar_dataset(self, id: IDCoercible, cascade: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ID:
+        """DeleteScalarDataset 
+
+Delete a scalar. One a correction supersedes is kept while the correction stands
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    cascade: The `Boolean` scalar type represents `true` or `false`. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if cascade is not UNSET:
+            _input['cascade'] = cascade
+        variables['input'] = _input
+        return (await self.aexecute(DeleteScalarDatasetMutation, variables, task=task)).delete_scalar_dataset
+
+    def delete_scalar_dataset(self, id: IDCoercible, cascade: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ID:
+        """DeleteScalarDataset 
+
+Delete a scalar. One a correction supersedes is kept while the correction stands
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    cascade: The `Boolean` scalar type represents `true` or `false`. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if cascade is not UNSET:
+            _input['cascade'] = cascade
+        variables['input'] = _input
+        return self.execute(DeleteScalarDatasetMutation, variables, task=task).delete_scalar_dataset
 
     async def acreate_scene(self, name: str, blending: Blending | None | UnsetType=UNSET, preferred_view: PreferredView | None | UnsetType=UNSET, background_color: Iterable[float] | None | UnsetType=UNSET, axes: Iterable[PhysicalAxisInput] | None | UnsetType=UNSET, epoch: datetime | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, coordinate_system: IDCoercible | None | UnsetType=UNSET, default_for: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Scene:
         """CreateScene 
@@ -21843,6 +25349,272 @@ Returns:
             variables['offset'] = offset
         return self.execute(SearchArrayDatasetsQuery, variables, task=task).options
 
+    async def aget_atlas(self, id: IDCoercible, task: TaskLike | None=None) -> Atlas:
+        """GetAtlas 
+
+Get an atlas by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Atlas
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetAtlasQuery, variables, task=task)).atlas
+
+    def get_atlas(self, id: IDCoercible, task: TaskLike | None=None) -> Atlas:
+        """GetAtlas 
+
+Get an atlas by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Atlas
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetAtlasQuery, variables, task=task).atlas
+
+    async def alist_atlases(self, filters: AtlasFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Atlas, ...]:
+        """ListAtlases 
+
+List atlases: shared frames with their volumes and structure trees
+
+Args:
+    filters (AtlasFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Atlas]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListAtlasesQuery, variables, task=task)).atlases
+
+    def list_atlases(self, filters: AtlasFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Atlas, ...]:
+        """ListAtlases 
+
+List atlases: shared frames with their volumes and structure trees
+
+Args:
+    filters (AtlasFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Atlas]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListAtlasesQuery, variables, task=task).atlases
+
+    async def asearch_atlases(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchAtlasesQueryOptions, ...]:
+        """SearchAtlases 
+
+List atlases: shared frames with their volumes and structure trees
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchAtlasesQueryAtlases]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        return (await self.aexecute(SearchAtlasesQuery, variables, task=task)).options
+
+    def search_atlases(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchAtlasesQueryOptions, ...]:
+        """SearchAtlases 
+
+List atlases: shared frames with their volumes and structure trees
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchAtlasesQueryAtlases]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        return self.execute(SearchAtlasesQuery, variables, task=task).options
+
+    async def aget_atlas_structure(self, id: IDCoercible, task: TaskLike | None=None) -> AtlasStructure:
+        """GetAtlasStructure 
+
+Get an atlas structure by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    AtlasStructure
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetAtlasStructureQuery, variables, task=task)).atlas_structure
+
+    def get_atlas_structure(self, id: IDCoercible, task: TaskLike | None=None) -> AtlasStructure:
+        """GetAtlasStructure 
+
+Get an atlas structure by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    AtlasStructure
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetAtlasStructureQuery, variables, task=task).atlas_structure
+
+    async def alist_atlas_structures(self, filters: AtlasStructureFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AtlasStructure, ...]:
+        """ListAtlasStructures 
+
+List atlas structures
+
+Args:
+    filters (AtlasStructureFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[AtlasStructure]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListAtlasStructuresQuery, variables, task=task)).atlas_structures
+
+    def list_atlas_structures(self, filters: AtlasStructureFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AtlasStructure, ...]:
+        """ListAtlasStructures 
+
+List atlas structures
+
+Args:
+    filters (AtlasStructureFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[AtlasStructure]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListAtlasStructuresQuery, variables, task=task).atlas_structures
+
+    async def asearch_atlas_structures(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchAtlasStructuresQueryOptions, ...]:
+        """SearchAtlasStructures 
+
+List atlas structures
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchAtlasStructuresQueryAtlasStructures]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        return (await self.aexecute(SearchAtlasStructuresQuery, variables, task=task)).options
+
+    def search_atlas_structures(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchAtlasStructuresQueryOptions, ...]:
+        """SearchAtlasStructures 
+
+List atlas structures
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchAtlasStructuresQueryAtlasStructures]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        return self.execute(SearchAtlasStructuresQuery, variables, task=task).options
+
+    async def aatlas_structure_claims(self, id: IDCoercible, below: bool | UnsetType=UNSET, coarser: bool | UnsetType=UNSET, task: TaskLike | None=None) -> AtlasStructureClaimsQueryAtlasStructure:
+        """AtlasStructureClaims 
+ Datasets claimed within a structure, or below it.
+
+Args:
+    id (ID): No description
+    below (bool, optional): No description. Defaults to True
+    coarser (bool, optional): No description. Defaults to False
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    AtlasStructureClaimsQueryAtlasStructure
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        if below is not UNSET:
+            variables['below'] = below
+        if coarser is not UNSET:
+            variables['coarser'] = coarser
+        return (await self.aexecute(AtlasStructureClaimsQuery, variables, task=task)).atlas_structure
+
+    def atlas_structure_claims(self, id: IDCoercible, below: bool | UnsetType=UNSET, coarser: bool | UnsetType=UNSET, task: TaskLike | None=None) -> AtlasStructureClaimsQueryAtlasStructure:
+        """AtlasStructureClaims 
+ Datasets claimed within a structure, or below it.
+
+Args:
+    id (ID): No description
+    below (bool, optional): No description. Defaults to True
+    coarser (bool, optional): No description. Defaults to False
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    AtlasStructureClaimsQueryAtlasStructure
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        if below is not UNSET:
+            variables['below'] = below
+        if coarser is not UNSET:
+            variables['coarser'] = coarser
+        return self.execute(AtlasStructureClaimsQuery, variables, task=task).atlas_structure
+
     async def aattribute_plans(self, system: IDCoercible, max_depth: int | None | UnsetType=UNSET, max_join_depth: int | UnsetType=UNSET, tables: list[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AttributePlansQueryAttributePlans, ...]:
         """AttributePlans 
  Every attribute plan reachable from one system: one per FIELD edge landing on a table.
@@ -22771,6 +26543,38 @@ Returns:
         variables['id'] = id
         return self.execute(PreflightDeleteSparseDatasetQuery, variables, task=task).preflight_delete_sparse_dataset
 
+    async def apreflight_delete_scalar_dataset(self, id: IDCoercible, task: TaskLike | None=None) -> DeletePreflight:
+        """PreflightDeleteScalarDataset 
+
+What deleting this scalar would cost, without deleting it: what was made from it, what stops the delete, and what else goes with it
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    DeletePreflight
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(PreflightDeleteScalarDatasetQuery, variables, task=task)).preflight_delete_scalar_dataset
+
+    def preflight_delete_scalar_dataset(self, id: IDCoercible, task: TaskLike | None=None) -> DeletePreflight:
+        """PreflightDeleteScalarDataset 
+
+What deleting this scalar would cost, without deleting it: what was made from it, what stops the delete, and what else goes with it
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    DeletePreflight
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(PreflightDeleteScalarDatasetQuery, variables, task=task).preflight_delete_scalar_dataset
+
     async def apreflight_delete_mesh_collection(self, id: IDCoercible, task: TaskLike | None=None) -> DeletePreflight:
         """PreflightDeleteMeshCollection 
 
@@ -23004,6 +26808,954 @@ Returns:
         if own_only is not UNSET:
             variables['ownOnly'] = own_only
         return self.execute(PreflightDeleteDerivedQuery, variables, task=task).preflight_delete_derived
+
+    async def aget_entity_kind(self, id: IDCoercible, task: TaskLike | None=None) -> EntityKind:
+        """GetEntityKind 
+
+Get a kind by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityKind
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetEntityKindQuery, variables, task=task)).entity_kind
+
+    def get_entity_kind(self, id: IDCoercible, task: TaskLike | None=None) -> EntityKind:
+        """GetEntityKind 
+
+Get a kind by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityKind
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetEntityKindQuery, variables, task=task).entity_kind
+
+    async def alist_entity_kinds(self, filters: EntityKindFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[EntityKind, ...]:
+        """ListEntityKinds 
+
+List the kinds of things (Animal, Cell, MAP2)
+
+Args:
+    filters (EntityKindFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[EntityKind]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListEntityKindsQuery, variables, task=task)).entity_kinds
+
+    def list_entity_kinds(self, filters: EntityKindFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[EntityKind, ...]:
+        """ListEntityKinds 
+
+List the kinds of things (Animal, Cell, MAP2)
+
+Args:
+    filters (EntityKindFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[EntityKind]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListEntityKindsQuery, variables, task=task).entity_kinds
+
+    async def asearch_entity_kinds(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchEntityKindsQueryOptions, ...]:
+        """SearchEntityKinds 
+
+List the kinds of things (Animal, Cell, MAP2)
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    requires (list[DescriptorConstraintInput] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchEntityKindsQueryEntityKinds]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        if requires is not UNSET:
+            variables['requires'] = requires
+        return (await self.aexecute(SearchEntityKindsQuery, variables, task=task)).options
+
+    def search_entity_kinds(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchEntityKindsQueryOptions, ...]:
+        """SearchEntityKinds 
+
+List the kinds of things (Animal, Cell, MAP2)
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    requires (list[DescriptorConstraintInput] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchEntityKindsQueryEntityKinds]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        if requires is not UNSET:
+            variables['requires'] = requires
+        return self.execute(SearchEntityKindsQuery, variables, task=task).options
+
+    async def aget_entity(self, id: IDCoercible, task: TaskLike | None=None) -> Entity:
+        """GetEntity 
+
+Get an entity by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Entity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetEntityQuery, variables, task=task)).entity
+
+    def get_entity(self, id: IDCoercible, task: TaskLike | None=None) -> Entity:
+        """GetEntity 
+
+Get an entity by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Entity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetEntityQuery, variables, task=task).entity
+
+    async def alist_entities(self, filters: EntityFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Entity, ...]:
+        """ListEntities 
+
+List entities: the things data is about and protocols happen to
+
+Args:
+    filters (EntityFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Entity]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListEntitiesQuery, variables, task=task)).entities
+
+    def list_entities(self, filters: EntityFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Entity, ...]:
+        """ListEntities 
+
+List entities: the things data is about and protocols happen to
+
+Args:
+    filters (EntityFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Entity]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListEntitiesQuery, variables, task=task).entities
+
+    async def asearch_entities(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchEntitiesQueryOptions, ...]:
+        """SearchEntities 
+
+List entities: the things data is about and protocols happen to
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    requires (list[DescriptorConstraintInput] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchEntitiesQueryEntities]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        if requires is not UNSET:
+            variables['requires'] = requires
+        return (await self.aexecute(SearchEntitiesQuery, variables, task=task)).options
+
+    def search_entities(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchEntitiesQueryOptions, ...]:
+        """SearchEntities 
+
+List entities: the things data is about and protocols happen to
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    requires (list[DescriptorConstraintInput] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchEntitiesQueryEntities]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        if requires is not UNSET:
+            variables['requires'] = requires
+        return self.execute(SearchEntitiesQuery, variables, task=task).options
+
+    async def aentity_history(self, id: IDCoercible, inherited: bool | UnsetType=UNSET, task: TaskLike | None=None) -> EntityHistoryQueryEntity:
+        """EntityHistory 
+ Its protocol events, current versions only; `inherited` adds those of what it is part of.
+
+Args:
+    id (ID): No description
+    inherited (bool, optional): No description. Defaults to True
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityHistoryQueryEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        if inherited is not UNSET:
+            variables['inherited'] = inherited
+        return (await self.aexecute(EntityHistoryQuery, variables, task=task)).entity
+
+    def entity_history(self, id: IDCoercible, inherited: bool | UnsetType=UNSET, task: TaskLike | None=None) -> EntityHistoryQueryEntity:
+        """EntityHistory 
+ Its protocol events, current versions only; `inherited` adds those of what it is part of.
+
+Args:
+    id (ID): No description
+    inherited (bool, optional): No description. Defaults to True
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityHistoryQueryEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        if inherited is not UNSET:
+            variables['inherited'] = inherited
+        return self.execute(EntityHistoryQuery, variables, task=task).entity
+
+    async def aentity_scalars(self, id: IDCoercible, key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityScalarsQueryEntity:
+        """EntityScalars 
+ Scalars about an entity: its own, and those one hop below data that measures or marks it.
+
+Args:
+    id (ID): No description
+    key (str | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityScalarsQueryEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        if key is not UNSET:
+            variables['key'] = key
+        return (await self.aexecute(EntityScalarsQuery, variables, task=task)).entity
+
+    def entity_scalars(self, id: IDCoercible, key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityScalarsQueryEntity:
+        """EntityScalars 
+ Scalars about an entity: its own, and those one hop below data that measures or marks it.
+
+Args:
+    id (ID): No description
+    key (str | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityScalarsQueryEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        if key is not UNSET:
+            variables['key'] = key
+        return self.execute(EntityScalarsQuery, variables, task=task).entity
+
+    async def alist_instance_mentions(self, filters: InstanceMentionFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[InstanceMention, ...]:
+        """ListInstanceMentions 
+
+List instance mentions: data about a thing (MEASURES) or showing where it is (MARKS)
+
+Args:
+    filters (InstanceMentionFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[InstanceMention]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListInstanceMentionsQuery, variables, task=task)).instance_mentions
+
+    def list_instance_mentions(self, filters: InstanceMentionFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[InstanceMention, ...]:
+        """ListInstanceMentions 
+
+List instance mentions: data about a thing (MEASURES) or showing where it is (MARKS)
+
+Args:
+    filters (InstanceMentionFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[InstanceMention]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListInstanceMentionsQuery, variables, task=task).instance_mentions
+
+    async def alist_class_mentions(self, filters: ClassMentionFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ClassMention, ...]:
+        """ListClassMentions 
+
+List class mentions: data showing a kind (LABELS) or one of it (CLASSIFIES)
+
+Args:
+    filters (ClassMentionFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ClassMention]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListClassMentionsQuery, variables, task=task)).class_mentions
+
+    def list_class_mentions(self, filters: ClassMentionFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ClassMention, ...]:
+        """ListClassMentions 
+
+List class mentions: data showing a kind (LABELS) or one of it (CLASSIFIES)
+
+Args:
+    filters (ClassMentionFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ClassMention]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListClassMentionsQuery, variables, task=task).class_mentions
+
+    async def aget_protocol(self, id: IDCoercible, task: TaskLike | None=None) -> Protocol:
+        """GetProtocol 
+
+Get a protocol by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Protocol
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetProtocolQuery, variables, task=task)).protocol
+
+    def get_protocol(self, id: IDCoercible, task: TaskLike | None=None) -> Protocol:
+        """GetProtocol 
+
+Get a protocol by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Protocol
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetProtocolQuery, variables, task=task).protocol
+
+    async def alist_protocols(self, filters: ProtocolFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Protocol, ...]:
+        """ListProtocols 
+
+List protocols
+
+Args:
+    filters (ProtocolFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Protocol]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListProtocolsQuery, variables, task=task)).protocols
+
+    def list_protocols(self, filters: ProtocolFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Protocol, ...]:
+        """ListProtocols 
+
+List protocols
+
+Args:
+    filters (ProtocolFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Protocol]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListProtocolsQuery, variables, task=task).protocols
+
+    async def asearch_protocols(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchProtocolsQueryOptions, ...]:
+        """SearchProtocols 
+
+List protocols
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    requires (list[DescriptorConstraintInput] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchProtocolsQueryProtocols]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        if requires is not UNSET:
+            variables['requires'] = requires
+        return (await self.aexecute(SearchProtocolsQuery, variables, task=task)).options
+
+    def search_protocols(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchProtocolsQueryOptions, ...]:
+        """SearchProtocols 
+
+List protocols
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    requires (list[DescriptorConstraintInput] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchProtocolsQueryProtocols]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        if requires is not UNSET:
+            variables['requires'] = requires
+        return self.execute(SearchProtocolsQuery, variables, task=task).options
+
+    async def aget_protocol_event(self, id: IDCoercible, task: TaskLike | None=None) -> ProtocolEvent:
+        """GetProtocolEvent 
+
+Get a protocol event by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProtocolEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetProtocolEventQuery, variables, task=task)).protocol_event
+
+    def get_protocol_event(self, id: IDCoercible, task: TaskLike | None=None) -> ProtocolEvent:
+        """GetProtocolEvent 
+
+Get a protocol event by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProtocolEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetProtocolEventQuery, variables, task=task).protocol_event
+
+    async def alist_protocol_events(self, filters: ProtocolEventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ProtocolEvent, ...]:
+        """ListProtocolEvents 
+
+List protocol events
+
+Args:
+    filters (ProtocolEventFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ProtocolEvent]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListProtocolEventsQuery, variables, task=task)).protocol_events
+
+    def list_protocol_events(self, filters: ProtocolEventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ProtocolEvent, ...]:
+        """ListProtocolEvents 
+
+List protocol events
+
+Args:
+    filters (ProtocolEventFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ProtocolEvent]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListProtocolEventsQuery, variables, task=task).protocol_events
+
+    async def aget_project(self, id: IDCoercible, task: TaskLike | None=None) -> Project:
+        """GetProject 
+
+Get a project by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Project
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetProjectQuery, variables, task=task)).project
+
+    def get_project(self, id: IDCoercible, task: TaskLike | None=None) -> Project:
+        """GetProject 
+
+Get a project by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Project
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetProjectQuery, variables, task=task).project
+
+    async def alist_projects(self, filters: ProjectFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Project, ...]:
+        """ListProjects 
+
+List projects: pieces of work and the entities they cover
+
+Args:
+    filters (ProjectFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Project]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListProjectsQuery, variables, task=task)).projects
+
+    def list_projects(self, filters: ProjectFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Project, ...]:
+        """ListProjects 
+
+List projects: pieces of work and the entities they cover
+
+Args:
+    filters (ProjectFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Project]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListProjectsQuery, variables, task=task).projects
+
+    async def asearch_projects(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchProjectsQueryOptions, ...]:
+        """SearchProjects 
+
+List projects: pieces of work and the entities they cover
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    requires (list[DescriptorConstraintInput] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchProjectsQueryProjects]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        if requires is not UNSET:
+            variables['requires'] = requires
+        return (await self.aexecute(SearchProjectsQuery, variables, task=task)).options
+
+    def search_projects(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchProjectsQueryOptions, ...]:
+        """SearchProjects 
+
+List projects: pieces of work and the entities they cover
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    requires (list[DescriptorConstraintInput] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchProjectsQueryProjects]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        if requires is not UNSET:
+            variables['requires'] = requires
+        return self.execute(SearchProjectsQuery, variables, task=task).options
+
+    async def aproject_scalars(self, id: IDCoercible, key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProjectScalarsQueryProject:
+        """ProjectScalars 
+
+Get a project by ID
+
+Args:
+    id (ID): No description
+    key (str | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectScalarsQueryProject
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        if key is not UNSET:
+            variables['key'] = key
+        return (await self.aexecute(ProjectScalarsQuery, variables, task=task)).project
+
+    def project_scalars(self, id: IDCoercible, key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProjectScalarsQueryProject:
+        """ProjectScalars 
+
+Get a project by ID
+
+Args:
+    id (ID): No description
+    key (str | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectScalarsQueryProject
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        if key is not UNSET:
+            variables['key'] = key
+        return self.execute(ProjectScalarsQuery, variables, task=task).project
+
+    async def aentity_measured(self, id: IDCoercible, task: TaskLike | None=None) -> EntityMeasuredQueryEntity:
+        """EntityMeasured 
+ What was measured from the data pointing at an entity (MEASURED edges), walked at query time.
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityMeasuredQueryEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(EntityMeasuredQuery, variables, task=task)).entity
+
+    def entity_measured(self, id: IDCoercible, task: TaskLike | None=None) -> EntityMeasuredQueryEntity:
+        """EntityMeasured 
+ What was measured from the data pointing at an entity (MEASURED edges), walked at query time.
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityMeasuredQueryEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(EntityMeasuredQuery, variables, task=task).entity
+
+    async def aproject_measured(self, id: IDCoercible, task: TaskLike | None=None) -> ProjectMeasuredQueryProject:
+        """ProjectMeasured 
+
+Get a project by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectMeasuredQueryProject
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(ProjectMeasuredQuery, variables, task=task)).project
+
+    def project_measured(self, id: IDCoercible, task: TaskLike | None=None) -> ProjectMeasuredQueryProject:
+        """ProjectMeasured 
+
+Get a project by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProjectMeasuredQueryProject
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(ProjectMeasuredQuery, variables, task=task).project
+
+    async def ameasured_from(self, starts: list[LineageRootInput], via_derived: bool | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[MeasuredNode, ...]:
+        """MeasuredFrom 
+ What was measured from data, and (viaDerived) from what was made from it.
+
+Args:
+    starts (list[LineageRootInput]): No description
+    via_derived (bool, optional): No description. Defaults to True
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[MeasuredNode]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['starts'] = starts
+        if via_derived is not UNSET:
+            variables['viaDerived'] = via_derived
+        return (await self.aexecute(MeasuredFromQuery, variables, task=task)).measured
+
+    def measured_from(self, starts: list[LineageRootInput], via_derived: bool | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[MeasuredNode, ...]:
+        """MeasuredFrom 
+ What was measured from data, and (viaDerived) from what was made from it.
+
+Args:
+    starts (list[LineageRootInput]): No description
+    via_derived (bool, optional): No description. Defaults to True
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[MeasuredNode]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['starts'] = starts
+        if via_derived is not UNSET:
+            variables['viaDerived'] = via_derived
+        return self.execute(MeasuredFromQuery, variables, task=task).measured
+
+    async def aget_measurement_event(self, id: IDCoercible, task: TaskLike | None=None) -> MeasurementEvent:
+        """GetMeasurementEvent 
+
+Get a measurement by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MeasurementEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetMeasurementEventQuery, variables, task=task)).measurement_event
+
+    def get_measurement_event(self, id: IDCoercible, task: TaskLike | None=None) -> MeasurementEvent:
+        """GetMeasurementEvent 
+
+Get a measurement by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MeasurementEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetMeasurementEventQuery, variables, task=task).measurement_event
+
+    async def alist_measurement_events(self, filters: MeasurementEventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[MeasurementEvent, ...]:
+        """ListMeasurementEvents 
+
+List measurements: each time data was acquired, of what and where
+
+Args:
+    filters (MeasurementEventFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[MeasurementEvent]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListMeasurementEventsQuery, variables, task=task)).measurement_events
+
+    def list_measurement_events(self, filters: MeasurementEventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[MeasurementEvent, ...]:
+        """ListMeasurementEvents 
+
+List measurements: each time data was acquired, of what and where
+
+Args:
+    filters (MeasurementEventFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[MeasurementEvent]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListMeasurementEventsQuery, variables, task=task).measurement_events
+
+    async def aentity_measurements(self, id: IDCoercible, inherited: bool | UnsetType=UNSET, parts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> EntityMeasurementsQueryEntity:
+        """EntityMeasurements 
+
+Get an entity by ID
+
+Args:
+    id (ID): No description
+    inherited (bool, optional): No description. Defaults to True
+    parts (bool, optional): No description. Defaults to False
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityMeasurementsQueryEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        if inherited is not UNSET:
+            variables['inherited'] = inherited
+        if parts is not UNSET:
+            variables['parts'] = parts
+        return (await self.aexecute(EntityMeasurementsQuery, variables, task=task)).entity
+
+    def entity_measurements(self, id: IDCoercible, inherited: bool | UnsetType=UNSET, parts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> EntityMeasurementsQueryEntity:
+        """EntityMeasurements 
+
+Get an entity by ID
+
+Args:
+    id (ID): No description
+    inherited (bool, optional): No description. Defaults to True
+    parts (bool, optional): No description. Defaults to False
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityMeasurementsQueryEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        if inherited is not UNSET:
+            variables['inherited'] = inherited
+        if parts is not UNSET:
+            variables['parts'] = parts
+        return self.execute(EntityMeasurementsQuery, variables, task=task).entity
 
     async def aget_file(self, id: IDCoercible, task: TaskLike | None=None) -> File:
         """GetFile 
@@ -24135,136 +28887,6 @@ Returns:
             variables['offset'] = offset
         return self.execute(SearchMeshCollectionsQuery, variables, task=task).options
 
-    async def aget_metric(self, id: IDCoercible, task: TaskLike | None=None) -> Metric:
-        """GetMetric 
-
-Get a single metric by ID
-
-Args:
-    id (ID): No description
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    Metric
-"""
-        variables: dict[str, builtins.object] = {}
-        variables['id'] = id
-        return (await self.aexecute(GetMetricQuery, variables, task=task)).metric
-
-    def get_metric(self, id: IDCoercible, task: TaskLike | None=None) -> Metric:
-        """GetMetric 
-
-Get a single metric by ID
-
-Args:
-    id (ID): No description
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    Metric
-"""
-        variables: dict[str, builtins.object] = {}
-        variables['id'] = id
-        return self.execute(GetMetricQuery, variables, task=task).metric
-
-    async def asearch_metrics(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, offset: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchMetricsQueryOptions, ...]:
-        """SearchMetrics 
- What a port's picker asks: `$requires` is the port's own constraints, handed on
- unchanged. A metric has no name, so it is searched and labelled by its key.
-
-Args:
-    search (str | None, optional): No description. 
-    values (list[ID] | None, optional): No description. 
-    requires (list[DescriptorConstraintInput] | None, optional): No description. 
-    limit (int | None, optional): No description. 
-    offset (int | None, optional): No description. Defaults to 0
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[SearchMetricsQueryMetrics]
-"""
-        variables: dict[str, builtins.object] = {}
-        if search is not UNSET:
-            variables['search'] = search
-        if values is not UNSET:
-            variables['values'] = values
-        if requires is not UNSET:
-            variables['requires'] = requires
-        if limit is not UNSET:
-            variables['limit'] = limit
-        if offset is not UNSET:
-            variables['offset'] = offset
-        return (await self.aexecute(SearchMetricsQuery, variables, task=task)).options
-
-    def search_metrics(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, offset: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchMetricsQueryOptions, ...]:
-        """SearchMetrics 
- What a port's picker asks: `$requires` is the port's own constraints, handed on
- unchanged. A metric has no name, so it is searched and labelled by its key.
-
-Args:
-    search (str | None, optional): No description. 
-    values (list[ID] | None, optional): No description. 
-    requires (list[DescriptorConstraintInput] | None, optional): No description. 
-    limit (int | None, optional): No description. 
-    offset (int | None, optional): No description. Defaults to 0
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[SearchMetricsQueryMetrics]
-"""
-        variables: dict[str, builtins.object] = {}
-        if search is not UNSET:
-            variables['search'] = search
-        if values is not UNSET:
-            variables['values'] = values
-        if requires is not UNSET:
-            variables['requires'] = requires
-        if limit is not UNSET:
-            variables['limit'] = limit
-        if offset is not UNSET:
-            variables['offset'] = offset
-        return self.execute(SearchMetricsQuery, variables, task=task).options
-
-    async def alist_metrics(self, filters: MetricFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Metric, ...]:
-        """ListMetrics 
-
-List metrics: values recorded about annotations and datasets, by apps and people
-
-Args:
-    filters (MetricFilter | None, optional): No description. 
-    pagination (OffsetPaginationInput | None, optional): No description. 
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[Metric]
-"""
-        variables: dict[str, builtins.object] = {}
-        if filters is not UNSET:
-            variables['filters'] = filters
-        if pagination is not UNSET:
-            variables['pagination'] = pagination
-        return (await self.aexecute(ListMetricsQuery, variables, task=task)).metrics
-
-    def list_metrics(self, filters: MetricFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Metric, ...]:
-        """ListMetrics 
-
-List metrics: values recorded about annotations and datasets, by apps and people
-
-Args:
-    filters (MetricFilter | None, optional): No description. 
-    pagination (OffsetPaginationInput | None, optional): No description. 
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[Metric]
-"""
-        variables: dict[str, builtins.object] = {}
-        if filters is not UNSET:
-            variables['filters'] = filters
-        if pagination is not UNSET:
-            variables['pagination'] = pagination
-        return self.execute(ListMetricsQuery, variables, task=task).metrics
-
     async def aget_network_collection(self, id: IDCoercible, task: TaskLike | None=None) -> NetworkCollection:
         """GetNetworkCollection 
 
@@ -24388,6 +29010,134 @@ Returns:
         if offset is not UNSET:
             variables['offset'] = offset
         return self.execute(SearchNetworkCollectionsQuery, variables, task=task).options
+
+    async def aget_scalar_dataset(self, id: IDCoercible, task: TaskLike | None=None) -> ScalarDataset:
+        """GetScalarDataset 
+
+Get a single scalar dataset by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ScalarDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetScalarDatasetQuery, variables, task=task)).scalar_dataset
+
+    def get_scalar_dataset(self, id: IDCoercible, task: TaskLike | None=None) -> ScalarDataset:
+        """GetScalarDataset 
+
+Get a single scalar dataset by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ScalarDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetScalarDatasetQuery, variables, task=task).scalar_dataset
+
+    async def alist_scalar_datasets(self, filters: ScalarDatasetFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ScalarDataset, ...]:
+        """ListScalarDatasets 
+
+List scalar datasets: single values (a quantity or a code), each derived from what it was computed from
+
+Args:
+    filters (ScalarDatasetFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ScalarDataset]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListScalarDatasetsQuery, variables, task=task)).scalar_datasets
+
+    def list_scalar_datasets(self, filters: ScalarDatasetFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ScalarDataset, ...]:
+        """ListScalarDatasets 
+
+List scalar datasets: single values (a quantity or a code), each derived from what it was computed from
+
+Args:
+    filters (ScalarDatasetFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ScalarDataset]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListScalarDatasetsQuery, variables, task=task).scalar_datasets
+
+    async def asearch_scalar_datasets(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, offset: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchScalarDatasetsQueryOptions, ...]:
+        """SearchScalarDatasets 
+ Searched by key, narrowed by what the port requires.
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    requires (list[DescriptorConstraintInput] | None, optional): No description. 
+    limit (int | None, optional): No description. 
+    offset (int | None, optional): No description. Defaults to 0
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchScalarDatasetsQueryScalarDatasets]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        if requires is not UNSET:
+            variables['requires'] = requires
+        if limit is not UNSET:
+            variables['limit'] = limit
+        if offset is not UNSET:
+            variables['offset'] = offset
+        return (await self.aexecute(SearchScalarDatasetsQuery, variables, task=task)).options
+
+    def search_scalar_datasets(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, offset: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchScalarDatasetsQueryOptions, ...]:
+        """SearchScalarDatasets 
+ Searched by key, narrowed by what the port requires.
+
+Args:
+    search (str | None, optional): No description. 
+    values (list[ID] | None, optional): No description. 
+    requires (list[DescriptorConstraintInput] | None, optional): No description. 
+    limit (int | None, optional): No description. 
+    offset (int | None, optional): No description. Defaults to 0
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[SearchScalarDatasetsQueryScalarDatasets]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if values is not UNSET:
+            variables['values'] = values
+        if requires is not UNSET:
+            variables['requires'] = requires
+        if limit is not UNSET:
+            variables['limit'] = limit
+        if offset is not UNSET:
+            variables['offset'] = offset
+        return self.execute(SearchScalarDatasetsQuery, variables, task=task).options
 
     async def aget_scene(self, id: IDCoercible, task: TaskLike | None=None) -> Scene:
         """GetScene 
@@ -24858,11 +29608,14 @@ AnnotationFilter.model_rebuild()
 AnnotationSpecInput.model_rebuild()
 ApertureElementInput.model_rebuild()
 ArrayDatasetFilter.model_rebuild()
+AtlasFilter.model_rebuild()
+AtlasStructureFilter.model_rebuild()
 BeamSplitterElementInput.model_rebuild()
 ByDimensionTransformInput.model_rebuild()
 CCDElementInput.model_rebuild()
 ChartFilter.model_rebuild()
 ChartLayerFilter.model_rebuild()
+ClassMentionFilter.model_rebuild()
 ColumnColorByInput.model_rebuild()
 ColumnInput.model_rebuild()
 CoordinateAnchorFilter.model_rebuild()
@@ -24874,22 +29627,25 @@ CreateAnnotationLayerInput.model_rebuild()
 CreateAnnotationLensInput.model_rebuild()
 CreateArrayDatasetInput.model_rebuild()
 CreateChartInput.model_rebuild()
+CreateClassMentionInput.model_rebuild()
 CreateCoordinateSystemInput.model_rebuild()
 CreateFixtureInput.model_rebuild()
 CreateFixtureLensInput.model_rebuild()
 CreateGridFromCoordinateSystemInput.model_rebuild()
+CreateInstanceMentionInput.model_rebuild()
 CreateLabelLayerInput.model_rebuild()
 CreateLayerInput.model_rebuild()
 CreateLensInput.model_rebuild()
 CreateMeshCollectionInput.model_rebuild()
 CreateMeshLayerInput.model_rebuild()
 CreateMeshLensInput.model_rebuild()
-CreateMetricsInput.model_rebuild()
 CreateNetworkCollectionInput.model_rebuild()
 CreateNetworkLayerInput.model_rebuild()
 CreateNetworkLensInput.model_rebuild()
 CreatePhasorLayerInput.model_rebuild()
 CreatePointLayerInput.model_rebuild()
+CreateProtocolInput.model_rebuild()
+CreateScalarDatasetsInput.model_rebuild()
 CreateSceneFromCoordinateSystemInput.model_rebuild()
 CreateSceneInput.model_rebuild()
 CreateSparseDatasetInput.model_rebuild()
@@ -24903,9 +29659,12 @@ DatasetDerivedFromInput.model_rebuild()
 DetectorElementInput.model_rebuild()
 DeviceStateInput.model_rebuild()
 DimensionPartInput.model_rebuild()
+EntityFilter.model_rebuild()
+EntityKindFilter.model_rebuild()
 FilterElementInput.model_rebuild()
 FixtureFilter.model_rebuild()
 GridFilter.model_rebuild()
+InstanceMentionFilter.model_rebuild()
 LampElementInput.model_rebuild()
 LaserElementInput.model_rebuild()
 LayerFilter.model_rebuild()
@@ -24916,11 +29675,11 @@ LensElementInput.model_rebuild()
 LensFilter.model_rebuild()
 LightPortInput.model_rebuild()
 LightpathGraphInput.model_rebuild()
+MeasuredInput.model_rebuild()
+MeasurementEventFilter.model_rebuild()
 MeshCollectionDerivedFromInput.model_rebuild()
 MeshCollectionFilter.model_rebuild()
 MeshObjectDerivedFromInput.model_rebuild()
-MetricFilter.model_rebuild()
-MetricInput.model_rebuild()
 MirrorElementInput.model_rebuild()
 NetworkCollectionFilter.model_rebuild()
 ObjectiveElementInput.model_rebuild()
@@ -24931,8 +29690,12 @@ PhasorTransferInput.model_rebuild()
 PinholeElementInput.model_rebuild()
 PolarizerElementInput.model_rebuild()
 Pose3DInput.model_rebuild()
+ProjectFilter.model_rebuild()
+ProtocolEventFilter.model_rebuild()
+ProtocolFilter.model_rebuild()
 RegistrationPathInput.model_rebuild()
 SampleElementInput.model_rebuild()
+ScalarDatasetFilter.model_rebuild()
 SceneSnapshotFilter.model_rebuild()
 ShutterElementInput.model_rebuild()
 TableDatasetDerivedFromInput.model_rebuild()

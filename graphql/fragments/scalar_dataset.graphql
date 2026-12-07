@@ -1,0 +1,15 @@
+# One value: a quantity (`magnitude` in `unit`) or a `code`, never both, in a space with no
+# axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it.
+fragment ScalarDataset on ScalarDataset {
+  descriptors
+  id
+  name
+  key
+  magnitude
+  unit
+  code
+  supersedes {
+    id
+  }
+  createdAt
+}

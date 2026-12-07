@@ -18,6 +18,12 @@ query PreflightDeleteSparseDataset($id: ID!) {
   }
 }
 
+query PreflightDeleteScalarDataset($id: ID!) {
+  preflightDeleteScalarDataset(id: $id) {
+    ...DeletePreflight
+  }
+}
+
 query PreflightDeleteMeshCollection($id: ID!) {
   preflightDeleteMeshCollection(id: $id) {
     ...DeletePreflight

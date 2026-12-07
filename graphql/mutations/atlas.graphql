@@ -1,0 +1,33 @@
+# With `reference`, get-or-create: the same reference names the same atlas.
+mutation CreateAtlas($input: CreateAtlasInput!) {
+  createAtlas(input: $input) {
+    ...Atlas
+  }
+}
+
+mutation UpdateAtlas($input: UpdateAtlasInput!) {
+  updateAtlas(input: $input) {
+    ...Atlas
+  }
+}
+
+mutation DeleteAtlas($input: DeleteAtlasInput!) {
+  deleteAtlas(input: $input)
+}
+
+mutation AddAtlasVolume($input: AddAtlasVolumeInput!) {
+  addAtlasVolume(input: $input) {
+    ...AtlasVolume
+  }
+}
+
+mutation RemoveAtlasVolume($input: RemoveAtlasVolumeInput!) {
+  removeAtlasVolume(input: $input)
+}
+
+# Region tier: a CONSTANT key from the dataset's space into the structure space.
+mutation ClaimAtlasStructure($input: ClaimAtlasStructureInput!) {
+  claimAtlasStructure(input: $input) {
+    ...Transformation
+  }
+}

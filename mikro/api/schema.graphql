@@ -54,6 +54,18 @@ input AcquisitionWindowInput {
   end: DateTime = null
 }
 
+"""
+Add a dataset to an atlas. An ANNOTATION volume must already key the structure table
+"""
+input AddAtlasVolumeInput {
+  atlas: ID!
+  dataset: ID!
+  role: VolumeRole!
+
+  """Voxel size in the frame's length unit"""
+  resolution: Float = null
+}
+
 """Objects to put in a collaboration at once: all of them, or none"""
 input AddManyToCollaborationInput {
   """The collaboration's key (lok's)"""
@@ -1986,6 +1998,145 @@ input AssociateInput {
 }
 
 """
+An atlas: a shared frame, the volumes registered into it, and the structures its annotation volumes index
+"""
+type Atlas @key(fields: "id", resolvable: true) @identified(by: "@mikro/atlas") {
+  id: ID!
+  name: String!
+  version: String
+  description: String
+  source: String
+  reference: String
+  createdAt: DateTime!
+
+  """The shared space samples align to"""
+  frame: CoordinateSystem!
+
+  """One row per structure; its INDEX axis is the structure space"""
+  structureTable: TableDataset!
+  volumes: [AtlasVolume!]!
+  creator: User
+  creatorClient: Client
+  createdThrough: Task
+
+  """
+  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
+  """
+  descriptors: JSON!
+
+  """Its structures; `roots` for the top of the tree"""
+  structures(roots: Boolean! = false, search: String = null): [AtlasStructure!]!
+}
+
+input AtlasFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
+  """Filter by list of IDs"""
+  ids: [ID!]
+  id: ID
+  reference: StrFilterLookup
+  AND: AtlasFilter
+  OR: AtlasFilter
+  NOT: AtlasFilter
+  DISTINCT: Boolean
+
+  """
+  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
+  """
+  requires: [DescriptorConstraintInput!]
+
+  """Search by name (case-insensitive substring)"""
+  search: String
+
+  """Only atlases over this frame"""
+  frame: ID
+}
+
+"""
+One structure of an atlas: an index of its annotation volumes, a node of its tree
+"""
+type AtlasStructure @key(fields: "id", resolvable: true) @identified(by: "@mikro/atlasstructure") {
+  id: ID!
+  index: Int!
+  acronym: String!
+  name: String!
+  color: String
+  atlas: Atlas!
+
+  """The structure this is part of"""
+  parent: AtlasStructure
+
+  """The structures directly part of this one"""
+  children(filters: AtlasStructureFilter, pagination: OffsetPaginationInput): [AtlasStructure!]!
+
+  """
+  Datasets claimed within it; `below` counts claims on its descendants, `coarser` claims on its ancestors
+  """
+  claimedDatasets(below: Boolean! = true, coarser: Boolean! = false): [ArrayDataset!]!
+
+  """Its ancestors, nearest first"""
+  ancestors: [AtlasStructure!]!
+}
+
+input AtlasStructureFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+  id: ID
+  AND: AtlasStructureFilter
+  OR: AtlasStructureFilter
+  NOT: AtlasStructureFilter
+  DISTINCT: Boolean
+
+  """Only structures of this atlas"""
+  atlas: ID
+
+  """Search acronym and name (case-insensitive substring)"""
+  search: String
+
+  """Only these structure indices"""
+  indices: [Int!]
+
+  """Only roots (true) or only non-roots (false)"""
+  roots: Boolean
+
+  """Only the direct children of this structure"""
+  parent: ID
+
+  """Only the structures below this one, transitively (not itself)"""
+  below: BelowInput
+
+  """Only the structures this dataset is claimed within"""
+  claimedBy: ID
+}
+
+"""One structure: its index in annotation volumes, and its parent's"""
+input AtlasStructureInput {
+  index: Int!
+  acronym: String!
+  name: String!
+
+  """#rrggbb"""
+  color: String = null
+
+  """The parent's index; none for a root"""
+  parent: Int = null
+}
+
+"""
+A dataset of an atlas: a template, or an annotation volume keying its structure table
+"""
+type AtlasVolume @key(fields: "id", resolvable: true) {
+  id: ID!
+  role: VolumeRole!
+  resolution: Float
+  atlas: Atlas!
+  dataset: ArrayDataset!
+}
+
+"""
 One executable answer to 'what is under this point?': map the point along `path` if the plan is not rooted where you probed, sample the field array, then run the hops -- the landing first, then every declared reference reachable from it, each bound from the one before. Plans are discovered across the fact component -- probe a source image and the plans of the instance mask derived from it are found through the derivation edge -- but never through a registration: which claims compose is a scene's say-so, and this query has no scene. A plan takes no coordinate -- it is the same plan for every point, so fetch it once, cache it, and execute per hover locally with zero round-trips. attributePlans returns instructions, never attributes: anything that wants values runs the plan
 """
 type AttributePlan {
@@ -2260,6 +2411,12 @@ input BeamStateInput {
   power: Power = null
   polarization: String = null
   modeHint: String = null
+}
+
+"""A structure and how deep below it"""
+input BelowInput {
+  structure: ID!
+  depth: Int! = 32
 }
 
 """Temporary S3 credentials for reading a big file."""
@@ -3039,12 +3196,77 @@ input ChildrenPaginationInput {
 }
 
 """
+State that a dataset lies within a structure, before any pixel alignment. Re-claiming replaces the dataset's claim in that atlas
+"""
+input ClaimAtlasStructureInput {
+  dataset: ID!
+  structure: ID!
+}
+
+"""
 Which quantity the amplifier controlled: the potential (voltage clamp), the current (current clamp), or nothing at all (I=0)
 """
 enum ClampMode {
   VOLTAGE_CLAMP
   CURRENT_CLAMP
   ZERO_CURRENT
+}
+
+"""
+Data pointing at a kind: LABELS (a channel shows it) or CLASSIFIES (a shape or a semantic-mask label is one of it)
+"""
+type ClassMention @key(fields: "id", resolvable: true) {
+  id: ID!
+  verb: ClassVerb!
+  kind: EntityKind!
+  anchor: CoordinateAnchor
+  annotation: Annotation
+  segmentation: CoordinateAnchor
+  label: Int
+  createdAt: DateTime!
+}
+
+input ClassMentionFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+  id: ID
+  AND: ClassMentionFilter
+  OR: ClassMentionFilter
+  NOT: ClassMentionFilter
+  DISTINCT: Boolean
+
+  """Only mentions saying this"""
+  verb: ClassVerb
+
+  """Only mentions of this kind (its id)"""
+  kind: ID
+
+  """Only mentions of this kind (its key)"""
+  kindKey: String
+
+  """Only mentions from this array dataset: its anchors and its mask labels"""
+  dataset: ID
+
+  """Only mentions from shapes of this annotation collection"""
+  annotationCollection: ID
+
+  """Only mentions from this shape"""
+  annotation: ID
+
+  """Only mentions from this anchor"""
+  anchor: ID
+
+  """Only mentions from anchors of this table dataset"""
+  tableDataset: ID
+
+  """Only mentions from anchors of this sparse dataset"""
+  sparseDataset: ID
+}
+
+"""What a class mention says about its kind"""
+enum ClassVerb {
+  LABELS
+  CLASSIFIES
 }
 
 """
@@ -4101,6 +4323,26 @@ input CreateArrayDatasetInput {
 }
 
 """
+An atlas over a shared frame, with its structures. With a `reference`, returns the atlas already holding it
+"""
+input CreateAtlasInput {
+  name: String!
+
+  """The shared coordinate system its volumes are registered into"""
+  frame: ID!
+
+  """
+  A table dataset whose one coordinate is an INDEX column: the structure index
+  """
+  structureTable: ID!
+  structures: [AtlasStructureInput!]!
+  version: String = null
+  description: String = null
+  source: String = null
+  reference: String = null
+}
+
+"""
 Input for drawing a table's rows in a grid: each row a cell at its position along the grid's axes -- the table's frame -- coloured by the value of `valueColumn`
 """
 input CreateCellsGridLayerInput {
@@ -4134,6 +4376,16 @@ input CreateChartInput {
   coordinateSystem: ID = null
   axis: PhysicalAxisInput = null
   layout: ChartLayout! = SHARED
+}
+
+"""
+Data showing a kind (LABELS: an anchor) or one of it (CLASSIFIES: a shape or a semantic-mask label)
+"""
+input CreateClassMentionInput {
+  verb: ClassVerb!
+  source: MentionSourceInput!
+  kind: ID = null
+  kindKey: String = null
 }
 
 """
@@ -4172,6 +4424,29 @@ input CreateDistributionChartLayerInput {
   valueColumn: String!
   groupColumn: String = null
   bins: Int = null
+}
+
+"""An entity; with a `reference`, the one already holding it is returned"""
+input CreateEntityInput {
+  name: String!
+
+  """Its kind, by id"""
+  kind: ID = null
+
+  """Its kind, by key (made on first ask)"""
+  kindKey: String = null
+
+  """The one thing it is part of"""
+  partOf: ID = null
+
+  """Its own coordinate system, if it has one"""
+  frame: ID = null
+
+  """
+  Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
+  """
+  reference: String = null
+  description: String = null
 }
 
 """
@@ -4259,6 +4534,24 @@ input CreateHeatmapGridLayerInput {
   max: Float = null
   grid: ID!
   lens: ID!
+}
+
+"""
+Data about one thing (MEASURES: an anchor or a scalar), or where it is (MARKS: a shape or an instance-mask label)
+"""
+input CreateInstanceMentionInput {
+  verb: InstanceVerb!
+  entity: ID!
+  source: MentionSourceInput!
+
+  """(MEASURES from an anchor) The measurement that acquired the data"""
+  measurement: ID = null
+
+  """(MEASURES from an anchor) Where in the entity: a REGION kind's id"""
+  region: ID = null
+
+  """As `region`, by key (made as a REGION on first ask)"""
+  regionKey: String = null
 }
 
 """
@@ -4380,11 +4673,6 @@ input CreateMeshLensInput {
   Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the mesh collection's whole lens, or the lens cut from
   """
   windows: [WindowInput!] = null
-}
-
-"""Many metrics in one transaction, at most 5000"""
-input CreateMetricsInput {
-  metrics: [MetricInput!]!
 }
 
 """
@@ -4553,6 +4841,24 @@ input CreatePointsChartLayerInput {
   zColumn: String = null
 }
 
+"""A project, with the entities it starts with"""
+input CreateProjectInput {
+  name: String!
+  description: String = null
+  entities: [ID!] = null
+}
+
+"""A procedure; change it later with `updateProtocol`"""
+input CreateProtocolInput {
+  name: String!
+  description: String = null
+  document: JSON = null
+  roles: [RoleInput!] = null
+  parameters: [ParameterInput!] = null
+  participantParameters: [ParameterInput!] = null
+  action: String = null
+}
+
 """
 Create a layer that composites three single-channel lenses, each a crop of `lens`, as the red, green and blue components of one picture
 """
@@ -4568,6 +4874,11 @@ input CreateRgbLayerInput {
   opacity: Float = null
   visible: Boolean = null
   order: Int = null
+}
+
+"""Many scalars in one transaction, at most 1000"""
+input CreateScalarDatasetsInput {
+  scalars: [ScalarInput!]!
 }
 
 """
@@ -5088,6 +5399,13 @@ input DeleteArrayDatasetInput {
 }
 
 """
+Delete an atlas and its structures. Its frame, structure table and datasets stay
+"""
+input DeleteAtlasInput {
+  id: ID!
+}
+
+"""
 Why a delete cannot go ahead: one row it would delete that may not be deleted
 """
 type DeleteBlocker {
@@ -5167,6 +5485,19 @@ input DeleteDerivedInput {
   ownOnly: Boolean! = false
 }
 
+"""
+Delete by id; `cascade` also takes its parts, mentions and participations
+"""
+input DeleteEntityInput {
+  id: ID!
+  cascade: Boolean! = false
+}
+
+"""Delete a kind nothing is of and nothing mentions"""
+input DeleteEntityKindInput {
+  id: ID!
+}
+
 """Input for deleting a file by ID"""
 input DeleteFileInput {
   """The ID of the file to delete"""
@@ -5223,6 +5554,11 @@ input DeleteLensInput {
   id: ID!
 }
 
+"""Delete a mention by id"""
+input DeleteMentionInput {
+  id: ID!
+}
+
 """Input for deleting a mesh collection by ID"""
 input DeleteMeshCollectionInput {
   """The ID of the mesh collection to delete"""
@@ -5232,11 +5568,6 @@ input DeleteMeshCollectionInput {
   Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what
   """
   cascade: Boolean! = false
-}
-
-"""The metric to delete"""
-input DeleteMetricInput {
-  id: ID!
 }
 
 """Input for deleting a network collection by ID"""
@@ -5288,6 +5619,16 @@ type DeletePreflight {
   deletable: Boolean!
 }
 
+"""Delete a project; its entities stay"""
+input DeleteProjectInput {
+  id: ID!
+}
+
+"""Delete a protocol no event cites"""
+input DeleteProtocolInput {
+  id: ID!
+}
+
 """
 Input for un-registering a source from a shared space by naming the source and the space, not the edge. Provide exactly one source -- the same selector registering it took
 """
@@ -5300,6 +5641,12 @@ input DeleteRegistrationInput {
 
   """The shared space the registration goes into"""
   world: ID!
+}
+
+"""The scalar to delete"""
+input DeleteScalarDatasetInput {
+  id: ID!
+  cascade: Boolean! = false
 }
 
 """Input for deleting a scene by ID"""
@@ -5470,7 +5817,7 @@ input DerivedFromInput {
   transform: TransformInput = null
 
   """
-  What the derivation did to the *values* -- orthogonal to the transform's `kind`, which only says where the data sits: IDENTICAL for a crop or reorder (statistics transfer), TRANSFORMED for a deconvolution, a normalization, or a table of measurements read off an image, CATEGORIZED for a threshold or segmentation (values became labels -- a bootstrapped scene then renders as a label map). Omit when unstated; the algorithm itself belongs to task provenance
+  What the derivation did to the *values* -- orthogonal to the transform's `kind`, which only says where the data sits: IDENTICAL for a crop or reorder (statistics transfer), TRANSFORMED for a deconvolution or a normalization, CATEGORIZED for a threshold or segmentation (values became labels -- a bootstrapped scene then renders as a label map), MEASURED for quantities read off the source (a table of per-object intensities, a length, a count, a trace): `measured` and `measuredFrom` list them under what they were measured from. Omit when unstated; the algorithm itself belongs to task provenance
   """
   valueRelation: ValueRelation = null
 }
@@ -5667,6 +6014,7 @@ input DimensionPartInput {
   translation: [Float!] = null
   affine: [[Float!]!] = null
   field: FieldInput = null
+  constant: [Int!] = null
 }
 
 """
@@ -5859,6 +6207,206 @@ enum ElementKind {
 A stored vector, as `<model id>:<comma-separated floats>` -- e.g. `potion-base-8M:0.0123,-0.0456,...`. The model id is part of the value because vectors from different models are not comparable. Null when the row has no vector (it carries no text, or the model was unavailable when it was saved).
 """
 scalar Embedding
+
+"""A kind, made on first ask"""
+input EnsureEntityKindInput {
+  """One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`"""
+  key: String!
+  label: String = null
+  description: String = null
+
+  """What its entities are; an existing kind without one takes it"""
+  category: KindCategory = null
+}
+
+"""
+One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it
+"""
+type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity") {
+  id: ID!
+  name: String!
+  description: String
+  reference: String
+  createdAt: DateTime!
+  kind: EntityKind!
+
+  """The one thing this is part of"""
+  partOf: Entity
+
+  """The things directly part of this one"""
+  parts(filters: EntityFilter, ordering: [EntityOrder!]! = [], pagination: OffsetPaginationInput): [Entity!]!
+
+  """The thing's own frame, if it has one"""
+  frame: CoordinateSystem
+  creator: User
+  creatorClient: Client
+  createdThrough: Task
+
+  """
+  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
+  """
+  descriptors: JSON!
+
+  """
+  The projects it was added to (not those it is in through what it is part of)
+  """
+  projects(filters: ProjectFilter, ordering: [ProjectOrder!]! = [], pagination: OffsetPaginationInput): [Project!]!
+
+  """The data mentioning it: MEASURES (about it) and MARKS (where it is)"""
+  mentions(verb: InstanceVerb = null): [InstanceMention!]!
+
+  """
+  Its protocol events in time order, current versions only; `inherited` adds those of what it is part of
+  """
+  history(inherited: Boolean! = true): [Participant!]!
+
+  """
+  Its measurements in time order, current records only; `inherited` adds those of what it is part of, `parts` those of what it is made of
+  """
+  measurements(inherited: Boolean! = true, parts: Boolean! = false): [MeasurementEvent!]!
+
+  """
+  Days from the latest event of this protocol (any version) it or what it is part of underwent, to `at` (default now). Null if none
+  """
+  daysSince(protocol: ID!, at: DateTime = null): Float
+
+  """
+  Scalars about it: measuring it, or computed one hop from data that measures or marks it
+  """
+  scalars(key: String = null): [ScalarDataset!]!
+
+  """
+  What was measured from the data pointing at it (MEASURED derivation edges), and from what was made from that data. Walked on every read, nothing stored; the first 100 pieces of data count
+  """
+  measured: [MeasuredNode!]!
+}
+
+input EntityFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+  id: ID
+  name: StrFilterLookup
+  reference: StrFilterLookup
+  AND: EntityFilter
+  OR: EntityFilter
+  NOT: EntityFilter
+  DISTINCT: Boolean
+
+  """
+  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
+  """
+  requires: [DescriptorConstraintInput!]
+
+  """Search by name (case-insensitive substring)"""
+  search: String
+
+  """Only entities of this kind (its id)"""
+  kind: ID
+
+  """Only entities of this kind (its key)"""
+  kindKey: String
+
+  """
+  Only entities whose kind is of these categories: SUBJECT, SPECIMEN, ...
+  """
+  category: [KindCategory!]
+
+  """Only the parts of this entity, transitively (not the entity itself)"""
+  partOf: PartOfInput
+
+  """Only the entities of a project"""
+  project: InProjectInput
+
+  """Only entities that underwent a protocol"""
+  underwent: UnderwentInput
+
+  """
+  Only entities measured by data of this array dataset (any of its anchors)
+  """
+  measuredIn: ID
+
+  """Only entities marked by a shape of this annotation collection"""
+  markedIn: ID
+}
+
+"""
+A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents
+"""
+type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/entitykind") {
+  id: ID!
+  key: String!
+  label: String!
+  description: String
+  category: KindCategory!
+  createdAt: DateTime!
+
+  """
+  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
+  """
+  descriptors: JSON!
+
+  """
+  Its class mentions: channels showing it, shapes and mask labels classified as one
+  """
+  mentions(verb: ClassVerb = null): [ClassMention!]!
+}
+
+input EntityKindFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+  id: ID
+  key: StrFilterLookup
+  AND: EntityKindFilter
+  OR: EntityKindFilter
+  NOT: EntityKindFilter
+  DISTINCT: Boolean
+
+  """
+  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
+  """
+  requires: [DescriptorConstraintInput!]
+
+  """Search key and label (case-insensitive substring)"""
+  search: String
+
+  """Only kinds of these categories"""
+  category: [KindCategory!]
+}
+
+input EntityKindOrder @oneOf {
+  label: Ordering
+  key: Ordering
+  createdAt: Ordering
+}
+
+input EntityOrder @oneOf {
+  name: Ordering
+  createdAt: Ordering
+  id: Ordering
+}
 
 """Euler angles for 3D orientation"""
 type Euler {
@@ -7973,10 +8521,116 @@ type ImageLayer implements Layer @key(fields: "id", resolvable: true) {
   levelPaths: [LevelPlacement!]!
 }
 
+"""The entities of a project"""
+input InProjectInput {
+  project: ID!
+
+  """Count what its members are made of: a mouse's slices and cells"""
+  inherited: Boolean! = true
+}
+
 """
 A container registered into a coordinate system: the data that can be in view of a region asked in it. Deliberately narrower than `residents` -- a pyramid level and a lens are systems *of* a dataset rather than separate things in the space, and including them would return the same data several times
 """
 union InViewSource = ArrayDataset | MeshCollection | TableDataset | AnnotationCollection
+
+"""
+Data pointing at one thing: MEASURES (an anchor or a scalar is about it) or MARKS (a shape or an instance-mask label shows where it is)
+"""
+type InstanceMention @key(fields: "id", resolvable: true) {
+  id: ID!
+  verb: InstanceVerb!
+  entity: Entity!
+  anchor: CoordinateAnchor
+  annotation: Annotation
+
+  """The anchor carrying the mask; `label` is the value"""
+  segmentation: CoordinateAnchor
+  label: Int
+  scalar: ScalarDataset
+
+  """(MEASURES) Where in the entity the data was taken: a REGION kind"""
+  region: EntityKind
+  createdAt: DateTime!
+
+  """
+  (MEASURES) The measurement that acquired the data, as last corrected; null when retracted or never recorded
+  """
+  measurement: MeasurementEvent
+
+  """
+  When the measured data was taken: its measurement, else the anchor's acquisition window, else its dataset's start
+  """
+  acquiredAt: DateTime
+
+  """
+  Days from the latest event of this protocol its entity (or what it is part of) underwent, to when this data was taken. Null if either is unknown
+  """
+  daysSince(protocol: ID!): Float
+}
+
+input InstanceMentionFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+  id: ID
+  AND: InstanceMentionFilter
+  OR: InstanceMentionFilter
+  NOT: InstanceMentionFilter
+  DISTINCT: Boolean
+
+  """Only mentions saying this"""
+  verb: InstanceVerb
+
+  """Only mentions of this entity"""
+  entity: ID
+
+  """
+  Only mentions of this entity or anything it is made of: all data of Mouse 7, its slices and cells
+  """
+  within: ID
+
+  """Only data taken in this region (a REGION kind's id)"""
+  region: ID
+
+  """Only data acquired by this measurement (any record of it)"""
+  measurement: ID
+
+  """Only mentions of entities of this kind (its key)"""
+  kindKey: String
+
+  """Only mentions from this array dataset: its anchors and its mask labels"""
+  dataset: ID
+
+  """Only mentions from shapes of this annotation collection"""
+  annotationCollection: ID
+
+  """Only mentions from this shape"""
+  annotation: ID
+
+  """Only mentions from this anchor"""
+  anchor: ID
+
+  """Only mentions from anchors of this table dataset"""
+  tableDataset: ID
+
+  """Only mentions from anchors of this sparse dataset"""
+  sparseDataset: ID
+
+  """Only mentions from this scalar"""
+  scalar: ID
+
+  """Only mentions of a project's entities and their parts"""
+  project: ID
+
+  """Only mentions of entities that underwent a protocol"""
+  underwent: UnderwentInput
+}
+
+"""What an instance mention says about its entity"""
+enum InstanceVerb {
+  MEASURES
+  MARKS
+}
 
 input IntFilterLookup {
   exact: Int
@@ -8096,6 +8750,18 @@ type KeyMap {
 
   """What is added after scaling"""
   offset: Float!
+}
+
+"""
+What a kind's entities are: SUBJECT (studied whole), SPECIMEN (taken for measuring), STRUCTURE (found within), REGION (a place a measurement names), REAGENT (used in a protocol), OTHER
+"""
+enum KindCategory {
+  SUBJECT
+  SPECIMEN
+  STRUCTURE
+  REGION
+  REAGENT
+  OTHER
 }
 
 """
@@ -8279,6 +8945,12 @@ type KulisseUploadGrant {
   uploadContentType: String
 }
 
+"""One mask value and the kind it classifies"""
+input LabelClassInput {
+  label: Int!
+  kindKey: String!
+}
+
 """
 One entry of a label layer's colour picker: colour the mask's objects by a column of the table its FIELD edge keys into, instead of by hashing their id. The table is named, never the join: which of its columns holds row identity is already declared there, and the edge that makes the lookup possible is already in the coordinate graph
 """
@@ -8350,6 +9022,12 @@ input LabelInput {
   label: String!
 }
 
+"""One mask value and the entity it marks"""
+input LabelInstanceInput {
+  label: Int!
+  entity: ID!
+}
+
 """
 A layer that renders array (lens) data whose values are discrete object ids -- a segmentation or an instance map. It shares the image layer's source and the same coordinate-graph placement, and none of its render settings: contrast limits, gamma, colormaps and intensity projections are all meaningless over ids.
 """
@@ -8415,6 +9093,12 @@ type LabelLayer implements Layer @key(fields: "id", resolvable: true) {
   Per pyramid level, the path from that level's voxel grid to this scene's world system. What a multiscale renderer consumes directly: pick a level by zoom and use its path -- every level stars into the same intrinsic system, so the registration tail is shared. A level's path is null when the dataset is not registered into the scene
   """
   levelPaths: [LevelPlacement!]!
+}
+
+"""The mentions a mask's labels made"""
+type LabelMentions {
+  instances: [InstanceMention!]!
+  classes: [ClassMention!]!
 }
 
 """
@@ -9625,12 +10309,28 @@ enum LineageNodeKind {
   DATASET
   TABLE_DATASET
   SPARSE_DATASET
+  SCALAR_DATASET
   MESH_COLLECTION
   NETWORK_COLLECTION
   ANNOTATION_COLLECTION
   FIXTURE
   FILE
   ANNOTATION
+}
+
+"""A lineage node, named"""
+type LineageRef {
+  """`<kind>:<id>`, the key `lineage` gives it"""
+  key: ID!
+
+  """What it is"""
+  kind: LineageNodeKind!
+
+  """Its ID, as its own query takes it"""
+  id: ID!
+
+  """Its name"""
+  name: String!
 }
 
 """The node a lineage walk starts from"""
@@ -9829,6 +10529,144 @@ type MapAxisTransformation implements Transformation @key(fields: "id", resolvab
   invariance: TransformInvariance!
 }
 
+"""Data, and whether what was made from it counts too"""
+input MeasuredFromInput {
+  """What it is"""
+  kind: LineageNodeKind!
+
+  """Its ID"""
+  id: ID!
+
+  """
+  Also what was measured from anything made from it: a deconvolution, a crop, a mask
+  """
+  viaDerived: Boolean! = true
+}
+
+"""One piece of acquired data, of what, and where in it"""
+input MeasuredInput {
+  """The data: an anchor (a dataset, or a channel of it)"""
+  source: MentionSourceInput!
+
+  """What it was taken of"""
+  entity: ID!
+
+  """Where in it: a REGION kind's id"""
+  region: ID = null
+
+  """As `region`, by key (made as a REGION on first ask)"""
+  regionKey: String = null
+}
+
+"""
+A value measured from data: the child of a MEASURED derivation edge -- a table of per-object intensities, a length, a count, a trace
+"""
+type MeasuredNode {
+  """`<kind>:<id>`, the key `lineage` gives it"""
+  key: ID!
+
+  """What it is"""
+  kind: LineageNodeKind!
+
+  """Its ID, as its own query takes it"""
+  id: ID!
+
+  """Its name"""
+  name: String!
+
+  """The key of the start it is listed under"""
+  root: ID!
+
+  """
+  What it was measured from: the start itself, or (`viaDerived`) something made from it
+  """
+  source: LineageRef!
+}
+
+"""
+One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Immutable: a correction or a retraction supersedes it
+"""
+type MeasurementEvent @key(fields: "id", resolvable: true) @identified(by: "@mikro/measurementevent") {
+  id: ID!
+  name: String
+  protocol: Protocol
+  start: DateTime!
+  end: DateTime
+  note: String
+  retracts: Boolean!
+  createdAt: DateTime!
+  supersedes: MeasurementEvent
+  supersededBy(filters: MeasurementEventFilter, ordering: [MeasurementEventOrder!]! = [], pagination: OffsetPaginationInput): [MeasurementEvent!]!
+  creator: User
+  createdThrough: Task
+
+  """
+  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
+  """
+  descriptors: JSON!
+
+  """The version of its protocol it followed, pinned when it was recorded"""
+  protocolVersion: ProtocolVersion
+
+  """Its parameter values, keyed as its protocol declares them"""
+  parameters: JSON!
+
+  """
+  The data it acquired, of what and where: the MEASURES mentions of every record of this measurement
+  """
+  measured: [InstanceMention!]!
+}
+
+input MeasurementEventFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+  id: ID
+  AND: MeasurementEventFilter
+  OR: MeasurementEventFilter
+  NOT: MeasurementEventFilter
+  DISTINCT: Boolean
+
+  """
+  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
+  """
+  requires: [DescriptorConstraintInput!]
+
+  """Search by name (case-insensitive substring)"""
+  search: String
+
+  """Only measurements that started at or after this"""
+  after: DateTime
+
+  """Only measurements that started at or before this"""
+  before: DateTime
+
+  """Only measurements following this protocol, whichever version"""
+  protocol: ID
+
+  """Only current measurements of this entity or anything it is made of"""
+  entity: ID
+
+  """Only current measurements of a project's entities and their parts"""
+  project: ID
+
+  """Only the heads of correction chains, retractions dropped"""
+  current: Boolean
+}
+
+input MeasurementEventOrder @oneOf {
+  start: Ordering
+  createdAt: Ordering
+}
+
 """Temporary S3 credentials for reading a media object."""
 type MediaAccessGrant {
   status: String!
@@ -9893,6 +10731,34 @@ type Membership @key(fields: "id", resolvable: true) {
   roles: [String!]!
   isActive: Boolean!
   folders(filters: FolderFilter, ordering: [FolderOrder!]! = [], pagination: OffsetPaginationInput): [Folder!]!
+}
+
+"""A whole mask's labels in one call"""
+input MentionLabelsInput {
+  """The anchor carrying the mask's Segmentation spoke"""
+  segmentation: ID!
+  instances: [LabelInstanceInput!] = null
+  classes: [LabelClassInput!] = null
+}
+
+"""
+What a mention points from: exactly one (`label` goes with `segmentation`)
+"""
+input MentionSourceInput {
+  """A coordinate anchor: a dataset, or a position in it"""
+  anchor: ID = null
+
+  """A shape"""
+  annotation: ID = null
+
+  """The anchor carrying a mask's Segmentation spoke"""
+  segmentation: ID = null
+
+  """The mask value (positive)"""
+  label: Int = null
+
+  """A scalar dataset"""
+  scalar: ID = null
 }
 
 """
@@ -10447,160 +11313,6 @@ type MetaSchema @identified(by: "@mikro/metaschema") {
 
   """Who assigned the task it was made through, if any: who asked for it"""
   assigner: User
-}
-
-"""
-One value recorded about an annotation or a dataset, by an app or a person: a quantity (`magnitude` in `unit`) or a `code` a process emitted. Immutable: a correction is a new metric that `supersedes` it. What a metric means is not said here: kraph, reading every metric from mikro's change feed, says it
-"""
-type Metric @key(fields: "id", resolvable: true) @identified(by: "@mikro/metric") {
-  """
-  The client (one login of an app) it was made through: its app, release and device
-  """
-  creatorClient: Client
-
-  """Who assigned the task it was made through, if any: who asked for it"""
-  assigner: User
-
-  """The task it was made through, if any"""
-  createdThrough: Task
-
-  """
-  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
-  """
-  descriptors: JSON!
-  id: ID!
-
-  """
-  What was measured, namespaced by who measured it: `ais_suite.measure_profile/threshold_distance`, `user:<sub>/spine_count`
-  """
-  key: String!
-
-  """(quantity) The number, in `unit`"""
-  magnitude: Float
-
-  """(quantity) The unit of `magnitude`"""
-  unit: String
-
-  """(code) The category a process emitted"""
-  code: String
-
-  """The object this value is about"""
-  target: MetricTarget!
-
-  """The metric this one corrects, if any"""
-  supersedes: Metric
-
-  """The identifier of the app that recorded it; null when recorded by hand"""
-  producerApp: String
-
-  """The release of that app"""
-  producerVersion: String
-
-  """The user it was recorded as"""
-  creator: User
-  createdAt: DateTime!
-
-  """What a reader of the change feed keys this metric on"""
-  uuid: String!
-}
-
-input MetricFilter {
-  """
-  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
-  """
-  createdWithApp: String
-
-  """Filter by list of IDs"""
-  ids: [ID!]
-
-  """
-  Only what is in this collaboration (its key): put in, or part of what was
-  """
-  inCollaboration: ID
-
-  """Only what the workflow (its root task id) created"""
-  createdUnder: ID
-  id: ID
-  key: StrFilterLookup
-  AND: MetricFilter
-  OR: MetricFilter
-  NOT: MetricFilter
-  DISTINCT: Boolean
-
-  """
-  Filter to the metrics about objects of this structure: @mikro/annotation, @mikro/arraydataset, @mikro/tabledataset or @mikro/sparsedataset
-  """
-  targetIdentifier: String
-
-  """Filter to the metrics about one object"""
-  target: MetricTargetFilter
-
-  """Filter to the metrics correcting nothing, or only to corrections"""
-  isCorrection: Boolean
-
-  """
-  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
-  """
-  requires: [DescriptorConstraintInput!]
-}
-
-"""
-One value about one object: a quantity (magnitude and unit) or a code, exactly one
-"""
-input MetricInput {
-  target: MetricTargetInput!
-  key: String!
-  magnitude: Float = null
-  unit: String = null
-  code: String = null
-  supersedes: ID = null
-}
-
-input MetricOrder @oneOf {
-  createdAt: Ordering
-  key: Ordering
-  id: Ordering
-}
-
-"""
-An object metrics are recorded about: its structure and id, as rekuest's signals and STRUCTURE ports spell them, and a uuid of its own
-"""
-type MetricTarget @key(fields: "id", resolvable: true) {
-  id: ID!
-
-  """
-  The structure of the object: @mikro/annotation, @mikro/arraydataset, @mikro/tabledataset or @mikro/sparsedataset
-  """
-  identifier: String!
-
-  """The id of the object within its structure"""
-  object: ID!
-
-  """
-  The object's uuid as a metric target: what a reader of the change feed keys it on
-  """
-  uuid: String!
-}
-
-"""
-An object metrics are about: its structure and id, as a signal spells them
-"""
-input MetricTargetFilter {
-  """
-  @mikro/annotation, @mikro/arraydataset, @mikro/tabledataset or @mikro/sparsedataset
-  """
-  identifier: String!
-
-  """The id of the object within its structure"""
-  object: ID!
-}
-
-"""
-The object a metric is about: its structure and id, as rekuest's signals and STRUCTURE ports spell them
-"""
-input MetricTargetInput {
-  identifier: String!
-  object: ID!
 }
 
 """Mirror"""
@@ -11263,19 +11975,115 @@ type Mutation {
   deleteGridLayer(input: DeleteGridLayerInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
-  Record one value about an annotation or a dataset: a quantity or a code. Announced to the hub's rekuest (a CREATED @mikro/metric signal) once committed
+  Record one value (a quantity or a code) in a space of its own with no axes, derived from what it was computed from
   """
-  createMetric(input: MetricInput!): Metric! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  createScalarDataset(input: ScalarInput!): ScalarDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Record many scalars in one transaction"""
+  createScalarDatasets(input: CreateScalarDatasetsInput!): [ScalarDataset!]! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Record many values in one transaction. No signal is sent for each: a reader finds them in mikro's change feed
+  Delete a scalar. One a correction supersedes is kept while the correction stands
   """
-  createMetrics(input: CreateMetricsInput!): [Metric!]! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  deleteScalarDataset(input: DeleteScalarDatasetInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """The kind of this key, made on first ask"""
+  ensureEntityKind(input: EnsureEntityKindInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Relabel, redescribe or recategorize a kind"""
+  updateEntityKind(input: UpdateEntityKindInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete a kind nothing is of and nothing mentions"""
+  deleteEntityKind(input: DeleteEntityKindInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """Create an entity; with a `reference`, return the one holding it"""
+  createEntity(input: CreateEntityInput!): Entity! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Rename or redescribe an entity, or set its frame"""
+  updateEntity(input: UpdateEntityInput!): Entity! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Delete a metric. One a correction supersedes is kept while the correction stands
+  Delete an entity; refused while it has parts, mentions or participations unless `cascade`
   """
-  deleteMetric(input: DeleteMetricInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+  deleteEntity(input: DeleteEntityInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """Say data is about a thing (MEASURES) or shows where it is (MARKS)"""
+  createInstanceMention(input: CreateInstanceMentionInput!): InstanceMention! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Say data shows a kind (LABELS) or one of it (CLASSIFIES)"""
+  createClassMention(input: CreateClassMentionInput!): ClassMention! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Mention a whole mask's labels: instance labels MARK entities, semantic ones CLASSIFY kinds
+  """
+  mentionLabels(input: MentionLabelsInput!): LabelMentions! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete an instance mention"""
+  deleteInstanceMention(input: DeleteMentionInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """Delete a class mention"""
+  deleteClassMention(input: DeleteMentionInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """Create a protocol, or a new version of one"""
+  createProtocol(input: CreateProtocolInput!): Protocol! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete a protocol no event cites"""
+  deleteProtocol(input: DeleteProtocolInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """
+  Record one time a protocol was done, its participants, and the entities it brought out
+  """
+  recordProtocolEvent(input: RecordProtocolEventInput!): ProtocolEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Edit a protocol; the save is its next version, and recorded events keep theirs
+  """
+  updateProtocol(input: UpdateProtocolInput!): Protocol! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Record one time data was acquired, and of what and where each piece of it was taken; or correct or retract a record
+  """
+  recordMeasurement(input: RecordMeasurementInput!): MeasurementEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Create a project, with the entities it starts with"""
+  createProject(input: CreateProjectInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Rename or redescribe a project"""
+  updateProject(input: UpdateProjectInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Add entities to a project; their parts come along"""
+  addToProject(input: ProjectMembersInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Take entities out of a project; the entities stay"""
+  removeFromProject(input: ProjectMembersInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Pin a project to your home, or unpin it"""
+  pinProject(input: PinProjectInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete a project; its entities stay"""
+  deleteProject(input: DeleteProjectInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """
+  Create an atlas with its structures; with a `reference`, return the one holding it
+  """
+  createAtlas(input: CreateAtlasInput!): Atlas! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Rename or redescribe an atlas"""
+  updateAtlas(input: UpdateAtlasInput!): Atlas! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete an atlas and its structures"""
+  deleteAtlas(input: DeleteAtlasInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """Add a template or annotation volume to an atlas"""
+  addAtlasVolume(input: AddAtlasVolumeInput!): AtlasVolume! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Remove a volume from its atlas"""
+  removeAtlasVolume(input: RemoveAtlasVolumeInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """
+  Claim a dataset lies within an atlas structure: a CONSTANT key from its space into the structure space
+  """
+  claimAtlasStructure(input: ClaimAtlasStructureInput!): Transformation! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
   Show a coordinate system or a lens as whichever composition fits it: a chart over a space with exactly one metric, unit-carrying axis, a grid over two enumerating axes, a scene over any other space with a time or space axis. Bootstrapped from what already resides in the space; authors no edges
@@ -12544,6 +13352,21 @@ input OtherSourceElementInput @unionElementOf(union: "OpticalElementInput", disc
   lampType: String = null
 }
 
+"""A parameter: its key, type and unit (a number is in this unit)"""
+input ParameterInput {
+  key: String!
+  type: ParameterType!
+  unit: String = null
+}
+
+"""The type of a protocol parameter's value"""
+enum ParameterType {
+  FLOAT
+  INT
+  STRING
+  BOOL
+}
+
 """Temporary S3 credentials for reading a parquet object."""
 type ParquetAccessGrant {
   status: String!
@@ -12637,6 +13460,41 @@ enum PartKind {
   A map given by the values of an array rather than by a formula. Takes `field`: the array's coordinate system (a node of this graph), and the unit and declared range of its values. Whether the values are absolute POSITIONS or per-point OFFSETS is read from the array's value axis -- COORDINATE or DISPLACEMENT -- and a scalar array gives one axis: a time, or an id. Values landing on an INDEX axis are ids, so the part is a key -- a label mask, whose own pixels are the map -- and places nothing. Not invertible in closed form, so a path never walks it backwards.
   """
   FIELD
+
+  """
+  Every point of the input onto one position of the output's INDEX axes: a coarse key (a stack within atlas structure 382). Takes `constant`, one id per output axis, and no input axes. Places nothing.
+  """
+  CONSTANT
+}
+
+"""An entity and how deep below it"""
+input PartOfInput {
+  entity: ID!
+  depth: Int! = 16
+}
+
+"""An entity in a role of an event"""
+type Participant @key(fields: "id", resolvable: true) {
+  id: ID!
+  event: ProtocolEvent!
+  entity: Entity!
+  role: String!
+
+  """Its own parameter values (a reagent's volume)"""
+  parameters: JSON!
+}
+
+"""
+An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kindKey`, `name`)
+"""
+input ParticipantInput {
+  role: String!
+  entity: ID = null
+  parameters: JSON = null
+  kindKey: String = null
+  name: String = null
+  partOf: ID = null
+  reference: String = null
 }
 
 type PermissionOption {
@@ -12957,6 +13815,14 @@ input PhysicalAxisInput {
 """Input for pinning or unpinning a folder for quick access"""
 input PinFolderInput {
   """The ID of the folder to pin or unpin"""
+  id: ID!
+
+  """True to pin, false to unpin"""
+  pin: Boolean!
+}
+
+"""Pin a project to your home, or unpin it"""
+input PinProjectInput {
   id: ID!
 
   """True to pin, false to unpin"""
@@ -13495,6 +14361,92 @@ input PreviewLayerInput @oneOf {
 }
 
 """
+One piece of work, such as a study: the entities added to it, and everything they are made of
+"""
+type Project @key(fields: "id", resolvable: true) @identified(by: "@mikro/project") {
+  id: ID!
+  name: String!
+  description: String
+  createdAt: DateTime!
+  creator: User
+
+  """
+  Its members, as added; `entities(filters: {project})` lists them with their parts
+  """
+  entities(filters: EntityFilter, ordering: [EntityOrder!]! = [], pagination: OffsetPaginationInput): [Entity!]!
+
+  """
+  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
+  """
+  descriptors: JSON!
+
+  """Whether you pinned it to your home"""
+  pinned: Boolean!
+
+  """
+  How many entities it covers: its members, and (`inherited`) their parts
+  """
+  entityCount(inherited: Boolean! = true): Int!
+
+  """
+  Scalars about its entities and their parts: measuring them, or computed one hop from data that does
+  """
+  scalars(key: String = null): [ScalarDataset!]!
+
+  """
+  What was measured from the data pointing at its entities and their parts (MEASURED derivation edges), and from what was made from that data. Walked on every read, nothing stored; the first 100 pieces of data count
+  """
+  measured: [MeasuredNode!]!
+}
+
+input ProjectFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+
+  """Filter by whether the current user has pinned the item"""
+  pinned: Boolean
+  id: ID
+  name: StrFilterLookup
+  AND: ProjectFilter
+  OR: ProjectFilter
+  NOT: ProjectFilter
+  DISTINCT: Boolean
+
+  """
+  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
+  """
+  requires: [DescriptorConstraintInput!]
+
+  """Search by name (case-insensitive substring)"""
+  search: String
+
+  """
+  Only projects holding this entity: as a member, or through what it is part of
+  """
+  entity: ID
+}
+
+"""Entities to add to a project, or take out of it"""
+input ProjectMembersInput {
+  project: ID!
+  entities: [ID!]!
+}
+
+input ProjectOrder @oneOf {
+  name: Ordering
+  createdAt: Ordering
+}
+
+"""
 The 3D projection / rendering mode applied to a volumetric (z-stacked) render, whether that is an IMAGE layer's projection node or an INTENSITY layer's `projectionMode`.
 """
 enum ProjectionMode {
@@ -13527,6 +14479,207 @@ type ProjectionNode implements LayerRenderNode {
   label: String
   mode: ProjectionMode!
   children: [LayerRenderNode!]!
+}
+
+"""
+A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed
+"""
+type Protocol @key(fields: "id", resolvable: true) @identified(by: "@mikro/protocol") {
+  id: ID!
+  name: String!
+  description: String
+
+  """
+  The written procedure: a rich-text document (Plate nodes); `description` holds its text
+  """
+  document: JSON
+  action: String
+  createdAt: DateTime!
+  creator: User
+
+  """
+  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
+  """
+  descriptors: JSON!
+
+  """Its events, every version followed"""
+  events(filters: ProtocolEventFilter, ordering: [ProtocolEventOrder!]! = [], pagination: OffsetPaginationInput): [ProtocolEvent!]!
+
+  """The roles its events fill"""
+  roles: [ProtocolRole!]!
+
+  """The parameters each event carries"""
+  parameters: [ProtocolParameter!]!
+
+  """The parameters each participant carries"""
+  participantParameters: [ProtocolParameter!]!
+
+  """Every version, newest first: who changed what, when"""
+  versions: [ProtocolVersion!]!
+
+  """Its current version: what an event recorded now follows"""
+  version: ProtocolVersion!
+}
+
+"""
+One time a protocol was done. Immutable: a correction or a retraction supersedes it
+"""
+type ProtocolEvent @key(fields: "id", resolvable: true) @identified(by: "@mikro/protocolevent") {
+  id: ID!
+  protocol: Protocol!
+  start: DateTime!
+  end: DateTime
+  note: String
+  retracts: Boolean!
+  createdAt: DateTime!
+  supersedes: ProtocolEvent
+  supersededBy(filters: ProtocolEventFilter, ordering: [ProtocolEventOrder!]! = [], pagination: OffsetPaginationInput): [ProtocolEvent!]!
+  participants: [Participant!]!
+  creator: User
+  createdThrough: Task
+
+  """
+  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
+  """
+  descriptors: JSON!
+
+  """The version of its protocol it followed, pinned when it was recorded"""
+  protocolVersion: ProtocolVersion!
+
+  """Its parameter values, keyed as the protocol declares them"""
+  parameters: JSON!
+}
+
+input ProtocolEventFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+  id: ID
+  AND: ProtocolEventFilter
+  OR: ProtocolEventFilter
+  NOT: ProtocolEventFilter
+  DISTINCT: Boolean
+
+  """
+  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
+  """
+  requires: [DescriptorConstraintInput!]
+
+  """Only events that started at or after this"""
+  after: DateTime
+
+  """Only events that started at or before this"""
+  before: DateTime
+
+  """Only events of this protocol, whichever version they followed"""
+  protocol: ID
+
+  """Only events that followed this version (a `ProtocolVersion` id)"""
+  protocolVersion: ID
+
+  """Only events this entity took part in"""
+  entity: ID
+
+  """
+  Only events of a project's entities, their parts, and what its members are part of
+  """
+  project: ID
+
+  """Only the heads of correction chains, retractions dropped"""
+  current: Boolean
+}
+
+input ProtocolEventOrder @oneOf {
+  start: Ordering
+  createdAt: Ordering
+}
+
+input ProtocolFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+  id: ID
+  name: StrFilterLookup
+  AND: ProtocolFilter
+  OR: ProtocolFilter
+  NOT: ProtocolFilter
+  DISTINCT: Boolean
+
+  """
+  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
+  """
+  requires: [DescriptorConstraintInput!]
+
+  """Search by name (case-insensitive substring)"""
+  search: String
+
+  """
+  Only protocols with a role admitting kinds of this category (REAGENT: those using reagents)
+  """
+  uses: KindCategory
+}
+
+input ProtocolOrder @oneOf {
+  name: Ordering
+  createdAt: Ordering
+}
+
+"""A parameter a protocol's events (or participants) carry"""
+type ProtocolParameter {
+  key: String!
+  type: ParameterType!
+  unit: String
+}
+
+"""A role a protocol's events fill"""
+type ProtocolRole {
+  key: String!
+  direction: RoleDirection!
+  kinds: [String!]!
+  categories: [KindCategory!]!
+  min: Int!
+  max: Int
+}
+
+"""
+A protocol as it read after one save: what an event that pinned it followed
+"""
+type ProtocolVersion {
+  """The history row's id"""
+  id: ID!
+
+  """1 for the protocol as made, then one up per save"""
+  number: Int!
+  date: DateTime!
+
+  """What the editor said changed"""
+  change: String
+  user: User
+  client: Client
+  task: Task
+  name: String!
+  description: String
+  document: JSON
+  action: String
+  roles: [ProtocolRole!]!
+  parameters: [ProtocolParameter!]!
+  participantParameters: [ProtocolParameter!]!
 }
 
 """A provenance event for a model."""
@@ -13651,12 +14804,70 @@ type Query {
   gridLayer(id: ID!): GridLayer! @auth(required_scopes: ["mikro_read"])
 
   """
-  List metrics: values recorded about annotations and datasets, by apps and people
+  List scalar datasets: single values (a quantity or a code), each derived from what it was computed from
   """
-  metrics(filters: MetricFilter, ordering: [MetricOrder!]! = [], pagination: OffsetPaginationInput): [Metric!]! @auth(required_scopes: ["mikro_read"])
+  scalarDatasets(filters: ScalarDatasetFilter, pagination: OffsetPaginationInput): [ScalarDataset!]! @auth(required_scopes: ["mikro_read"])
 
-  """Get a single metric by ID"""
-  metric(id: ID!): Metric! @auth(required_scopes: ["mikro_read"])
+  """Get a single scalar dataset by ID"""
+  scalarDataset(id: ID!): ScalarDataset! @auth(required_scopes: ["mikro_read"])
+
+  """List the kinds of things (Animal, Cell, MAP2)"""
+  entityKinds(filters: EntityKindFilter, ordering: [EntityKindOrder!]! = [], pagination: OffsetPaginationInput): [EntityKind!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a kind by ID"""
+  entityKind(id: ID!): EntityKind! @auth(required_scopes: ["mikro_read"])
+
+  """List entities: the things data is about and protocols happen to"""
+  entities(filters: EntityFilter, ordering: [EntityOrder!]! = [], pagination: OffsetPaginationInput): [Entity!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get an entity by ID"""
+  entity(id: ID!): Entity! @auth(required_scopes: ["mikro_read"])
+
+  """
+  List instance mentions: data about a thing (MEASURES) or showing where it is (MARKS)
+  """
+  instanceMentions(filters: InstanceMentionFilter, pagination: OffsetPaginationInput): [InstanceMention!]! @auth(required_scopes: ["mikro_read"])
+
+  """
+  List class mentions: data showing a kind (LABELS) or one of it (CLASSIFIES)
+  """
+  classMentions(filters: ClassMentionFilter, pagination: OffsetPaginationInput): [ClassMention!]! @auth(required_scopes: ["mikro_read"])
+
+  """List protocols"""
+  protocols(filters: ProtocolFilter, ordering: [ProtocolOrder!]! = [], pagination: OffsetPaginationInput): [Protocol!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a protocol by ID"""
+  protocol(id: ID!): Protocol! @auth(required_scopes: ["mikro_read"])
+
+  """List protocol events"""
+  protocolEvents(filters: ProtocolEventFilter, ordering: [ProtocolEventOrder!]! = [], pagination: OffsetPaginationInput): [ProtocolEvent!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a protocol event by ID"""
+  protocolEvent(id: ID!): ProtocolEvent! @auth(required_scopes: ["mikro_read"])
+
+  """List measurements: each time data was acquired, of what and where"""
+  measurementEvents(filters: MeasurementEventFilter, ordering: [MeasurementEventOrder!]! = [], pagination: OffsetPaginationInput): [MeasurementEvent!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a measurement by ID"""
+  measurementEvent(id: ID!): MeasurementEvent! @auth(required_scopes: ["mikro_read"])
+
+  """List projects: pieces of work and the entities they cover"""
+  projects(filters: ProjectFilter, ordering: [ProjectOrder!]! = [], pagination: OffsetPaginationInput): [Project!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a project by ID"""
+  project(id: ID!): Project! @auth(required_scopes: ["mikro_read"])
+
+  """List atlases: shared frames with their volumes and structure trees"""
+  atlases(filters: AtlasFilter, pagination: OffsetPaginationInput): [Atlas!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get an atlas by ID"""
+  atlas(id: ID!): Atlas! @auth(required_scopes: ["mikro_read"])
+
+  """List atlas structures"""
+  atlasStructures(filters: AtlasStructureFilter, pagination: OffsetPaginationInput): [AtlasStructure!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get an atlas structure by ID"""
+  atlasStructure(id: ID!): AtlasStructure! @auth(required_scopes: ["mikro_read"])
 
   """
   List lenses: selections over array datasets (by slices) and over tables, sparse datasets, meshes, networks and annotation collections (by windows), a heterogeneous list of lens kinds
@@ -13862,6 +15073,11 @@ type Query {
   createdWithApps(kind: LineageNodeKind = null): [CreatingApp!]! @auth(required_scopes: ["mikro_read"])
 
   """
+  What was measured from each start: the children of its derivation edges declared MEASURED (a table of per-object intensities, a length, a count, a trace). With `viaDerived` (the default) also what was measured from anything made from it within `down` hops -- a deconvolution, a crop, a mask -- with `source` naming where. Computed on every read; nothing is stored
+  """
+  measured(starts: [LineageRootInput!]!, viaDerived: Boolean! = true, down: Int! = 4): [MeasuredNode!]! @auth(required_scopes: ["mikro_read"])
+
+  """
   What was made from each of many containers or files, `down` hops deep, in one walk: a page of tiles asks once rather than once per tile. Kind-blind like `lineage` -- a table uploaded on its own is a root just as a converted series is -- but downstream only, and without the edges, lenses and arrays `lineage` carries. `limit` is shared by every root; `fanout` caps the hops per node. A root another organization owns answers nothing, so the result can be shorter than `starts`
   """
   descendants(starts: [LineageRootInput!]!, down: Int! = 3, limit: Int! = 500, fanout: Int! = 20): [Descendants!]! @auth(required_scopes: ["mikro_read"])
@@ -13880,6 +15096,11 @@ type Query {
   What deleting this sparse dataset would cost, without deleting it: everything made from it (a plain delete is refused over it; `cascade: true` takes it along), what stops the delete, and what else goes with it
   """
   preflightDeleteSparseDataset(id: ID!): DeletePreflight! @auth(required_scopes: ["mikro_read"])
+
+  """
+  What deleting this scalar would cost, without deleting it: what was made from it, what stops the delete, and what else goes with it
+  """
+  preflightDeleteScalarDataset(id: ID!): DeletePreflight! @auth(required_scopes: ["mikro_read"])
 
   """
   What deleting this mesh collection would cost, without deleting it: everything made from it (a plain delete is refused over it; `cascade: true` takes it along), what stops the delete, and what else goes with it
@@ -14030,6 +15251,39 @@ type Query {
 """The Color scalar type represents a color as a list of 4 values RGBA"""
 scalar RGBAColor
 
+"""
+One time data was acquired; `supersedes` corrects a record, with `retracts` withdraws it
+"""
+input RecordMeasurementInput {
+  start: DateTime!
+  end: DateTime = null
+
+  """What it was: Head CT, Confocal (default: its protocol's name)"""
+  name: String = null
+
+  """The recipe it followed; `parameters` are checked against it"""
+  protocol: ID = null
+  parameters: JSON = null
+  note: String = null
+  measured: [MeasuredInput!] = null
+  supersedes: ID = null
+  retracts: Boolean! = false
+}
+
+"""
+One time a protocol was done. `supersedes` corrects an event; with `retracts` it withdraws it
+"""
+input RecordProtocolEventInput {
+  protocol: ID!
+  start: DateTime!
+  end: DateTime = null
+  parameters: JSON = null
+  participants: [ParticipantInput!] = null
+  note: String = null
+  supersedes: ID = null
+  retracts: Boolean! = false
+}
+
 input RefreshUploadInput {
   storeId: String!
 }
@@ -14046,6 +15300,11 @@ input RegistrationPathInput {
   transform: TransformInput = null
   name: String = null
   validity: PlacementValidity = null
+}
+
+"""Remove a volume from its atlas; the dataset stays"""
+input RemoveAtlasVolumeInput {
+  id: ID!
 }
 
 """
@@ -14170,7 +15429,7 @@ input RequestZarrUploadInput {
 """
 A piece of data living in a coordinate system. Data belongs to a space; the space belongs to nobody
 """
-union Resident = ArrayDataset | DataArray | ArrayLens | TableLens | SparseLens | MeshLens | NetworkLens | AnnotationLens | FixtureLens | MeshCollection | NetworkCollection | Fixture | TableDataset | AnnotationCollection | SparseDataset
+union Resident = ArrayDataset | DataArray | ArrayLens | TableLens | SparseLens | MeshLens | NetworkLens | AnnotationLens | FixtureLens | MeshCollection | NetworkCollection | Fixture | TableDataset | AnnotationCollection | SparseDataset | ScalarDataset
 
 """Input for reverting a folder to a previous history revision"""
 input RevertInput {
@@ -14301,6 +15560,24 @@ input RigStateInput {
   membraneCapacitance: Capacitance = null
   temperature: Temperature = null
   devices: [DeviceStateInput!]! = []
+}
+
+"""Whether a role takes entities in, or brings them out"""
+enum RoleDirection {
+  IN
+  OUT
+}
+
+"""
+A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many
+"""
+input RoleInput {
+  key: String!
+  direction: RoleDirection! = IN
+  kinds: [String!] = null
+  categories: [KindCategory!] = null
+  min: Int! = 0
+  max: Int = null
 }
 
 """What narrows `roots`. A field left out does not narrow"""
@@ -14542,6 +15819,157 @@ interface SampleStep {
   The axes the edge did not consume, e.g. ['t']: their coordinates pass through by name and join the produced values as lookup keys
   """
   passthrough: [String!]!
+}
+
+"""
+One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it
+"""
+type ScalarDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/scalardataset") {
+  id: ID!
+  name: String!
+
+  """
+  What was measured, namespaced by who measured it: `ais_suite/ais_length`
+  """
+  key: String!
+
+  """(quantity) The number, in `unit`"""
+  magnitude: Float
+
+  """(quantity) The unit of `magnitude`, as pint reads it"""
+  unit: String
+
+  """(code) An opaque category a process emitted"""
+  code: String
+
+  """The scalar this one corrects"""
+  supersedes: ScalarDataset
+
+  """The corrections of this scalar; empty for a current one"""
+  supersededBy(filters: ScalarDatasetFilter, pagination: OffsetPaginationInput): [ScalarDataset!]!
+
+  """Its own space, with no axes: what its derivation edges set out from"""
+  coordinateSystem: CoordinateSystem
+  createdAt: DateTime!
+
+  """The user who recorded it"""
+  creator: User
+
+  """The client (one login of an app) it was recorded through"""
+  creatorClient: Client
+
+  """The task it was recorded through, if any"""
+  createdThrough: Task
+
+  """Who assigned the task it was recorded through, if any"""
+  assigner: User
+
+  """
+  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
+  """
+  descriptors: JSON!
+
+  """
+  The edges to what it was computed from, in declared order; all UNMAPPABLE. Empty for a value derived from nothing
+  """
+  derivedFrom: [Transformation!]!
+}
+
+input ScalarDatasetFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Search by name (case-insensitive substring)"""
+  search: String
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+
+  """Filter by the rekuest task id the item was created through"""
+  createdThroughTask: String
+
+  """
+  Filter by the database ID of the task the item was created through (the `createdThrough { id }` field)
+  """
+  createdThrough: ID
+
+  """Filter by the sub of the user that assigned the creating task"""
+  assignedBy: ID
+
+  """
+  Filter by the database ID of the user that assigned the creating task (the `createdThroughBy { id }` field)
+  """
+  createdThroughBy: ID
+
+  """
+  Only what is in this collaboration (its key): put in, or part of what was
+  """
+  inCollaboration: ID
+
+  """Only what the workflow (its root task id) created"""
+  createdUnder: ID
+  id: ID
+  key: StrFilterLookup
+  code: StrFilterLookup
+  AND: ScalarDatasetFilter
+  OR: ScalarDatasetFilter
+  NOT: ScalarDatasetFilter
+  DISTINCT: Boolean
+
+  """
+  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
+  """
+  requires: [DescriptorConstraintInput!]
+
+  """
+  Only the heads: scalars no correction supersedes (default: every scalar)
+  """
+  current: Boolean
+
+  """
+  The scalars computed from this node, one hop: their edge lands in one of its spaces, or names the shape
+  """
+  derivedFrom: ScalarSourceInput
+
+  """
+  The scalars measured from this data (its MEASURED derivation edges), and by default from what was made from it
+  """
+  measuredFrom: MeasuredFromInput
+}
+
+"""
+One value: a quantity (magnitude and unit) or a code, exactly one, and what it was computed from
+"""
+input ScalarInput {
+  key: String!
+  magnitude: Float = null
+  unit: String = null
+  code: String = null
+  name: String = null
+  supersedes: ID = null
+  derivedFrom: [DerivedFromInput!] = null
+}
+
+"""A lineage node: what a scalar was derived from"""
+input ScalarSourceInput {
+  """
+  Its lineage kind: dataset, tabledataset, sparsedataset, meshcollection, networkcollection, annotationcollection, fixture or annotation
+  """
+  kind: String!
+
+  """Its ID"""
+  id: ID!
 }
 
 """
@@ -16310,6 +17738,11 @@ input TableDatasetFilter {
   """
   requires: [DescriptorConstraintInput!]
 
+  """
+  The tables measured from this data (its MEASURED derivation edges), and by default from what was made from it
+  """
+  measuredFrom: MeasuredFromInput
+
   """Filter by the folder this table dataset is filed in"""
   folder: ID
 
@@ -17156,6 +18589,11 @@ type TransformationPart {
 
   """(FIELD) The array whose values are the map; null on any other kind"""
   field: FieldPart
+
+  """
+  (CONSTANT) The id per output axis every input point keys; empty on any other kind
+  """
+  constant: [Int!]!
 }
 
 """
@@ -17265,6 +18703,19 @@ type TranslationTransformation implements Transformation @key(fields: "id", reso
 
   """The per-axis offsets, in the axis order of the input system"""
   translation: [Float!]!
+}
+
+"""Entities that underwent a protocol (any version of it)"""
+input UnderwentInput {
+  protocol: ID!
+  role: String = null
+  after: DateTime = null
+  before: DateTime = null
+
+  """
+  Count what an entity is part of: a cell was injected because its mouse was
+  """
+  inherited: Boolean! = true
 }
 
 """
@@ -17463,6 +18914,15 @@ input UpdateArrayDatasetInput {
   description: String = null
 }
 
+"""Rename or redescribe an atlas"""
+input UpdateAtlasInput {
+  id: ID!
+  name: String = null
+  version: String = null
+  description: String = null
+  source: String = null
+}
+
 """
 Input for renaming, re-describing or re-laying-out a chart. Its world is not editable: a chart over another space is another chart
 """
@@ -17520,6 +18980,24 @@ input UpdateDistributionChartLayerInput {
   bins: Int = null
   clearGroupColumn: Boolean! = false
   clearBins: Boolean! = false
+}
+
+"""
+Rename or redescribe an entity, or set its frame. What it is part of is fixed
+"""
+input UpdateEntityInput {
+  id: ID!
+  name: String = null
+  description: String = null
+  frame: ID = null
+}
+
+"""Relabel, redescribe or recategorize a kind. Its key is fixed"""
+input UpdateEntityKindInput {
+  id: ID!
+  label: String = null
+  description: String = null
+  category: KindCategory = null
 }
 
 """
@@ -17810,6 +19288,28 @@ input UpdatePointsChartLayerInput {
   clearZColumn: Boolean! = false
 }
 
+"""Rename or redescribe a project"""
+input UpdateProjectInput {
+  id: ID!
+  name: String = null
+  description: String = null
+}
+
+"""
+Edit a protocol: the save is its next version; recorded events keep the version they followed
+"""
+input UpdateProtocolInput {
+  id: ID!
+  name: String = null
+  description: String = null
+  document: JSON = null
+  roles: [RoleInput!] = null
+  parameters: [ParameterInput!] = null
+  participantParameters: [ParameterInput!] = null
+  action: String = null
+  change: String = null
+}
+
 """
 Update an RGB layer's render settings. Every field is a patch: what is not sent keeps its current value
 """
@@ -17995,7 +19495,7 @@ input ValueHistogramInput {
 }
 
 """
-What a derivation did to the values -- the axis the spatial kind says nothing about. A threshold is spatially IDENTITY with categorized values; a crop is value-identical. Stated on the derivation edge (one event, one row, two orthogonal statements); the algorithm and its parameters belong to task provenance, not here.
+What a derivation did to the values -- the axis the spatial kind says nothing about. A threshold is spatially IDENTITY with categorized values; a crop is value-identical; a table of per-object intensities is measured. Stated on the derivation edge (one event, one row, two orthogonal statements); the algorithm and its parameters belong to task provenance, not here.
 """
 enum ValueRelation {
   """
@@ -18012,6 +19512,7 @@ enum ValueRelation {
   The values became labels or classes (a threshold, a segmentation): a different value domain. This is the structural signal that lets a bootstrapped scene render the data as a label map.
   """
   CATEGORIZED
+  MEASURED
 }
 
 """3D vector or point in space"""
@@ -18173,6 +19674,14 @@ type VisualizationOption {
   Whether `autoVisualize` takes this space when it is given the lens and no `world`. At most one option is chosen
   """
   chosen: Boolean!
+}
+
+"""
+What an atlas volume is: TEMPLATE (to register against) or ANNOTATION (structure indices)
+"""
+enum VolumeRole {
+  TEMPLATE
+  ANNOTATION
 }
 
 """
@@ -18389,7 +19898,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | LightPath | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | Metric | MetricTarget | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | RgbLayer | RigState | RotationTransformation | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | LightPath | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!
