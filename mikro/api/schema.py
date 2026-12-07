@@ -445,6 +445,7 @@ class ElementKind(str, Enum):
     SHUTTER = 'SHUTTER'
     SAMPLE = 'SAMPLE'
     OTHER = 'OTHER'
+    CUSTOM = 'CUSTOM'
     __str__ = str.__str__
 
 class FileLinkContainerKind(str, Enum):
@@ -930,6 +931,8 @@ class BeamSplitterElementInput(BaseModel):
     t_fraction: float | None = Field(validation_alias=AliasChoices('t_fraction', 'tFraction'), serialization_alias='tFraction', default=None)
     band_min: Length | None = Field(validation_alias=AliasChoices('band_min', 'bandMin'), serialization_alias='bandMin', default=None)
     band_max: Length | None = Field(validation_alias=AliasChoices('band_max', 'bandMax'), serialization_alias='bandMax', default=None)
+    surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -984,6 +987,28 @@ class CoordinateSystemDerivedFromInput(BaseModel):
     transform: 'TransformInput | None' = None
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     coordinate_system: ID = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class CustomElementInput(BaseModel):
+    """The fields a CUSTOM element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
+    kind: Literal['CUSTOM'] = Field(default='CUSTOM')
+    id: ID | None = None
+    label: str
+    pose: 'Pose3DInput | None' = None
+    ports: Annotated[tuple['LightPortInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    manufacturer: str | None = None
+    model: str | None = None
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    custom_kind: str = Field(validation_alias=AliasChoices('custom_kind', 'customKind'), serialization_alias='customKind')
+    description: str | None = None
+    settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -1055,6 +1080,8 @@ class FilterElementInput(BaseModel):
     description: str | None = None
     filter_kind: FilterKind | None = Field(validation_alias=AliasChoices('filter_kind', 'filterKind'), serialization_alias='filterKind', default=None)
     transmittance: float | None = None
+    surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -1148,6 +1175,8 @@ class LensElementInput(BaseModel):
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     focal_length: Length | None = Field(validation_alias=AliasChoices('focal_length', 'focalLength'), serialization_alias='focalLength', default=None)
+    surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -1222,6 +1251,8 @@ class MirrorElementInput(BaseModel):
     angle_deg: float | None = Field(validation_alias=AliasChoices('angle_deg', 'angleDeg'), serialization_alias='angleDeg', default=None)
     band_min: Length | None = Field(validation_alias=AliasChoices('band_min', 'bandMin'), serialization_alias='bandMin', default=None)
     band_max: Length | None = Field(validation_alias=AliasChoices('band_max', 'bandMax'), serialization_alias='bandMax', default=None)
+    surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -1264,6 +1295,8 @@ class ObjectiveElementInput(BaseModel):
     working_distance: Length | None = Field(validation_alias=AliasChoices('working_distance', 'workingDistance'), serialization_alias='workingDistance', default=None)
     immersion_medium: ObjectiveImmersion | None = Field(validation_alias=AliasChoices('immersion_medium', 'immersionMedium'), serialization_alias='immersionMedium', default=None)
     iris: bool | None = None
+    surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -3167,7 +3200,18 @@ class OmeMetadataInput(BaseModel):
     """Input type for OME metadata"""
     metadata_string: str = Field(validation_alias=AliasChoices('metadata_string', 'metadataString'), serialization_alias='metadataString', description='The OME metadata as a JSON string')
     model_config = ConfigDict(frozen=True, extra='forbid')
-OpticalElementInput = Annotated[ApertureElementInput | BeamSplitterElementInput | CCDElementInput | DetectorElementInput | FilterElementInput | LampElementInput | LaserElementInput | LensElementInput | MirrorElementInput | ObjectiveElementInput | OtherElementInput | OtherSourceElementInput | PinholeElementInput | PolarizerElementInput | SampleElementInput | ShutterElementInput | WaveplateElementInput, Field(discriminator='kind')]
+OpticalElementInput = Annotated[ApertureElementInput | BeamSplitterElementInput | CCDElementInput | CustomElementInput | DetectorElementInput | FilterElementInput | LampElementInput | LaserElementInput | LensElementInput | MirrorElementInput | ObjectiveElementInput | OtherElementInput | OtherSourceElementInput | PinholeElementInput | PolarizerElementInput | SampleElementInput | ShutterElementInput | WaveplateElementInput, Field(discriminator='kind')]
+
+class OpticalSurfaceInput(BaseModel):
+    """One surface of an element's prescription, in the order light meets it. Thickness and material are what follows it; the last surface has neither (the edge after the element carries that)."""
+    radius: Length | None = None
+    thickness: Length | None = None
+    material: str | None = None
+    conic: float | None = None
+    semi_diameter: Length | None = Field(validation_alias=AliasChoices('semi_diameter', 'semiDiameter'), serialization_alias='semiDiameter', default=None)
+    is_stop: bool | None = Field(validation_alias=AliasChoices('is_stop', 'isStop'), serialization_alias='isStop', default=None)
+    reflects: bool | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
 
 class OptikitStateInput(BaseModel):
     """The recorded microscope (Optikit) state: the hardware truth at the moment of acquisition. The common facts (stage, environment) are first-class and quantity-typed; everything else is per-device named settings"""
@@ -24818,6 +24862,7 @@ CreateTableDatasetInput.model_rebuild()
 CreateTableLensInput.model_rebuild()
 CreateTransformationInput.model_rebuild()
 CtStateInput.model_rebuild()
+CustomElementInput.model_rebuild()
 DatasetDerivedFromInput.model_rebuild()
 DetectorElementInput.model_rebuild()
 DeviceStateInput.model_rebuild()

@@ -2196,6 +2196,7 @@ type BeamSplitterElement implements OpticalElement {
   rFraction: Float!
   tFraction: Float!
   band: Spectrum
+  surfaces: [OpticalSurface!]!
 }
 
 """
@@ -2214,6 +2215,7 @@ input BeamSplitterElementInput @unionElementOf(union: "OpticalElementInput", dis
   tFraction: Float = null
   bandMin: Length = null
   bandMax: Length = null
+  surfaces: [OpticalSurfaceInput!] = []
 }
 
 """Beam properties carried on a light edge"""
@@ -4820,6 +4822,48 @@ input CtStateInput {
   devices: [DeviceStateInput!]! = []
 }
 
+"""An element no other kind fits, named by what it is"""
+type CustomElement implements OpticalElement {
+  id: ID!
+
+  """Element label"""
+  label: String!
+
+  """Element kind"""
+  kind: ElementKind!
+
+  """3D pose of the element"""
+  pose: Pose3D
+  manufacturer: String
+  model: String
+
+  """List of ports on the element"""
+  ports: [LightPort!]!
+  serialNumber: String
+  customKind: String!
+  description: String
+  settings: [Setting!]!
+  surfaces: [OpticalSurface!]!
+}
+
+"""
+The fields a CUSTOM element reads. Published for codegen; the wire type is the flat OpticalElementInput
+"""
+input CustomElementInput @unionElementOf(union: "OpticalElementInput", discriminator: "kind", key: "CUSTOM") {
+  id: ID = null
+  label: String!
+  kind: ElementKind! = CUSTOM
+  pose: Pose3DInput = null
+  ports: [LightPortInput!] = []
+  manufacturer: String = null
+  model: String = null
+  serialNumber: String = null
+  customKind: String!
+  description: String = null
+  settings: [SettingInput!] = []
+  surfaces: [OpticalSurfaceInput!] = []
+}
+
 """
 One level of a dataset's resolution pyramid: a zarr-backed array, with its own voxel-index coordinate system and a stored edge into the dataset's intrinsic space
 """
@@ -5738,6 +5782,7 @@ enum ElementKind {
   SHUTTER
   SAMPLE
   OTHER
+  CUSTOM
 }
 
 """
@@ -6447,6 +6492,10 @@ type FilterElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+  description: String
+  filterKind: FilterKind
+  transmittance: Float
+  surfaces: [OpticalSurface!]!
 }
 
 """
@@ -6464,6 +6513,7 @@ input FilterElementInput @unionElementOf(union: "OpticalElementInput", discrimin
   description: String = null
   filterKind: FilterKind = null
   transmittance: Float = null
+  surfaces: [OpticalSurfaceInput!] = []
 }
 
 enum FilterKind {
@@ -8799,7 +8849,7 @@ input LensDerivedFromInput @unionElementOf(union: "DerivedFromInput", discrimina
   lens: ID!
 }
 
-"""Thin lens"""
+"""A lens"""
 type LensElement implements OpticalElement {
   id: ID!
 
@@ -8817,7 +8867,8 @@ type LensElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
-  focalLength: Length!
+  focalLength: Length
+  surfaces: [OpticalSurface!]!
 }
 
 """
@@ -8833,6 +8884,7 @@ input LensElementInput @unionElementOf(union: "OpticalElementInput", discriminat
   model: String = null
   serialNumber: String = null
   focalLength: Length = null
+  surfaces: [OpticalSurfaceInput!] = []
 }
 
 """
@@ -10440,6 +10492,7 @@ type MirrorElement implements OpticalElement {
   serialNumber: String
   angleDeg: Float
   band: Spectrum
+  surfaces: [OpticalSurface!]!
 }
 
 """
@@ -10457,6 +10510,7 @@ input MirrorElementInput @unionElementOf(union: "OpticalElementInput", discrimin
   angleDeg: Float = null
   bandMin: Length = null
   bandMax: Length = null
+  surfaces: [OpticalSurfaceInput!] = []
 }
 
 """A change made to a model."""
@@ -11905,6 +11959,7 @@ type ObjectiveElement implements OpticalElement {
   correctionKind: ObjectiveCorrectionKind
   iris: Boolean
   brand: String
+  surfaces: [OpticalSurface!]!
 }
 
 """
@@ -11925,6 +11980,7 @@ input ObjectiveElementInput @unionElementOf(union: "OpticalElementInput", discri
   workingDistance: Length = null
   immersionMedium: ObjectiveImmersion = null
   iris: Boolean = null
+  surfaces: [OpticalSurfaceInput!] = []
 }
 
 enum ObjectiveImmersion {
@@ -12119,8 +12175,45 @@ input OpticalElementInput {
   """(SHUTTER) How it switches, e.g. 'mechanical', 'AOTF', 'EOM'."""
   shutterType: String = null
 
-  """(SAMPLE, OTHER, FILTER) A free-form description of the element."""
+  """
+  (SAMPLE, OTHER, FILTER, CUSTOM) A free-form description of the element.
+  """
   description: String = null
+
+  """
+  (LENS, OBJECTIVE, MIRROR, FILTER, BEAM_SPLITTER, CUSTOM) The prescription, surface by surface, if known.
+  """
+  surfaces: [OpticalSurfaceInput!] = null
+
+  """(CUSTOM) What the element is, e.g. 'SLM', 'grating', 'DMD'."""
+  customKind: String = null
+
+  """(CUSTOM) Its named settings, one value slot each."""
+  settings: [SettingInput!] = null
+}
+
+"""One surface of an element's prescription, in the order light meets it"""
+type OpticalSurface {
+  radius: Length
+  thickness: Length
+  material: String
+  conic: Float
+  semiDiameter: Length
+  isStop: Boolean
+  reflects: Boolean
+}
+
+"""
+One surface of an element's prescription, in the order light meets it. Thickness and material are what follows it; the last surface has neither (the edge after the element carries that).
+"""
+input OpticalSurfaceInput {
+  radius: Length = null
+  thickness: Length = null
+  material: String = null
+  conic: Float = null
+  semiDiameter: Length = null
+  isStop: Boolean = null
+  reflects: Boolean = null
 }
 
 """
@@ -12172,7 +12265,7 @@ type Organization @key(fields: "id", resolvable: true) {
   identifier: String!
 }
 
-"""The sample"""
+"""An element no kind names"""
 type OtherElement implements OpticalElement {
   id: ID!
   label: String!
@@ -12186,6 +12279,7 @@ type OtherElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+  description: String
 }
 
 """
@@ -14152,6 +14246,7 @@ type SampleElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+  description: String
 }
 
 """
