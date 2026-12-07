@@ -1,0 +1,19 @@
+# The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state.
+query GetAnchorStates(
+  $filters: CoordinateAnchorFilter
+  $pagination: OffsetPaginationInput
+) {
+  coordinateAnchors(filters: $filters, pagination: $pagination) {
+    ...AnchorState
+  }
+}
+
+# The anchors inside a lens' selection: global ones and those pinned within it.
+query GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {
+  lens(id: $lens) {
+    id
+    activeAnchors(within: $within) {
+      ...AnchorState
+    }
+  }
+}

@@ -98,6 +98,7 @@ if TYPE_CHECKING:
     import xarray as xr
 
     from mikro.api.schema import (
+        AnchorState,
         Annotation,
         AnnotationKind,
         AnnotationLensRelation,
@@ -912,6 +913,10 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
             placed=placed,
             mikro=mikro,
         )
+
+    def anchor_states(self, mikro: Mikro | None = None) -> tuple[AnchorState, ...]:
+        """`ArrayLens.anchor_states` over this dataset's whole lens."""
+        return self.lens(mikro).anchor_states(mikro=mikro)
 
     def shape_labels(self, mikro: Mikro | None = None) -> dict[int, Annotation | None]:
         """Which shape each label value of this label map is; None for a deleted shape.
@@ -1958,6 +1963,21 @@ class Lensable(HasNamedAxes):
         on this lens -- None where it has no route back -- in one request.
         """
         return _derived_datasets(self, segmentation, labelled_by, depth, placed, mikro)
+
+    def anchor_states(
+        self,
+        within: Sequence[WindowInput] | None = None,
+        mikro: Mikro | None = None,
+    ) -> tuple[AnchorState, ...]:
+        """The anchors inside this lens with their instrument state (microscope, rig, MR, CT).
+
+        A fact stated on `{}` is not repeated on a pinned anchor: overlay them by `coordinates`.
+        """
+        lens = client_of(self, mikro).get_lens_anchor_states(
+            ID(str(get_attributes_or_error(self, "id"))),
+            within=list(within) if within is not None else None,
+        )
+        return lens.active_anchors
 
     def derive(
         self,

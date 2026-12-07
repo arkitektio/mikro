@@ -1,0 +1,7 @@
+# Attach spokes after ingest. An anchor already at these coordinates is reused, and a
+# spoke stated again replaces the earlier one.
+mutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {
+  createCoordinateAnchor(input: $input) {
+    ...AnchorState
+  }
+}

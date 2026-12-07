@@ -1,0 +1,119 @@
+# The instrument state an anchor carries, one kit per modality. The common facts are
+# quantities; the rest is per-device named settings.
+fragment DeviceState on DeviceState {
+  label
+  kind
+  settings {
+    name
+    quantity
+    number
+    text
+    flag
+  }
+}
+
+fragment MicroscopeState on OptikitStateGraph {
+  stage {
+    x
+    y
+    z
+  }
+  temperature
+  devices {
+    ...DeviceState
+  }
+}
+
+fragment RigState on RigStateGraph {
+  mode
+  holdingPotential
+  holdingCurrent
+  seriesResistance
+  membraneCapacitance
+  temperature
+  devices {
+    ...DeviceState
+  }
+}
+
+fragment MrState on MrStateGraph {
+  fieldStrength
+  imagingFrequency
+  sequence
+  sequenceName
+  acquisition
+  repetitionTime
+  echoTime
+  inversionTime
+  flipAngle
+  phaseEncoding {
+    axis
+    reversed
+  }
+  sliceEncoding {
+    axis
+    reversed
+  }
+  totalReadoutTime
+  inPlaneAcceleration
+  multibandFactor
+  # Unit vector in scanner space, not the image frame.
+  diffusion {
+    bValue
+    direction
+  }
+  devices {
+    ...DeviceState
+  }
+}
+
+fragment CtState on CtStateGraph {
+  tubeVoltage
+  tubeCurrent
+  exposureTime
+  exposure
+  acquisition
+  pitch
+  gantryTilt
+  sliceThickness
+  convolutionKernel
+  focalSpot
+  sourceToDetector
+  sourceToIsocenter
+  projections
+  doseIndex
+  contrastAgent
+  devices {
+    ...DeviceState
+  }
+}
+
+# `coordinates` is `{}` for the whole container, `{"c": 1}` for one position. A spoke
+# stated on `{}` is not repeated on a pinned anchor: overlay them yourself.
+fragment AnchorState on CoordinateAnchor {
+  id
+  coordinates
+  microscope {
+    state {
+      ...MicroscopeState
+    }
+  }
+  rig {
+    state {
+      ...RigState
+    }
+  }
+  mr {
+    state {
+      ...MrState
+    }
+  }
+  ct {
+    state {
+      ...CtState
+    }
+  }
+  acquisitionMetadata {
+    metadata
+  }
+}

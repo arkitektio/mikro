@@ -99,6 +99,14 @@ projects:
           Power: kanne.scalars.Power
           Frequency: kanne.scalars.Frequency
           Temperature: kanne.scalars.Temperature
+          Duration: kanne.scalars.Duration
+          ElectricPotential: kanne.scalars.ElectricPotential
+          ElectricCurrent: kanne.scalars.ElectricCurrent
+          ElectricCharge: kanne.scalars.ElectricCharge
+          ElectricalResistance: kanne.scalars.ElectricalResistance
+          Capacitance: kanne.scalars.Capacitance
+          MagneticFluxDensity: kanne.scalars.MagneticFluxDensity
+          Angle: kanne.scalars.Angle
           ID: rath.scalars.ID
           ByteCount: mikro.scalars.ByteCount
           # A count that may pass 2^31: a plain int (Python's is unbounded).

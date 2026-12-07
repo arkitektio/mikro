@@ -24,15 +24,21 @@ from typing import cast
 import numpy as np
 import pytest
 import xarray as xr
+from kanne import Angle, ElectricPotential, MagneticFluxDensity
 from pydantic import ValidationError
 
 from mikro import ChunkLayout, dataset_arrays
 from mikro.api.schema import (
+    AcquisitionMetadataInput,
+    AxisAnchorInput,
     AxisInput,
     AxisType,
     CoordinateAnchorInput,
+    CtStateInput,
     DatasetDerivedFromInput,
     IdentityTransformInput,
+    MrEncodingAxisInput,
+    MrStateInput,
     ScaleInput,
     ScaleMethod,
     SourceFileInput,
@@ -208,6 +214,46 @@ def test_create_array_dataset_with_anchors(deployed_app: DeployedMikro) -> None:
     )
     assert dataset.id
     assert dataset.name == "array_dataset_anchored"
+
+
+@pytest.mark.integration
+def test_scanner_states_are_written_and_read_back(deployed_app: DeployedMikro) -> None:
+    """An MR state on the whole dataset and a CT state on one channel come back typed."""
+    dataset = deployed_app.mikro.create_array_dataset(
+        data=_make_volume(),
+        scales=[],
+        name="array_dataset_scanned",
+        axes=_axes(),
+        anchors=[
+            CoordinateAnchorInput(
+                axis_anchors=(),
+                mr=MrStateInput(
+                    field_strength=MagneticFluxDensity("3 T"),
+                    flip_angle=Angle("90 deg"),
+                    phase_encoding=MrEncodingAxisInput(axis="y"),
+                ),
+                acquisition_metadata=AcquisitionMetadataInput(
+                    metadata_string='{"Manufacturer": "Siemens"}'
+                ),
+            ),
+            CoordinateAnchorInput(
+                axis_anchors=(AxisAnchorInput(axis="c", value=1),),
+                ct=CtStateInput(tube_voltage=ElectricPotential("120 kV")),
+            ),
+        ],
+    )
+
+    states = {
+        str(anchor.coordinates): anchor
+        for anchor in dataset.anchor_states(mikro=deployed_app.mikro)
+    }
+    whole, channel = states["{}"], states["{'c': 1}"]
+    assert whole.mr and whole.mr.state.field_strength == MagneticFluxDensity("3 T")
+    assert whole.mr.state.flip_angle == Angle("90 deg")
+    assert whole.mr.state.phase_encoding and whole.mr.state.phase_encoding.axis == "y"
+    assert whole.acquisition_metadata
+    assert whole.acquisition_metadata.metadata == {"Manufacturer": "Siemens"}
+    assert channel.ct and channel.ct.state.tube_voltage == ElectricPotential("120 kV")
 
 
 @pytest.mark.integration

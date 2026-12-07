@@ -2,7 +2,7 @@ import builtins
 from collections.abc import AsyncIterator, Iterable, Iterator
 from datetime import datetime
 from enum import Enum
-from kanne.scalars import Frequency, GenericQuantity, Length, Power, Temperature, Unit
+from kanne.scalars import Angle, Capacitance, Duration, ElectricCharge, ElectricCurrent, ElectricPotential, ElectricalResistance, Frequency, GenericQuantity, Length, MagneticFluxDensity, Power, Temperature, Unit
 from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, ByteCount, ByteCountCoercible, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, MetricTargetCoercible, ParquetCoercible, ParquetLike, RGBAColor, SporadikCoercible, SporadikLike, ThreeDVector
 from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, CoordinateAnchorInputTrait, CoordinateSystemTrait, CreateADatasetTrait, CreateSparseDatasetTrait, CreateTableDatasetTrait, DataArrayTrait, DatasetTrait, FileTrait, GraphColorByInputTrait, GridTrait, HasDownloadAccessor, HasMediaDownloadAccessor, HasParquestStoreTrait, HasParquetStoreAccesor, HasZarrStoreAccessor, Lensable, MeshCollectionTrait, MetricTargetInputTrait, MikroFetchable, NetworkCollectionTrait, RGBAColorInputTrait, SceneTrait, SparseAxisInputTrait, SparseColorByInputTrait, SparseDatasetTrait, TableDatasetLensTrait, TransformationTrait, ValueHistogramInputTrait
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
@@ -253,6 +253,13 @@ class ChartMarkerShape(str, Enum):
     PLUS = 'PLUS'
     __str__ = str.__str__
 
+class ClampMode(str, Enum):
+    """Which quantity the amplifier controlled: the potential (voltage clamp), the current (current clamp), or nothing at all (I=0)"""
+    VOLTAGE_CLAMP = 'VOLTAGE_CLAMP'
+    CURRENT_CLAMP = 'CURRENT_CLAMP'
+    ZERO_CURRENT = 'ZERO_CURRENT'
+    __str__ = str.__str__
+
 class ColorMap(str, Enum):
     """The color space format used to interpret color component values."""
     VIRIDIS = 'VIRIDIS'
@@ -363,6 +370,15 @@ class CreatableTransformKind(str, Enum):
     'Parts side by side over named axes. Takes `parts`, each naming its `inputAxes` and `outputAxes` and mapping them by one `PartKind`; the axes no part names it says nothing about.'
     UNMAPPABLE = 'UNMAPPABLE'
     'A declared NON-correspondence: no point of either space maps to a point of the other. Takes only an optional `reason`.'
+    __str__ = str.__str__
+
+class CtAcquisitionKind(str, Enum):
+    """How the gantry and table moved during the scan, as DICOM `AcquisitionType` (0018,9302) names it"""
+    SEQUENCED = 'SEQUENCED'
+    SPIRAL = 'SPIRAL'
+    CONSTANT_ANGLE = 'CONSTANT_ANGLE'
+    STATIONARY = 'STATIONARY'
+    FREE = 'FREE'
     __str__ = str.__str__
 
 class DerivationSourceKind(str, Enum):
@@ -575,6 +591,21 @@ class MeshShading(str, Enum):
     'No lighting at all: every fragment takes the material colour or the colour-by value. The right choice when the colour *is* the measurement and shading would be read as one.'
     __str__ = str.__str__
 
+class MrAcquisitionKind(str, Enum):
+    """Whether the data was encoded slice by slice (TWO_D) or as a volume (THREE_D)"""
+    TWO_D = 'TWO_D'
+    THREE_D = 'THREE_D'
+    __str__ = str.__str__
+
+class MrScanningSequence(str, Enum):
+    """The MR sequence family, as DICOM (0018,0020) and BIDS `ScanningSequence` name it"""
+    SPIN_ECHO = 'SPIN_ECHO'
+    INVERSION_RECOVERY = 'INVERSION_RECOVERY'
+    GRADIENT_RECALLED = 'GRADIENT_RECALLED'
+    ECHO_PLANAR = 'ECHO_PLANAR'
+    RESEARCH = 'RESEARCH'
+    __str__ = str.__str__
+
 class ObjectiveImmersion(str, Enum):
     """No documentation"""
     OIL = 'OIL'
@@ -656,6 +687,8 @@ class PreferredView(str, Enum):
     'Open flat: the cross-section view, one slice at a time.'
     THREE_D = 'THREE_D'
     'Open volumetric: the projection view, looking at the data as a body.'
+    QUAD = 'QUAD'
+    'Open in four linked panels: the three orthogonal cross-sections (XY, XZ, YZ) beside the projection view, one cursor through all of them.'
     AUTO = 'AUTO'
     'No preference stated -- the viewer decides, e.g. from whether the data has a z axis with depth. The default: a scene nobody has expressed a preference for should not claim one.'
     __str__ = str.__str__
@@ -1441,6 +1474,11 @@ class WaveplateElementInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class AcquisitionMetadataInput(BaseModel):
+    """Input type for acquisition metadata: what the source format said (a DICOM header, a BIDS sidecar, an ABF header), kept as a JSON object"""
+    metadata_string: str = Field(validation_alias=AliasChoices('metadata_string', 'metadataString'), serialization_alias='metadataString', description='The acquisition metadata as a JSON string')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class AcquisitionWindowInput(BaseModel):
     """Input type for an acquisition window: when the data at an anchor's coordinates was acquired, from the first of it to the last"""
     start: datetime = Field(description='When the first of the data at these coordinates was acquired')
@@ -1770,11 +1808,31 @@ class ColumnSummaryInput(BaseModel):
     distinct_count: int | None = Field(validation_alias=AliasChoices('distinct_count', 'distinctCount'), serialization_alias='distinctCount', default=None, description='How many distinct values the column holds')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CoordinateAnchorFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    in_collaboration: ID | None = Field(validation_alias=AliasChoices('in_collaboration', 'inCollaboration'), serialization_alias='inCollaboration', default=None, description='Only what is in this collaboration (its key): put in, or part of what was')
+    created_under: ID | None = Field(validation_alias=AliasChoices('created_under', 'createdUnder'), serialization_alias='createdUnder', default=None, description='Only what the workflow (its root task id) created')
+    id: ID | None = None
+    dataset: 'IDFilterLookup | None' = None
+    table: 'IDFilterLookup | None' = None
+    sparse: 'IDFilterLookup | None' = None
+    and_: 'CoordinateAnchorFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'CoordinateAnchorFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'CoordinateAnchorFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
     """Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to"""
     axis_anchors: tuple[AxisAnchorInput, ...] = Field(validation_alias=AliasChoices('axis_anchors', 'axisAnchors'), serialization_alias='axisAnchors')
     microscope: 'OptikitStateInput | None' = None
+    rig: 'RigStateInput | None' = None
+    mr: 'MrStateInput | None' = None
+    ct: 'CtStateInput | None' = None
     ome_metadata: 'OmeMetadataInput | None' = Field(validation_alias=AliasChoices('ome_metadata', 'omeMetadata'), serialization_alias='omeMetadata', default=None)
+    acquisition_metadata: AcquisitionMetadataInput | None = Field(validation_alias=AliasChoices('acquisition_metadata', 'acquisitionMetadata'), serialization_alias='acquisitionMetadata', default=None)
     value_histogram: 'ValueHistogramInput | None' = Field(validation_alias=AliasChoices('value_histogram', 'valueHistogram'), serialization_alias='valueHistogram', default=None)
     label: 'LabelInput | None' = None
     segmentation: 'SegmentationInput | None' = None
@@ -1931,6 +1989,14 @@ class CreateChartInput(BaseModel):
     axis: 'PhysicalAxisInput | None' = None
     layout: Annotated[ChartLayout | None, GraphQLDefault('SHARED')] = None
     'Default: SHARED'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class CreateCoordinateAnchorInput(BaseModel):
+    """Attach metadata spokes to an array, table or sparse dataset after ingest. Exactly one of `dataset`, `table` and `sparse` names the container; `anchor` carries the coordinates and the spokes. Get-or-create on (container, coordinates): a second call at the same coordinates adds its spokes to the one anchor, and a spoke stated twice is replaced"""
+    dataset: ID | None = None
+    table: ID | None = None
+    sparse: ID | None = None
+    anchor: CoordinateAnchorInput
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateCoordinateSystemInput(BaseModel):
@@ -2401,6 +2467,27 @@ class CreateVolumeLayerInput(BaseModel):
     order: int | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CtStateInput(BaseModel):
+    """The recorded CT scanner state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after the DICOM CT Image module; everything else (detector, filter, collimation) is per-device named settings. Voxel spacing is a transformation edge: it does not belong here"""
+    tube_voltage: ElectricPotential | None = Field(validation_alias=AliasChoices('tube_voltage', 'tubeVoltage'), serialization_alias='tubeVoltage', default=None)
+    tube_current: ElectricCurrent | None = Field(validation_alias=AliasChoices('tube_current', 'tubeCurrent'), serialization_alias='tubeCurrent', default=None)
+    exposure_time: Duration | None = Field(validation_alias=AliasChoices('exposure_time', 'exposureTime'), serialization_alias='exposureTime', default=None)
+    exposure: ElectricCharge | None = None
+    acquisition: CtAcquisitionKind | None = None
+    pitch: float | None = None
+    gantry_tilt: Angle | None = Field(validation_alias=AliasChoices('gantry_tilt', 'gantryTilt'), serialization_alias='gantryTilt', default=None)
+    slice_thickness: Length | None = Field(validation_alias=AliasChoices('slice_thickness', 'sliceThickness'), serialization_alias='sliceThickness', default=None)
+    convolution_kernel: str | None = Field(validation_alias=AliasChoices('convolution_kernel', 'convolutionKernel'), serialization_alias='convolutionKernel', default=None)
+    focal_spot: Length | None = Field(validation_alias=AliasChoices('focal_spot', 'focalSpot'), serialization_alias='focalSpot', default=None)
+    source_to_detector: Length | None = Field(validation_alias=AliasChoices('source_to_detector', 'sourceToDetector'), serialization_alias='sourceToDetector', default=None)
+    source_to_isocenter: Length | None = Field(validation_alias=AliasChoices('source_to_isocenter', 'sourceToIsocenter'), serialization_alias='sourceToIsocenter', default=None)
+    projections: int | None = None
+    dose_index: GenericQuantity | None = Field(validation_alias=AliasChoices('dose_index', 'doseIndex'), serialization_alias='doseIndex', default=None)
+    contrast_agent: str | None = Field(validation_alias=AliasChoices('contrast_agent', 'contrastAgent'), serialization_alias='contrastAgent', default=None)
+    devices: Annotated[tuple['DeviceStateInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DefaultDisplayInput(BaseModel):
     """How the values at an anchor's coordinates are drawn unless a layer says otherwise. Every field is optional; what is left out falls through to the data it was derived from, then to the defaults"""
     colormap: ColorMap | None = None
@@ -2557,7 +2644,7 @@ class DescriptorConstraintInput(BaseModel):
 class DeviceStateInput(BaseModel):
     """One hardware device's recorded state: its identity in the setup plus its settings at this coordinate"""
     label: str = Field(description="The device's identity in the setup, e.g. 'filter-wheel-1'")
-    kind: str | None = Field(default=None, description="A free-form device kind, e.g. 'laser', 'filter-wheel'")
+    kind: str | None = Field(default=None, description="A free-form device kind, e.g. 'laser', 'amplifier', 'coil'")
     settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -2703,6 +2790,27 @@ class GridPolicyInput(BaseModel):
     """How a grid is drawn from what is already placed in a space"""
     nchildren: Annotated[int | None, GraphQLDefault('32')] = None
     'Default: 32'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class IDFilterLookup(BaseModel):
+    """No documentation"""
+    exact: ID | None = None
+    i_exact: ID | None = Field(validation_alias=AliasChoices('i_exact', 'iExact'), serialization_alias='iExact', default=None)
+    contains: ID | None = None
+    i_contains: ID | None = Field(validation_alias=AliasChoices('i_contains', 'iContains'), serialization_alias='iContains', default=None)
+    in_list: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('in_list', 'inList'), serialization_alias='inList', default=None)
+    gt: ID | None = None
+    gte: ID | None = None
+    lt: ID | None = None
+    lte: ID | None = None
+    starts_with: ID | None = Field(validation_alias=AliasChoices('starts_with', 'startsWith'), serialization_alias='startsWith', default=None)
+    i_starts_with: ID | None = Field(validation_alias=AliasChoices('i_starts_with', 'iStartsWith'), serialization_alias='iStartsWith', default=None)
+    ends_with: ID | None = Field(validation_alias=AliasChoices('ends_with', 'endsWith'), serialization_alias='endsWith', default=None)
+    i_ends_with: ID | None = Field(validation_alias=AliasChoices('i_ends_with', 'iEndsWith'), serialization_alias='iEndsWith', default=None)
+    range: tuple[ID, ...] | None = None
+    is_null: bool | None = Field(validation_alias=AliasChoices('is_null', 'isNull'), serialization_alias='isNull', default=None)
+    regex: str | None = None
+    i_regex: str | None = Field(validation_alias=AliasChoices('i_regex', 'iRegex'), serialization_alias='iRegex', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 IdentificationInput = Annotated[AnnotationCollectionIdentifiesInput | DatasetIdentifiesInput | MeshCollectionIdentifiesInput | NetworkCollectionIdentifiesInput | NetworkCollectionNodesIdentifiesInput | TableIdentifiesInput, Field(discriminator='kind')]
 
@@ -2970,6 +3078,41 @@ class MetricTargetInput(MetricTargetInputTrait, BaseModel):
     object: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class MrDiffusionInput(BaseModel):
+    """The diffusion weighting of one volume"""
+    b_value: GenericQuantity = Field(validation_alias=AliasChoices('b_value', 'bValue'), serialization_alias='bValue')
+    direction: tuple[float, ...] | None = Field(default=None, description='Unit gradient direction (x, y, z) in scanner space')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrEncodingAxisInput(BaseModel):
+    """A dataset axis an encoding ran along, and the sense it was traversed in"""
+    axis: str = Field(description="A dataset axis name, e.g. 'y'")
+    reversed: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrStateInput(BaseModel):
+    """The recorded MRI scanner state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after the BIDS sidecar; everything else (scanner, coils, gradients) is per-device named settings. Geometry is a transformation edge and slice timing an acquisition window: neither belongs here"""
+    field_strength: MagneticFluxDensity | None = Field(validation_alias=AliasChoices('field_strength', 'fieldStrength'), serialization_alias='fieldStrength', default=None)
+    imaging_frequency: Frequency | None = Field(validation_alias=AliasChoices('imaging_frequency', 'imagingFrequency'), serialization_alias='imagingFrequency', default=None)
+    sequence: Annotated[tuple[MrScanningSequence, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    sequence_name: str | None = Field(validation_alias=AliasChoices('sequence_name', 'sequenceName'), serialization_alias='sequenceName', default=None)
+    acquisition: MrAcquisitionKind | None = None
+    repetition_time: Duration | None = Field(validation_alias=AliasChoices('repetition_time', 'repetitionTime'), serialization_alias='repetitionTime', default=None)
+    echo_time: Duration | None = Field(validation_alias=AliasChoices('echo_time', 'echoTime'), serialization_alias='echoTime', default=None)
+    inversion_time: Duration | None = Field(validation_alias=AliasChoices('inversion_time', 'inversionTime'), serialization_alias='inversionTime', default=None)
+    flip_angle: Angle | None = Field(validation_alias=AliasChoices('flip_angle', 'flipAngle'), serialization_alias='flipAngle', default=None)
+    phase_encoding: MrEncodingAxisInput | None = Field(validation_alias=AliasChoices('phase_encoding', 'phaseEncoding'), serialization_alias='phaseEncoding', default=None)
+    slice_encoding: MrEncodingAxisInput | None = Field(validation_alias=AliasChoices('slice_encoding', 'sliceEncoding'), serialization_alias='sliceEncoding', default=None)
+    total_readout_time: Duration | None = Field(validation_alias=AliasChoices('total_readout_time', 'totalReadoutTime'), serialization_alias='totalReadoutTime', default=None)
+    in_plane_acceleration: float | None = Field(validation_alias=AliasChoices('in_plane_acceleration', 'inPlaneAcceleration'), serialization_alias='inPlaneAcceleration', default=None)
+    multiband_factor: int | None = Field(validation_alias=AliasChoices('multiband_factor', 'multibandFactor'), serialization_alias='multibandFactor', default=None)
+    diffusion: MrDiffusionInput | None = None
+    devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class NetworkCollectionFilter(BaseModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
@@ -3191,6 +3334,18 @@ class RevertInput(BaseModel):
     """Input for reverting a folder to a previous history revision"""
     id: ID = Field(description='The ID of the folder to revert')
     history_id: ID = Field(validation_alias=AliasChoices('history_id', 'historyId'), serialization_alias='historyId', description='The ID of the provenance history entry to revert the folder to')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigStateInput(BaseModel):
+    """The recorded electrophysiology rig state: the hardware truth at the moment of acquisition. The common facts (clamp mode, holding level, access and membrane measurements, temperature) are first-class and quantity-typed; everything else is per-device named settings"""
+    mode: ClampMode | None = None
+    holding_potential: ElectricPotential | None = Field(validation_alias=AliasChoices('holding_potential', 'holdingPotential'), serialization_alias='holdingPotential', default=None)
+    holding_current: ElectricCurrent | None = Field(validation_alias=AliasChoices('holding_current', 'holdingCurrent'), serialization_alias='holdingCurrent', default=None)
+    series_resistance: ElectricalResistance | None = Field(validation_alias=AliasChoices('series_resistance', 'seriesResistance'), serialization_alias='seriesResistance', default=None)
+    membrane_capacitance: Capacitance | None = Field(validation_alias=AliasChoices('membrane_capacitance', 'membraneCapacitance'), serialization_alias='membraneCapacitance', default=None)
+    temperature: Temperature | None = None
+    devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScaleInput(BaseModel):
@@ -3738,6 +3893,32 @@ class WindowInput(BaseModel):
     min: float | None = None
     max: float | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeviceStateSettings(BaseModel):
+    """One named device setting, exactly one value slot filled"""
+    typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
+    name: str
+    quantity: GenericQuantity | None = Field(default=None)
+    number: float | None = Field(default=None)
+    text: str | None = Field(default=None)
+    flag: bool | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class DeviceState(MikroFetchable, BaseModel):
+    """One hardware device's recorded state"""
+    typename: Literal['DeviceState'] = Field(alias='__typename', default='DeviceState', exclude=True)
+    label: str
+    "The device's identity in the setup, e.g. 'filter-wheel-1'"
+    kind: str | None = Field(default=None)
+    "A free-form device kind, e.g. 'laser', 'amplifier', 'coil'"
+    settings: tuple[DeviceStateSettings, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for DeviceState"""
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}'
+        name = 'DeviceState'
+        type = 'DeviceState'
 
 class CameraState(MikroFetchable, BaseModel):
     """Where a viewer's camera is in a scene, and how it is looking at it. Carries a flat cross-section view and a volumetric projection view of one position, so a single pose serves both and `Scene.preferredView` picks which is used. Every number is read against the scene's world coordinate system, whose axes carry the units"""
@@ -5973,6 +6154,124 @@ class ColumnOptionJoinStep(MikroFetchable, BaseModel):
         name = 'ColumnOptionJoinStep'
         type = 'ColumnOptionJoinStep'
 
+class MicroscopeStateStage(BaseModel):
+    """Where the stage was, per axis, as physical lengths"""
+    typename: Literal['StageState'] = Field(alias='__typename', default='StageState', exclude=True)
+    x: Length | None = Field(default=None)
+    y: Length | None = Field(default=None)
+    z: Length | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class MicroscopeState(MikroFetchable, BaseModel):
+    """The recorded microscope (Optikit) state: the hardware truth at the moment of acquisition"""
+    typename: Literal['OptikitStateGraph'] = Field(alias='__typename', default='OptikitStateGraph', exclude=True)
+    stage: MicroscopeStateStage | None = Field(default=None)
+    temperature: Temperature | None = Field(default=None)
+    devices: tuple[DeviceState, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for MicroscopeState"""
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        name = 'MicroscopeState'
+        type = 'OptikitStateGraph'
+
+class RigState(MikroFetchable, BaseModel):
+    """The recorded electrophysiology rig state: the hardware truth at the moment of acquisition"""
+    typename: Literal['RigStateGraph'] = Field(alias='__typename', default='RigStateGraph', exclude=True)
+    mode: ClampMode | None = Field(default=None)
+    holding_potential: ElectricPotential | None = Field(default=None, alias='holdingPotential')
+    holding_current: ElectricCurrent | None = Field(default=None, alias='holdingCurrent')
+    series_resistance: ElectricalResistance | None = Field(default=None, alias='seriesResistance')
+    membrane_capacitance: Capacitance | None = Field(default=None, alias='membraneCapacitance')
+    temperature: Temperature | None = Field(default=None)
+    devices: tuple[DeviceState, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for RigState"""
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        name = 'RigState'
+        type = 'RigStateGraph'
+
+class MrStatePhaseEncoding(BaseModel):
+    """A dataset axis an encoding ran along, and the sense it was traversed in"""
+    typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
+    axis: str
+    "A dataset axis name, e.g. 'y'"
+    reversed: bool
+    model_config = ConfigDict(frozen=True)
+
+class MrStateSliceEncoding(BaseModel):
+    """A dataset axis an encoding ran along, and the sense it was traversed in"""
+    typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
+    axis: str
+    "A dataset axis name, e.g. 'y'"
+    reversed: bool
+    model_config = ConfigDict(frozen=True)
+
+class MrStateDiffusion(BaseModel):
+    """The diffusion weighting of one volume"""
+    typename: Literal['MrDiffusion'] = Field(alias='__typename', default='MrDiffusion', exclude=True)
+    b_value: GenericQuantity = Field(alias='bValue')
+    direction: tuple[float, ...] | None = Field(default=None)
+    'Unit gradient direction (x, y, z) in scanner space'
+    model_config = ConfigDict(frozen=True)
+
+class MrState(MikroFetchable, BaseModel):
+    """The recorded MRI scanner state: the hardware truth at the moment of acquisition"""
+    typename: Literal['MrStateGraph'] = Field(alias='__typename', default='MrStateGraph', exclude=True)
+    field_strength: MagneticFluxDensity | None = Field(default=None, alias='fieldStrength')
+    imaging_frequency: Frequency | None = Field(default=None, alias='imagingFrequency')
+    sequence: tuple[MrScanningSequence, ...]
+    sequence_name: str | None = Field(default=None, alias='sequenceName')
+    acquisition: MrAcquisitionKind | None = Field(default=None)
+    repetition_time: Duration | None = Field(default=None, alias='repetitionTime')
+    echo_time: Duration | None = Field(default=None, alias='echoTime')
+    inversion_time: Duration | None = Field(default=None, alias='inversionTime')
+    flip_angle: Angle | None = Field(default=None, alias='flipAngle')
+    phase_encoding: MrStatePhaseEncoding | None = Field(default=None, alias='phaseEncoding')
+    slice_encoding: MrStateSliceEncoding | None = Field(default=None, alias='sliceEncoding')
+    total_readout_time: Duration | None = Field(default=None, alias='totalReadoutTime')
+    in_plane_acceleration: float | None = Field(default=None, alias='inPlaneAcceleration')
+    multiband_factor: int | None = Field(default=None, alias='multibandFactor')
+    diffusion: MrStateDiffusion | None = Field(default=None)
+    devices: tuple[DeviceState, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for MrState"""
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        name = 'MrState'
+        type = 'MrStateGraph'
+
+class CtState(MikroFetchable, BaseModel):
+    """The recorded CT scanner state: the hardware truth at the moment of acquisition"""
+    typename: Literal['CtStateGraph'] = Field(alias='__typename', default='CtStateGraph', exclude=True)
+    tube_voltage: ElectricPotential | None = Field(default=None, alias='tubeVoltage')
+    tube_current: ElectricCurrent | None = Field(default=None, alias='tubeCurrent')
+    exposure_time: Duration | None = Field(default=None, alias='exposureTime')
+    exposure: ElectricCharge | None = Field(default=None)
+    acquisition: CtAcquisitionKind | None = Field(default=None)
+    pitch: float | None = Field(default=None)
+    gantry_tilt: Angle | None = Field(default=None, alias='gantryTilt')
+    slice_thickness: Length | None = Field(default=None, alias='sliceThickness')
+    convolution_kernel: str | None = Field(default=None, alias='convolutionKernel')
+    focal_spot: Length | None = Field(default=None, alias='focalSpot')
+    source_to_detector: Length | None = Field(default=None, alias='sourceToDetector')
+    source_to_isocenter: Length | None = Field(default=None, alias='sourceToIsocenter')
+    projections: int | None = Field(default=None)
+    dose_index: GenericQuantity | None = Field(default=None, alias='doseIndex')
+    contrast_agent: str | None = Field(default=None, alias='contrastAgent')
+    devices: tuple[DeviceState, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for CtState"""
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        name = 'CtState'
+        type = 'CtStateGraph'
+
 class AnimationWaypoint(MikroFetchable, BaseModel):
     """One camera pose in a tour, and how the viewer travels to it"""
     typename: Literal['AnimationWaypoint'] = Field(alias='__typename', default='AnimationWaypoint', exclude=True)
@@ -6341,6 +6640,66 @@ class FilterByOption(MikroFetchable, BaseModel):
         document = 'fragment ColumnOptionJoinStep on ColumnOptionJoinStep {\n  table {\n    id\n    name\n    __typename\n  }\n  column {\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment FilterByOption on FilterByOption {\n  table {\n    id\n    name\n    __typename\n  }\n  sparseDataset {\n    id\n    name\n    __typename\n  }\n  axes\n  graphAttribute\n  column {\n    id\n    name\n    dtype\n    role\n    unit\n    longName\n    description\n    __typename\n  }\n  control\n  joinPath {\n    ...ColumnOptionJoinStep\n    __typename\n  }\n  __typename\n}'
         name = 'FilterByOption'
         type = 'FilterByOption'
+
+class AnchorStateMicroscope(BaseModel):
+    """The hardware truth: the recorded microscope (Optikit) state pinned to a coordinate anchor"""
+    typename: Literal['OptikitState'] = Field(alias='__typename', default='OptikitState', exclude=True)
+    state: MicroscopeState
+    'The recorded microscope state, reconstructed into its typed form: stage pose and environment as quantities, everything else as per-device named settings'
+    model_config = ConfigDict(frozen=True)
+
+class AnchorStateRig(BaseModel):
+    """The hardware truth: the recorded electrophysiology rig state pinned to a coordinate anchor"""
+    typename: Literal['RigState'] = Field(alias='__typename', default='RigState', exclude=True)
+    state: RigState
+    "The recorded rig state: clamp mode, holding level and the amplifier's measurements as quantities, everything else as per-device named settings"
+    model_config = ConfigDict(frozen=True)
+
+class AnchorStateMr(BaseModel):
+    """The hardware truth: the recorded MRI scanner state pinned to a coordinate anchor"""
+    typename: Literal['MrState'] = Field(alias='__typename', default='MrState', exclude=True)
+    state: MrState
+    'The recorded scanner state: field, sequence timing and encoding as quantities, everything else as per-device named settings'
+    model_config = ConfigDict(frozen=True)
+
+class AnchorStateCt(BaseModel):
+    """The hardware truth: the recorded CT scanner state pinned to a coordinate anchor"""
+    typename: Literal['CtState'] = Field(alias='__typename', default='CtState', exclude=True)
+    state: CtState
+    'The recorded scanner state: tube, exposure and reconstruction as quantities, everything else as per-device named settings'
+    model_config = ConfigDict(frozen=True)
+
+class AnchorStateAcquisitionMetadata(BaseModel):
+    """The file truth: what the source format said, pinned to a coordinate anchor and kept as it said it"""
+    typename: Literal['AcquisitionMetadata'] = Field(alias='__typename', default='AcquisitionMetadata', exclude=True)
+    metadata: Any
+    'The acquisition metadata, as a JSON object'
+    model_config = ConfigDict(frozen=True)
+
+class AnchorState(MikroFetchable, BaseModel):
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
+    typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
+    id: ID
+    coordinates: Any
+    "The coordinates this anchor is pinned to, e.g. {'c': 0, 't': 5}. For an array dataset these are level-0 pixel indices, i.e. coordinates of its INTRINSIC system; for a table dataset they are values of its coordinate columns, keyed by column name; for a sparse dataset they are positions along its enumerated axes. An anchor that omits an axis is global along it"
+    microscope: AnchorStateMicroscope | None = Field(default=None)
+    'The microscope state recorded at this coordinate'
+    rig: AnchorStateRig | None = Field(default=None)
+    'The electrophysiology rig state recorded at this coordinate'
+    mr: AnchorStateMr | None = Field(default=None)
+    'The MRI scanner state recorded at this coordinate'
+    ct: AnchorStateCt | None = Field(default=None)
+    'The CT scanner state recorded at this coordinate'
+    acquisition_metadata: AnchorStateAcquisitionMetadata | None = Field(default=None, alias='acquisitionMetadata')
+    'What the source format said at this coordinate (a DICOM header, a BIDS sidecar, an ABF header), as it said it'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for AnchorState"""
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}'
+        name = 'AnchorState'
+        type = 'CoordinateAnchor'
 
 class AnnotationCoordinates(BaseModel):
     """A discrete coordinate an annotation is pinned to, e.g. a timepoint or a channel"""
@@ -7251,6 +7610,20 @@ class TableDataset(HasParquestStoreTrait, TableDatasetLensTrait, MikroFetchable,
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}'
         name = 'TableDataset'
         type = 'TableDataset'
+
+class CreateCoordinateAnchorMutation(BaseModel):
+    """ Attach spokes after ingest. An anchor already at these coordinates is reused, and a
+ spoke stated again replaces the earlier one."""
+    create_coordinate_anchor: AnchorState = Field(alias='createCoordinateAnchor')
+    'Attach metadata spokes to an array, table or sparse dataset after ingest: a microscope, rig, MRI or CT scanner state, OME or acquisition metadata, a value histogram, a channel label or a light path, pinned to some of its coordinates. Get-or-create on (container, coordinates): a second call at the same coordinates adds its spokes to the one anchor, and a spoke stated twice is replaced'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateCoordinateAnchor """
+        input: CreateCoordinateAnchorInput
+
+    class Meta:
+        """Meta class for CreateCoordinateAnchor """
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nmutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {\n  createCoordinateAnchor(input: $input) {\n    ...AnchorState\n    __typename\n  }\n}'
 
 class CreateAnimationMutation(BaseModel):
     """No documentation found for this operation."""
@@ -9443,6 +9816,80 @@ class DeleteTransformationMutation(BaseModel):
     class Meta:
         """Meta class for DeleteTransformation """
         document = 'mutation DeleteTransformation($input: DeleteTransformationInput!) {\n  deleteTransformation(input: $input)\n}'
+
+class GetAnchorStatesQuery(BaseModel):
+    """ The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state."""
+    coordinate_anchors: tuple[AnchorState, ...] = Field(alias='coordinateAnchors')
+    'List coordinate anchors (the hubs pinning metadata spokes to coordinates of an array, table or sparse dataset)'
+
+    class Arguments(BaseModel):
+        """Arguments for GetAnchorStates """
+        filters: CoordinateAnchorFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for GetAnchorStates """
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nquery GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'
+
+class GetLensAnchorStatesQueryLensBase(BaseModel):
+    """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
+    id: ID
+    active_anchors: tuple[AnchorState, ...] = Field(alias='activeAnchors')
+    "The coordinate anchors inside this selection: an anchor global along an axis, or pinned inside the lens' range on it. Empty for a container kind that carries no anchors (meshes, networks, annotation collections)"
+    model_config = ConfigDict(frozen=True)
+
+class GetLensAnchorStatesQueryLensBaseAnnotationLens(GetLensAnchorStatesQueryLensBase, BaseModel):
+    """A selection over an annotation collection by windows in its drawing space"""
+    __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
+    typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
+
+class GetLensAnchorStatesQueryLensBaseArrayLens(GetLensAnchorStatesQueryLensBase, Lensable, BaseModel):
+    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
+    __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
+    typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
+
+class GetLensAnchorStatesQueryLensBaseFixtureLens(GetLensAnchorStatesQueryLensBase, BaseModel):
+    """A selection over a fixture by windows in its own space: a clip box, or the whole model"""
+    __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
+    typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)
+
+class GetLensAnchorStatesQueryLensBaseMeshLens(GetLensAnchorStatesQueryLensBase, BaseModel):
+    """A selection over a mesh collection by windows in its own space"""
+    __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
+    typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
+
+class GetLensAnchorStatesQueryLensBaseNetworkLens(GetLensAnchorStatesQueryLensBase, BaseModel):
+    """A selection over a network collection by windows in its own space"""
+    __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
+    typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
+
+class GetLensAnchorStatesQueryLensBaseSparseLens(GetLensAnchorStatesQueryLensBase, BaseModel):
+    """A selection over a sparse dataset by windows on its axes: the positions kept, never re-indexed. Lives in the dataset's own space"""
+    __identifier__: ClassVar[Literal['@mikro/sparselens']] = '@mikro/sparselens'
+    typename: Literal['SparseLens'] = Field(alias='__typename', default='SparseLens', exclude=True)
+
+class GetLensAnchorStatesQueryLensBaseTableLens(GetLensAnchorStatesQueryLensBase, BaseModel):
+    """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
+    __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
+    typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
+
+class GetLensAnchorStatesQueryLensBaseCatchAll(GetLensAnchorStatesQueryLensBase, BaseModel):
+    """Catch all class for GetLensAnchorStatesQueryLensBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class GetLensAnchorStatesQuery(BaseModel):
+    """ The anchors inside a lens' selection: global ones and those pinned within it."""
+    lens: Annotated[GetLensAnchorStatesQueryLensBaseAnnotationLens | GetLensAnchorStatesQueryLensBaseArrayLens | GetLensAnchorStatesQueryLensBaseFixtureLens | GetLensAnchorStatesQueryLensBaseMeshLens | GetLensAnchorStatesQueryLensBaseNetworkLens | GetLensAnchorStatesQueryLensBaseSparseLens | GetLensAnchorStatesQueryLensBaseTableLens, Field(discriminator='typename')] | GetLensAnchorStatesQueryLensBaseCatchAll
+    'Get a single lens of any kind by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetLensAnchorStates """
+        lens: ID
+        within: list[WindowInput] | None = Field(default=None)
+
+    class Meta:
+        """Meta class for GetLensAnchorStates """
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  __typename\n}\n\nquery GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {\n  lens(id: $lens) {\n    id\n    activeAnchors(within: $within) {\n      ...AnchorState\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAnimationQuery(BaseModel):
     """No documentation found for this operation."""
@@ -12123,6 +12570,60 @@ class MikroApi:
 
 Each method hands its operation to ``execute``, ``aexecute``, ``subscribe``, ``asubscribe`` of ``self``, which the class this one is mixed into (or a base of it) provides."""
     __scopes__: ClassVar[tuple[str, ...]] = ('mikro_annotate', 'mikro_delete_own', 'mikro_read', 'mikro_share', 'mikro_write')
+
+    async def acreate_coordinate_anchor(self, anchor: CoordinateAnchorInput, dataset: IDCoercible | None | UnsetType=UNSET, table: IDCoercible | None | UnsetType=UNSET, sparse: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnchorState:
+        """CreateCoordinateAnchor 
+ Attach spokes after ingest. An anchor already at these coordinates is reused, and a
+ spoke stated again replaces the earlier one.
+
+Args:
+    dataset: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    table: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    sparse: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    anchor: Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    AnchorState
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        if dataset is not UNSET:
+            _input['dataset'] = dataset
+        if table is not UNSET:
+            _input['table'] = table
+        if sparse is not UNSET:
+            _input['sparse'] = sparse
+        _input['anchor'] = anchor
+        variables['input'] = _input
+        return (await self.aexecute(CreateCoordinateAnchorMutation, variables, task=task)).create_coordinate_anchor
+
+    def create_coordinate_anchor(self, anchor: CoordinateAnchorInput, dataset: IDCoercible | None | UnsetType=UNSET, table: IDCoercible | None | UnsetType=UNSET, sparse: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnchorState:
+        """CreateCoordinateAnchor 
+ Attach spokes after ingest. An anchor already at these coordinates is reused, and a
+ spoke stated again replaces the earlier one.
+
+Args:
+    dataset: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    table: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    sparse: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    anchor: Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    AnchorState
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        if dataset is not UNSET:
+            _input['dataset'] = dataset
+        if table is not UNSET:
+            _input['table'] = table
+        if sparse is not UNSET:
+            _input['sparse'] = sparse
+        _input['anchor'] = anchor
+        variables['input'] = _input
+        return self.execute(CreateCoordinateAnchorMutation, variables, task=task).create_coordinate_anchor
 
     async def acreate_animation(self, scene: IDCoercible, name: str, waypoints: Iterable[AnimationWaypointInput], description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Animation:
         """CreateAnimation 
@@ -20512,6 +21013,80 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteTransformationMutation, variables, task=task).delete_transformation
 
+    async def aget_anchor_states(self, filters: CoordinateAnchorFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AnchorState, ...]:
+        """GetAnchorStates 
+ The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state.
+
+Args:
+    filters (CoordinateAnchorFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[AnchorState]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(GetAnchorStatesQuery, variables, task=task)).coordinate_anchors
+
+    def get_anchor_states(self, filters: CoordinateAnchorFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AnchorState, ...]:
+        """GetAnchorStates 
+ The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state.
+
+Args:
+    filters (CoordinateAnchorFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[AnchorState]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(GetAnchorStatesQuery, variables, task=task).coordinate_anchors
+
+    async def aget_lens_anchor_states(self, lens: IDCoercible, within: list[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotated[GetLensAnchorStatesQueryLensBaseAnnotationLens | GetLensAnchorStatesQueryLensBaseArrayLens | GetLensAnchorStatesQueryLensBaseFixtureLens | GetLensAnchorStatesQueryLensBaseMeshLens | GetLensAnchorStatesQueryLensBaseNetworkLens | GetLensAnchorStatesQueryLensBaseSparseLens | GetLensAnchorStatesQueryLensBaseTableLens, Field(discriminator='typename')] | GetLensAnchorStatesQueryLensBaseCatchAll:
+        """GetLensAnchorStates 
+ The anchors inside a lens' selection: global ones and those pinned within it.
+
+Args:
+    lens (ID): No description
+    within (list[WindowInput] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetLensAnchorStatesQueryLens
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['lens'] = lens
+        if within is not UNSET:
+            variables['within'] = within
+        return (await self.aexecute(GetLensAnchorStatesQuery, variables, task=task)).lens
+
+    def get_lens_anchor_states(self, lens: IDCoercible, within: list[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotated[GetLensAnchorStatesQueryLensBaseAnnotationLens | GetLensAnchorStatesQueryLensBaseArrayLens | GetLensAnchorStatesQueryLensBaseFixtureLens | GetLensAnchorStatesQueryLensBaseMeshLens | GetLensAnchorStatesQueryLensBaseNetworkLens | GetLensAnchorStatesQueryLensBaseSparseLens | GetLensAnchorStatesQueryLensBaseTableLens, Field(discriminator='typename')] | GetLensAnchorStatesQueryLensBaseCatchAll:
+        """GetLensAnchorStates 
+ The anchors inside a lens' selection: global ones and those pinned within it.
+
+Args:
+    lens (ID): No description
+    within (list[WindowInput] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetLensAnchorStatesQueryLens
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['lens'] = lens
+        if within is not UNSET:
+            variables['within'] = within
+        return self.execute(GetLensAnchorStatesQuery, variables, task=task).lens
+
     async def aget_animation(self, id: IDCoercible, task: TaskLike | None=None) -> Animation:
         """GetAnimation 
 
@@ -24210,6 +24785,7 @@ ChartFilter.model_rebuild()
 ChartLayerFilter.model_rebuild()
 ColumnColorByInput.model_rebuild()
 ColumnInput.model_rebuild()
+CoordinateAnchorFilter.model_rebuild()
 CoordinateAnchorInput.model_rebuild()
 CoordinateSystemDerivedFromInput.model_rebuild()
 CoordinateSystemFilter.model_rebuild()
@@ -24241,6 +24817,7 @@ CreateSparseLensInput.model_rebuild()
 CreateTableDatasetInput.model_rebuild()
 CreateTableLensInput.model_rebuild()
 CreateTransformationInput.model_rebuild()
+CtStateInput.model_rebuild()
 DatasetDerivedFromInput.model_rebuild()
 DetectorElementInput.model_rebuild()
 DeviceStateInput.model_rebuild()
