@@ -200,6 +200,26 @@ enum AllocationStatus {
   CONFLICT
 }
 
+"""
+A kind of fact pinned to a coordinate anchor: what `CoordinateAnchorFilter.spokes` asks for
+"""
+enum AnchorSpoke {
+  MICROSCOPE
+  RIG
+  MR
+  CT
+  ACQUISITION_WINDOW
+  ACQUISITION_METADATA
+  OME_METADATA
+  VALUE_HISTOGRAM
+  CHANNEL_LABEL
+  POSITION_LABEL
+  SEGMENTATION
+  DEFAULT_DISPLAY
+  PHASOR_HISTOGRAM
+  PHASOR_CALIBRATION
+}
+
 """A plane angle (``"90 deg"``, ``"1.57 rad"``)."""
 scalar Angle
 
@@ -1577,6 +1597,11 @@ input ArrayDatasetFilter {
   Filter to the datasets satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every dataset (`@mikro/value_kind` restored whenever a derivation edge leaving it is drawn). A key datasets do not declare is refused rather than ignored
   """
   requires: [DescriptorConstraintInput!]
+
+  """
+  Only the datasets acquired on this instrument: a microscope state at one of their anchors names it
+  """
+  instrument: ID
 
   """
   Only objects at least one of these implementations can handle: their `Fits` as `Implementation.fits.compiledPath`, with their agent's hardware.
@@ -4046,6 +4071,11 @@ input CoordinateAnchorFilter {
   Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
   """
   requires: [DescriptorConstraintInput!]
+
+  """
+  Only anchors carrying at least one of these spokes, e.g. those that say how the data was acquired
+  """
+  spokes: [AnchorSpoke!]
 }
 
 """
@@ -9102,7 +9132,7 @@ enum InstanceVerb {
 }
 
 """
-A microscope's optics, stored once by content: every element it has (alternatives included), the edges light can take, and the groups of which one is engaged at a time. Immutable; an optikit state names it by `ref` and says how it was set
+A microscope's optics, stored once by content: every element it has (alternatives included), the edges light can take, and the groups of which one is engaged at a time. The optics are immutable, the name is a label; an optikit state names it by `ref` and says how it was set
 """
 type Instrument @key(fields: "id", resolvable: true) {
   id: ID!
@@ -9112,6 +9142,11 @@ type Instrument @key(fields: "id", resolvable: true) {
   """
   ref: String!
 
+  """
+  What the facility calls it (`updateInstrument`). Not part of its content
+  """
+  name: String
+
   """When it was first stored"""
   createdAt: DateTime!
 
@@ -9119,9 +9154,29 @@ type Instrument @key(fields: "id", resolvable: true) {
   graph: LightpathGraph!
 
   """
+  The array datasets acquired on it: a microscope state at one of their anchors names it. Newest first
+  """
+  datasets(pagination: OffsetPaginationInput = null): [ArrayDataset!]!
+
+  """How many datasets `datasets` lists"""
+  datasetCount: Int!
+
+  """
   The uploaded models the elements name as `asset`, one per ref. A ref nothing matches yet is absent
   """
   assets: [KulisseStore!]!
+}
+
+input InstrumentFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+  AND: InstrumentFilter
+  OR: InstrumentFilter
+  NOT: InstrumentFilter
+  DISTINCT: Boolean
+
+  """Search by name or ref (case-insensitive substring)"""
+  search: String
 }
 
 """
@@ -9131,6 +9186,12 @@ input InstrumentInput {
   elements: [OpticalElementInput!]!
   edges: [LightEdgeInput!]!
   groups: [ElementGroupInput!]! = []
+}
+
+input InstrumentOrder @oneOf {
+  createdAt: Ordering
+  name: Ordering
+  id: Ordering
 }
 
 input IntFilterLookup {
@@ -12713,6 +12774,11 @@ type Mutation {
   ensureInstrument(input: InstrumentInput!): Instrument! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
+  Name an instrument, e.g. 'LSM 980, room 2.14'. The name is a label: its ref and optics stay
+  """
+  updateInstrument(input: UpdateInstrumentInput!): Instrument! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
   Register a fixture -- a coverslip, a dish, a holder -- from an uploaded binary glTF, in a unit-carrying coordinate system of its own
   """
   createFixture(input: CreateFixtureInput!): Fixture! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -15706,7 +15772,7 @@ type Query {
   fixture(id: ID!): Fixture! @auth(required_scopes: ["mikro_read"])
 
   """List instruments (microscope optics, each stored once by its content)"""
-  instruments(pagination: OffsetPaginationInput): [Instrument!]! @auth(required_scopes: ["mikro_read"])
+  instruments(filters: InstrumentFilter, ordering: [InstrumentOrder!]! = [], pagination: OffsetPaginationInput): [Instrument!]! @auth(required_scopes: ["mikro_read"])
 
   """Get a single instrument by ID"""
   instrument(id: ID!): Instrument! @auth(required_scopes: ["mikro_read"])
@@ -19929,6 +19995,14 @@ input UpdateGridLayerInput {
   min: Float = null
   max: Float = null
   id: ID!
+}
+
+"""
+Input for naming an instrument. The name is a label: the instrument's ref and optics stay
+"""
+input UpdateInstrumentInput {
+  id: ID!
+  name: String = null
 }
 
 """

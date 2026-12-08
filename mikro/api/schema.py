@@ -53,6 +53,24 @@ class AllocationStatus(str, Enum):
     CONFLICT = 'CONFLICT'
     __str__ = str.__str__
 
+class AnchorSpoke(str, Enum):
+    """A kind of fact pinned to a coordinate anchor: what `CoordinateAnchorFilter.spokes` asks for"""
+    MICROSCOPE = 'MICROSCOPE'
+    RIG = 'RIG'
+    MR = 'MR'
+    CT = 'CT'
+    ACQUISITION_WINDOW = 'ACQUISITION_WINDOW'
+    ACQUISITION_METADATA = 'ACQUISITION_METADATA'
+    OME_METADATA = 'OME_METADATA'
+    VALUE_HISTOGRAM = 'VALUE_HISTOGRAM'
+    CHANNEL_LABEL = 'CHANNEL_LABEL'
+    POSITION_LABEL = 'POSITION_LABEL'
+    SEGMENTATION = 'SEGMENTATION'
+    DEFAULT_DISPLAY = 'DEFAULT_DISPLAY'
+    PHASOR_HISTOGRAM = 'PHASOR_HISTOGRAM'
+    PHASOR_CALIBRATION = 'PHASOR_CALIBRATION'
+    __str__ = str.__str__
+
 class AnnotationKind(str, Enum):
     """The physical unit used to express spatial dimensions, e.g. of pixel sizes or stage positions."""
     POINT = 'POINT'
@@ -1783,6 +1801,7 @@ class ArrayDatasetFilter(BaseModel):
     not_: 'ArrayDatasetFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description='Filter to the datasets satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every dataset (`@mikro/value_kind` restored whenever a derivation edge leaving it is drawn). A key datasets do not declare is refused rather than ignored')
+    instrument: ID | None = Field(default=None, description='Only the datasets acquired on this instrument: a microscope state at one of their anchors names it')
     fits: tuple['FitsConstraintInput', ...] | None = Field(default=None, description="Only objects at least one of these implementations can handle: their `Fits` as `Implementation.fits.compiledPath`, with their agent's hardware.")
     folder: ID | None = Field(default=None, description='Filter by the folder this dataset is filed in')
     folders: tuple[ID, ...] | None = Field(default=None, description='Filter by a list of folder IDs')
@@ -2084,6 +2103,7 @@ class CoordinateAnchorFilter(BaseModel):
     not_: 'CoordinateAnchorFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    spokes: tuple[AnchorSpoke, ...] | None = Field(default=None, description='Only anchors carrying at least one of these spokes, e.g. those that say how the data was acquired')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
@@ -4568,6 +4588,12 @@ class UpdateGridLayerInput(BaseModel):
     id: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class UpdateInstrumentInput(BaseModel):
+    """Input for naming an instrument. The name is a label: the instrument's ref and optics stay"""
+    id: ID
+    name: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class UpdateLabelLayerInput(BaseModel):
     """Update a label layer's render settings. Every field is a patch: what is not sent keeps its current value"""
     id: ID
@@ -6413,11 +6439,13 @@ class InstrumentGraph(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class Instrument(MikroFetchable, BaseModel):
-    """A microscope's optics, stored once by content: every element it has (alternatives included), the edges light can take, and the groups of which one is engaged at a time. Immutable; an optikit state names it by `ref` and says how it was set"""
+    """A microscope's optics, stored once by content: every element it has (alternatives included), the edges light can take, and the groups of which one is engaged at a time. The optics are immutable, the name is a label; an optikit state names it by `ref` and says how it was set"""
     typename: Literal['Instrument'] = Field(alias='__typename', default='Instrument', exclude=True)
     id: ID
     ref: str
     '`sha256:` of its canonical JSON: the same optics always get the same ref'
+    name: str | None = Field(default=None)
+    'What the facility calls it (`updateInstrument`). Not part of its content'
     created_at: datetime = Field(alias='createdAt')
     'When it was first stored'
     graph: InstrumentGraph
@@ -6426,7 +6454,7 @@ class Instrument(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Instrument"""
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
         name = 'Instrument'
         type = 'Instrument'
 
@@ -11077,7 +11105,20 @@ class EnsureInstrumentMutation(BaseModel):
 
     class Meta:
         """Meta class for EnsureInstrument """
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureInstrument($input: InstrumentInput!) {\n  ensureInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureInstrument($input: InstrumentInput!) {\n  ensureInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+
+class UpdateInstrumentMutation(BaseModel):
+    """ A label only: the ref and optics stay."""
+    update_instrument: Instrument = Field(alias='updateInstrument')
+    "Name an instrument, e.g. 'LSM 980, room 2.14'. The name is a label: its ref and optics stay"
+
+    class Arguments(BaseModel):
+        """Arguments for UpdateInstrument """
+        input: UpdateInstrumentInput
+
+    class Meta:
+        """Meta class for UpdateInstrument """
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateInstrument($input: UpdateInstrumentInput!) {\n  updateInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class CreateLayerMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14502,7 +14543,21 @@ class GetInstrumentQuery(BaseModel):
 
     class Meta:
         """Meta class for GetInstrument """
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetInstrument($id: ID!) {\n  instrument(id: $id) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetInstrument($id: ID!) {\n  instrument(id: $id) {\n    ...Instrument\n    __typename\n  }\n}'
+
+class SearchInstrumentsQuery(BaseModel):
+    """No documentation found for this operation."""
+    instruments: tuple[Instrument, ...]
+    'List instruments (microscope optics, each stored once by its content)'
+
+    class Arguments(BaseModel):
+        """Arguments for SearchInstruments """
+        search: str | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for SearchInstruments """
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery SearchInstruments($search: String, $pagination: OffsetPaginationInput) {\n  instruments(filters: { search: $search }, pagination: $pagination) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class GetLayerQueryLayerBase(BaseModel):
     """A layer placed in a scene and alpha-blended over the layers below it. It carries view state only: a spatial fact is a coordinate system or a transformation edge, never a field here, and every spatial question a layer answers -- `pathToWorld`, `placement`, `placementValidity`, `placementInvariance` -- is derived from the graph on read and stored nowhere, so refining one edge updates every layer that looks through it. Which columns hold a point layer's coordinates is likewise the table dataset's declaration, not a per-layer copy. The concrete kind carries its own data source and render settings: IntensityLayer, RgbLayer, PhasorLayer and LabelLayer each state a recipe of fixed shape as fields, ImageLayer carries a composable render graph for the layers that genuinely composite, and AnnotationLayer, PointLayer, TrackLayer, MeshLayer and NetworkLayer draw through a lens over a collection or a table -- every layer, of every kind, draws through a lens of its source's kind."""
@@ -21988,6 +22043,46 @@ Returns:
             _input['groups'] = groups
         variables['input'] = _input
         return self.execute(EnsureInstrumentMutation, variables, task=task).ensure_instrument
+
+    async def aupdate_instrument(self, id: IDCoercible, name: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Instrument:
+        """UpdateInstrument 
+ A label only: the ref and optics stay.
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Instrument
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        variables['input'] = _input
+        return (await self.aexecute(UpdateInstrumentMutation, variables, task=task)).update_instrument
+
+    def update_instrument(self, id: IDCoercible, name: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Instrument:
+        """UpdateInstrument 
+ A label only: the ref and optics stay.
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Instrument
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        variables['input'] = _input
+        return self.execute(UpdateInstrumentMutation, variables, task=task).update_instrument
 
     async def acreate_layer(self, lens: IDCoercible, scene: IDCoercible, render_graph: LayerRenderGraphInput, blending: Blending | None | UnsetType=UNSET, opacity: float | None | UnsetType=UNSET, visible: bool | None | UnsetType=UNSET, order: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> LayerImageLayer:
         """CreateLayer 
@@ -29700,6 +29795,46 @@ Returns:
         variables: dict[str, builtins.object] = {}
         variables['id'] = id
         return self.execute(GetInstrumentQuery, variables, task=task).instrument
+
+    async def asearch_instruments(self, search: str | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Instrument, ...]:
+        """SearchInstruments 
+
+List instruments (microscope optics, each stored once by its content)
+
+Args:
+    search (str | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Instrument]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(SearchInstrumentsQuery, variables, task=task)).instruments
+
+    def search_instruments(self, search: str | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Instrument, ...]:
+        """SearchInstruments 
+
+List instruments (microscope optics, each stored once by its content)
+
+Args:
+    search (str | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Instrument]
+"""
+        variables: dict[str, builtins.object] = {}
+        if search is not UNSET:
+            variables['search'] = search
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(SearchInstrumentsQuery, variables, task=task).instruments
 
     async def aget_layer(self, id: IDCoercible, task: TaskLike | None=None) -> Annotated[GetLayerQueryLayerBaseAnnotationLayer | GetLayerQueryLayerBaseFixtureLayer | GetLayerQueryLayerBaseImageLayer | GetLayerQueryLayerBaseIntensityLayer | GetLayerQueryLayerBaseLabelLayer | GetLayerQueryLayerBaseMeshLayer | GetLayerQueryLayerBaseNetworkLayer | GetLayerQueryLayerBasePhasorLayer | GetLayerQueryLayerBasePointLayer | GetLayerQueryLayerBaseRgbLayer | GetLayerQueryLayerBaseTrackLayer | GetLayerQueryLayerBaseVectorLayer, Field(discriminator='typename')] | GetLayerQueryLayerBaseCatchAll:
         """GetLayer 

@@ -3,6 +3,7 @@
 fragment Instrument on Instrument {
   id
   ref
+  name
   createdAt
   graph {
     elements {

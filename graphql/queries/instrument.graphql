@@ -3,3 +3,9 @@ query GetInstrument($id: ID!) {
     ...Instrument
   }
 }
+
+query SearchInstruments($search: String, $pagination: OffsetPaginationInput) {
+  instruments(filters: { search: $search }, pagination: $pagination) {
+    ...Instrument
+  }
+}

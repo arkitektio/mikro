@@ -4,3 +4,10 @@ mutation EnsureInstrument($input: InstrumentInput!) {
     ...Instrument
   }
 }
+
+# A label only: the ref and optics stay.
+mutation UpdateInstrument($input: UpdateInstrumentInput!) {
+  updateInstrument(input: $input) {
+    ...Instrument
+  }
+}
