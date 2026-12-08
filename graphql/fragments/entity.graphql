@@ -1,3 +1,11 @@
+# A declared value: a protocol's or role's parameter, a kind's attribute.
+fragment Parameter on Parameter {
+  key
+  type
+  unit
+  choices
+}
+
 fragment EntityKind on EntityKind {
   descriptors
   id
@@ -13,8 +21,26 @@ fragment EntityKind on EntityKind {
     id
     key
   }
-  excitationPeak
-  emissionPeak
+  smiles
+  identifiers {
+    source
+    accession
+    url
+  }
+  fluoresces
+  behaviours {
+    id
+    type
+    target {
+      id
+      key
+    }
+    excitation
+    emission
+  }
+  attributes {
+    ...Parameter
+  }
 }
 
 # One thing in the world. Data mentions it; protocol events happen to it.
@@ -31,6 +57,8 @@ fragment Entity on Entity {
     id
     name
   }
+  attributes
+  withheldAttributes
   createdAt
 }
 
@@ -97,16 +125,12 @@ fragment Protocol on Protocol {
     categories
     min
     max
+    parameters {
+      ...Parameter
+    }
   }
   parameters {
-    key
-    type
-    unit
-  }
-  participantParameters {
-    key
-    type
-    unit
+    ...Parameter
   }
   version {
     id
@@ -200,6 +224,10 @@ fragment EventRule on EventRule {
     parameter
     equals
   }
+  has {
+    attribute
+    equals
+  }
   withKind
   withEntity
   after
@@ -256,5 +284,12 @@ fragment ProjectDesign on Project {
     }
     hide
     roles
+  }
+  blindAttributes {
+    kind {
+      id
+      key
+    }
+    attributes
   }
 }

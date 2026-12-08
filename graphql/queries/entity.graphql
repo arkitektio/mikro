@@ -252,3 +252,23 @@ query PreviewProjectDesign($input: DesignProjectInput!) {
     error
   }
 }
+
+# Search a public database for entries to name a kind by; nothing is stored.
+query LookupKinds($database: KindSource!, $search: String!, $limit: Int = 8) {
+  lookupKinds(database: $database, search: $search, limit: $limit) {
+    source
+    accession
+    label
+    description
+    url
+    smiles
+    formula
+    molecularWeight
+    excitationPeak
+    emissionPeak
+    organism
+    host
+    target
+    conjugate
+  }
+}
