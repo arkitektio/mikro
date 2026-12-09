@@ -2522,6 +2522,11 @@ input BehaviourInput @oneOf {
   relates: RelatesInput
 
   """
+  Every one is stored, kept like this (-20 °C, protected from light); where each one is, is its placement
+  """
+  storable: StorableInput
+
+  """
   Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own
   """
   each: EachOwnInput
@@ -2536,6 +2541,7 @@ enum BehaviourType {
   BEARS
   EXPIRES
   RELATES
+  STORABLE
 }
 
 """A structure and how deep below it"""
@@ -3050,6 +3056,20 @@ enum ChannelEvidence {
   NAME
   SPECTRUM
   DERIVED
+}
+
+"""What a channel shows or detects: kinds (their ids), on one channel"""
+input ChannelInput {
+  """A kind it shows: MAP2, the nuclei"""
+  shows: ID = null
+
+  """A fluorophore it detects: AF488"""
+  fluorophore: ID = null
+
+  """
+  Only facts from these: DERIVED from the records, ASSERTED, NAME, SPECTRUM
+  """
+  evidence: [ChannelEvidence!] = null
 }
 
 enum ChannelKind {
@@ -5282,6 +5302,39 @@ input CreateSparseLensInput {
 }
 
 """
+A new storage: a freezer, a rack, a box. From a `type`, its layout and conditions are copied unless given
+"""
+input CreateStorageInput {
+  name: String!
+  description: String = null
+
+  """The storage it is in; omitted, a top of the tree"""
+  parent: ID = null
+
+  """Where in its parent, which needs one when it has a layout"""
+  parentSlot: SlotInput = null
+  type: ID = null
+
+  """
+  Its slots; null, none (even when its type has some); omitted, its type's
+  """
+  layout: StorageLayoutInput
+
+  """How what is in it is kept; omitted, its type's"""
+  conditions: StorageConditionsInput
+}
+
+"""A template for storage: `9×9 cryobox`, `5-shelf rack`"""
+input CreateStorageTypeInput {
+  name: String!
+  description: String = null
+
+  """Its slots; omitted, a place without (a shelf)"""
+  layout: StorageLayoutInput = null
+  conditions: StorageConditionsInput = null
+}
+
+"""
 Input for creating a table dataset from a Parquet store. A column is declared ONCE, in `columns`: a non-null `axisType` makes it an axis of the coordinate system the table owns, and the axis-typed columns, in list (= file) order, are the space -- there is no separate axes list, because a table's axes are named columns and every consumer addresses them by name. Declare no axis-typed columns for a pure measurement table (its rows enumerate objects, its space is a synthetic `object` axis, and its lineage edge is UNMAPPABLE)
 """
 input CreateTableDatasetInput {
@@ -6030,6 +6083,18 @@ input DeleteSparseDatasetInput {
   Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what
   """
   cascade: Boolean! = false
+}
+
+"""
+Delete a storage; refused while it holds anything, storages included. The history of what it held goes with it
+"""
+input DeleteStorageInput {
+  id: ID!
+}
+
+"""Delete a storage type; the storages made from it keep their layout"""
+input DeleteStorageTypeInput {
+  id: ID!
 }
 
 """Input for deleting a table dataset by ID"""
@@ -6906,6 +6971,14 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
   """Each change of its attributes, oldest first: who set what, when"""
   attributeHistory: [AttributeChange!]!
 
+  """Where it is now; null when it is not stored anywhere"""
+  placement: Placement
+
+  """
+  Where it has been: its placements, newest first, the current one included
+  """
+  placements: [Placement!]!
+
   """
   Its relations, either end: those from it read by their label, those to it by their inverse. Archived ones are left out
   """
@@ -7024,6 +7097,16 @@ input EntityFilter {
   """
   admittedBy: AdmittedByInput
 
+  """
+  Only entities in this storage now; with `deep`, also those in the storages below it
+  """
+  storedIn: StoredInInput
+
+  """
+  True: only entities stored somewhere now. False: only those nobody has put away
+  """
+  stored: Boolean
+
   """Only the subjects a project's group sorted in"""
   inGroup: InGroupInput
 
@@ -7039,6 +7122,11 @@ input EntityFilter {
   Only entities bearing this kind (its id), as their kind does or each its own: the mice with a YFP reporter
   """
   bears: ID
+
+  """
+  Only entities carrying this kind (its id): of it, or bearing it through any chain of BEARS, as their kind does or each its own -- the lots that put Alexa 488 on a slice. A column you are blind to counts for nothing
+  """
+  carries: ID
 
   """Only entities of this kind (its id)"""
   kind: ID
@@ -7177,6 +7265,11 @@ input EntityKindFilter {
 
   """Only kinds of these categories"""
   category: [KindCategory!]
+
+  """
+  Only kinds carrying this kind (its id): it, or bearing it through any chain of BEARS -- every conjugate with Alexa 488 on it
+  """
+  carries: ID
 
   """Only kinds carrying one of these tags"""
   tags: [String!]
@@ -9842,6 +9935,9 @@ type KindBehaviour {
 
   """FLUORESCES: its emission peak"""
   emission: Length
+
+  """STORABLE: how every one is kept; where each one is, is its `placement`"""
+  storageConditions: StorageConditions
 }
 
 """
@@ -11754,6 +11850,190 @@ type MapAxisTransformation implements Transformation @key(fields: "id", resolvab
   invariance: TransformInvariance!
 }
 
+input MeasuredArrayDatasetFilter {
+  """
+  Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
+  """
+  createdWithApp: String
+
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """
+  Search by name (case-insensitive substring) or by the meaning of the query against name and description. Ranked: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning; an explicit `ordering` replaces that ranking
+  """
+  search: String
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+
+  """Filter by the rekuest task id the item was created through"""
+  createdThroughTask: String
+
+  """
+  Filter by the database ID of the task the item was created through (the `createdThrough { id }` field)
+  """
+  createdThrough: ID
+
+  """Filter by the sub of the user that assigned the creating task"""
+  assignedBy: ID
+
+  """
+  Filter by the database ID of the user that assigned the creating task (the `createdThroughBy { id }` field)
+  """
+  createdThroughBy: ID
+
+  """
+  Only what is in this collaboration (its key): put in, or part of what was
+  """
+  inCollaboration: ID
+
+  """Only what the workflow (its root task id) created"""
+  createdUnder: ID
+  id: ID
+  name: StrFilterLookup
+  description: StrFilterLookup
+  AND: MeasuredArrayDatasetFilter
+  OR: MeasuredArrayDatasetFilter
+  NOT: MeasuredArrayDatasetFilter
+  DISTINCT: Boolean
+
+  """
+  Filter to the datasets satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every dataset (`@mikro/value_kind` restored whenever a derivation edge leaving it is drawn). A key datasets do not declare is refused rather than ignored
+  """
+  requires: [DescriptorConstraintInput!]
+
+  """
+  Only the datasets acquired on this instrument: a state of its modality at one of their anchors names it
+  """
+  instrument: ID
+
+  """
+  Only the datasets acquired on an instrument with this part (or a part merged into it): it was in the instrument, whether or not a channel used it
+  """
+  part: ID
+
+  """Only the datasets acquired on any revision of this setup"""
+  setup: ID
+
+  """
+  Only objects at least one of these implementations can handle: their `Fits` as `Implementation.fits.compiledPath`, with their agent's hardware.
+  """
+  fits: [FitsConstraintInput!]
+
+  """Filter by the folder this dataset is filed in"""
+  folder: ID
+
+  """Filter by a list of folder IDs"""
+  folders: [ID!]
+
+  """
+  Filter to datasets satisfying every one of these specs, e.g. [VOLUME, TIMESERIES] for 3D timelapses. Materialized at creation from the axes of the intrinsic coordinate system and the level-0 shape; an axis counts only when it has more than one position, so a stack of one plane is an IMAGE and a single frame is not a TIMESERIES (use `hasAxisTypes` to ask whether an axis is declared at all). A dataset carries one spatial spec (by how many such SPACE axes it has) plus a modifier per non-spatial axis type it has more than one position along (TIMESERIES, MULTICHANNEL, SPECTRAL, FLIM, DISPLACEMENT_FIELD, COORDINATE_FIELD, INDEXED), and TRACE when it is a curve along one measured axis -- `[TRACE]` finds what a chart can draw whole. Two spatial specs together match nothing
+  """
+  spec: [ArrayDatasetSpec!]
+
+  """
+  Filter to datasets whose intrinsic coordinate system carries every one of these axis types, e.g. [TIME, CHANNEL]. The raw form of `spec`: it asks whether an axis is declared at all, where a spec counts it only when it has more than one position
+  """
+  hasAxisTypes: [AxisType!]
+
+  """
+  Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level
+  """
+  multiscale: Boolean
+
+  """
+  Filter by whether the dataset has an edge into a space with real units. False finds the data that is still only pixels, with no pixel size or stage pose recorded. Unrelated to a phasor histogram's `calibrated`, which is about reference correction
+  """
+  hasPhysicalSpace: Boolean
+
+  """
+  Filter to datasets rendered in this scene, through their lenses' layers. What is actually staged there -- for what merely could be, use `placeableIn`
+  """
+  scene: ID
+
+  """
+  Filter to datasets placeable into this coordinate system: those with a lens whose space reaches it across steps that compose into one affine map, walking the transformation edges. A route crossing a FIELD is not one -- it relates the two spaces by the values of an array, which no renderer can draw with, so such a dataset is not offered and `createLayer` would refuse it. Takes a *space*, not a scene, because that is all the answer depends on -- every scene over one world offers the same candidates. Pass `scene.worldCoordinateSystem.id` to ask it of a scene. What could be staged there -- for what already is, use `scene`
+  """
+  placeableIn: ID
+
+  """
+  Filter to the datasets computed from this one -- the deconvolutions, segmentations and projections that named a space of it as their parent. Every child, not just the ones it places: a fusion that named it second is listed, and so is a child whose derivation is UNMAPPABLE, since it still came from here
+  """
+  derivedFrom: ID
+
+  """
+  Filter to the datasets computed from a dataset (or a lens' dataset), transitively: its children, theirs, down to `depth`. `derivedFrom` is the one-hop case
+  """
+  descendantOf: DescendantOfInput
+
+  """
+  Filter to the datasets with an anchor recording a segmentation of this kind: the instance or semantic label maps
+  """
+  segmentation: SegmentationKind
+
+  """
+  Filter to the label maps whose values are shapes of this kind: a derivation edge of theirs names shapes with the label each became (`DerivedFromInput.labels`), e.g. PATH for an instance map with one id per traced path
+  """
+  labelledBy: AnnotationKind
+
+  """
+  Filter for datasets that were acquired rather than computed: true for the roots, those with no derivation edge into another dataset's space
+  """
+  notDerived: Boolean
+
+  """
+  Filter to the datasets converted from this file -- every series of it, unless `sourceSeriesIdentifier` narrows that. A file link, not a derivation: this asks which bytes the arrays were read out of, where `derivedFrom` asks which data they were computed from. A dataset can honestly answer both
+  """
+  sourceFile: ID
+
+  """
+  Filter to the datasets converted from one series of a file. Pair it with `sourceFile`; alone it matches that series identifier in any file
+  """
+  sourceSeriesIdentifier: String
+
+  """
+  Filter by whether the dataset was converted out of a file: true for the series a converter read from an upload, false for data written straight in (by an app, an agent, a script). Pair `false` with `notDerived` for the acquired data that came without a file
+  """
+  hasSourceFile: Boolean
+
+  """
+  Filter to datasets acquired, at least in part, after this moment: their `acquisitionEnd` is at or after it. With `acquiredBefore`, the datasets whose acquisition overlaps the window. A dataset with no stated acquisition time never matches
+  """
+  acquiredAfter: DateTime
+
+  """
+  Filter to datasets acquired, at least in part, before this moment: their `acquisitionStart` is at or before it. With `acquiredAfter`, the datasets whose acquisition overlaps the window. A dataset with no stated acquisition time never matches
+  """
+  acquiredBefore: DateTime
+
+  """
+  Filter by whether the dataset's anchors contradict each other: true finds the nonsensical metadata (`derivationConflicts`), false the consistent
+  """
+  hasDerivationConflicts: Boolean
+
+  """
+  Filter by whether the dataset nominates a scene to open (through its whole lens). False finds the ones with no thumbnail
+  """
+  hasDefaultScene: Boolean
+
+  """
+  Only datasets measuring (a MEASURES mention on any of their anchors) an entity matching this: what it was the image of
+  """
+  about: EntityFilter
+
+  """
+  Only datasets with a channel known to show `shows` and/or to detect `fluorophore` (both on one channel), with one of `evidence` if given. Read from the stored labelling; a fact resting on a column you are blind to is not shown
+  """
+  channel: ChannelInput
+}
+
 """Data, and whether what was made from it counts too"""
 input MeasuredFromInput {
   """What it is"""
@@ -12642,6 +12922,15 @@ type ModelChange {
 }
 
 """
+Move a storage into another (a box to another rack), at a slot when that one has a layout; no parent, to the top of the tree
+"""
+input MoveStorageInput {
+  id: ID!
+  parent: ID = null
+  slot: SlotInput = null
+}
+
+"""
 Whether the data was encoded slice by slice (TWO_D) or as a volume (THREE_D)
 """
 enum MrAcquisitionKind {
@@ -13306,6 +13595,48 @@ type Mutation {
   Delete an entity; refused while it has parts, mentions, participations or relations unless `cascade`
   """
   deleteEntity(input: DeleteEntityInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """
+  Declare a storage type: a template (`9×9 cryobox`) whose layout and conditions a storage copies
+  """
+  createStorageType(input: CreateStorageTypeInput!): StorageType! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Change a storage type; storages made from it keep what they copied"""
+  updateStorageType(input: UpdateStorageTypeInput!): StorageType! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete a storage type; storages made from it keep their layout"""
+  deleteStorageType(input: DeleteStorageTypeInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """
+  Create a storage (a freezer, a rack, a box), in a parent and at its slot if given
+  """
+  createStorage(input: CreateStorageInput!): Storage! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Rename a storage or change its layout or conditions; a layout must keep every occupied slot
+  """
+  updateStorage(input: UpdateStorageInput!): Storage! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete a storage; refused while it holds anything"""
+  deleteStorage(input: DeleteStorageInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """
+  Move a storage into another, at a slot (a box to another rack), or to the top of the tree
+  """
+  moveStorage(input: MoveStorageInput!): Storage! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Put an entity in a storage, at a slot; where it was is closed, so a move is one call
+  """
+  placeEntity(input: PlaceEntityInput!): Placement! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Take an entity out of storage: its placement is closed, its history kept
+  """
+  removeFromStorage(input: RemoveFromStorageInput!): Placement! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Two stored entities trade places in one transaction"""
+  swapPlacements(input: SwapPlacementsInput!): [Placement!]! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Say data is about a thing (MEASURES) or shows where it is (MARKS)"""
   createInstanceMention(input: CreateInstanceMentionInput!): InstanceMention! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -15408,6 +15739,60 @@ input PinholeElementInput @unionElementOf(union: "OpticalElementInput", discrimi
 }
 
 """
+Put an entity in a storage, at a slot when it has a layout; where it was is closed: a move is one call
+"""
+input PlaceEntityInput {
+  entity: ID!
+  storage: ID!
+  slot: SlotInput = null
+  note: String = null
+
+  """The protocol event the move was part of (thawed and aliquoted)"""
+  event: ID = null
+}
+
+"""
+An entity in a storage, from when it was placed until it was removed or moved. Closed ones are its history
+"""
+type Placement @key(fields: "id", resolvable: true) @identified(by: "@mikro/placement") {
+  id: ID!
+  entity: Entity!
+  storage: Storage!
+
+  """Said when it was put there"""
+  note: String
+  placedAt: DateTime!
+
+  """When it was taken out or moved on; null while it is there"""
+  removedAt: DateTime
+
+  """Who took it out or moved it on"""
+  removedBy: User
+
+  """Said when it was taken out: used up, thrown away"""
+  removalNote: String
+
+  """The protocol event that put it there, if it was part of one"""
+  event: ProtocolEvent
+
+  """The protocol event that took it out or moved it on, if any"""
+  removalEvent: ProtocolEvent
+  creatorClient: Client
+  createdThrough: Task
+
+  """Who put it there"""
+  placedBy: User
+
+  """Whether it is there now"""
+  current: Boolean!
+
+  """
+  Its slot, labelled as its storage labels slots; null in a place without a layout
+  """
+  slot: Slot
+}
+
+"""
 One destination axis of a placement given by an array's values: the world coordinate of a source position `x` (a vector over `AffinePlacement.inputAxes`) is `scale * field[inner · x](component) + base · x`, where `field` is the array of `dataset`, read at the fractional position each row of `inner` gives, one row per axis the array is indexed by, and `component` picks the value-axis position of a vector field (null for a scalar one). `inner` and `base` rows hold one coefficient per source axis and a final constant. `base` is the constant offset for a positions field and adds the source position for a DISPLACEMENT field. The array's values are the positions of the sample *centres*; between samples the map interpolates linearly, so a fractional index (a pyramid level's) is still a position. The server never reads the values: fetch the array and evaluate it. A field read along one source axis -- a lookup, the time of each frame -- also states `inputAxis`, `innerScale` and `innerOffset`, and its values strictly increase, so it can be inverted by binary search
 """
 type PlacementField {
@@ -15457,6 +15842,43 @@ type PlacementField {
   The dataset whose values are the map. Read its level-0 store to evaluate the field
   """
   dataset: ArrayDataset
+}
+
+input PlacementFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+  id: ID
+  AND: PlacementFilter
+  OR: PlacementFilter
+  NOT: PlacementFilter
+  DISTINCT: Boolean
+
+  """Only this entity's placements: its history"""
+  entity: ID
+
+  """Only placements in this storage, past ones included unless `current`"""
+  storage: ID
+
+  """True: only where things are now. False: only the history"""
+  current: Boolean
+
+  """Only placements made as part of this protocol event"""
+  event: ID
+}
+
+input PlacementOrder @oneOf {
+  placedAt: Ordering
+  removedAt: Ordering
+  id: Ordering
 }
 
 """
@@ -16541,6 +16963,29 @@ type Query {
   relations(filters: RelationFilter, pagination: OffsetPaginationInput): [Relation!]! @auth(required_scopes: ["mikro_read"])
 
   """
+  List array datasets, filtered also by what they are about: `about` takes an entity filter (what underwent which protocol with what applied, where it is stored, ...)
+  """
+  measuredArrayDatasets(filters: MeasuredArrayDatasetFilter, ordering: [ArrayDatasetOrder!]! = [], pagination: OffsetPaginationInput): [ArrayDataset!]! @auth(required_scopes: ["mikro_read"])
+
+  """List storages: where things are kept (rooms, freezers, racks, boxes)"""
+  storages(filters: StorageFilter, ordering: [StorageOrder!]! = [], pagination: OffsetPaginationInput): [Storage!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a storage by ID"""
+  storage(id: ID!): Storage! @auth(required_scopes: ["mikro_read"])
+
+  """List storage types: templates for storage (`9×9 cryobox`)"""
+  storageTypes(filters: StorageTypeFilter, pagination: OffsetPaginationInput): [StorageType!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a storage type by ID"""
+  storageType(id: ID!): StorageType! @auth(required_scopes: ["mikro_read"])
+
+  """List placements: where entities are (`current`) and were"""
+  placements(filters: PlacementFilter, ordering: [PlacementOrder!]! = [], pagination: OffsetPaginationInput): [Placement!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a placement by ID"""
+  placement(id: ID!): Placement! @auth(required_scopes: ["mikro_read"])
+
+  """
   List instance mentions: data about a thing (MEASURES) or showing where it is (MARKS)
   """
   instanceMentions(filters: InstanceMentionFilter, pagination: OffsetPaginationInput): [InstanceMention!]! @auth(required_scopes: ["mikro_read"])
@@ -17402,6 +17847,15 @@ input RelationTypeFilter {
 """Remove a volume from its atlas; the dataset stays"""
 input RemoveAtlasVolumeInput {
   id: ID!
+}
+
+"""Take an entity out of storage: used up, thrown away, sent off"""
+input RemoveFromStorageInput {
+  entity: ID!
+  note: String = null
+
+  """The protocol event that took it out, if any"""
+  event: ID = null
 }
 
 """
@@ -19105,6 +19559,39 @@ input SliceInput {
   step: Int = null
 }
 
+"""
+A slot of a storage with a layout: zero-based indices, and its `label` written in the storage's labelling (C4)
+"""
+type Slot {
+  row: Int!
+  column: Int!
+
+  """Null in a layout without levels"""
+  level: Int
+
+  """As the storage writes it: C4, 31, 4,3"""
+  label: String!
+}
+
+"""
+A slot: by its `label` as the storage writes it (C4), or by zero-based `row` and `column` (and `level` with levels)
+"""
+input SlotInput {
+  label: String = null
+  row: Int = null
+  column: Int = null
+  level: Int = null
+}
+
+"""
+How a storage writes its slots: ALPHANUMERIC (C4: rows as letters, columns as numbers), NUMERIC (row by row from 1), COORDINATES (x,y or x,y,z, from 1)
+"""
+enum SlotLabelling {
+  ALPHANUMERIC
+  NUMERIC
+  COORDINATES
+}
+
 """A slot as the design would fill it"""
 type SlotPreview {
   key: String!
@@ -19115,6 +19602,19 @@ type SlotPreview {
 
   """How many its rule brings in"""
   included: Int!
+}
+
+"""
+One slot of a storage, and what is in it: a placement, a storage or nothing
+"""
+type SlotState {
+  slot: Slot!
+
+  """The entity in it, if any"""
+  placement: Placement
+
+  """The storage in it (a box in a rack), if any"""
+  storage: Storage
 }
 
 """
@@ -19720,6 +20220,216 @@ input StageStateInput {
   z: Length = null
 }
 
+"""
+How every one of a kind is kept: at -20 °C, protected from light. Both may be left out: it is stored, no more said
+"""
+input StorableInput {
+  """In °C"""
+  temperature: Float = null
+  note: String = null
+}
+
+"""
+Where things are kept: a room, a freezer, a rack, a box. A tree; one with a layout has slots (C4). Never an entity: nothing measures it
+"""
+type Storage @key(fields: "id", resolvable: true) @identified(by: "@mikro/storage") {
+  id: ID!
+  name: String!
+  description: String
+  createdAt: DateTime!
+  creator: User
+
+  """The storage it is in: a box's rack"""
+  parent: Storage
+
+  """The storages directly in it"""
+  children(filters: StorageFilter, ordering: [StorageOrder!]! = [], pagination: OffsetPaginationInput): [Storage!]!
+
+  """
+  The template it was made from; its layout and conditions were copied, and are its own since
+  """
+  type: StorageType
+
+  """
+  Where in its parent it sits, when the parent has a layout (rack position 3); null otherwise
+  """
+  parentSlot: Slot
+
+  """Its slots; null for a place without (a shelf, a drawer, a room)"""
+  layout: StorageLayout
+
+  """How what is in it is kept"""
+  conditions: StorageConditions
+
+  """
+  The chain from the top of the tree down to it, itself last: Freezer −80 #2 › Rack 3 › Box 12
+  """
+  path: [Storage!]!
+
+  """
+  What is in it now, newest first; with `deep`, also what is in the storages below it
+  """
+  contents(deep: Boolean! = false): [Placement!]!
+
+  """What it holds directly, things and storages: the 34 of `34 / 81`"""
+  occupied: Int!
+
+  """How many slots it has: rows × columns × levels; null without a layout"""
+  capacity: Int
+
+  """
+  Every slot of its layout, row by row (level by level), with what is in it: for drawing a box. Empty without a layout
+  """
+  slots: [SlotState!]!
+}
+
+"""How something is kept: its temperature and a note"""
+type StorageConditions {
+  """In °C"""
+  temperature: Float
+
+  """`keep dark`, `upright`, `protected from light`"""
+  note: String
+}
+
+"""How something is kept"""
+input StorageConditionsInput {
+  """In °C"""
+  temperature: Float = null
+
+  """`keep dark`, `upright`"""
+  note: String = null
+}
+
+input StorageFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+  id: ID
+  AND: StorageFilter
+  OR: StorageFilter
+  NOT: StorageFilter
+  DISTINCT: Boolean
+
+  """Search by name (case-insensitive substring)"""
+  search: String
+
+  """Only the storages directly in this one"""
+  parent: ID
+
+  """
+  True: only the tops of the tree (in no other storage). False: only those in one
+  """
+  root: Boolean
+
+  """Only storages made from this type"""
+  type: ID
+
+  """
+  True: only storages with slots. False: only places without (shelves, drawers, rooms)
+  """
+  hasLayout: Boolean
+
+  """
+  True: only storages that can take one more thing (a free slot, or no layout to fill). With `hasLayout`, the boxes with a free slot
+  """
+  hasSpace: Boolean
+
+  """Only storages under this one, at any depth (itself left out)"""
+  within: ID
+}
+
+"""The slots of a storage: rows × columns (× levels)"""
+type StorageLayout {
+  rows: Int!
+  columns: Int!
+
+  """For a stack: z; null, one level"""
+  levels: Int
+  labelling: SlotLabelling!
+
+  """rows × columns × levels"""
+  capacity: Int!
+}
+
+"""The slots of a storage: rows × columns (× levels)"""
+input StorageLayoutInput {
+  rows: Int!
+  columns: Int!
+
+  """For a stack: z; omitted, one level"""
+  levels: Int = null
+
+  """How its slots are written; ALPHANUMERIC (C4) unless said"""
+  labelling: SlotLabelling! = ALPHANUMERIC
+}
+
+input StorageOrder @oneOf {
+  name: Ordering
+  createdAt: Ordering
+  id: Ordering
+}
+
+"""
+A template for storage (`9×9 cryobox`, `5-shelf rack`): a storage made from it copies its layout and conditions
+"""
+type StorageType @key(fields: "id", resolvable: true) @identified(by: "@mikro/storagetype") {
+  id: ID!
+  name: String!
+  description: String
+  createdAt: DateTime!
+  creator: User
+
+  """Its slots; null for a place without (a shelf, a drawer)"""
+  layout: StorageLayout
+
+  """How what is in it is kept"""
+  conditions: StorageConditions
+}
+
+input StorageTypeFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+  id: ID
+  AND: StorageTypeFilter
+  OR: StorageTypeFilter
+  NOT: StorageTypeFilter
+  DISTINCT: Boolean
+
+  """Search by name (case-insensitive substring)"""
+  search: String
+}
+
+"""A storage, and whether what is in the storages below it counts"""
+input StoredInInput {
+  storage: ID!
+
+  """Through its racks and boxes: everything in Freezer −80 #2"""
+  deep: Boolean! = false
+
+  """
+  Where it is, is where the nearest of it and what it is part of that is placed is: a cell is where its slide is
+  """
+  inherited: Boolean! = true
+}
+
 input StrFilterLookup {
   exact: String
   iExact: String
@@ -19773,6 +20483,13 @@ type Subscription {
   Follow the lenses of one container -- given by its kind and its id -- or of the whole organization when neither is given: an event for every selection made, renamed or deleted, the whole lens a new container is born with included. Carries changes only -- read the container's current lenses first
   """
   lenses(kind: LensKind = null, container: ID = null): LensEvent! @auth(required_scopes: ["mikro_read"])
+}
+
+"""Two stored entities trade places, in one transaction"""
+input SwapPlacementsInput {
+  a: ID!
+  b: ID!
+  note: String = null
 }
 
 """
@@ -20978,10 +21695,20 @@ type TranslationTransformation implements Transformation @key(fields: "id", reso
 
 """Entities that underwent a protocol (any version of it)"""
 input UnderwentInput {
-  protocol: ID!
+  """The protocol, any version; omitted, any event"""
+  protocol: ID = null
   role: String = null
+
+  """Only events that started at or after this"""
   after: DateTime = null
+
+  """Only events that started before this (strictly)"""
   before: DateTime = null
+
+  """
+  Only events that applied (an APPLIED role) an entity matching this: a lot of a kind carrying Alexa 488
+  """
+  applied: EntityFilter = null
 
   """
   Count what an entity is part of: a cell was injected because its mouse was
@@ -21696,6 +22423,28 @@ input UpdateSparseDatasetInput {
 }
 
 """
+Rename a storage, or change its layout or conditions. A new layout must keep every slot something sits in; null takes the layout away when nothing sits in a slot
+"""
+input UpdateStorageInput {
+  id: ID!
+  name: String = null
+  description: String = null
+  layout: StorageLayoutInput
+  conditions: StorageConditionsInput
+}
+
+"""
+Change a storage type; the storages made from it keep what they copied. A field left out stays, a `layout` or `conditions` given as null is taken away
+"""
+input UpdateStorageTypeInput {
+  id: ID!
+  name: String = null
+  description: String = null
+  layout: StorageLayoutInput
+  conditions: StorageConditionsInput
+}
+
+"""
 Input for renaming or redescribing a table dataset. These two fields are the whole of what is editable: the store, the declared columns and the coordinate system derived from them are fixed at creation, and a recomputation is a new table
 """
 input UpdateTableDatasetInput {
@@ -22232,7 +22981,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

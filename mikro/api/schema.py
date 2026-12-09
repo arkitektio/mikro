@@ -1,4 +1,5 @@
 import builtins
+from collections.abc import AsyncIterator, Iterable, Iterator
 from datetime import date, datetime
 from enum import Enum
 from kanne.scalars import Angle, Capacitance, Duration, ElectricCharge, ElectricCurrent, ElectricPotential, ElectricalResistance, Frequency, GenericQuantity, Length, MagneticFluxDensity, Power, Temperature, Unit
@@ -7,39 +8,41 @@ from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, Coordinate
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from rath.task import TaskLike
-from typing import Annotated, Any, AsyncIterator, ClassVar, Iterable, Iterator, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 class Deprecated:
     """Marks a field as deprecated, carrying the GraphQL deprecation reason."""
 
-    def __init__(self, reason=None):
+    def __init__(self, reason: str | None=None) -> None:
         self.reason = reason
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'Deprecated(' + repr(self.reason) + ')'
 
 class GraphQLDefault:
     """Records a GraphQL field schema default value. The client omits the field so the server applies its own default; this preserves the value for introspection."""
 
-    def __init__(self, value):
+    def __init__(self, value: object) -> None:
         self.value = value
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'GraphQLDefault(' + repr(self.value) + ')'
 
 class UnsetType:
     """Sentinel for arguments the caller did not provide. Such fields are omitted on serialization so the GraphQL server applies its own default."""
-    _instance = None
+    _instance: 'UnsetType | None' = None
 
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
+    def __new__(cls) -> 'UnsetType':
+        instance = cls._instance
+        if instance is None:
+            instance = super().__new__(cls)
+            cls._instance = instance
+        return instance
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'UNSET'
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return False
 UNSET = UnsetType()
 
@@ -198,6 +201,7 @@ class BehaviourType(str, Enum):
     BEARS = 'BEARS'
     EXPIRES = 'EXPIRES'
     RELATES = 'RELATES'
+    STORABLE = 'STORABLE'
     __str__ = str.__str__
 
 class Blending(str, Enum):
@@ -980,7 +984,7 @@ class AffineTransformInput(BaseModel):
     kind: Literal['AFFINE'] = Field(default='AFFINE')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -992,7 +996,7 @@ class AnnotationCollectionDerivedFromInput(BaseModel):
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
     labels: tuple['ShapeLabelInput', ...] | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1003,7 +1007,7 @@ class AnnotationCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1014,7 +1018,7 @@ class AnnotationCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1025,7 +1029,7 @@ class AnnotationDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1044,7 +1048,7 @@ class ApertureElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1069,7 +1073,7 @@ class BeamSplitterElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1078,7 +1082,7 @@ class ByDimensionTransformInput(BaseModel):
     kind: Literal['BY_DIMENSION'] = Field(default='BY_DIMENSION')
     parts: tuple['DimensionPartInput', ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1099,7 +1103,7 @@ class CCDElementInput(BaseModel):
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None)
     resolution: tuple[int, ...] | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1115,7 +1119,7 @@ class ColumnColorByInput(BaseModel):
     join_path: Annotated[tuple['JoinStepInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('join_path', 'joinPath'), serialization_alias='joinPath', default=None)
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1126,7 +1130,7 @@ class CoordinateSystemDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     coordinate_system: ID = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1151,7 +1155,7 @@ class CustomElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1162,7 +1166,7 @@ class DatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1173,7 +1177,7 @@ class DatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1184,7 +1188,7 @@ class DatasetIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     dataset: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1204,7 +1208,7 @@ class DetectorElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nepd_w_per_sqrt_hz: float | None = Field(validation_alias=AliasChoices('nepd_w_per_sqrt_hz', 'nepdWPerSqrtHz'), serialization_alias='nepdWPerSqrtHz', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1228,7 +1232,7 @@ class FilterElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1243,7 +1247,7 @@ class GraphColorByInput(GraphColorByInputTrait, BaseModel):
     target: Annotated[GraphTarget | None, GraphQLDefault('NODE')] = None
     'Default: NODE'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1251,7 +1255,7 @@ class IdentityTransformInput(BaseModel):
     """The fields an IDENTITY member of TransformInput reads -- only the discriminator, the map having no parameters. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['IDENTITY'] = Field(default='IDENTITY')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1272,7 +1276,7 @@ class LampElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1298,7 +1302,7 @@ class LaserElementInput(BaseModel):
     has_pockels_cell: bool | None = Field(validation_alias=AliasChoices('has_pockels_cell', 'hasPockelsCell'), serialization_alias='hasPockelsCell', default=None)
     has_q_switch: bool | None = Field(validation_alias=AliasChoices('has_q_switch', 'hasQSwitch'), serialization_alias='hasQSwitch', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1309,7 +1313,7 @@ class LensDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     lens: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1331,7 +1335,7 @@ class LensElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1341,7 +1345,7 @@ class MapAxisTransformInput(BaseModel):
     input_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('input_axes', 'inputAxes'), serialization_alias='inputAxes')
     output_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('output_axes', 'outputAxes'), serialization_alias='outputAxes')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1352,7 +1356,7 @@ class MeshCollectionDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1363,7 +1367,7 @@ class MeshCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1374,7 +1378,7 @@ class MeshCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1386,7 +1390,7 @@ class MeshObjectDerivedFromInput(BaseModel):
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
     mesh_object: int = Field(validation_alias=AliasChoices('mesh_object', 'meshObject'), serialization_alias='meshObject')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1410,7 +1414,7 @@ class MirrorElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1421,7 +1425,7 @@ class NetworkCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1430,7 +1434,7 @@ class NetworkCollectionNodesIdentifiesInput(BaseModel):
     kind: Literal['NETWORK_COLLECTION_NODES'] = Field(default='NETWORK_COLLECTION_NODES')
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1457,7 +1461,7 @@ class ObjectiveElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1477,7 +1481,7 @@ class OtherElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1498,7 +1502,7 @@ class OtherSourceElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1517,7 +1521,7 @@ class PinholeElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1537,7 +1541,7 @@ class PolarizerElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     extinction_ratio: float | None = Field(validation_alias=AliasChoices('extinction_ratio', 'extinctionRatio'), serialization_alias='extinctionRatio', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1546,7 +1550,7 @@ class RotationTransformInput(BaseModel):
     kind: Literal['ROTATION'] = Field(default='ROTATION')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1566,7 +1570,7 @@ class SampleElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1575,7 +1579,7 @@ class ScaleTransformInput(BaseModel):
     kind: Literal['SCALE'] = Field(default='SCALE')
     scale: tuple[float, ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1595,7 +1599,7 @@ class ShutterElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     shutter_type: str | None = Field(validation_alias=AliasChoices('shutter_type', 'shutterType'), serialization_alias='shutterType', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1608,7 +1612,7 @@ class SparseColorByInput(SparseColorByInputTrait, BaseModel):
     label: str | None = None
     lens: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1619,7 +1623,7 @@ class TableDatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1630,7 +1634,7 @@ class TableDatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1639,7 +1643,7 @@ class TableIdentifiesInput(BaseModel):
     kind: Literal['TABLE'] = Field(default='TABLE')
     table: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1648,7 +1652,7 @@ class TranslationTransformInput(BaseModel):
     kind: Literal['TRANSLATION'] = Field(default='TRANSLATION')
     translation: tuple[float, ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1657,7 +1661,7 @@ class UnmappableTransformInput(BaseModel):
     kind: Literal['UNMAPPABLE'] = Field(default='UNMAPPABLE')
     reason: str | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1678,7 +1682,7 @@ class WaveplateElementInput(BaseModel):
     retardance: float | None = None
     design_wavelength: Length | None = Field(validation_alias=AliasChoices('design_wavelength', 'designWavelength'), serialization_alias='designWavelength', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1975,11 +1979,16 @@ class BehaviourInputRelates(BaseModel):
     relates: 'RelatesInput' = Field(description='Every one relates to a kind, by a curated relation type')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class BehaviourInputStorable(BaseModel):
+    """Every one is stored, kept like this (-20 °C, protected from light); where each one is, is its placement"""
+    storable: 'StorableInput' = Field(description='Every one is stored, kept like this (-20 °C, protected from light); where each one is, is its placement')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class BehaviourInputEach(BaseModel):
     """Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own"""
     each: 'EachOwnInput' = Field(description='Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own')
     model_config = ConfigDict(frozen=True, extra='forbid')
-BehaviourInput = BehaviourInputFluoresces | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputEach
+BehaviourInput = BehaviourInputFluoresces | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputStorable | BehaviourInputEach
 
 class BelowInput(BaseModel):
     """A structure and how deep below it"""
@@ -2022,6 +2031,13 @@ class ChangeFolderInput(BaseModel):
     name: str = Field(description='The name of the folder')
     parent: ID | None = Field(default=None, description='The ID of the parent folder to nest this folder under')
     id: ID = Field(description='The ID of the folder to change')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ChannelInput(BaseModel):
+    """What a channel shows or detects: kinds (their ids), on one channel"""
+    shows: ID | None = Field(default=None, description='A kind it shows: MAP2, the nuclei')
+    fluorophore: ID | None = Field(default=None, description='A fluorophore it detects: AF488')
+    evidence: tuple[ChannelEvidence, ...] | None = Field(default=None, description='Only facts from these: DERIVED from the records, ASSERTED, NAME, SPECTRUM')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ChannelSpectrumInput(BaseModel):
@@ -3270,10 +3286,13 @@ class EntityFilter(BaseModel):
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     admitted_by: AdmittedByInput | None = Field(validation_alias=AliasChoices('admitted_by', 'admittedBy'), serialization_alias='admittedBy', default=None, description='Only entities a role admitting this can take: what recording an event offers for it')
+    stored_in: 'StoredInInput | None' = Field(validation_alias=AliasChoices('stored_in', 'storedIn'), serialization_alias='storedIn', default=None, description='Only entities in this storage now; with `deep`, also those in the storages below it')
+    stored: bool | None = Field(default=None, description='True: only entities stored somewhere now. False: only those nobody has put away')
     in_group: 'InGroupInput | None' = Field(validation_alias=AliasChoices('in_group', 'inGroup'), serialization_alias='inGroup', default=None, description="Only the subjects a project's group sorted in")
     has: tuple['HasAttributeInput', ...] | None = Field(default=None, description='Only entities holding each of these attribute values')
     expires_before: date | None = Field(validation_alias=AliasChoices('expires_before', 'expiresBefore'), serialization_alias='expiresBefore', default=None, description='Only entities expiring on or before this date (their kind EXPIRES, on one day or each its own): the lots to use up or reorder')
     bears: ID | None = Field(default=None, description='Only entities bearing this kind (its id), as their kind does or each its own: the mice with a YFP reporter')
+    carries: ID | None = Field(default=None, description='Only entities carrying this kind (its id): of it, or bearing it through any chain of BEARS, as their kind does or each its own -- the lots that put Alexa 488 on a slice. A column you are blind to counts for nothing')
     kind: ID | None = Field(default=None, description='Only entities of this kind (its id)')
     kinds: tuple[ID, ...] | None = Field(default=None, description='Only entities of one of these kinds (their ids); empty, any')
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only entities of this kind (its key)')
@@ -3300,6 +3319,7 @@ class EntityKindFilter(BaseModel):
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     search: str | None = Field(default=None, description='Search key and label (case-insensitive substring)')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only kinds of these categories')
+    carries: ID | None = Field(default=None, description='Only kinds carrying this kind (its id): it, or bearing it through any chain of BEARS -- every conjugate with Alexa 488 on it')
     tags: tuple[str, ...] | None = Field(default=None, description='Only kinds carrying one of these tags')
     fluorophore: bool | None = Field(default=None, description='Only kinds that fluoresce (or, false, that do not): what a channel can detect')
     identifier: 'KindIdentifierInput | None' = Field(default=None, description='Only kinds naming this database entry (PubChem CID, UniProt accession, ...)')
@@ -3749,6 +3769,56 @@ class LookupStopInput(BaseModel):
     """One control point of an intensity transfer curve: a raw intensity, and the normalized value it maps to. The two sides are on different scales -- `position` in the data's units, `value` in the 0..1 the colormap is indexed with"""
     position: float
     value: float
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MeasuredArrayDatasetFilter(BaseModel):
+    """No documentation"""
+    created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    search: str | None = Field(default=None, description='Search by name (case-insensitive substring) or by the meaning of the query against name and description. Ranked: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning; an explicit `ordering` replaces that ranking')
+    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
+    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
+    owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
+    created_through_task: str | None = Field(validation_alias=AliasChoices('created_through_task', 'createdThroughTask'), serialization_alias='createdThroughTask', default=None, description='Filter by the rekuest task id the item was created through')
+    created_through: ID | None = Field(validation_alias=AliasChoices('created_through', 'createdThrough'), serialization_alias='createdThrough', default=None, description='Filter by the database ID of the task the item was created through (the `createdThrough { id }` field)')
+    assigned_by: ID | None = Field(validation_alias=AliasChoices('assigned_by', 'assignedBy'), serialization_alias='assignedBy', default=None, description='Filter by the sub of the user that assigned the creating task')
+    created_through_by: ID | None = Field(validation_alias=AliasChoices('created_through_by', 'createdThroughBy'), serialization_alias='createdThroughBy', default=None, description='Filter by the database ID of the user that assigned the creating task (the `createdThroughBy { id }` field)')
+    in_collaboration: ID | None = Field(validation_alias=AliasChoices('in_collaboration', 'inCollaboration'), serialization_alias='inCollaboration', default=None, description='Only what is in this collaboration (its key): put in, or part of what was')
+    created_under: ID | None = Field(validation_alias=AliasChoices('created_under', 'createdUnder'), serialization_alias='createdUnder', default=None, description='Only what the workflow (its root task id) created')
+    id: ID | None = None
+    name: 'StrFilterLookup | None' = None
+    description: 'StrFilterLookup | None' = None
+    and_: 'MeasuredArrayDatasetFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'MeasuredArrayDatasetFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'MeasuredArrayDatasetFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the datasets satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every dataset (`@mikro/value_kind` restored whenever a derivation edge leaving it is drawn). A key datasets do not declare is refused rather than ignored')
+    instrument: ID | None = Field(default=None, description='Only the datasets acquired on this instrument: a state of its modality at one of their anchors names it')
+    part: ID | None = Field(default=None, description='Only the datasets acquired on an instrument with this part (or a part merged into it): it was in the instrument, whether or not a channel used it')
+    setup: ID | None = Field(default=None, description='Only the datasets acquired on any revision of this setup')
+    fits: tuple[FitsConstraintInput, ...] | None = Field(default=None, description="Only objects at least one of these implementations can handle: their `Fits` as `Implementation.fits.compiledPath`, with their agent's hardware.")
+    folder: ID | None = Field(default=None, description='Filter by the folder this dataset is filed in')
+    folders: tuple[ID, ...] | None = Field(default=None, description='Filter by a list of folder IDs')
+    spec: tuple[ArrayDatasetSpec, ...] | None = Field(default=None, description='Filter to datasets satisfying every one of these specs, e.g. [VOLUME, TIMESERIES] for 3D timelapses. Materialized at creation from the axes of the intrinsic coordinate system and the level-0 shape; an axis counts only when it has more than one position, so a stack of one plane is an IMAGE and a single frame is not a TIMESERIES (use `hasAxisTypes` to ask whether an axis is declared at all). A dataset carries one spatial spec (by how many such SPACE axes it has) plus a modifier per non-spatial axis type it has more than one position along (TIMESERIES, MULTICHANNEL, SPECTRAL, FLIM, DISPLACEMENT_FIELD, COORDINATE_FIELD, INDEXED), and TRACE when it is a curve along one measured axis -- `[TRACE]` finds what a chart can draw whole. Two spatial specs together match nothing')
+    has_axis_types: tuple[AxisType, ...] | None = Field(validation_alias=AliasChoices('has_axis_types', 'hasAxisTypes'), serialization_alias='hasAxisTypes', default=None, description='Filter to datasets whose intrinsic coordinate system carries every one of these axis types, e.g. [TIME, CHANNEL]. The raw form of `spec`: it asks whether an axis is declared at all, where a spec counts it only when it has more than one position')
+    multiscale: bool | None = Field(default=None, description='Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level')
+    has_physical_space: bool | None = Field(validation_alias=AliasChoices('has_physical_space', 'hasPhysicalSpace'), serialization_alias='hasPhysicalSpace', default=None, description="Filter by whether the dataset has an edge into a space with real units. False finds the data that is still only pixels, with no pixel size or stage pose recorded. Unrelated to a phasor histogram's `calibrated`, which is about reference correction")
+    scene: ID | None = Field(default=None, description="Filter to datasets rendered in this scene, through their lenses' layers. What is actually staged there -- for what merely could be, use `placeableIn`")
+    placeable_in: ID | None = Field(validation_alias=AliasChoices('placeable_in', 'placeableIn'), serialization_alias='placeableIn', default=None, description='Filter to datasets placeable into this coordinate system: those with a lens whose space reaches it across steps that compose into one affine map, walking the transformation edges. A route crossing a FIELD is not one -- it relates the two spaces by the values of an array, which no renderer can draw with, so such a dataset is not offered and `createLayer` would refuse it. Takes a *space*, not a scene, because that is all the answer depends on -- every scene over one world offers the same candidates. Pass `scene.worldCoordinateSystem.id` to ask it of a scene. What could be staged there -- for what already is, use `scene`')
+    derived_from: ID | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None, description='Filter to the datasets computed from this one -- the deconvolutions, segmentations and projections that named a space of it as their parent. Every child, not just the ones it places: a fusion that named it second is listed, and so is a child whose derivation is UNMAPPABLE, since it still came from here')
+    descendant_of: DescendantOfInput | None = Field(validation_alias=AliasChoices('descendant_of', 'descendantOf'), serialization_alias='descendantOf', default=None, description="Filter to the datasets computed from a dataset (or a lens' dataset), transitively: its children, theirs, down to `depth`. `derivedFrom` is the one-hop case")
+    segmentation: SegmentationKind | None = Field(default=None, description='Filter to the datasets with an anchor recording a segmentation of this kind: the instance or semantic label maps')
+    labelled_by: AnnotationKind | None = Field(validation_alias=AliasChoices('labelled_by', 'labelledBy'), serialization_alias='labelledBy', default=None, description='Filter to the label maps whose values are shapes of this kind: a derivation edge of theirs names shapes with the label each became (`DerivedFromInput.labels`), e.g. PATH for an instance map with one id per traced path')
+    not_derived: bool | None = Field(validation_alias=AliasChoices('not_derived', 'notDerived'), serialization_alias='notDerived', default=None, description="Filter for datasets that were acquired rather than computed: true for the roots, those with no derivation edge into another dataset's space")
+    source_file: ID | None = Field(validation_alias=AliasChoices('source_file', 'sourceFile'), serialization_alias='sourceFile', default=None, description='Filter to the datasets converted from this file -- every series of it, unless `sourceSeriesIdentifier` narrows that. A file link, not a derivation: this asks which bytes the arrays were read out of, where `derivedFrom` asks which data they were computed from. A dataset can honestly answer both')
+    source_series_identifier: str | None = Field(validation_alias=AliasChoices('source_series_identifier', 'sourceSeriesIdentifier'), serialization_alias='sourceSeriesIdentifier', default=None, description='Filter to the datasets converted from one series of a file. Pair it with `sourceFile`; alone it matches that series identifier in any file')
+    has_source_file: bool | None = Field(validation_alias=AliasChoices('has_source_file', 'hasSourceFile'), serialization_alias='hasSourceFile', default=None, description='Filter by whether the dataset was converted out of a file: true for the series a converter read from an upload, false for data written straight in (by an app, an agent, a script). Pair `false` with `notDerived` for the acquired data that came without a file')
+    acquired_after: datetime | None = Field(validation_alias=AliasChoices('acquired_after', 'acquiredAfter'), serialization_alias='acquiredAfter', default=None, description='Filter to datasets acquired, at least in part, after this moment: their `acquisitionEnd` is at or after it. With `acquiredBefore`, the datasets whose acquisition overlaps the window. A dataset with no stated acquisition time never matches')
+    acquired_before: datetime | None = Field(validation_alias=AliasChoices('acquired_before', 'acquiredBefore'), serialization_alias='acquiredBefore', default=None, description='Filter to datasets acquired, at least in part, before this moment: their `acquisitionStart` is at or before it. With `acquiredAfter`, the datasets whose acquisition overlaps the window. A dataset with no stated acquisition time never matches')
+    has_derivation_conflicts: bool | None = Field(validation_alias=AliasChoices('has_derivation_conflicts', 'hasDerivationConflicts'), serialization_alias='hasDerivationConflicts', default=None, description="Filter by whether the dataset's anchors contradict each other: true finds the nonsensical metadata (`derivationConflicts`), false the consistent")
+    has_default_scene: bool | None = Field(validation_alias=AliasChoices('has_default_scene', 'hasDefaultScene'), serialization_alias='hasDefaultScene', default=None, description='Filter by whether the dataset nominates a scene to open (through its whole lens). False finds the ones with no thumbnail')
+    about: EntityFilter | None = Field(default=None, description='Only datasets measuring (a MEASURES mention on any of their anchors) an entity matching this: what it was the image of')
+    channel: ChannelInput | None = Field(default=None, description='Only datasets with a channel known to show `shows` and/or to detect `fluorophore` (both on one channel), with one of `evidence` if given. Read from the stored labelling; a fact resting on a column you are blind to is not shown')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeasuredFromInput(BaseModel):
@@ -4583,6 +4653,21 @@ class StageStateInput(BaseModel):
     z: Length | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class StorableInput(BaseModel):
+    """How every one of a kind is kept: at -20 °C, protected from light. Both may be left out: it is stored, no more said"""
+    temperature: float | None = Field(default=None, description='In °C')
+    note: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class StoredInInput(BaseModel):
+    """A storage, and whether what is in the storages below it counts"""
+    storage: ID
+    deep: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Through its racks and boxes: everything in Freezer −80 #2')
+    'Through its racks and boxes: everything in Freezer −80 #2\nDefault: False'
+    inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description='Where it is, is where the nearest of it and what it is part of that is placed is: a cell is where its slide is')
+    'Where it is, is where the nearest of it and what it is part of that is placed is: a cell is where its slide is\nDefault: True'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class StrFilterLookup(BaseModel):
     """No documentation"""
     exact: str | None = None
@@ -4673,10 +4758,11 @@ class TransformationFilter(BaseModel):
 
 class UnderwentInput(BaseModel):
     """Entities that underwent a protocol (any version of it)"""
-    protocol: ID
+    protocol: ID | None = Field(default=None, description='The protocol, any version; omitted, any event')
     role: str | None = None
-    after: datetime | None = None
-    before: datetime | None = None
+    after: datetime | None = Field(default=None, description='Only events that started at or after this')
+    before: datetime | None = Field(default=None, description='Only events that started before this (strictly)')
+    applied: EntityFilter | None = Field(default=None, description='Only events that applied (an APPLIED role) an entity matching this: a lot of a kind carrying Alexa 488')
     inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description='Count what an entity is part of: a cell was injected because its mouse was')
     'Count what an entity is part of: a cell was injected because its mouse was\nDefault: True'
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -13093,6 +13179,20 @@ class GetArrayDatasetsQuery(BaseModel):
     class Meta:
         """Meta class for GetArrayDatasets """
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayDataset on ArrayDataset {\n  descriptors\n  id\n  name\n  axisNames\n  shape\n  multiscale\n  acquisitionStart\n  acquisitionEnd\n  intrinsicSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  dataArrays {\n    id\n    level\n    shape\n    chunkShape\n    store {\n      ...ZarrStore\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetArrayDatasets($filters: ArrayDatasetFilter, $pagination: OffsetPaginationInput) {\n  arrayDatasets(filters: $filters, pagination: $pagination) {\n    ...ArrayDataset\n    __typename\n  }\n}'
+
+class GetMeasuredArrayDatasetsQuery(BaseModel):
+    """ Datasets by what they measure: `about` an entity, through a `channel`."""
+    measured_array_datasets: tuple[ArrayDataset, ...] = Field(alias='measuredArrayDatasets')
+    'List array datasets, filtered also by what they are about: `about` takes an entity filter (what underwent which protocol with what applied, where it is stored, ...)'
+
+    class Arguments(BaseModel):
+        """Arguments for GetMeasuredArrayDatasets """
+        filters: MeasuredArrayDatasetFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for GetMeasuredArrayDatasets """
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayDataset on ArrayDataset {\n  descriptors\n  id\n  name\n  axisNames\n  shape\n  multiscale\n  acquisitionStart\n  acquisitionEnd\n  intrinsicSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  dataArrays {\n    id\n    level\n    shape\n    chunkShape\n    store {\n      ...ZarrStore\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetMeasuredArrayDatasets($filters: MeasuredArrayDatasetFilter, $pagination: OffsetPaginationInput) {\n  measuredArrayDatasets(filters: $filters, pagination: $pagination) {\n    ...ArrayDataset\n    __typename\n  }\n}'
 
 class GetPlacedArrayDatasetsQueryArrayDatasets(ArrayDataset, BaseModel):
     """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
@@ -27532,6 +27632,44 @@ Returns:
             variables['pagination'] = pagination
         return self.execute(GetArrayDatasetsQuery, variables, task=task).array_datasets
 
+    async def aget_measured_array_datasets(self, filters: MeasuredArrayDatasetFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ArrayDataset, ...]:
+        """GetMeasuredArrayDatasets 
+ Datasets by what they measure: `about` an entity, through a `channel`.
+
+Args:
+    filters (MeasuredArrayDatasetFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ArrayDataset]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(GetMeasuredArrayDatasetsQuery, variables, task=task)).measured_array_datasets
+
+    def get_measured_array_datasets(self, filters: MeasuredArrayDatasetFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ArrayDataset, ...]:
+        """GetMeasuredArrayDatasets 
+ Datasets by what they measure: `about` an entity, through a `channel`.
+
+Args:
+    filters (MeasuredArrayDatasetFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ArrayDataset]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(GetMeasuredArrayDatasetsQuery, variables, task=task).measured_array_datasets
+
     async def aget_placed_array_datasets(self, lens: IDCoercible, filters: ArrayDatasetFilter | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[GetPlacedArrayDatasetsQueryArrayDatasets, ...]:
         """GetPlacedArrayDatasets 
  Found and placed in one request, so the server builds the graphs once.
@@ -32475,6 +32613,7 @@ BeamSplitterElementInput.model_rebuild()
 BehaviourInputEach.model_rebuild()
 BehaviourInputFluoresces.model_rebuild()
 BehaviourInputRelates.model_rebuild()
+BehaviourInputStorable.model_rebuild()
 ByDimensionTransformInput.model_rebuild()
 CCDElementInput.model_rebuild()
 ChannelSpectrumInput.model_rebuild()
@@ -32547,6 +32686,7 @@ LensDerivedFromInput.model_rebuild()
 LensElementInput.model_rebuild()
 LensFilter.model_rebuild()
 LightPortInput.model_rebuild()
+MeasuredArrayDatasetFilter.model_rebuild()
 MeasuredInput.model_rebuild()
 MeasurementEventFilter.model_rebuild()
 MeshCollectionDerivedFromInput.model_rebuild()

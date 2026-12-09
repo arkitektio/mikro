@@ -10,6 +10,16 @@ query GetArrayDatasets($filters: ArrayDatasetFilter, $pagination: OffsetPaginati
   }
 }
 
+# Datasets by what they measure: `about` an entity, through a `channel`.
+query GetMeasuredArrayDatasets(
+  $filters: MeasuredArrayDatasetFilter
+  $pagination: OffsetPaginationInput
+) {
+  measuredArrayDatasets(filters: $filters, pagination: $pagination) {
+    ...ArrayDataset
+  }
+}
+
 # Found and placed in one request, so the server builds the graphs once.
 query GetPlacedArrayDatasets($lens: ID!, $filters: ArrayDatasetFilter) {
   arrayDatasets(filters: $filters) {
