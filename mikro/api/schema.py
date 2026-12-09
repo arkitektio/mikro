@@ -192,12 +192,12 @@ class AxisType(str, Enum):
     __str__ = str.__str__
 
 class BehaviourType(str, Enum):
-    """What a kind does. Facts of the kind, as channel labelling reads them: FLUORESCES (its peaks), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG). Fields of each of its entities: EXPIRES (each has an expiry date), CARRIES (each bears kinds chosen per entity: a reporter mouse)"""
+    """What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day)"""
     FLUORESCES = 'FLUORESCES'
     BINDS = 'BINDS'
     BEARS = 'BEARS'
     EXPIRES = 'EXPIRES'
-    CARRIES = 'CARRIES'
+    RELATES = 'RELATES'
     __str__ = str.__str__
 
 class Blending(str, Enum):
@@ -704,6 +704,7 @@ class ParameterType(str, Enum):
     CHOICE = 'CHOICE'
     DATE = 'DATE'
     KINDS = 'KINDS'
+    PEAKS = 'PEAKS'
     __str__ = str.__str__
 
 class PartKind(str, Enum):
@@ -823,6 +824,12 @@ class ReadoutSource(str, Enum):
     SCALAR = 'SCALAR'
     ATTRIBUTE = 'ATTRIBUTE'
     MARKS = 'MARKS'
+    __str__ = str.__str__
+
+class ReadoutWithin(str, Enum):
+    """Whose a readout measure reads: SELF, the row's own feature; INSIDE, the places inside the data it is of (an AIS marked on an image of the sample), by their kind and feature"""
+    SELF = 'SELF'
+    INSIDE = 'INSIDE'
     __str__ = str.__str__
 
 class RoleDirection(str, Enum):
@@ -1683,6 +1690,13 @@ class AddManyToCollaborationInput(BaseModel):
     name: str | None = Field(default=None, description="The collaboration's name, kept here when these are the first things put in")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class AdmittedByInput(BaseModel):
+    """What a protocol role admits: entities of these kinds, of kinds in these categories, or of kinds carrying these tags. None given, anything"""
+    kinds: tuple[ID, ...] | None = None
+    categories: tuple[KindCategory, ...] | None = None
+    tags: tuple[str, ...] | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class AnimationFilter(BaseModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
@@ -1821,7 +1835,8 @@ class ArrayDatasetFilter(BaseModel):
     not_: 'ArrayDatasetFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description='Filter to the datasets satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every dataset (`@mikro/value_kind` restored whenever a derivation edge leaving it is drawn). A key datasets do not declare is refused rather than ignored')
-    instrument: ID | None = Field(default=None, description='Only the datasets acquired on this instrument: a microscope state at one of their anchors names it')
+    instrument: ID | None = Field(default=None, description='Only the datasets acquired on this instrument: a state of its modality at one of their anchors names it')
+    setup: ID | None = Field(default=None, description='Only the datasets acquired on any revision of this setup')
     fits: tuple['FitsConstraintInput', ...] | None = Field(default=None, description="Only objects at least one of these implementations can handle: their `Fits` as `Implementation.fits.compiledPath`, with their agent's hardware.")
     folder: ID | None = Field(default=None, description='Filter by the folder this dataset is filed in')
     folders: tuple[ID, ...] | None = Field(default=None, description='Filter by a list of folder IDs')
@@ -1932,15 +1947,20 @@ class BehaviourInputBears(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BehaviourInputExpires(BaseModel):
-    """`true`: each of its entities (a lot, a prep) has an expiry date"""
-    expires: bool = Field(description='`true`: each of its entities (a lot, a prep) has an expiry date')
+    """The day every one of its entities expires"""
+    expires: date = Field(description='The day every one of its entities expires')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputCarries(BaseModel):
-    """`true`: each of its entities bears kinds of its own, chosen per entity (a reporter mouse)"""
-    carries: bool = Field(description='`true`: each of its entities bears kinds of its own, chosen per entity (a reporter mouse)')
+class BehaviourInputRelates(BaseModel):
+    """Every one relates to a kind, by a curated relation type"""
+    relates: 'RelatesInput' = Field(description='Every one relates to a kind, by a curated relation type')
     model_config = ConfigDict(frozen=True, extra='forbid')
-BehaviourInput = BehaviourInputFluoresces | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputCarries
+
+class BehaviourInputEach(BaseModel):
+    """Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own"""
+    each: 'EachOwnInput' = Field(description='Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+BehaviourInput = BehaviourInputFluoresces | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputEach
 
 class BelowInput(BaseModel):
     """A structure and how deep below it"""
@@ -2369,8 +2389,6 @@ class CreateEntityInput(BaseModel):
     reference: str | None = Field(default=None, description="Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's")
     description: str | None = None
     attributes: Any | None = Field(default=None, description="Its values of what its kind declares: `{genotype: 'KO'}`")
-    expires_on: date | None = Field(validation_alias=AliasChoices('expires_on', 'expiresOn'), serialization_alias='expiresOn', default=None, description='When it expires; only for a kind that EXPIRES')
-    carries: tuple[ID, ...] | None = Field(default=None, description='Kinds it bears of its own (ids); only for a kind that CARRIES')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateFixtureInput(BaseModel):
@@ -2847,6 +2865,9 @@ class CreateVolumeLayerInput(BaseModel):
 
 class CtStateInput(BaseModel):
     """The recorded CT scanner state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after the DICOM CT Image module; everything else (detector, filter, collimation) is per-device named settings. Voxel spacing is a transformation edge: it does not belong here"""
+    instrument: str | None = None
+    components: Annotated[tuple['DeviceComponentStateInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
     tube_voltage: ElectricPotential | None = Field(validation_alias=AliasChoices('tube_voltage', 'tubeVoltage'), serialization_alias='tubeVoltage', default=None)
     tube_current: ElectricCurrent | None = Field(validation_alias=AliasChoices('tube_current', 'tubeCurrent'), serialization_alias='tubeCurrent', default=None)
     exposure_time: Duration | None = Field(validation_alias=AliasChoices('exposure_time', 'exposureTime'), serialization_alias='exposureTime', default=None)
@@ -2864,6 +2885,7 @@ class CtStateInput(BaseModel):
     contrast_agent: str | None = Field(validation_alias=AliasChoices('contrast_agent', 'contrastAgent'), serialization_alias='contrastAgent', default=None)
     devices: Annotated[tuple['DeviceStateInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+    instrument_graph: 'DeviceGraphInput | None' = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DataArrayFilter(BaseModel):
@@ -2936,7 +2958,7 @@ class DeleteCoordinateSystemInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteEntityInput(BaseModel):
-    """Delete by id; `cascade` also takes its parts, mentions and participations"""
+    """Delete by id; `cascade` also takes its parts, mentions, participations and relations"""
     id: ID
     cascade: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
@@ -3079,6 +3101,52 @@ class DesignProjectInput(BaseModel):
     blind: tuple[ID, ...] | None = Field(default=None, description='Lok subs of users to keep blind to its groups')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class DeviceComponentGroupInput(BaseModel):
+    """Components of which at most one is engaged at a time"""
+    name: str
+    components: tuple[ID, ...]
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeviceComponentInput(BaseModel):
+    """One part of an instrument that is not a light path: a scanner, a coil, an amplifier, a headstage. Its identity and nominal specs, never how it was set"""
+    id: ID
+    kind: str
+    label: str | None = None
+    manufacturer: str | None = None
+    model: str | None = None
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeviceComponentStateInput(BaseModel):
+    """How one component of the instrument was set"""
+    component: ID
+    engaged: bool | None = None
+    settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeviceConnectionInput(BaseModel):
+    """A wire between two components, e.g. headstage to amplifier channel 1"""
+    id: Annotated[ID | None, GraphQLDefault('')] = None
+    'Default: '
+    source: ID
+    target: ID
+    source_port: str | None = Field(validation_alias=AliasChoices('source_port', 'sourcePort'), serialization_alias='sourcePort', default=None)
+    target_port: str | None = Field(validation_alias=AliasChoices('target_port', 'targetPort'), serialization_alias='targetPort', default=None)
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeviceGraphInput(BaseModel):
+    """An instrument that is not a light path: its components, their wiring and its groups. Stored once by its content"""
+    components: Annotated[tuple[DeviceComponentInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    connections: Annotated[tuple[DeviceConnectionInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    groups: Annotated[tuple[DeviceComponentGroupInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DeviceStateInput(BaseModel):
     """One hardware device's recorded state: its identity in the setup plus its settings at this coordinate"""
     label: str = Field(description="The device's identity in the setup, e.g. 'filter-wheel-1'")
@@ -3097,6 +3165,13 @@ class DimensionPartInput(BaseModel):
     affine: tuple[tuple[float, ...], ...] | None = None
     field: 'FieldInput | None' = None
     constant: tuple[int, ...] | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EachOwnInput(BaseModel):
+    """Something each of a kind's entities does differently: the column holding each one's own value; RELATES: each one's relations of a type"""
+    type: BehaviourType
+    attribute: str | None = Field(default=None, description='The column it marks: PEAKS for FLUORESCES, KINDS for BINDS and BEARS, DATE for EXPIRES. Omitted: `peaks`, `binds`, `bears` or `expires_on`, declared if the kind has none. Not for RELATES')
+    relation: ID | None = Field(default=None, description='RELATES: the relation type each of its entities relates by, to entities of their own')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EdgeBeamInput(BaseModel):
@@ -3156,6 +3231,7 @@ class EnsureEntityKindInput(BaseModel):
     smiles: str | None = Field(default=None, description="Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'")
     identifiers: tuple['KindIdentifierInput', ...] | None = Field(default=None, description='Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has')
     attributes: tuple['ParameterInput', ...] | None = Field(default=None, description='What its entities record (genotype, sex); set if it declares none yet')
+    tags: tuple[str, ...] | None = Field(default=None, description='Words it is filed under (`antibody`); added to what it has')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EntityFilter(BaseModel):
@@ -3174,11 +3250,13 @@ class EntityFilter(BaseModel):
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
+    admitted_by: AdmittedByInput | None = Field(validation_alias=AliasChoices('admitted_by', 'admittedBy'), serialization_alias='admittedBy', default=None, description='Only entities a role admitting this can take: what recording an event offers for it')
     in_group: 'InGroupInput | None' = Field(validation_alias=AliasChoices('in_group', 'inGroup'), serialization_alias='inGroup', default=None, description="Only the subjects a project's group sorted in")
     has: tuple['HasAttributeInput', ...] | None = Field(default=None, description='Only entities holding each of these attribute values')
-    expires_before: date | None = Field(validation_alias=AliasChoices('expires_before', 'expiresBefore'), serialization_alias='expiresBefore', default=None, description='Only entities expiring on or before this date (their kind EXPIRES): the lots to use up or reorder')
-    carries: ID | None = Field(default=None, description='Only entities carrying this kind of their own (its id): the mice with a YFP reporter')
+    expires_before: date | None = Field(validation_alias=AliasChoices('expires_before', 'expiresBefore'), serialization_alias='expiresBefore', default=None, description='Only entities expiring on or before this date (their kind EXPIRES, on one day or each its own): the lots to use up or reorder')
+    bears: ID | None = Field(default=None, description='Only entities bearing this kind (its id), as their kind does or each its own: the mice with a YFP reporter')
     kind: ID | None = Field(default=None, description='Only entities of this kind (its id)')
+    kinds: tuple[ID, ...] | None = Field(default=None, description='Only entities of one of these kinds (their ids); empty, any')
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only entities of this kind (its key)')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only entities whose kind is of these categories: SUBJECT, SPECIMEN, ...')
     part_of: 'PartOfInput | None' = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='Only the parts of this entity, transitively (not the entity itself)')
@@ -3203,6 +3281,7 @@ class EntityKindFilter(BaseModel):
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     search: str | None = Field(default=None, description='Search key and label (case-insensitive substring)')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only kinds of these categories')
+    tags: tuple[str, ...] | None = Field(default=None, description='Only kinds carrying one of these tags')
     fluorophore: bool | None = Field(default=None, description='Only kinds that fluoresce (or, false, that do not): what a channel can detect')
     identifier: 'KindIdentifierInput | None' = Field(default=None, description='Only kinds naming this database entry (PubChem CID, UniProt accession, ...)')
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -3766,6 +3845,9 @@ class MrEncodingAxisInput(BaseModel):
 
 class MrStateInput(BaseModel):
     """The recorded MRI scanner state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after the BIDS sidecar; everything else (scanner, coils, gradients) is per-device named settings. Geometry is a transformation edge and slice timing an acquisition window: neither belongs here"""
+    instrument: str | None = None
+    components: Annotated[tuple[DeviceComponentStateInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
     field_strength: MagneticFluxDensity | None = Field(validation_alias=AliasChoices('field_strength', 'fieldStrength'), serialization_alias='fieldStrength', default=None)
     imaging_frequency: Frequency | None = Field(validation_alias=AliasChoices('imaging_frequency', 'imagingFrequency'), serialization_alias='imagingFrequency', default=None)
     sequence: Annotated[tuple[MrScanningSequence, ...] | None, GraphQLDefault('[]')] = None
@@ -3784,6 +3866,7 @@ class MrStateInput(BaseModel):
     diffusion: MrDiffusionInput | None = None
     devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+    instrument_graph: DeviceGraphInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class NetworkCollectionFilter(BaseModel):
@@ -4077,6 +4160,9 @@ class ReadoutMeasureInput(BaseModel):
     aggregate: Annotated[ReadoutAggregate | None, GraphQLDefault('ONLY')] = Field(default=None, description='How many values make one: ONLY refuses more than one, LATEST takes the newest, MEAN…')
     'How many values make one: ONLY refuses more than one, LATEST takes the newest, MEAN…\nDefault: ONLY'
     range: 'ReadoutRangeInput | None' = None
+    within: Annotated[ReadoutWithin | None, GraphQLDefault('SELF')] = Field(default=None, description="SELF: the row's own feature; INSIDE: places inside the data the row is of, of `kind`'s `feature` (an AIS on an image of the sample)")
+    "SELF: the row's own feature; INSIDE: places inside the data the row is of, of `kind`'s `feature` (an AIS on an image of the sample)\nDefault: SELF"
+    kind: ID | None = Field(default=None, description="Within INSIDE: the kind whose feature the places are (an AIS is a Neuron's)")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ReadoutRangeInput(BaseModel):
@@ -4134,6 +4220,12 @@ class RegistrationPathInput(BaseModel):
     transform: 'TransformInput | None' = None
     name: str | None = None
     validity: PlacementValidity | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RelatesInput(BaseModel):
+    """Every one of a kind relates to a kind, by a relation type"""
+    relation: ID = Field(description='The relation type')
+    target: ID = Field(description='The kind every one relates to: a Purkinje cell projects to the deep cerebellar nuclei')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RemoveAtlasVolumeInput(BaseModel):
@@ -4216,6 +4308,9 @@ class RevertInput(BaseModel):
 
 class RigStateInput(BaseModel):
     """The recorded electrophysiology rig state: the hardware truth at the moment of acquisition. The common facts (clamp mode, holding level, access and membrane measurements, temperature) are first-class and quantity-typed; everything else is per-device named settings"""
+    instrument: str | None = None
+    components: Annotated[tuple[DeviceComponentStateInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
     mode: ClampMode | None = None
     holding_potential: ElectricPotential | None = Field(validation_alias=AliasChoices('holding_potential', 'holdingPotential'), serialization_alias='holdingPotential', default=None)
     holding_current: ElectricCurrent | None = Field(validation_alias=AliasChoices('holding_current', 'holdingCurrent'), serialization_alias='holdingCurrent', default=None)
@@ -4224,6 +4319,7 @@ class RigStateInput(BaseModel):
     temperature: Temperature | None = None
     devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+    instrument_graph: DeviceGraphInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RoleInput(BaseModel):
@@ -4232,6 +4328,7 @@ class RoleInput(BaseModel):
     direction: RoleDirection | None = None
     kinds: tuple[ID, ...] | None = None
     categories: tuple[KindCategory, ...] | None = None
+    tags: tuple[str, ...] | None = None
     min: Annotated[int | None, GraphQLDefault('0')] = None
     'Default: 0'
     max: int | None = None
@@ -4651,14 +4748,12 @@ class UpdateDistributionChartLayerInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateEntityInput(BaseModel):
-    """Rename or redescribe an entity, set its frame, attributes, expiry or carried kinds. What it is part of is fixed"""
+    """Rename or redescribe an entity, set its frame or attributes (its expiry, what it bears of its own: the columns its kind marks). What it is part of is fixed"""
     id: ID
     name: str | None = None
     description: str | None = None
     frame: ID | None = None
     attributes: Any | None = Field(default=None, description='Values to set, merged into what it has; a null removes one')
-    expires_on: date | None = Field(validation_alias=AliasChoices('expires_on', 'expiresOn'), serialization_alias='expiresOn', default=None, description='When it expires; only for a kind that EXPIRES; null clears')
-    carries: tuple[ID, ...] | None = Field(default=None, description='Kinds it bears of its own (ids); only for a kind that CARRIES; replaces the list, [] clears')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateEntityKindInput(BaseModel):
@@ -4667,10 +4762,11 @@ class UpdateEntityKindInput(BaseModel):
     label: str | None = None
     description: str | None = None
     category: KindCategory | None = None
-    behaviours: tuple[BehaviourInput, ...] | None = Field(default=None, description='What it does (fluoresces, binds, bears, expires, carries); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing; a kind keeps expiring or carrying while its entities hold the field')
+    behaviours: tuple[BehaviourInput, ...] | None = Field(default=None, description='What it does, for every one or each its own (then marking a column); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing. Taking away one that is each its own leaves its column and values')
     smiles: str | None = Field(default=None, description="Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'; null clears")
     identifiers: tuple[KindIdentifierInput, ...] | None = Field(default=None, description='Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); replaces the list, null clears')
-    attributes: tuple[ParameterInput, ...] | None = Field(default=None, description="What its entities record; replaces the list. A held value keeps its key's type, unit and choice")
+    attributes: tuple[ParameterInput, ...] | None = Field(default=None, description="What its entities record; replaces the list. A column left out is archived, its values kept; one declared again is restored. A held value keeps its key's type, unit and choice")
+    tags: tuple[str, ...] | None = Field(default=None, description='Words it is filed under (`antibody`, `virus`); replaces the list')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateFixtureLayerInput(BaseModel):
@@ -6563,17 +6659,17 @@ class InstrumentGraph(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class Instrument(MikroFetchable, BaseModel):
-    """A microscope's optics, stored once by content: every element it has (alternatives included), the edges light can take, and the groups of which one is engaged at a time. The optics are immutable, the name is a label; an optikit state names it by `ref` and says how it was set"""
+    """An instrument, stored once by content. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, RIG: a scanner's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set"""
     typename: Literal['Instrument'] = Field(alias='__typename', default='Instrument', exclude=True)
     id: ID
     ref: str
-    '`sha256:` of its canonical JSON: the same optics always get the same ref'
+    '`sha256:` of its canonical JSON: the same hardware always gets the same ref'
     name: str | None = Field(default=None)
     'What the facility calls it (`updateInstrument`). Not part of its content'
     created_at: datetime = Field(alias='createdAt')
     'When it was first stored'
     graph: InstrumentGraph
-    'Its elements, edges and groups'
+    'Its light path: elements, edges and groups. Empty unless OPTICAL'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
@@ -7965,7 +8061,7 @@ class EntityKindBehavioursTarget(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntityKindBehaviours(BaseModel):
-    """One thing a kind does: FLUORESCES (its peaks), BINDS or BEARS a `target` kind; or a field each of its entities gets: EXPIRES (an expiry date), CARRIES (kinds of its own)"""
+    """One thing a kind does: FLUORESCES (its peaks), BINDS or BEARS a `target` kind, EXPIRES (on a day); the same for every one of its entities, or different for each, when `attribute` names the column holding each one's own"""
     typename: Literal['KindBehaviour'] = Field(alias='__typename', default='KindBehaviour', exclude=True)
     id: ID
     type: BehaviourType
@@ -10962,7 +11058,7 @@ class UpdateEntityMutation(BaseModel):
 class DeleteEntityMutation(BaseModel):
     """No documentation found for this operation."""
     delete_entity: ID = Field(alias='deleteEntity')
-    'Delete an entity; refused while it has parts, mentions or participations unless `cascade`'
+    'Delete an entity; refused while it has parts, mentions, participations or relations unless `cascade`'
 
     class Arguments(BaseModel):
         """Arguments for DeleteEntity """
@@ -14963,7 +15059,7 @@ class GetInstrumentQuery(BaseModel):
 class SearchInstrumentsQuery(BaseModel):
     """No documentation found for this operation."""
     instruments: tuple[Instrument, ...]
-    'List instruments (microscope optics, each stored once by its content)'
+    'List instruments (microscope optics, MR and CT scanners, ephys rigs; each stored once by its content)'
 
     class Arguments(BaseModel):
         """Arguments for SearchInstruments """
@@ -20396,7 +20492,7 @@ Returns:
             variables['ownOnly'] = own_only
         return self.execute(DeleteDerivedMutation, variables, task=task).delete_derived
 
-    async def aensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    async def aensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
@@ -20409,6 +20505,7 @@ Args:
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has
     attributes: What its entities record (genotype, sex); set if it declares none yet
+    tags: Words it is filed under (`antibody`); added to what it has
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20431,10 +20528,12 @@ Returns:
             _input['identifiers'] = identifiers
         if attributes is not UNSET:
             _input['attributes'] = attributes
+        if tags is not UNSET:
+            _input['tags'] = tags
         variables['input'] = _input
         return (await self.aexecute(EnsureEntityKindMutation, variables, task=task)).ensure_entity_kind
 
-    def ensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    def ensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
@@ -20447,6 +20546,7 @@ Args:
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has
     attributes: What its entities record (genotype, sex); set if it declares none yet
+    tags: Words it is filed under (`antibody`); added to what it has
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20469,6 +20569,8 @@ Returns:
             _input['identifiers'] = identifiers
         if attributes is not UNSET:
             _input['attributes'] = attributes
+        if tags is not UNSET:
+            _input['tags'] = tags
         variables['input'] = _input
         return self.execute(EnsureEntityKindMutation, variables, task=task).ensure_entity_kind
 
@@ -20508,7 +20610,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteEntityKindMutation, variables, task=task).delete_entity_kind
 
-    async def acreate_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, expires_on: date | None | UnsetType=UNSET, carries: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    async def acreate_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """CreateEntity 
  With `reference`, get-or-create: the same reference names the same entity.
 
@@ -20521,8 +20623,6 @@ Args:
     reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
-    expires_on: When it expires; only for a kind that EXPIRES
-    carries: Kinds it bears of its own (ids); only for a kind that CARRIES
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20545,14 +20645,10 @@ Returns:
             _input['description'] = description
         if attributes is not UNSET:
             _input['attributes'] = attributes
-        if expires_on is not UNSET:
-            _input['expiresOn'] = expires_on
-        if carries is not UNSET:
-            _input['carries'] = carries
         variables['input'] = _input
         return (await self.aexecute(CreateEntityMutation, variables, task=task)).create_entity
 
-    def create_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, expires_on: date | None | UnsetType=UNSET, carries: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    def create_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """CreateEntity 
  With `reference`, get-or-create: the same reference names the same entity.
 
@@ -20565,8 +20661,6 @@ Args:
     reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
-    expires_on: When it expires; only for a kind that EXPIRES
-    carries: Kinds it bears of its own (ids); only for a kind that CARRIES
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20589,14 +20683,10 @@ Returns:
             _input['description'] = description
         if attributes is not UNSET:
             _input['attributes'] = attributes
-        if expires_on is not UNSET:
-            _input['expiresOn'] = expires_on
-        if carries is not UNSET:
-            _input['carries'] = carries
         variables['input'] = _input
         return self.execute(CreateEntityMutation, variables, task=task).create_entity
 
-    async def aupdate_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, expires_on: date | None | UnsetType=UNSET, carries: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    async def aupdate_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """UpdateEntity 
 
 Rename or redescribe an entity, or set its frame
@@ -20607,8 +20697,6 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     frame: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     attributes: Values to set, merged into what it has; a null removes one
-    expires_on: When it expires; only for a kind that EXPIRES; null clears
-    carries: Kinds it bears of its own (ids); only for a kind that CARRIES; replaces the list, [] clears
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20625,14 +20713,10 @@ Returns:
             _input['frame'] = frame
         if attributes is not UNSET:
             _input['attributes'] = attributes
-        if expires_on is not UNSET:
-            _input['expiresOn'] = expires_on
-        if carries is not UNSET:
-            _input['carries'] = carries
         variables['input'] = _input
         return (await self.aexecute(UpdateEntityMutation, variables, task=task)).update_entity
 
-    def update_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, expires_on: date | None | UnsetType=UNSET, carries: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    def update_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """UpdateEntity 
 
 Rename or redescribe an entity, or set its frame
@@ -20643,8 +20727,6 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     frame: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     attributes: Values to set, merged into what it has; a null removes one
-    expires_on: When it expires; only for a kind that EXPIRES; null clears
-    carries: Kinds it bears of its own (ids); only for a kind that CARRIES; replaces the list, [] clears
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20661,17 +20743,13 @@ Returns:
             _input['frame'] = frame
         if attributes is not UNSET:
             _input['attributes'] = attributes
-        if expires_on is not UNSET:
-            _input['expiresOn'] = expires_on
-        if carries is not UNSET:
-            _input['carries'] = carries
         variables['input'] = _input
         return self.execute(UpdateEntityMutation, variables, task=task).update_entity
 
     async def adelete_entity(self, id: IDCoercible, cascade: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ID:
         """DeleteEntity 
 
-Delete an entity; refused while it has parts, mentions or participations unless `cascade`
+Delete an entity; refused while it has parts, mentions, participations or relations unless `cascade`
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
@@ -20692,7 +20770,7 @@ Returns:
     def delete_entity(self, id: IDCoercible, cascade: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ID:
         """DeleteEntity 
 
-Delete an entity; refused while it has parts, mentions or participations unless `cascade`
+Delete an entity; refused while it has parts, mentions, participations or relations unless `cascade`
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
@@ -21350,7 +21428,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteProjectMutation, variables, task=task).delete_project
 
-    async def aupdate_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    async def aupdate_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """UpdateEntityKind 
 
 Relabel, redescribe or recategorize a kind
@@ -21360,10 +21438,11 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: KindCategory
-    behaviours: What it does (fluoresces, binds, bears, expires, carries); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing; a kind keeps expiring or carrying while its entities hold the field
+    behaviours: What it does, for every one or each its own (then marking a column); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing. Taking away one that is each its own leaves its column and values
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'; null clears
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); replaces the list, null clears
-    attributes: What its entities record; replaces the list. A held value keeps its key's type, unit and choice
+    attributes: What its entities record; replaces the list. A column left out is archived, its values kept; one declared again is restored. A held value keeps its key's type, unit and choice
+    tags: Words it is filed under (`antibody`, `virus`); replaces the list
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -21386,10 +21465,12 @@ Returns:
             _input['identifiers'] = identifiers
         if attributes is not UNSET:
             _input['attributes'] = attributes
+        if tags is not UNSET:
+            _input['tags'] = tags
         variables['input'] = _input
         return (await self.aexecute(UpdateEntityKindMutation, variables, task=task)).update_entity_kind
 
-    def update_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    def update_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """UpdateEntityKind 
 
 Relabel, redescribe or recategorize a kind
@@ -21399,10 +21480,11 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: KindCategory
-    behaviours: What it does (fluoresces, binds, bears, expires, carries); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing; a kind keeps expiring or carrying while its entities hold the field
+    behaviours: What it does, for every one or each its own (then marking a column); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing. Taking away one that is each its own leaves its column and values
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'; null clears
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); replaces the list, null clears
-    attributes: What its entities record; replaces the list. A held value keeps its key's type, unit and choice
+    attributes: What its entities record; replaces the list. A column left out is archived, its values kept; one declared again is restored. A held value keeps its key's type, unit and choice
+    tags: Words it is filed under (`antibody`, `virus`); replaces the list
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -21425,6 +21507,8 @@ Returns:
             _input['identifiers'] = identifiers
         if attributes is not UNSET:
             _input['attributes'] = attributes
+        if tags is not UNSET:
+            _input['tags'] = tags
         variables['input'] = _input
         return self.execute(UpdateEntityKindMutation, variables, task=task).update_entity_kind
 
@@ -30477,7 +30561,7 @@ Returns:
     async def asearch_instruments(self, search: str | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Instrument, ...]:
         """SearchInstruments 
 
-List instruments (microscope optics, each stored once by its content)
+List instruments (microscope optics, MR and CT scanners, ephys rigs; each stored once by its content)
 
 Args:
     search (str | None, optional): No description. 
@@ -30497,7 +30581,7 @@ Returns:
     def search_instruments(self, search: str | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Instrument, ...]:
         """SearchInstruments 
 
-List instruments (microscope optics, each stored once by its content)
+List instruments (microscope optics, MR and CT scanners, ephys rigs; each stored once by its content)
 
 Args:
     search (str | None, optional): No description. 
@@ -32124,7 +32208,9 @@ ArrayDatasetFilter.model_rebuild()
 AtlasFilter.model_rebuild()
 AtlasStructureFilter.model_rebuild()
 BeamSplitterElementInput.model_rebuild()
+BehaviourInputEach.model_rebuild()
 BehaviourInputFluoresces.model_rebuild()
+BehaviourInputRelates.model_rebuild()
 ByDimensionTransformInput.model_rebuild()
 CCDElementInput.model_rebuild()
 ChannelSpectrumInput.model_rebuild()
@@ -32174,6 +32260,8 @@ DataArrayFilter.model_rebuild()
 DatasetDerivedFromInput.model_rebuild()
 DesignProjectInput.model_rebuild()
 DetectorElementInput.model_rebuild()
+DeviceComponentInput.model_rebuild()
+DeviceComponentStateInput.model_rebuild()
 DeviceStateInput.model_rebuild()
 DimensionPartInput.model_rebuild()
 ElementStateInput.model_rebuild()

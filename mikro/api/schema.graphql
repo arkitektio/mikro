@@ -66,6 +66,14 @@ input AddAtlasVolumeInput {
   resolution: Float = null
 }
 
+"""
+Add one feature to a kind, as whoever links to it may: say what may link to it, usually the place at hand
+"""
+input AddKindFeatureInput {
+  kind: ID!
+  feature: KindFeatureInput!
+}
+
 """Objects to put in a collaboration at once: all of them, or none"""
 input AddManyToCollaborationInput {
   """The collaboration's key (lok's)"""
@@ -78,6 +86,15 @@ input AddManyToCollaborationInput {
   The collaboration's name, kept here when these are the first things put in
   """
   name: String = null
+}
+
+"""
+What a protocol role admits: entities of these kinds, of kinds in these categories, or of kinds carrying these tags. None given, anything
+"""
+input AdmittedByInput {
+  kinds: [ID!] = null
+  categories: [KindCategory!] = null
+  tags: [String!] = null
 }
 
 """
@@ -1342,6 +1359,16 @@ input ApertureElementInput @unionElementOf(union: "OpticalElementInput", discrim
 }
 
 """
+Relations a kind's entities keep of a type the kind no longer relates by
+"""
+type ArchivedRelation {
+  type: RelationType!
+
+  """How many its entities keep"""
+  count: Int!
+}
+
+"""
 A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid
 """
 type ArrayDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/arraydataset") {
@@ -1599,9 +1626,12 @@ input ArrayDatasetFilter {
   requires: [DescriptorConstraintInput!]
 
   """
-  Only the datasets acquired on this instrument: a microscope state at one of their anchors names it
+  Only the datasets acquired on this instrument: a state of its modality at one of their anchors names it
   """
   instrument: ID
+
+  """Only the datasets acquired on any revision of this setup"""
+  setup: ID
 
   """
   Only objects at least one of these implementations can handle: their `Fits` as `Implementation.fits.compiledPath`, with their agent's hardware.
@@ -2453,7 +2483,7 @@ input BeamSplitterElementInput @unionElementOf(union: "OpticalElementInput", dis
 }
 
 """
-One thing a kind does: exactly one of fluoresces, binds, bears (facts of the kind), expires, carries (a field each of its entities gets)
+One thing a kind does: exactly one of fluoresces, binds, bears, expires (the same for every one of its entities), or each (different for each)
 """
 input BehaviourInput @oneOf {
   fluoresces: FluorescesInput
@@ -2468,24 +2498,27 @@ input BehaviourInput @oneOf {
   """
   bears: ID
 
-  """`true`: each of its entities (a lot, a prep) has an expiry date"""
-  expires: Boolean
+  """The day every one of its entities expires"""
+  expires: Date
+
+  """Every one relates to a kind, by a curated relation type"""
+  relates: RelatesInput
 
   """
-  `true`: each of its entities bears kinds of its own, chosen per entity (a reporter mouse)
+  Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own
   """
-  carries: Boolean
+  each: EachOwnInput
 }
 
 """
-What a kind does. Facts of the kind, as channel labelling reads them: FLUORESCES (its peaks), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG). Fields of each of its entities: EXPIRES (each has an expiry date), CARRIES (each bears kinds chosen per entity: a reporter mouse)
+What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day)
 """
 enum BehaviourType {
   FLUORESCES
   BINDS
   BEARS
   EXPIRES
-  CARRIES
+  RELATES
 }
 
 """A structure and how deep below it"""
@@ -4658,12 +4691,6 @@ input CreateEntityInput {
 
   """Its values of what its kind declares: `{genotype: 'KO'}`"""
   attributes: JSON = null
-
-  """When it expires; only for a kind that EXPIRES"""
-  expiresOn: Date
-
-  """Kinds it bears of its own (ids); only for a kind that CARRIES"""
-  carries: [ID!] = null
 }
 
 """
@@ -5081,6 +5108,40 @@ input CreateProtocolInput {
 }
 
 """
+Relate one entity to another: its kind must relate by the type, each its own; at a feature of either, if named
+"""
+input CreateRelationInput {
+  type: ID!
+  source: ID!
+  target: ID!
+
+  """The source's feature it starts at (its AIS); omitted, the whole thing"""
+  sourceFeature: String = null
+
+  """The target's feature it ends at; omitted, the whole thing"""
+  targetFeature: String = null
+
+  """The protocol event that shows it; omitted, it is asserted"""
+  event: ID = null
+}
+
+"""
+A curated way one entity relates to another (curators): `Synapses onto`, read back as `Receives synapses from`
+"""
+input CreateRelationTypeInput {
+  label: String!
+
+  """
+  How the target reads it; omitted, it reads the same both ways (`Littermate of`)
+  """
+  inverseLabel: String = null
+  description: String = null
+
+  """The kinds it may point to; none, any"""
+  targets: [ID!]! = []
+}
+
+"""
 Create a layer that composites three single-channel lenses, each a crop of `lens`, as the red, green and blue components of one picture
 """
 input CreateRgbLayerInput {
@@ -5156,6 +5217,13 @@ input CreateSeriesChartLayerInput {
   chart: ID!
   lens: ID!
   valueColumn: String = null
+}
+
+"""Input for a setup: a name, and the instruments that are its revisions"""
+input CreateSetupInput {
+  name: String!
+  description: String = null
+  instruments: [ID!]! = []
 }
 
 """
@@ -5350,12 +5418,17 @@ type CtState @key(fields: "id", resolvable: true) {
   The recorded scanner state: tube, exposure and reconstruction as quantities, everything else as per-device named settings
   """
   state: CtStateGraph!
+
+  """The instrument the state names, null when it names none"""
+  instrument: Instrument
 }
 
 """
 The recorded CT scanner state: the hardware truth at the moment of acquisition
 """
 type CtStateGraph {
+  instrument: String
+  components: [DeviceComponentState!]!
   tubeVoltage: ElectricPotential
   tubeCurrent: ElectricCurrent
   exposureTime: Duration
@@ -5378,6 +5451,8 @@ type CtStateGraph {
 The recorded CT scanner state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after the DICOM CT Image module; everything else (detector, filter, collimation) is per-device named settings. Voxel spacing is a transformation edge: it does not belong here
 """
 input CtStateInput {
+  instrument: String = null
+  components: [DeviceComponentStateInput!]! = []
   tubeVoltage: ElectricPotential = null
   tubeCurrent: ElectricCurrent = null
   exposureTime: Duration = null
@@ -5394,6 +5469,7 @@ input CtStateInput {
   doseIndex: GenericQuantity = null
   contrastAgent: String = null
   devices: [DeviceStateInput!]! = []
+  instrumentGraph: DeviceGraphInput = null
 }
 
 """An element no other kind fits, named by what it is"""
@@ -5710,7 +5786,7 @@ input DeleteDerivedInput {
 }
 
 """
-Delete by id; `cascade` also takes its parts, mentions and participations
+Delete by id; `cascade` also takes its parts, mentions, participations and relations
 """
 input DeleteEntityInput {
   id: ID!
@@ -5764,6 +5840,22 @@ Input for deleting a grid layer by ID. Deletes the layer and nothing it drew
 input DeleteGridLayerInput {
   """The ID of the grid layer to delete"""
   id: ID!
+}
+
+"""
+Delete an archived column of a kind and every value of it; an admin's, deliberately. Their history keeps them
+"""
+input DeleteKindAttributeInput {
+  kind: ID!
+  key: String!
+}
+
+"""
+Delete the relations a kind's entities keep of a type it no longer relates by; an admin's, deliberately
+"""
+input DeleteKindRelationsInput {
+  kind: ID!
+  type: ID!
 }
 
 """Input for deleting a layer by ID"""
@@ -5867,6 +5959,16 @@ input DeleteRegistrationInput {
   world: ID!
 }
 
+"""Delete a relation"""
+input DeleteRelationInput {
+  id: ID!
+}
+
+"""Delete a relation type no kind and no relation uses (curators)"""
+input DeleteRelationTypeInput {
+  id: ID!
+}
+
 """The scalar to delete"""
 input DeleteScalarDatasetInput {
   id: ID!
@@ -5882,6 +5984,11 @@ input DeleteSceneInput {
 """Input for deleting a lens snapshot by ID"""
 input DeleteSceneSnapshotInput {
   """The ID of the snapshot to delete"""
+  id: ID!
+}
+
+"""Input for deleting a setup. Its instruments stay, ungrouped"""
+input DeleteSetupInput {
   id: ID!
 }
 
@@ -6233,6 +6340,104 @@ input DetectorElementInput @unionElementOf(union: "OpticalElementInput", discrim
   nepdWPerSqrtHz: Float = null
 }
 
+"""
+One part of an instrument that is not a light path: a scanner, a coil, an amplifier, a headstage
+"""
+type DeviceComponent {
+  id: ID!
+  kind: String!
+  label: String
+  manufacturer: String
+  model: String
+  serialNumber: String
+  settings: [Setting!]!
+}
+
+"""Components of which at most one is engaged at a time"""
+type DeviceComponentGroup {
+  name: String!
+  components: [ID!]!
+}
+
+"""Components of which at most one is engaged at a time"""
+input DeviceComponentGroupInput {
+  name: String!
+  components: [ID!]!
+}
+
+"""
+One part of an instrument that is not a light path: a scanner, a coil, an amplifier, a headstage. Its identity and nominal specs, never how it was set
+"""
+input DeviceComponentInput {
+  id: ID!
+  kind: String!
+  label: String = null
+  manufacturer: String = null
+  model: String = null
+  serialNumber: String = null
+  settings: [SettingInput!]! = []
+}
+
+"""How one component of the instrument was set"""
+type DeviceComponentState {
+  component: ID!
+  engaged: Boolean
+  settings: [Setting!]!
+}
+
+"""How one component of the instrument was set"""
+input DeviceComponentStateInput {
+  component: ID!
+  engaged: Boolean = null
+  settings: [SettingInput!]! = []
+}
+
+"""A wire between two components"""
+type DeviceConnection {
+  id: ID!
+  source: ID!
+  target: ID!
+  sourcePort: String
+  targetPort: String
+}
+
+"""A wire between two components, e.g. headstage to amplifier channel 1"""
+input DeviceConnectionInput {
+  id: ID = ""
+  source: ID!
+  target: ID!
+  sourcePort: String = null
+  targetPort: String = null
+}
+
+"""
+An instrument that is not a light path: its components, their wiring and its groups
+"""
+type DeviceGraph {
+  components: [DeviceComponent!]!
+  connections: [DeviceConnection!]!
+  groups: [DeviceComponentGroup!]!
+}
+
+"""
+An instrument that is not a light path: its components, their wiring and its groups. Stored once by its content
+"""
+input DeviceGraphInput {
+  components: [DeviceComponentInput!]! = []
+  connections: [DeviceConnectionInput!]! = []
+  groups: [DeviceComponentGroupInput!]! = []
+}
+
+"""
+An MR, CT or rig instrument: its components, their wiring and its groups. Stored once by its content; an mr, ct or rig state names it and says how it was set
+"""
+input DeviceInstrumentInput {
+  components: [DeviceComponentInput!]! = []
+  connections: [DeviceConnectionInput!]! = []
+  groups: [DeviceComponentGroupInput!]! = []
+  modality: InstrumentModality!
+}
+
 """One hardware device's recorded state"""
 type DeviceState {
   """The device's identity in the setup, e.g. 'filter-wheel-1'"""
@@ -6396,6 +6601,23 @@ type DuplicateFileGroup {
 
 """A quantity of time (``"5 ms"``, ``"2 s"``, ``"1 hour"``)."""
 scalar Duration
+
+"""
+Something each of a kind's entities does differently: the column holding each one's own value; RELATES: each one's relations of a type
+"""
+input EachOwnInput {
+  type: BehaviourType!
+
+  """
+  The column it marks: PEAKS for FLUORESCES, KINDS for BINDS and BEARS, DATE for EXPIRES. Omitted: `peaks`, `binds`, `bears` or `expires_on`, declared if the kind has none. Not for RELATES
+  """
+  attribute: String = null
+
+  """
+  RELATES: the relation type each of its entities relates by, to entities of their own
+  """
+  relation: ID = null
+}
 
 """
 How a viewer eases the camera along the travel into an animation waypoint.
@@ -6588,6 +6810,9 @@ input EnsureEntityKindInput {
 
   """What its entities record (genotype, sex); set if it declares none yet"""
   attributes: [ParameterInput!] = null
+
+  """Words it is filed under (`antibody`); added to what it has"""
+  tags: [String!] = null
 }
 
 """
@@ -6595,9 +6820,6 @@ One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions
 """
 type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity") {
   id: ID!
-
-  """When it expires (a lot, a prep); only for a kind that EXPIRES"""
-  expiresOn: Date
   createdAt: DateTime!
   kind: EntityKind!
 
@@ -6639,15 +6861,20 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
   attributes: JSON!
 
   """
-  The kinds it bears of its own (Mouse 7: YFP); only for a kind that CARRIES. Channel labelling counts them as part of the sample
+  When it expires: its own day (the column its kind marks), else its kind's; null when its kind does not expire or you are blind to it
   """
-  carries: [EntityKind!]!
+  expiresOn: Date
 
   """The attributes you are blind to: kept from you by a project it is in"""
   withheldAttributes: [String!]!
 
   """Each change of its attributes, oldest first: who set what, when"""
   attributeHistory: [AttributeChange!]!
+
+  """
+  Its relations, either end: those from it read by their label, those to it by their inverse. Archived ones are left out
+  """
+  relations: [Relation!]!
 
   """The data mentioning it: MEASURES (about it) and MARKS (where it is)"""
   mentions(verb: InstanceVerb = null, feature: String = null): [InstanceMention!]!
@@ -6757,6 +6984,11 @@ input EntityFilter {
   """Search by name (case-insensitive substring)"""
   search: String
 
+  """
+  Only entities a role admitting this can take: what recording an event offers for it
+  """
+  admittedBy: AdmittedByInput
+
   """Only the subjects a project's group sorted in"""
   inGroup: InGroupInput
 
@@ -6764,17 +6996,20 @@ input EntityFilter {
   has: [HasAttributeInput!]
 
   """
-  Only entities expiring on or before this date (their kind EXPIRES): the lots to use up or reorder
+  Only entities expiring on or before this date (their kind EXPIRES, on one day or each its own): the lots to use up or reorder
   """
   expiresBefore: Date
 
   """
-  Only entities carrying this kind of their own (its id): the mice with a YFP reporter
+  Only entities bearing this kind (its id), as their kind does or each its own: the mice with a YFP reporter
   """
-  carries: ID
+  bears: ID
 
   """Only entities of this kind (its id)"""
   kind: ID
+
+  """Only entities of one of these kinds (their ids); empty, any"""
+  kinds: [ID!]
 
   """Only entities of this kind (its key)"""
   kindKey: String
@@ -6811,6 +7046,11 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
   label: String!
   description: String
   category: KindCategory!
+
+  """
+  The words it is filed under (`antibody`, `virus`): a protocol role can admit every kind carrying one
+  """
+  tags: [String!]!
   createdAt: DateTime!
 
   """
@@ -6848,6 +7088,16 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
 
   """What its entities record: genotype, sex"""
   attributes: [Parameter!]!
+
+  """
+  Columns taken away: hidden, their values kept on its entities; declared again, restored. An admin deletes one for good
+  """
+  archivedAttributes: [Parameter!]!
+
+  """
+  Relations its entities keep of types it no longer relates by: hidden, kept; related by again, shown. An admin deletes them for good
+  """
+  archivedRelations: [ArchivedRelation!]!
 
   """Its default measures: what a project's readout of it starts from"""
   measures: [ReadoutMeasure!]!
@@ -6893,6 +7143,9 @@ input EntityKindFilter {
   """Only kinds of these categories"""
   category: [KindCategory!]
 
+  """Only kinds carrying one of these tags"""
+  tags: [String!]
+
   """
   Only kinds that fluoresce (or, false, that do not): what a channel can detect
   """
@@ -6914,6 +7167,8 @@ input EntityOrder @oneOf {
   name: Ordering
   createdAt: Ordering
   id: Ordering
+
+  """When it expires: its own day, else its kind's"""
   expiresOn: Ordering
 }
 
@@ -7135,6 +7390,25 @@ input FeatureLinkableInput {
   What its descriptors must say, as a port's `requires`: `@mikro/annotation_kind` IN [POINT]. Only mikro's own structures take any
   """
   requires: [DescriptorConstraintInput!] = null
+}
+
+"""One feature of one thing a place may link to: `soma` of Neuron 7"""
+type FeatureOption {
+  """`<entity id>:<feature key>`, as `values` takes it back"""
+  value: String!
+
+  """`soma of Neuron 7`; the thing's name for the whole of it"""
+  label: String!
+
+  """
+  Its kind, why it is offered first (linked here, linked lately, made around the acquisition), and what the feature is
+  """
+  description: String
+
+  """Its kind's label"""
+  group: String!
+  entity: ID!
+  feature: String!
 }
 
 """
@@ -9266,15 +9540,20 @@ enum InstanceVerb {
 }
 
 """
-A microscope's optics, stored once by content: every element it has (alternatives included), the edges light can take, and the groups of which one is engaged at a time. The optics are immutable, the name is a label; an optikit state names it by `ref` and says how it was set
+An instrument, stored once by content. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, RIG: a scanner's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set
 """
 type Instrument @key(fields: "id", resolvable: true) {
   id: ID!
 
   """
-  `sha256:` of its canonical JSON: the same optics always get the same ref
+  `sha256:` of its canonical JSON: the same hardware always gets the same ref
   """
   ref: String!
+
+  """
+  OPTICAL (a light path, `graph`), or MR, CT, RIG (components, `deviceGraph`)
+  """
+  modality: InstrumentModality!
 
   """
   What the facility calls it (`updateInstrument`). Not part of its content
@@ -9284,11 +9563,25 @@ type Instrument @key(fields: "id", resolvable: true) {
   """When it was first stored"""
   createdAt: DateTime!
 
-  """Its elements, edges and groups"""
-  graph: LightpathGraph!
+  """The setup it is a revision of, if grouped. Not part of its content"""
+  setup: Setup
 
   """
-  The array datasets acquired on it: a microscope state at one of their anchors names it. Newest first
+  When its datasets were first acquired: where it starts as a revision. Null when none says
+  """
+  firstUsed: DateTime
+
+  """When its datasets were last acquired. Null when none says"""
+  lastUsed: DateTime
+
+  """Its light path: elements, edges and groups. Empty unless OPTICAL"""
+  graph: LightpathGraph!
+
+  """Its components, connections and groups. Null when OPTICAL"""
+  deviceGraph: DeviceGraph
+
+  """
+  The array datasets acquired on it: a state of its modality at one of their anchors names it. Newest first
   """
   datasets(pagination: OffsetPaginationInput = null): [ArrayDataset!]!
 
@@ -9311,6 +9604,15 @@ input InstrumentFilter {
 
   """Search by name or ref (case-insensitive substring)"""
   search: String
+
+  """Only the revisions of this setup"""
+  setup: ID
+
+  """True: only instruments in no setup; false: only grouped ones"""
+  ungrouped: Boolean
+
+  """Only instruments of these modalities"""
+  modality: [InstrumentModality!]
 }
 
 """
@@ -9320,6 +9622,16 @@ input InstrumentInput {
   elements: [OpticalElementInput!]!
   edges: [LightEdgeInput!]!
   groups: [ElementGroupInput!]! = []
+}
+
+"""
+What an instrument images or records with: OPTICAL is a light path (optikit states name it), MR, CT and RIG are component graphs (mr, ct and rig states name them)
+"""
+enum InstrumentModality {
+  OPTICAL
+  MR
+  CT
+  RIG
 }
 
 input InstrumentOrder @oneOf {
@@ -9449,11 +9761,29 @@ type KeyMap {
 }
 
 """
-One thing a kind does: FLUORESCES (its peaks), BINDS or BEARS a `target` kind; or a field each of its entities gets: EXPIRES (an expiry date), CARRIES (kinds of its own)
+One thing a kind does: FLUORESCES (its peaks), BINDS or BEARS a `target` kind, EXPIRES (on a day); the same for every one of its entities, or different for each, when `attribute` names the column holding each one's own
 """
 type KindBehaviour {
   id: ID!
   type: BehaviourType!
+
+  """
+  Different for each entity: the column holding each one's own (its peaks, the kinds it binds or bears, its expiry day)
+  """
+  attribute: String
+
+  """EXPIRES, the same for every one: the day they expire"""
+  expiresOn: Date
+
+  """
+  Whether it is different for each of the kind's entities: `attribute` names the column, or (RELATES) each one has relations of its own
+  """
+  perEntity: Boolean!
+
+  """
+  RELATES: the relation type; with a `target` every one relates to that kind
+  """
+  relation: RelationType
 
   """BINDS, BEARS: the kind it binds or bears"""
   target: EntityKind
@@ -9463,11 +9793,6 @@ type KindBehaviour {
 
   """FLUORESCES: its emission peak"""
   emission: Length
-
-  """
-  Whether it gives each of the kind's entities a field (EXPIRES, CARRIES) rather than stating a fact of the kind
-  """
-  perEntity: Boolean!
 }
 
 """
@@ -9587,6 +9912,18 @@ input KindIdentifierInput {
   accession: String!
 }
 
+"""A kind a place may be one of, best first"""
+type KindOption {
+  """The kind's id"""
+  value: ID!
+  label: String!
+
+  """
+  Why it is offered first: linked here, linked lately, things made around the acquisition
+  """
+  description: String
+}
+
 """
 A public database a kind can name its entry in: PUBCHEM (compounds), UNIPROT (proteins), FPBASE (fluorescent proteins, dyes), ANTIBODY_REGISTRY (antibodies, RRIDs)
 """
@@ -9595,6 +9932,14 @@ enum KindSource {
   UNIPROT
   FPBASE
   ANTIBODY_REGISTRY
+}
+
+"""A word kinds are filed under, and how many carry it"""
+type KindTag {
+  tag: String!
+
+  """How many kinds carry it"""
+  kinds: Int!
 }
 
 """
@@ -11584,6 +11929,12 @@ input MentionSourceInput {
   scalar: ID = null
 }
 
+"""Input for merging setups: their revisions move into one, the others go"""
+input MergeSetupsInput {
+  into: ID!
+  setups: [ID!]!
+}
+
 """
 An immutable collection of meshes, stored as one fabriks prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating meshes through GraphQL
 """
@@ -12274,12 +12625,17 @@ type MrState @key(fields: "id", resolvable: true) {
   The recorded scanner state: field, sequence timing and encoding as quantities, everything else as per-device named settings
   """
   state: MrStateGraph!
+
+  """The instrument the state names, null when it names none"""
+  instrument: Instrument
 }
 
 """
 The recorded MRI scanner state: the hardware truth at the moment of acquisition
 """
 type MrStateGraph {
+  instrument: String
+  components: [DeviceComponentState!]!
   fieldStrength: MagneticFluxDensity
   imagingFrequency: Frequency
   sequence: [MrScanningSequence!]!
@@ -12302,6 +12658,8 @@ type MrStateGraph {
 The recorded MRI scanner state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after the BIDS sidecar; everything else (scanner, coils, gradients) is per-device named settings. Geometry is a transformation edge and slice timing an acquisition window: neither belongs here
 """
 input MrStateInput {
+  instrument: String = null
+  components: [DeviceComponentStateInput!]! = []
   fieldStrength: MagneticFluxDensity = null
   imagingFrequency: Frequency = null
   sequence: [MrScanningSequence!]! = []
@@ -12318,6 +12676,7 @@ input MrStateInput {
   multibandFactor: Int = null
   diffusion: MrDiffusionInput = null
   devices: [DeviceStateInput!]! = []
+  instrumentGraph: DeviceGraphInput = null
 }
 
 type Mutation {
@@ -12817,9 +13176,43 @@ type Mutation {
   updateEntityKind(input: UpdateEntityKindInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
+  Add one feature to a kind (curators): a new part to link to, taking what it says may link to it
+  """
+  addKindFeature(input: AddKindFeatureInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
+
+  """
   Declare a kind's features (curators): the parts links name, what may be each, and how many
   """
   setKindFeatures(input: SetKindFeaturesInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
+
+  """
+  Delete an archived column of a kind and every value of it (admins): what archiving keeps
+  """
+  deleteKindAttribute(input: DeleteKindAttributeInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_admin"])
+
+  """
+  Declare a relation type (curators): a way entities relate, its inverse and the kinds it may point to
+  """
+  createRelationType(input: CreateRelationTypeInput!): RelationType! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
+
+  """Relabel a relation type or change the kinds it may point to (curators)"""
+  updateRelationType(input: UpdateRelationTypeInput!): RelationType! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
+
+  """Delete a relation type no kind and no relation uses (curators)"""
+  deleteRelationType(input: DeleteRelationTypeInput!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
+
+  """
+  Relate one entity to another by a type its kind relates by, each its own
+  """
+  createRelation(input: CreateRelationInput!): Relation! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete a relation"""
+  deleteRelation(input: DeleteRelationInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """
+  Delete the relations a kind's entities keep of a type it no longer relates by (admins): what archiving keeps
+  """
+  deleteKindRelations(input: DeleteKindRelationsInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_admin"])
 
   """Delete a kind nothing is of and nothing mentions"""
   deleteEntityKind(input: DeleteEntityKindInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
@@ -12831,7 +13224,7 @@ type Mutation {
   updateEntity(input: UpdateEntityInput!): Entity! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Delete an entity; refused while it has parts, mentions or participations unless `cascade`
+  Delete an entity; refused while it has parts, mentions, participations or relations unless `cascade`
   """
   deleteEntity(input: DeleteEntityInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
@@ -12980,6 +13373,32 @@ type Mutation {
   Store an instrument -- a microscope's optics, alternatives included -- by its content: the existing one when the same optics were stored before. Name it from an optikit state by its `ref`
   """
   ensureInstrument(input: InstrumentInput!): Instrument! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Store an MR, CT or rig instrument -- its components, wiring and groups -- by its content: the existing one when the same hardware was stored before. Name it from an mr, ct or rig state by its `ref`
+  """
+  ensureDeviceInstrument(input: DeviceInstrumentInput!): Instrument! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Make a setup -- a physical setup whose instruments are revisions of each other, e.g. 'Prisma, room 0.12' -- and group instruments in it
+  """
+  createSetup(input: CreateSetupInput!): Setup! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Rename or describe a setup"""
+  updateSetup(input: UpdateSetupInput!): Setup! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Put an instrument in a setup as a revision, move it to another, or take it out. Its ref stays
+  """
+  setInstrumentSetup(input: SetInstrumentSetupInput!): Instrument! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Merge setups: every revision moves into one, the emptied setups are deleted
+  """
+  mergeSetups(input: MergeSetupsInput!): Setup! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete a setup. Its instruments stay, ungrouped"""
+  deleteSetup(input: DeleteSetupInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Name an instrument, e.g. 'LSM 980, room 2.14'. The name is a label: its ref and optics stay
@@ -14259,6 +14678,7 @@ enum ParameterType {
   CHOICE
   DATE
   KINDS
+  PEAKS
 }
 
 """Temporary S3 credentials for reading a parquet object."""
@@ -15713,6 +16133,11 @@ type ProtocolRole {
   """The kinds it admits; with `categories` empty, any"""
   kinds: [EntityKind!]!
   categories: [KindCategory!]!
+
+  """
+  Kind tags it admits besides `kinds`: `antibody` takes an entity of any kind tagged so
+  """
+  tags: [String!]!
   min: Int!
   max: Int
 
@@ -15887,11 +16312,29 @@ type Query {
   """Get a kind by ID"""
   entityKind(id: ID!): EntityKind! @auth(required_scopes: ["mikro_read"])
 
+  """
+  The words kinds are filed under (`antibody`), most used first: what a protocol role can admit besides kinds
+  """
+  kindTags(search: String = null, categories: [KindCategory!] = null): [KindTag!]!
+
   """List entities: the things data is about and protocols happen to"""
   entities(filters: EntityFilter, ordering: [EntityOrder!]! = [], pagination: OffsetPaginationInput): [Entity!]! @auth(required_scopes: ["mikro_read"])
 
   """Get an entity by ID"""
   entity(id: ID!): Entity! @auth(required_scopes: ["mikro_read"])
+
+  """
+  List relation types: the curated ways entities relate (Synapses onto, Littermate of)
+  """
+  relationTypes(filters: RelationTypeFilter, pagination: OffsetPaginationInput): [RelationType!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a relation type by ID"""
+  relationType(id: ID!): RelationType! @auth(required_scopes: ["mikro_read"])
+
+  """
+  List relations between entities; archived ones (their source's kind no longer relates that way) are left out
+  """
+  relations(filters: RelationFilter, pagination: OffsetPaginationInput): [Relation!]! @auth(required_scopes: ["mikro_read"])
 
   """
   List instance mentions: data about a thing (MEASURES) or showing where it is (MARKS)
@@ -16022,11 +16465,19 @@ type Query {
   """Get a single fixture by ID"""
   fixture(id: ID!): Fixture! @auth(required_scopes: ["mikro_read"])
 
-  """List instruments (microscope optics, each stored once by its content)"""
+  """
+  List instruments (microscope optics, MR and CT scanners, ephys rigs; each stored once by its content)
+  """
   instruments(filters: InstrumentFilter, ordering: [InstrumentOrder!]! = [], pagination: OffsetPaginationInput): [Instrument!]! @auth(required_scopes: ["mikro_read"])
 
   """Get a single instrument by ID"""
   instrument(id: ID!): Instrument! @auth(required_scopes: ["mikro_read"])
+
+  """List setups (instruments grouped as revisions of one physical setup)"""
+  setups(filters: SetupFilter, ordering: [SetupOrder!]! = [], pagination: OffsetPaginationInput): [Setup!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a single setup by ID"""
+  setup(id: ID!): Setup! @auth(required_scopes: ["mikro_read"])
 
   """
   List sparse datasets (matrices over two enumerated axes, stored as anndata-spelled zarr groups)
@@ -16112,6 +16563,26 @@ type Query {
   Get statistics about grids: counts and time-bucketed series over the grids of the current organization
   """
   gridsStats(filters: GridFilter = null): GridStats! @auth(required_scopes: ["mikro_read"])
+
+  """
+  The kinds a place (a dataset, a shape) may be a thing of, best first: what it is now, kinds linked lately from places like it, kinds of things made around its acquisition
+  """
+  kindOptions(identifier: String!, id: ID!, search: String = null, limit: Int! = 20): [KindOption!]! @auth(required_scopes: ["mikro_read"])
+
+  """
+  The things of one kind a place may be of, best first: what it is now, linked lately, made around its acquisition (nearest first), then the newest
+  """
+  thingOptions(identifier: String!, id: ID!, kind: ID!, search: String = null, limit: Int! = 20): [ThingOption!]! @auth(required_scopes: ["mikro_read"])
+
+  """
+  A name for a new thing of a kind: its label and the next number (`Sample 13`)
+  """
+  nextThingName(kind: ID!): String! @auth(required_scopes: ["mikro_read"])
+
+  """
+  The features of things a place (a dataset, a shape: its identifier and id) may link to, as `soma of Neuron 7`, matching every word typed
+  """
+  featureOptions(identifier: String!, id: ID!, search: String = null, values: [String!] = null, limit: Int! = 30): [FeatureOption!]! @auth(required_scopes: ["mikro_read"])
 
   """
   A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful. Values are worked out on every read; blinded users get rows without them. Paged by entity id
@@ -16433,6 +16904,14 @@ type ReadoutMeasure {
   unit: String
   aggregate: ReadoutAggregate!
   range: ReadoutRange
+
+  """
+  SELF: the row's own feature; INSIDE: places inside the data the row is of
+  """
+  within: ReadoutWithin!
+
+  """Within INSIDE: the kind whose feature the places are"""
+  kind: ID
 }
 
 """
@@ -16466,6 +16945,16 @@ input ReadoutMeasureInput {
   """
   aggregate: ReadoutAggregate! = ONLY
   range: ReadoutRangeInput = null
+
+  """
+  SELF: the row's own feature; INSIDE: places inside the data the row is of, of `kind`'s `feature` (an AIS on an image of the sample)
+  """
+  within: ReadoutWithin! = SELF
+
+  """
+  Within INSIDE: the kind whose feature the places are (an AIS is a Neuron's)
+  """
+  kind: ID = null
 }
 
 """A measure's plausible range: a value outside it is warned of"""
@@ -16513,6 +17002,14 @@ type ReadoutTable {
   """
   withheld: Boolean!
   rows: [ReadoutRow!]!
+}
+
+"""
+Whose a readout measure reads: SELF, the row's own feature; INSIDE, the places inside the data it is of (an AIS marked on an image of the sample), by their kind and feature
+"""
+enum ReadoutWithin {
+  SELF
+  INSIDE
 }
 
 """
@@ -16578,6 +17075,116 @@ input RegistrationPathInput {
   transform: TransformInput = null
   name: String = null
   validity: PlacementValidity = null
+}
+
+"""Every one of a kind relates to a kind, by a relation type"""
+input RelatesInput {
+  """The relation type"""
+  relation: ID!
+
+  """
+  The kind every one relates to: a Purkinje cell projects to the deep cerebellar nuclei
+  """
+  target: ID!
+}
+
+"""
+One entity related to another by a relation type, at a feature of each if named. Hidden (kept) while its source's kind no longer relates that way
+"""
+type Relation @key(fields: "id", resolvable: true) {
+  id: ID!
+  type: RelationType!
+  source: Entity!
+  target: Entity!
+
+  """The source's feature it starts at; null, the whole thing"""
+  sourceFeature: String
+
+  """The target's feature it ends at; null, the whole thing"""
+  targetFeature: String
+
+  """The protocol event that shows it; null, it is asserted"""
+  event: ProtocolEvent
+  createdAt: DateTime!
+  creator: User
+}
+
+input RelationFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+  id: ID
+  AND: RelationFilter
+  OR: RelationFilter
+  NOT: RelationFilter
+  DISTINCT: Boolean
+
+  """Only relations of this type"""
+  type: ID
+
+  """Only relations this entity is at either end of"""
+  entity: ID
+
+  """Only relations from this entity"""
+  source: ID
+
+  """Only relations to this entity"""
+  target: ID
+}
+
+"""
+A curated way one entity relates to another: `Synapses onto` (read back `Receives synapses from`), `Littermate of` (the same both ways). Kinds take it up as a RELATES behaviour
+"""
+type RelationType @key(fields: "id", resolvable: true) {
+  id: ID!
+  label: String!
+
+  """How the target reads it; null, it reads the same both ways"""
+  inverseLabel: String
+  description: String
+  createdAt: DateTime!
+  creator: User
+
+  """The kinds it may point to; none, any"""
+  targets(filters: EntityKindFilter, ordering: [EntityKindOrder!]! = [], pagination: OffsetPaginationInput): [EntityKind!]!
+
+  """Whether it reads the same both ways"""
+  symmetric: Boolean!
+}
+
+input RelationTypeFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+  id: ID
+  AND: RelationTypeFilter
+  OR: RelationTypeFilter
+  NOT: RelationTypeFilter
+  DISTINCT: Boolean
+
+  """Search label and inverse label (case-insensitive substring)"""
+  search: String
+
+  """
+  Only types that may point to this kind: those naming it, and those pointing to any
+  """
+  pointsTo: ID
 }
 
 """Remove a volume from its atlas; the dataset stays"""
@@ -16812,12 +17419,17 @@ type RigState @key(fields: "id", resolvable: true) {
   The recorded rig state: clamp mode, holding level and the amplifier's measurements as quantities, everything else as per-device named settings
   """
   state: RigStateGraph!
+
+  """The instrument the state names, null when it names none"""
+  instrument: Instrument
 }
 
 """
 The recorded electrophysiology rig state: the hardware truth at the moment of acquisition
 """
 type RigStateGraph {
+  instrument: String
+  components: [DeviceComponentState!]!
   mode: ClampMode
   holdingPotential: ElectricPotential
   holdingCurrent: ElectricCurrent
@@ -16831,6 +17443,8 @@ type RigStateGraph {
 The recorded electrophysiology rig state: the hardware truth at the moment of acquisition. The common facts (clamp mode, holding level, access and membrane measurements, temperature) are first-class and quantity-typed; everything else is per-device named settings
 """
 input RigStateInput {
+  instrument: String = null
+  components: [DeviceComponentStateInput!]! = []
   mode: ClampMode = null
   holdingPotential: ElectricPotential = null
   holdingCurrent: ElectricCurrent = null
@@ -16838,6 +17452,7 @@ input RigStateInput {
   membraneCapacitance: Capacitance = null
   temperature: Temperature = null
   devices: [DeviceStateInput!]! = []
+  instrumentGraph: DeviceGraphInput = null
 }
 
 """
@@ -16857,6 +17472,7 @@ input RoleInput {
   direction: RoleDirection = null
   kinds: [ID!] = null
   categories: [KindCategory!] = null
+  tags: [String!] = null
   min: Int! = 0
   max: Int = null
   parameters: [ParameterInput!] = null
@@ -17996,6 +18612,14 @@ input SetDefaultSceneInput {
 }
 
 """
+Input for putting an instrument in a setup, moving it, or taking it out
+"""
+input SetInstrumentSetupInput {
+  instrument: ID!
+  setup: ID = null
+}
+
+"""
 Declare a kind's features, replacing the list. A feature links name stays; the links it holds keep fitting it
 """
 input SetKindFeaturesInput {
@@ -18057,6 +18681,51 @@ input SettingInput {
   number: Float = null
   text: String = null
   flag: Boolean = null
+}
+
+"""
+Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes
+"""
+type Setup @key(fields: "id", resolvable: true) {
+  id: ID!
+
+  """What the facility calls it"""
+  name: String!
+
+  """Free text about it"""
+  description: String
+
+  """When it was made"""
+  createdAt: DateTime!
+
+  """
+  Its instruments, oldest revision first: by when their datasets were first acquired, else by when they were stored
+  """
+  revisions: [Instrument!]!
+
+  """The array datasets acquired on any of its revisions. Newest first"""
+  datasets(pagination: OffsetPaginationInput = null): [ArrayDataset!]!
+
+  """How many datasets `datasets` lists"""
+  datasetCount: Int!
+}
+
+input SetupFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+  AND: SetupFilter
+  OR: SetupFilter
+  NOT: SetupFilter
+  DISTINCT: Boolean
+
+  """Search by name (case-insensitive substring)"""
+  search: String
+}
+
+input SetupOrder @oneOf {
+  createdAt: Ordering
+  name: Ordering
+  id: Ordering
 }
 
 """One shape and the label value it became"""
@@ -19464,6 +20133,18 @@ input TaskOrder @oneOf {
 """A temperature (``"310 K"``, ``"37 degC"``)."""
 scalar Temperature
 
+"""A thing of one kind a place may be of, best first"""
+type ThingOption {
+  """The entity's id"""
+  value: ID!
+  label: String!
+
+  """
+  Why it is offered first: linked here, linked lately, made around the acquisition
+  """
+  description: String
+}
+
 """The `Vector` scalar type represents a matrix values as specified by"""
 scalar ThreeDVector
 
@@ -20352,7 +21033,7 @@ input UpdateDistributionChartLayerInput {
 }
 
 """
-Rename or redescribe an entity, set its frame, attributes, expiry or carried kinds. What it is part of is fixed
+Rename or redescribe an entity, set its frame or attributes (its expiry, what it bears of its own: the columns its kind marks). What it is part of is fixed
 """
 input UpdateEntityInput {
   id: ID!
@@ -20362,14 +21043,6 @@ input UpdateEntityInput {
 
   """Values to set, merged into what it has; a null removes one"""
   attributes: JSON = null
-
-  """When it expires; only for a kind that EXPIRES; null clears"""
-  expiresOn: Date
-
-  """
-  Kinds it bears of its own (ids); only for a kind that CARRIES; replaces the list, [] clears
-  """
-  carries: [ID!] = null
 }
 
 """Relabel, redescribe or recategorize a kind. Its key is fixed"""
@@ -20380,7 +21053,7 @@ input UpdateEntityKindInput {
   category: KindCategory = null
 
   """
-  What it does (fluoresces, binds, bears, expires, carries); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing; a kind keeps expiring or carrying while its entities hold the field
+  What it does, for every one or each its own (then marking a column); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing. Taking away one that is each its own leaves its column and values
   """
   behaviours: [BehaviourInput!]
 
@@ -20395,9 +21068,12 @@ input UpdateEntityKindInput {
   identifiers: [KindIdentifierInput!]
 
   """
-  What its entities record; replaces the list. A held value keeps its key's type, unit and choice
+  What its entities record; replaces the list. A column left out is archived, its values kept; one declared again is restored. A held value keeps its key's type, unit and choice
   """
   attributes: [ParameterInput!] = null
+
+  """Words it is filed under (`antibody`, `virus`); replaces the list"""
+  tags: [String!] = null
 }
 
 """
@@ -20717,6 +21393,17 @@ input UpdateProtocolInput {
   change: String = null
 }
 
+"""Relabel a relation type or change what it may point to (curators)"""
+input UpdateRelationTypeInput {
+  id: ID!
+  label: String = null
+
+  """Null: it reads the same both ways"""
+  inverseLabel: String
+  description: String = null
+  targets: [ID!] = null
+}
+
 """
 Update an RGB layer's render settings. Every field is a patch: what is not sent keeps its current value
 """
@@ -20763,6 +21450,13 @@ input UpdateSeriesChartLayerInput {
   id: ID!
   lens: ID = null
   valueColumn: String = null
+}
+
+"""Input for renaming or describing a setup. Unset fields stay"""
+input UpdateSetupInput {
+  id: ID!
+  name: String = null
+  description: String = null
 }
 
 """Input for renaming or redescribing a sparse dataset"""
@@ -21303,7 +21997,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | ReadoutExport | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!
