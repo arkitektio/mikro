@@ -1,16 +1,16 @@
 {
-    "schema": "/tmp/claude-1000/s/763033860305/scratchpad/mg/schema.graphql",
-    "documents": "/tmp/claude-1000/s/763033860305/scratchpad/mg/graphql/**/**.graphql",
+    "schema": "http://jhnnsrs-lab/mikro/schema",
+    "documents": "graphql/**/**.graphql",
     "extensions": {
         "turms": {
             "domain": null,
-            "out_dir": "/tmp/claude-1000/s/763033860305/scratchpad/mg/out",
+            "out_dir": "mikro/api",
             "dump_configuration": true,
             "configuration_name": "project.json",
             "dump_schema": true,
             "schema_name": "schema.graphql",
             "generated_name": "schema.py",
-            "documents": "/tmp/claude-1000/s/763033860305/scratchpad/mg/graphql/**/**.graphql",
+            "documents": "graphql/**/**.graphql",
             "verbose": false,
             "exit_on_error": true,
             "allow_introspection": true,
@@ -50,7 +50,8 @@
                 "Angle": "kanne.scalars.Angle",
                 "ID": "rath.scalars.ID",
                 "ByteCount": "mikro.scalars.ByteCount",
-                "RowCount": "int"
+                "RowCount": "int",
+                "Date": "datetime.date"
             },
             "coercible_scalars": {},
             "coercible_inputs": {},

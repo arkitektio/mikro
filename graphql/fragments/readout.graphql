@@ -1,0 +1,44 @@
+# One measure of a project's readout: what it reads, on which feature, how it makes one value.
+fragment ReadoutMeasure on ReadoutMeasure {
+  key
+  label
+  feature
+  source
+  sourceKey
+  protocol
+  unit
+  aggregate
+}
+
+# One page of a readout read now: the version, the rows and their cells.
+fragment ReadoutPage on ReadoutTable {
+  total
+  withheld
+  readout {
+    id
+    version
+    slot
+    measures {
+      ...ReadoutMeasure
+    }
+  }
+  rows {
+    entity {
+      id
+      name
+      kind {
+        id
+        key
+      }
+    }
+    groups
+    cells {
+      measure
+      value
+      unit
+      code
+      count
+      warnings
+    }
+  }
+}

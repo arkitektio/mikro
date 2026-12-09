@@ -2452,7 +2452,9 @@ input BeamSplitterElementInput @unionElementOf(union: "OpticalElementInput", dis
   surfaces: [OpticalSurfaceInput!] = []
 }
 
-"""One thing a kind does: exactly one of fluoresces, binds, bears"""
+"""
+One thing a kind does: exactly one of fluoresces, binds, bears (facts of the kind), expires, carries (a field each of its entities gets)
+"""
 input BehaviourInput @oneOf {
   fluoresces: FluorescesInput
 
@@ -2465,15 +2467,25 @@ input BehaviourInput @oneOf {
   A kind it bears covalently: a conjugate's dye, the IgG of the species an antibody was raised in
   """
   bears: ID
+
+  """`true`: each of its entities (a lot, a prep) has an expiry date"""
+  expires: Boolean
+
+  """
+  `true`: each of its entities bears kinds of its own, chosen per entity (a reporter mouse)
+  """
+  carries: Boolean
 }
 
 """
-What a kind does, as channel labelling reads it: FLUORESCES (its peaks), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG)
+What a kind does. Facts of the kind, as channel labelling reads them: FLUORESCES (its peaks), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG). Fields of each of its entities: EXPIRES (each has an expiry date), CARRIES (each bears kinds chosen per entity: a reporter mouse)
 """
 enum BehaviourType {
   FLUORESCES
   BINDS
   BEARS
+  EXPIRES
+  CARRIES
 }
 
 """A structure and how deep below it"""
@@ -2602,8 +2614,8 @@ type BlindAttributes {
 Attributes of a kind blinded users are kept from, on the members and their parts
 """
 input BlindAttributesInput {
-  """The kind's key"""
-  kind: String!
+  """The kind (its id)"""
+  kind: ID!
   attributes: [String!]!
 }
 
@@ -2614,7 +2626,7 @@ enum BlindHide {
 }
 
 """
-A protocol blinded users are kept from: USED hides its values and reagents (and `roles`), ALL its events
+A protocol blinded users are kept from: USED hides its values and what was applied (and `roles`), ALL its events
 """
 type BlindTo {
   protocol: Protocol!
@@ -2623,13 +2635,13 @@ type BlindTo {
 }
 
 """
-A protocol blinded users are kept from: USED hides its values and reagents (and `roles`), ALL its events
+A protocol blinded users are kept from: USED hides its values and what was applied (and `roles`), ALL its events
 """
 input BlindToInput {
   protocol: ID!
   hide: BlindHide! = USED
 
-  """Roles withheld besides the reagents (USED)"""
+  """Roles withheld besides the APPLIED ones (USED)"""
   roles: [String!] = null
 }
 
@@ -3389,6 +3401,11 @@ type ClassMention @key(fields: "id", resolvable: true) {
   annotation: Annotation
   segmentation: CoordinateAnchor
   label: Int
+
+  """
+  Which feature of the kind: `general` (one of it), `soma` (a soma of one)
+  """
+  feature: String!
   createdAt: DateTime!
 }
 
@@ -3409,6 +3426,9 @@ input ClassMentionFilter {
 
   """Only mentions of this kind (its key)"""
   kindKey: String
+
+  """Only links to this feature of the kind (`general`, `soma`)"""
+  feature: String
 
   """Only mentions from this array dataset: its anchors and its mask labels"""
   dataset: ID
@@ -4561,6 +4581,11 @@ input CreateClassMentionInput {
   source: MentionSourceInput!
   kind: ID = null
   kindKey: String = null
+
+  """
+  Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
+  """
+  feature: String! = "general"
 }
 
 """
@@ -4633,6 +4658,12 @@ input CreateEntityInput {
 
   """Its values of what its kind declares: `{genotype: 'KO'}`"""
   attributes: JSON = null
+
+  """When it expires; only for a kind that EXPIRES"""
+  expiresOn: Date
+
+  """Kinds it bears of its own (ids); only for a kind that CARRIES"""
+  carries: [ID!] = null
 }
 
 """
@@ -4738,6 +4769,11 @@ input CreateInstanceMentionInput {
 
   """As `region`, by key (made as a REGION on first ask)"""
   regionKey: String = null
+
+  """
+  Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
+  """
+  feature: String! = "general"
 }
 
 """
@@ -5495,6 +5531,9 @@ input DatasetIdentifiesInput @unionElementOf(union: "IdentificationInput", discr
   validity: PlacementValidity = null
   dataset: ID!
 }
+
+"""Date (isoformat)"""
+scalar Date
 
 """Date with time (isoformat)"""
 scalar DateTime
@@ -6532,7 +6571,9 @@ input EnsureEntityKindInput {
   """What its entities are; an existing kind without one takes it"""
   category: KindCategory = null
 
-  """What it does (fluoresces, binds, bears); added to what it does"""
+  """
+  What it does (fluoresces, binds, bears, expires, carries); added to what it does
+  """
   behaviours: [BehaviourInput!]
 
   """
@@ -6554,6 +6595,9 @@ One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions
 """
 type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity") {
   id: ID!
+
+  """When it expires (a lot, a prep); only for a kind that EXPIRES"""
+  expiresOn: Date
   createdAt: DateTime!
   kind: EntityKind!
 
@@ -6594,6 +6638,11 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
   """Its values of what its kind declares; those you are blind to left out"""
   attributes: JSON!
 
+  """
+  The kinds it bears of its own (Mouse 7: YFP); only for a kind that CARRIES. Channel labelling counts them as part of the sample
+  """
+  carries: [EntityKind!]!
+
   """The attributes you are blind to: kept from you by a project it is in"""
   withheldAttributes: [String!]!
 
@@ -6601,7 +6650,12 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
   attributeHistory: [AttributeChange!]!
 
   """The data mentioning it: MEASURES (about it) and MARKS (where it is)"""
-  mentions(verb: InstanceVerb = null): [InstanceMention!]!
+  mentions(verb: InstanceVerb = null, feature: String = null): [InstanceMention!]!
+
+  """
+  Each feature its kind declares, `general` first, with the places that are it (MARKS) and the data about it (MEASURES)
+  """
+  features: [EntityFeature!]!
 
   """
   Its protocol events in time order, current versions only; `inherited` adds those of what it is part of
@@ -6657,6 +6711,19 @@ type EntityAtlasView {
   data: [EntityAtlasData!]!
 }
 
+"""
+One feature of an entity: the places that are it, and the data about it
+"""
+type EntityFeature {
+  feature: KindFeature!
+
+  """The shapes and mask labels that are it"""
+  marks: [InstanceMention!]!
+
+  """The data said to be about it"""
+  measures: [InstanceMention!]!
+}
+
 input EntityFilter {
   """
   Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
@@ -6695,6 +6762,16 @@ input EntityFilter {
 
   """Only entities holding each of these attribute values"""
   has: [HasAttributeInput!]
+
+  """
+  Only entities expiring on or before this date (their kind EXPIRES): the lots to use up or reorder
+  """
+  expiresBefore: Date
+
+  """
+  Only entities carrying this kind of their own (its id): the mice with a YFP reporter
+  """
+  carries: ID
 
   """Only entities of this kind (its id)"""
   kind: ID
@@ -6747,7 +6824,7 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
   smiles: String
 
   """
-  What it does: fluoresces, binds a kind, bears a kind. Channel labelling walks these
+  What it does: fluoresces, binds a kind, bears a kind (channel labelling walks these); expires, carries (fields of its entities)
   """
   behaviours: [KindBehaviour!]!
 
@@ -6772,10 +6849,18 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
   """What its entities record: genotype, sex"""
   attributes: [Parameter!]!
 
+  """Its default measures: what a project's readout of it starts from"""
+  measures: [ReadoutMeasure!]!
+
+  """
+  Its features, `general` (the whole thing) first: the parts a link names, `soma`, `ais.start`
+  """
+  features: [KindFeature!]!
+
   """
   Its class mentions: channels showing it, shapes and mask labels classified as one
   """
-  mentions(verb: ClassVerb = null): [ClassMention!]!
+  mentions(verb: ClassVerb = null, feature: String = null): [ClassMention!]!
 }
 
 input EntityKindFilter {
@@ -6829,6 +6914,7 @@ input EntityOrder @oneOf {
   name: Ordering
   createdAt: Ordering
   id: Ordering
+  expiresOn: Ordering
 }
 
 """Euler angles for 3D orientation"""
@@ -6858,7 +6944,7 @@ type EventRule {
   has: [AttributeCondition!]!
 
   """Another participant of that event is of this kind (a reagent's)"""
-  withKind: String
+  withKind: EntityKind
 
   """Another participant of that event is this entity (a lot)"""
   withEntity: ID
@@ -6877,8 +6963,8 @@ input EventRuleInput {
   """Attributes they hold: genotype = KO"""
   has: [AttributeConditionInput!] = null
 
-  """Another participant is of this kind (a reagent's)"""
-  withKind: String = null
+  """Another participant is of this kind (its id): a reagent's"""
+  withKind: ID = null
 
   """Another participant is this entity (a lot)"""
   withEntity: ID = null
@@ -7018,6 +7104,46 @@ type FabriksUploadGrant {
   originalFileName: String
   uploadFileName: String!
   uploadContentType: String
+}
+
+"""
+How many places may be one entity's feature: ONE (a start, a soma) or MANY (widths, puncta)
+"""
+enum FeatureCardinality {
+  ONE
+  MANY
+}
+
+"""
+What may be a feature: a structure (`@mikro/annotation`), and what its descriptors must say
+"""
+type FeatureLinkable {
+  identifier: String!
+  requires: [FeatureRequirement!]!
+}
+
+"""
+What may be a feature: a structure identifier and, for one of mikro's own, what its descriptors must say
+"""
+input FeatureLinkableInput {
+  """
+  `@mikro/annotation`, `@mikro/masklabel`, `@mikro/arraydataset`, or another service's (`@elektro/trace`)
+  """
+  identifier: String!
+
+  """
+  What its descriptors must say, as a port's `requires`: `@mikro/annotation_kind` IN [POINT]. Only mikro's own structures take any
+  """
+  requires: [DescriptorConstraintInput!] = null
+}
+
+"""
+One constraint a linkable's descriptors meet, as a rekuest port states its `requires`
+"""
+type FeatureRequirement {
+  key: String!
+  operator: DescriptorOperator!
+  value: JSON
 }
 
 """
@@ -9050,6 +9176,11 @@ type InstanceMention @key(fields: "id", resolvable: true) {
 
   """(MEASURES) Where in the entity the data was taken: a REGION kind"""
   region: EntityKind
+
+  """
+  Which feature of the entity: `general` (the whole thing), `soma`, `ais.start`
+  """
+  feature: String!
   createdAt: DateTime!
 
   """
@@ -9082,6 +9213,9 @@ input InstanceMentionFilter {
 
   """Only mentions of this entity"""
   entity: ID
+
+  """Only links to this feature (`general`, `soma`, `ais.start`)"""
+  feature: String
 
   """
   Only mentions of this entity or anything it is made of: all data of Mouse 7, its slices and cells
@@ -9315,7 +9449,7 @@ type KeyMap {
 }
 
 """
-One thing a kind does: FLUORESCES (its peaks), BINDS or BEARS a `target` kind
+One thing a kind does: FLUORESCES (its peaks), BINDS or BEARS a `target` kind; or a field each of its entities gets: EXPIRES (an expiry date), CARRIES (kinds of its own)
 """
 type KindBehaviour {
   id: ID!
@@ -9329,6 +9463,11 @@ type KindBehaviour {
 
   """FLUORESCES: its emission peak"""
   emission: Length
+
+  """
+  Whether it gives each of the kind's entities a field (EXPIRES, CARRIES) rather than stating a fact of the kind
+  """
+  perEntity: Boolean!
 }
 
 """
@@ -9379,6 +9518,50 @@ enum KindCategory {
   REGION
   REAGENT
   OTHER
+}
+
+"""
+A named part of a kind a link points at: `general` (the whole thing), `soma`, `ais.start`
+"""
+type KindFeature {
+  """Dotted under its parent: `ais.start`"""
+  key: String!
+  label: String
+
+  """What it is, for whoever links something to it: its definition"""
+  description: String
+
+  """How many places may be one entity's feature"""
+  cardinality: FeatureCardinality!
+
+  """
+  What may be it; empty takes anything. Data about the feature needs none of these
+  """
+  linkables: [FeatureLinkable!]!
+
+  """The feature it is part of, by key"""
+  parent: String
+
+  """Whether it is the implicit whole thing"""
+  general: Boolean!
+}
+
+"""One feature a kind declares"""
+input KindFeatureInput {
+  """
+  A lowercase word, or dotted under a feature declared before it: `soma`, `ais.start`. `general` narrows the whole thing
+  """
+  key: String!
+  label: String = null
+
+  """What it is, shown to whoever links something to it: its definition"""
+  description: String = null
+
+  """ONE: at most one place is it per entity"""
+  cardinality: FeatureCardinality! = MANY
+
+  """What may be it; none takes anything"""
+  linkables: [FeatureLinkableInput!] = null
 }
 
 """A kind's entry in a public database"""
@@ -11186,6 +11369,11 @@ input MeasuredInput {
 
   """As `region`, by key (made as a REGION on first ask)"""
   regionKey: String = null
+
+  """
+  Which feature of it the data is about: `general` (the whole thing), `soma`
+  """
+  feature: String! = "general"
 }
 
 """
@@ -11369,6 +11557,11 @@ input MentionLabelsInput {
   segmentation: ID!
   instances: [LabelInstanceInput!] = null
   classes: [LabelClassInput!] = null
+
+  """
+  The feature every label is (`general`, `soma`): stated once for the whole mask
+  """
+  feature: String! = "general"
 }
 
 """
@@ -12623,6 +12816,11 @@ type Mutation {
   """Relabel, redescribe or recategorize a kind"""
   updateEntityKind(input: UpdateEntityKindInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
+  """
+  Declare a kind's features (curators): the parts links name, what may be each, and how many
+  """
+  setKindFeatures(input: SetKindFeaturesInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
+
   """Delete a kind nothing is of and nothing mentions"""
   deleteEntityKind(input: DeleteEntityKindInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
@@ -12689,6 +12887,16 @@ type Mutation {
 
   """Pin a project to your home, or unpin it"""
   pinProject(input: PinProjectInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Set what a project's members are read by: its readout's rows and measures, as a new version (unless nothing changed). Its owner only
+  """
+  setProjectReadout(input: SetProjectReadoutInput!): ProjectReadout! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Say a table is what a project's readout read (its version, how many members): what an export does once it has written the table. Refused to anyone blind to the project
+  """
+  recordReadoutExport(input: RecordReadoutExportInput!): ReadoutExport! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
   Make a project or change its design in one go: name, layout (slots that decide what may be in it, and whom a rule brings in), groups (sorted by recorded events), members to add, users to keep blind
@@ -14050,6 +14258,7 @@ enum ParameterType {
   BOOL
   CHOICE
   DATE
+  KINDS
 }
 
 """Temporary S3 credentials for reading a parquet object."""
@@ -14172,12 +14381,19 @@ type Participant @key(fields: "id", resolvable: true) {
 }
 
 """
-An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kindKey`, `name`)
+An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`)
 """
 input ParticipantInput {
   role: String!
   entity: ID = null
   parameters: JSON = null
+
+  """(OUT) a new entity's kind (its id)"""
+  kind: ID = null
+
+  """
+  (OUT) a new entity's kind by key, made on first ask: for apps; else `kind`
+  """
   kindKey: String = null
   name: String = null
   partOf: ID = null
@@ -15099,6 +15315,17 @@ type Project @key(fields: "id", resolvable: true) @identified(by: "@mikro/projec
   owned: Boolean!
 
   """
+  Its current readout: the measures its members are read by; `readoutTable` reads them
+  """
+  readout: ProjectReadout
+
+  """Its readout written out as tables, newest first"""
+  readoutExports: [ReadoutExport!]!
+
+  """Every version of its readout, newest first"""
+  readouts: [ProjectReadout!]!
+
+  """
   Who was kept blind to it, and when that was lifted; for its owner, else only your own
   """
   blindings: [ProjectBlinding!]!
@@ -15219,12 +15446,26 @@ input ProjectOrder @oneOf {
 }
 
 """
+One version of a project's readout: its rows (a slot's members) and its measures. Values are read, never stored
+"""
+type ProjectReadout {
+  id: ID!
+  version: Int!
+  slot: String
+  measures: [ReadoutMeasure!]!
+  creator: User
+  createdAt: DateTime!
+}
+
+"""
 A slot of a project's layout: which kinds go in, how many, and whom a rule brings in
 """
 type ProjectSlot {
   key: String!
   label: String
-  kinds: [String!]!
+
+  """The kinds that go in; with `categories` empty, any"""
+  kinds: [EntityKind!]!
   categories: [KindCategory!]!
   min: Int!
   max: Int
@@ -15245,7 +15486,9 @@ A slot: which kinds go in and how many; `include` brings in whom a rule picks
 input ProjectSlotInput {
   key: String!
   label: String = null
-  kinds: [String!] = null
+
+  """The kinds (their ids) that go in; with `categories` empty, any"""
+  kinds: [ID!] = null
   categories: [KindCategory!] = null
   min: Int! = 0
   max: Int = null
@@ -15317,6 +15560,9 @@ type Protocol @key(fields: "id", resolvable: true) @identified(by: "@mikro/proto
   """The parameters each event carries"""
   parameters: [Parameter!]!
 
+  """Every picture any of its versions showed: kept while the protocol is"""
+  media: [MediaStore!]!
+
   """Every version, newest first: who changed what, when"""
   versions: [ProtocolVersion!]!
 
@@ -15349,7 +15595,7 @@ type ProtocolEvent @key(fields: "id", resolvable: true) @identified(by: "@mikro/
   protocolVersion: ProtocolVersion!
 
   """
-  Who took part, in which role; reagents withheld from a user blind to what was used
+  Who took part, in which role; APPLIED roles withheld from a user blind to what was used
   """
   participants: [Participant!]!
 
@@ -15449,7 +15695,7 @@ input ProtocolFilter {
   uses: KindCategory
 
   """
-  Only protocols this entity can take part in: a role (IN) admits its kind, the implicit `reagent` role included
+  Only protocols this entity can take part in: a declared role (ACTED_ON or APPLIED) admits its kind; the implicit `applied` role counts for REAGENT kinds
   """
   playableBy: ID
 }
@@ -15463,7 +15709,9 @@ input ProtocolOrder @oneOf {
 type ProtocolRole {
   key: String!
   direction: RoleDirection!
-  kinds: [String!]!
+
+  """The kinds it admits; with `categories` empty, any"""
+  kinds: [EntityKind!]!
   categories: [KindCategory!]!
   min: Int!
   max: Int
@@ -15472,7 +15720,7 @@ type ProtocolRole {
   parameters: [Parameter!]!
 
   """
-  Every protocol has it without declaring it: `reagent`, the reagents used
+  Every protocol has it without declaring it: `applied`, what was applied, of any kind
   """
   implicit: Boolean!
 }
@@ -15499,6 +15747,9 @@ type ProtocolVersion {
   action: String
   roles: [ProtocolRole!]!
   parameters: [Parameter!]!
+
+  """The pictures its document shows (`media` of its `img` nodes), in order"""
+  media: [MediaStore!]!
 }
 
 """A provenance event for a model."""
@@ -15863,6 +16114,19 @@ type Query {
   gridsStats(filters: GridFilter = null): GridStats! @auth(required_scopes: ["mikro_read"])
 
   """
+  A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful. Values are worked out on every read; blinded users get rows without them. Paged by entity id
+  """
+  readoutTable(
+    project: ID!
+    version: Int = null
+    offset: Int! = 0
+    limit: Int! = 200
+
+    """Start after this entity: steady paging while members come and go"""
+    after: ID = null
+  ): ReadoutTable! @auth(required_scopes: ["mikro_read"])
+
+  """
   What a project design would do: how full each slot, how big each group, how many subjects unassigned or in conflict, or why it would be refused. Worked out and rolled back; nothing is saved
   """
   previewProjectDesign(input: DesignProjectInput!): ProjectDesignPreview! @auth(required_scopes: ["mikro_read"])
@@ -16101,6 +16365,156 @@ type Query {
 """The Color scalar type represents a color as a list of 4 values RGBA"""
 scalar RGBAColor
 
+"""How a readout makes one value of the many it may find"""
+enum ReadoutAggregate {
+  MEAN
+  MEDIAN
+  MIN
+  MAX
+  SUM
+  COUNT
+  LATEST
+  ONLY
+}
+
+"""One measure's value for one row, with what is wrong with it"""
+type ReadoutCell {
+  """The measure's key"""
+  measure: String!
+
+  """Its number, in `unit`"""
+  value: Float
+  unit: String
+
+  """Its code, where it is one"""
+  code: String
+
+  """How many values were found"""
+  count: Int!
+
+  """
+  Why it has no value or one to doubt: several where it takes one, a unit that does not convert, outside the plausible range
+  """
+  warnings: [String!]!
+
+  """The scalars it was made of"""
+  scalars: [ID!]!
+}
+
+"""
+A readout written out as a table: which version, of how many members, into which table
+"""
+type ReadoutExport @key(fields: "id", resolvable: true) {
+  id: ID!
+  rows: Int!
+  createdAt: DateTime!
+  creator: User
+  table: TableDataset!
+
+  """The version it read"""
+  readout: ProjectReadout!
+}
+
+"""
+One measure of a readout (or a kind's default): what it reads, on which feature, and how it makes one value
+"""
+type ReadoutMeasure {
+  key: String!
+  label: String
+  description: String
+  feature: String!
+  source: ReadoutSource!
+
+  """The scalars' key (`ais_suite/ais_length`) or the attribute's"""
+  sourceKey: String
+
+  """Only data recorded by a measurement following it"""
+  protocol: ID
+  unit: String
+  aggregate: ReadoutAggregate!
+  range: ReadoutRange
+}
+
+"""
+One measure of a readout: what it reads, on which feature, and how it makes one value
+"""
+input ReadoutMeasureInput {
+  """Its column: `ais_length`"""
+  key: String!
+  label: String = null
+  description: String = null
+
+  """The feature of the row's entity it reads: `ais`"""
+  feature: String! = "general"
+
+  """
+  SCALAR: scalars of `source_key` about the feature (or derived from a shape that is it); ATTRIBUTE: the entity's attribute `source_key`; MARKS: how many places are it
+  """
+  source: ReadoutSource!
+
+  """The scalars' key (`ais_suite/ais_length`) or the attribute's"""
+  sourceKey: String = null
+
+  """Only data recorded by a measurement following this protocol"""
+  protocol: ID = null
+
+  """The unit to give it in; the first value's when none"""
+  unit: String = null
+
+  """
+  How many values make one: ONLY refuses more than one, LATEST takes the newest, MEAN…
+  """
+  aggregate: ReadoutAggregate! = ONLY
+  range: ReadoutRangeInput = null
+}
+
+"""A measure's plausible range: a value outside it is warned of"""
+type ReadoutRange {
+  min: Float
+  max: Float
+}
+
+"""
+A measure's plausible range: a value outside it is warned of, not dropped
+"""
+input ReadoutRangeInput {
+  min: Float = null
+  max: Float = null
+}
+
+"""One member of a readout and its values"""
+type ReadoutRow {
+  entity: Entity!
+
+  """The groups it fell in"""
+  groups: [String!]!
+  cells: [ReadoutCell!]!
+}
+
+"""Where a readout's values come from"""
+enum ReadoutSource {
+  SCALAR
+  ATTRIBUTE
+  MARKS
+}
+
+"""
+A project's readout read now: one row per member, one cell per measure. Paged by entity id, as an export reads it
+"""
+type ReadoutTable {
+  """The version read; none when the project has no readout yet"""
+  readout: ProjectReadout
+
+  """How many rows it has in all"""
+  total: Int!
+
+  """
+  Whether you are blind to the project: its rows come without values or groups
+  """
+  withheld: Boolean!
+  rows: [ReadoutRow!]!
+}
+
 """
 One time data was acquired; `supersedes` corrects a record, with `retracts` withdraws it
 """
@@ -16132,6 +16546,20 @@ input RecordProtocolEventInput {
   note: String = null
   supersedes: ID = null
   retracts: Boolean! = false
+}
+
+"""
+Say a table is what a readout read: the version, and how many members. Refused to anyone blind to its project
+"""
+input RecordReadoutExportInput {
+  """The readout version it read"""
+  readout: ID!
+
+  """The table it wrote"""
+  table: ID!
+
+  """How many members it read"""
+  rows: Int!
 }
 
 input RefreshUploadInput {
@@ -16412,19 +16840,22 @@ input RigStateInput {
   devices: [DeviceStateInput!]! = []
 }
 
-"""Whether a role takes entities in, or brings them out"""
+"""
+How a role takes part: ACTED_ON (the event happens to it and it carries on: the mouse injected, the slice stained), APPLIED (put in or used up: the virus lot, the antibody, the fixative), OUT (made by the event: the slices cut)
+"""
 enum RoleDirection {
-  IN
+  ACTED_ON
+  APPLIED
   OUT
 }
 
 """
-A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many
+A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many
 """
 input RoleInput {
   key: String!
-  direction: RoleDirection! = IN
-  kinds: [String!] = null
+  direction: RoleDirection = null
+  kinds: [ID!] = null
   categories: [KindCategory!] = null
   min: Int! = 0
   max: Int = null
@@ -17564,6 +17995,19 @@ input SetDefaultSceneInput {
   scene: ID = null
 }
 
+"""
+Declare a kind's features, replacing the list. A feature links name stays; the links it holds keep fitting it
+"""
+input SetKindFeaturesInput {
+  kind: ID!
+  features: [KindFeatureInput!]!
+
+  """
+  Its default measures, replacing the list: what a project's readout of it starts from. Left out, they stay (and must still read declared features)
+  """
+  measures: [ReadoutMeasureInput!] = null
+}
+
 """Nominate the scene to open for a lens, and take its thumbnail from"""
 input SetLensDefaultSceneInput {
   """The lens to nominate a scene for"""
@@ -17580,6 +18024,19 @@ input SetPositionLabelInput {
 
   """What to call them, or null (or blank) to remove the name"""
   label: String = null
+}
+
+"""
+A new version of a project's readout: its rows (a slot's members) and its measures. Its owner only
+"""
+input SetProjectReadoutInput {
+  project: ID!
+
+  """
+  The slot whose members are its rows; the first slot's (or every member) when none
+  """
+  slot: String = null
+  measures: [ReadoutMeasureInput!]!
 }
 
 """One named device setting, exactly one value slot filled"""
@@ -19895,7 +20352,7 @@ input UpdateDistributionChartLayerInput {
 }
 
 """
-Rename or redescribe an entity, set its frame or attributes. What it is part of is fixed
+Rename or redescribe an entity, set its frame, attributes, expiry or carried kinds. What it is part of is fixed
 """
 input UpdateEntityInput {
   id: ID!
@@ -19905,6 +20362,14 @@ input UpdateEntityInput {
 
   """Values to set, merged into what it has; a null removes one"""
   attributes: JSON = null
+
+  """When it expires; only for a kind that EXPIRES; null clears"""
+  expiresOn: Date
+
+  """
+  Kinds it bears of its own (ids); only for a kind that CARRIES; replaces the list, [] clears
+  """
+  carries: [ID!] = null
 }
 
 """Relabel, redescribe or recategorize a kind. Its key is fixed"""
@@ -19915,7 +20380,7 @@ input UpdateEntityKindInput {
   category: KindCategory = null
 
   """
-  What it does (fluoresces, binds, bears); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing
+  What it does (fluoresces, binds, bears, expires, carries); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing; a kind keeps expiring or carrying while its entities hold the field
   """
   behaviours: [BehaviourInput!]
 
@@ -20838,7 +21303,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | ReadoutExport | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

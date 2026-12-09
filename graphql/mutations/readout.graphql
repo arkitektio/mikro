@@ -1,0 +1,21 @@
+# Say a table is what a readout version read: an export's last step.
+mutation RecordReadoutExport($input: RecordReadoutExportInput!) {
+  recordReadoutExport(input: $input) {
+    id
+    rows
+    readout {
+      version
+    }
+  }
+}
+
+# A new version of a project's readout: its rows (a slot's members) and measures. Its owner only.
+mutation SetProjectReadout($input: SetProjectReadoutInput!) {
+  setProjectReadout(input: $input) {
+    id
+    version
+    measures {
+      ...ReadoutMeasure
+    }
+  }
+}

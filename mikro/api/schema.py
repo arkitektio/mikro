@@ -1,6 +1,5 @@
 import builtins
-from collections.abc import AsyncIterator, Iterable, Iterator
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from kanne.scalars import Angle, Capacitance, Duration, ElectricCharge, ElectricCurrent, ElectricPotential, ElectricalResistance, Frequency, GenericQuantity, Length, MagneticFluxDensity, Power, Temperature, Unit
 from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, ByteCount, ByteCountCoercible, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, ParquetCoercible, ParquetLike, RGBAColor, SporadikCoercible, SporadikLike, ThreeDVector
@@ -8,41 +7,39 @@ from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, Coordinate
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from rath.task import TaskLike
-from typing import Annotated, Any, ClassVar, Literal
+from typing import Annotated, Any, AsyncIterator, ClassVar, Iterable, Iterator, Literal
 
 class Deprecated:
     """Marks a field as deprecated, carrying the GraphQL deprecation reason."""
 
-    def __init__(self, reason: str | None=None) -> None:
+    def __init__(self, reason=None):
         self.reason = reason
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return 'Deprecated(' + repr(self.reason) + ')'
 
 class GraphQLDefault:
     """Records a GraphQL field schema default value. The client omits the field so the server applies its own default; this preserves the value for introspection."""
 
-    def __init__(self, value: object) -> None:
+    def __init__(self, value):
         self.value = value
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return 'GraphQLDefault(' + repr(self.value) + ')'
 
 class UnsetType:
     """Sentinel for arguments the caller did not provide. Such fields are omitted on serialization so the GraphQL server applies its own default."""
-    _instance: 'UnsetType | None' = None
+    _instance = None
 
-    def __new__(cls) -> 'UnsetType':
-        instance = cls._instance
-        if instance is None:
-            instance = super().__new__(cls)
-            cls._instance = instance
-        return instance
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return 'UNSET'
 
-    def __bool__(self) -> bool:
+    def __bool__(self):
         return False
 UNSET = UnsetType()
 
@@ -195,10 +192,12 @@ class AxisType(str, Enum):
     __str__ = str.__str__
 
 class BehaviourType(str, Enum):
-    """What a kind does, as channel labelling reads it: FLUORESCES (its peaks), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG)"""
+    """What a kind does. Facts of the kind, as channel labelling reads them: FLUORESCES (its peaks), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG). Fields of each of its entities: EXPIRES (each has an expiry date), CARRIES (each bears kinds chosen per entity: a reporter mouse)"""
     FLUORESCES = 'FLUORESCES'
     BINDS = 'BINDS'
     BEARS = 'BEARS'
+    EXPIRES = 'EXPIRES'
+    CARRIES = 'CARRIES'
     __str__ = str.__str__
 
 class Blending(str, Enum):
@@ -704,6 +703,7 @@ class ParameterType(str, Enum):
     BOOL = 'BOOL'
     CHOICE = 'CHOICE'
     DATE = 'DATE'
+    KINDS = 'KINDS'
     __str__ = str.__str__
 
 class PartKind(str, Enum):
@@ -806,9 +806,29 @@ class PulseKind(str, Enum):
     OTHER = 'OTHER'
     __str__ = str.__str__
 
+class ReadoutAggregate(str, Enum):
+    """How a readout makes one value of the many it may find"""
+    MEAN = 'MEAN'
+    MEDIAN = 'MEDIAN'
+    MIN = 'MIN'
+    MAX = 'MAX'
+    SUM = 'SUM'
+    COUNT = 'COUNT'
+    LATEST = 'LATEST'
+    ONLY = 'ONLY'
+    __str__ = str.__str__
+
+class ReadoutSource(str, Enum):
+    """Where a readout's values come from"""
+    SCALAR = 'SCALAR'
+    ATTRIBUTE = 'ATTRIBUTE'
+    MARKS = 'MARKS'
+    __str__ = str.__str__
+
 class RoleDirection(str, Enum):
-    """Whether a role takes entities in, or brings them out"""
-    IN = 'IN'
+    """How a role takes part: ACTED_ON (the event happens to it and it carries on: the mouse injected, the slice stained), APPLIED (put in or used up: the virus lot, the antibody, the fixative), OUT (made by the event: the slices cut)"""
+    ACTED_ON = 'ACTED_ON'
+    APPLIED = 'APPLIED'
     OUT = 'OUT'
     __str__ = str.__str__
 
@@ -953,7 +973,7 @@ class AffineTransformInput(BaseModel):
     kind: Literal['AFFINE'] = Field(default='AFFINE')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -965,7 +985,7 @@ class AnnotationCollectionDerivedFromInput(BaseModel):
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
     labels: tuple['ShapeLabelInput', ...] | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -976,7 +996,7 @@ class AnnotationCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -987,7 +1007,7 @@ class AnnotationCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -998,7 +1018,7 @@ class AnnotationDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1016,7 +1036,7 @@ class ApertureElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1040,7 +1060,7 @@ class BeamSplitterElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1049,7 +1069,7 @@ class ByDimensionTransformInput(BaseModel):
     kind: Literal['BY_DIMENSION'] = Field(default='BY_DIMENSION')
     parts: tuple['DimensionPartInput', ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1069,7 +1089,7 @@ class CCDElementInput(BaseModel):
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None)
     resolution: tuple[int, ...] | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1085,7 +1105,7 @@ class ColumnColorByInput(BaseModel):
     join_path: Annotated[tuple['JoinStepInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('join_path', 'joinPath'), serialization_alias='joinPath', default=None)
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1096,7 +1116,7 @@ class CoordinateSystemDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     coordinate_system: ID = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1120,7 +1140,7 @@ class CustomElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1131,7 +1151,7 @@ class DatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1142,7 +1162,7 @@ class DatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1153,7 +1173,7 @@ class DatasetIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     dataset: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1172,7 +1192,7 @@ class DetectorElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nepd_w_per_sqrt_hz: float | None = Field(validation_alias=AliasChoices('nepd_w_per_sqrt_hz', 'nepdWPerSqrtHz'), serialization_alias='nepdWPerSqrtHz', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1195,7 +1215,7 @@ class FilterElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1210,7 +1230,7 @@ class GraphColorByInput(GraphColorByInputTrait, BaseModel):
     target: Annotated[GraphTarget | None, GraphQLDefault('NODE')] = None
     'Default: NODE'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1218,7 +1238,7 @@ class IdentityTransformInput(BaseModel):
     """The fields an IDENTITY member of TransformInput reads -- only the discriminator, the map having no parameters. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['IDENTITY'] = Field(default='IDENTITY')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1238,7 +1258,7 @@ class LampElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1263,7 +1283,7 @@ class LaserElementInput(BaseModel):
     has_pockels_cell: bool | None = Field(validation_alias=AliasChoices('has_pockels_cell', 'hasPockelsCell'), serialization_alias='hasPockelsCell', default=None)
     has_q_switch: bool | None = Field(validation_alias=AliasChoices('has_q_switch', 'hasQSwitch'), serialization_alias='hasQSwitch', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1274,7 +1294,7 @@ class LensDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     lens: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1295,7 +1315,7 @@ class LensElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1305,7 +1325,7 @@ class MapAxisTransformInput(BaseModel):
     input_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('input_axes', 'inputAxes'), serialization_alias='inputAxes')
     output_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('output_axes', 'outputAxes'), serialization_alias='outputAxes')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1316,7 +1336,7 @@ class MeshCollectionDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1327,7 +1347,7 @@ class MeshCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1338,7 +1358,7 @@ class MeshCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1350,7 +1370,7 @@ class MeshObjectDerivedFromInput(BaseModel):
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
     mesh_object: int = Field(validation_alias=AliasChoices('mesh_object', 'meshObject'), serialization_alias='meshObject')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1373,7 +1393,7 @@ class MirrorElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1384,7 +1404,7 @@ class NetworkCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1393,7 +1413,7 @@ class NetworkCollectionNodesIdentifiesInput(BaseModel):
     kind: Literal['NETWORK_COLLECTION_NODES'] = Field(default='NETWORK_COLLECTION_NODES')
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1419,7 +1439,7 @@ class ObjectiveElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1438,7 +1458,7 @@ class OtherElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1458,7 +1478,7 @@ class OtherSourceElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1476,7 +1496,7 @@ class PinholeElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1495,7 +1515,7 @@ class PolarizerElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     extinction_ratio: float | None = Field(validation_alias=AliasChoices('extinction_ratio', 'extinctionRatio'), serialization_alias='extinctionRatio', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1504,7 +1524,7 @@ class RotationTransformInput(BaseModel):
     kind: Literal['ROTATION'] = Field(default='ROTATION')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1523,7 +1543,7 @@ class SampleElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1532,7 +1552,7 @@ class ScaleTransformInput(BaseModel):
     kind: Literal['SCALE'] = Field(default='SCALE')
     scale: tuple[float, ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1551,7 +1571,7 @@ class ShutterElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     shutter_type: str | None = Field(validation_alias=AliasChoices('shutter_type', 'shutterType'), serialization_alias='shutterType', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1564,7 +1584,7 @@ class SparseColorByInput(SparseColorByInputTrait, BaseModel):
     label: str | None = None
     lens: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1575,7 +1595,7 @@ class TableDatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1586,7 +1606,7 @@ class TableDatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1595,7 +1615,7 @@ class TableIdentifiesInput(BaseModel):
     kind: Literal['TABLE'] = Field(default='TABLE')
     table: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1604,7 +1624,7 @@ class TranslationTransformInput(BaseModel):
     kind: Literal['TRANSLATION'] = Field(default='TRANSLATION')
     translation: tuple[float, ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1613,7 +1633,7 @@ class UnmappableTransformInput(BaseModel):
     kind: Literal['UNMAPPABLE'] = Field(default='UNMAPPABLE')
     reason: str | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1633,7 +1653,7 @@ class WaveplateElementInput(BaseModel):
     retardance: float | None = None
     design_wavelength: Length | None = Field(validation_alias=AliasChoices('design_wavelength', 'designWavelength'), serialization_alias='designWavelength', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1910,7 +1930,17 @@ class BehaviourInputBears(BaseModel):
     """A kind it bears covalently: a conjugate's dye, the IgG of the species an antibody was raised in"""
     bears: ID = Field(description="A kind it bears covalently: a conjugate's dye, the IgG of the species an antibody was raised in")
     model_config = ConfigDict(frozen=True, extra='forbid')
-BehaviourInput = BehaviourInputFluoresces | BehaviourInputBinds | BehaviourInputBears
+
+class BehaviourInputExpires(BaseModel):
+    """`true`: each of its entities (a lot, a prep) has an expiry date"""
+    expires: bool = Field(description='`true`: each of its entities (a lot, a prep) has an expiry date')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class BehaviourInputCarries(BaseModel):
+    """`true`: each of its entities bears kinds of its own, chosen per entity (a reporter mouse)"""
+    carries: bool = Field(description='`true`: each of its entities bears kinds of its own, chosen per entity (a reporter mouse)')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+BehaviourInput = BehaviourInputFluoresces | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputCarries
 
 class BelowInput(BaseModel):
     """A structure and how deep below it"""
@@ -1921,16 +1951,16 @@ class BelowInput(BaseModel):
 
 class BlindAttributesInput(BaseModel):
     """Attributes of a kind blinded users are kept from, on the members and their parts"""
-    kind: str = Field(description="The kind's key")
+    kind: ID = Field(description='The kind (its id)')
     attributes: tuple[str, ...]
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BlindToInput(BaseModel):
-    """A protocol blinded users are kept from: USED hides its values and reagents (and `roles`), ALL its events"""
+    """A protocol blinded users are kept from: USED hides its values and what was applied (and `roles`), ALL its events"""
     protocol: ID
     hide: Annotated[BlindHide | None, GraphQLDefault('USED')] = None
     'Default: USED'
-    roles: tuple[str, ...] | None = Field(default=None, description='Roles withheld besides the reagents (USED)')
+    roles: tuple[str, ...] | None = Field(default=None, description='Roles withheld besides the APPLIED ones (USED)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BoundingBoxInput(BaseModel):
@@ -2017,6 +2047,7 @@ class ClassMentionFilter(BaseModel):
     verb: ClassVerb | None = Field(default=None, description='Only mentions saying this')
     kind: ID | None = Field(default=None, description='Only mentions of this kind (its id)')
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only mentions of this kind (its key)')
+    feature: str | None = Field(default=None, description='Only links to this feature of the kind (`general`, `soma`)')
     dataset: ID | None = Field(default=None, description='Only mentions from this array dataset: its anchors and its mask labels')
     annotation_collection: ID | None = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection', default=None, description='Only mentions from shapes of this annotation collection')
     annotation: ID | None = Field(default=None, description='Only mentions from this shape')
@@ -2291,6 +2322,8 @@ class CreateClassMentionInput(BaseModel):
     source: 'MentionSourceInput'
     kind: ID | None = None
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None)
+    feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)')
+    'Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)\nDefault: general'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateCoordinateAnchorInput(BaseModel):
@@ -2336,6 +2369,8 @@ class CreateEntityInput(BaseModel):
     reference: str | None = Field(default=None, description="Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's")
     description: str | None = None
     attributes: Any | None = Field(default=None, description="Its values of what its kind declares: `{genotype: 'KO'}`")
+    expires_on: date | None = Field(validation_alias=AliasChoices('expires_on', 'expiresOn'), serialization_alias='expiresOn', default=None, description='When it expires; only for a kind that EXPIRES')
+    carries: tuple[ID, ...] | None = Field(default=None, description='Kinds it bears of its own (ids); only for a kind that CARRIES')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateFixtureInput(BaseModel):
@@ -2410,6 +2445,8 @@ class CreateInstanceMentionInput(BaseModel):
     measurement: ID | None = Field(default=None, description='(MEASURES from an anchor) The measurement that acquired the data')
     region: ID | None = Field(default=None, description="(MEASURES from an anchor) Where in the entity: a REGION kind's id")
     region_key: str | None = Field(validation_alias=AliasChoices('region_key', 'regionKey'), serialization_alias='regionKey', default=None, description='As `region`, by key (made as a REGION on first ask)')
+    feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)')
+    'Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)\nDefault: general'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateIntensityLayerInput(BaseModel):
@@ -3115,7 +3152,7 @@ class EnsureEntityKindInput(BaseModel):
     label: str | None = None
     description: str | None = None
     category: KindCategory | None = Field(default=None, description='What its entities are; an existing kind without one takes it')
-    behaviours: tuple[BehaviourInput, ...] | None = Field(default=None, description='What it does (fluoresces, binds, bears); added to what it does')
+    behaviours: tuple[BehaviourInput, ...] | None = Field(default=None, description='What it does (fluoresces, binds, bears, expires, carries); added to what it does')
     smiles: str | None = Field(default=None, description="Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'")
     identifiers: tuple['KindIdentifierInput', ...] | None = Field(default=None, description='Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has')
     attributes: tuple['ParameterInput', ...] | None = Field(default=None, description='What its entities record (genotype, sex); set if it declares none yet')
@@ -3139,6 +3176,8 @@ class EntityFilter(BaseModel):
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     in_group: 'InGroupInput | None' = Field(validation_alias=AliasChoices('in_group', 'inGroup'), serialization_alias='inGroup', default=None, description="Only the subjects a project's group sorted in")
     has: tuple['HasAttributeInput', ...] | None = Field(default=None, description='Only entities holding each of these attribute values')
+    expires_before: date | None = Field(validation_alias=AliasChoices('expires_before', 'expiresBefore'), serialization_alias='expiresBefore', default=None, description='Only entities expiring on or before this date (their kind EXPIRES): the lots to use up or reorder')
+    carries: ID | None = Field(default=None, description='Only entities carrying this kind of their own (its id): the mice with a YFP reporter')
     kind: ID | None = Field(default=None, description='Only entities of this kind (its id)')
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only entities of this kind (its key)')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only entities whose kind is of these categories: SUBJECT, SPECIMEN, ...')
@@ -3181,7 +3220,7 @@ class EventRuleInput(BaseModel):
     role: str | None = None
     where: tuple['RuleConditionInput', ...] | None = None
     has: tuple[AttributeConditionInput, ...] | None = Field(default=None, description='Attributes they hold: genotype = KO')
-    with_kind: str | None = Field(validation_alias=AliasChoices('with_kind', 'withKind'), serialization_alias='withKind', default=None, description="Another participant is of this kind (a reagent's)")
+    with_kind: ID | None = Field(validation_alias=AliasChoices('with_kind', 'withKind'), serialization_alias='withKind', default=None, description="Another participant is of this kind (its id): a reagent's")
     with_entity: ID | None = Field(validation_alias=AliasChoices('with_entity', 'withEntity'), serialization_alias='withEntity', default=None, description='Another participant is this entity (a lot)')
     after: datetime | None = None
     before: datetime | None = None
@@ -3369,6 +3408,7 @@ class InstanceMentionFilter(BaseModel):
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     verb: InstanceVerb | None = Field(default=None, description='Only mentions saying this')
     entity: ID | None = Field(default=None, description='Only mentions of this entity')
+    feature: str | None = Field(default=None, description='Only links to this feature (`general`, `soma`, `ais.start`)')
     within: ID | None = Field(default=None, description='Only mentions of this entity or anything it is made of: all data of Mouse 7, its slices and cells')
     region: ID | None = Field(default=None, description="Only data taken in this region (a REGION kind's id)")
     measurement: ID | None = Field(default=None, description='Only data acquired by this measurement (any record of it)')
@@ -3627,6 +3667,8 @@ class MeasuredInput(BaseModel):
     entity: ID = Field(description='What it was taken of')
     region: ID | None = Field(default=None, description="Where in it: a REGION kind's id")
     region_key: str | None = Field(validation_alias=AliasChoices('region_key', 'regionKey'), serialization_alias='regionKey', default=None, description='As `region`, by key (made as a REGION on first ask)')
+    feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature of it the data is about: `general` (the whole thing), `soma`')
+    'Which feature of it the data is about: `general` (the whole thing), `soma`\nDefault: general'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeasurementEventFilter(BaseModel):
@@ -3655,6 +3697,8 @@ class MentionLabelsInput(BaseModel):
     segmentation: ID = Field(description="The anchor carrying the mask's Segmentation spoke")
     instances: tuple[LabelInstanceInput, ...] | None = None
     classes: tuple[LabelClassInput, ...] | None = None
+    feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='The feature every label is (`general`, `soma`): stated once for the whole mask')
+    'The feature every label is (`general`, `soma`): stated once for the whole mask\nDefault: general'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MentionSourceInput(BaseModel):
@@ -3844,11 +3888,12 @@ class PartOfInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ParticipantInput(BaseModel):
-    """An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kindKey`, `name`)"""
+    """An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`)"""
     role: str
     entity: ID | None = None
     parameters: Any | None = None
-    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None)
+    kind: ID | None = Field(default=None, description="(OUT) a new entity's kind (its id)")
+    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description="(OUT) a new entity's kind by key, made on first ask: for apps; else `kind`")
     name: str | None = None
     part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None)
     reference: str | None = None
@@ -3971,7 +4016,7 @@ class ProjectSlotInput(BaseModel):
     """A slot: which kinds go in and how many; `include` brings in whom a rule picks"""
     key: str
     label: str | None = None
-    kinds: tuple[str, ...] | None = None
+    kinds: tuple[ID, ...] | None = Field(default=None, description='The kinds (their ids) that go in; with `categories` empty, any')
     categories: tuple[KindCategory, ...] | None = None
     min: Annotated[int | None, GraphQLDefault('0')] = None
     'Default: 0'
@@ -4015,7 +4060,29 @@ class ProtocolFilter(BaseModel):
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     uses: KindCategory | None = Field(default=None, description='Only protocols with a role admitting kinds of this category (REAGENT: those using reagents)')
-    playable_by: ID | None = Field(validation_alias=AliasChoices('playable_by', 'playableBy'), serialization_alias='playableBy', default=None, description='Only protocols this entity can take part in: a role (IN) admits its kind, the implicit `reagent` role included')
+    playable_by: ID | None = Field(validation_alias=AliasChoices('playable_by', 'playableBy'), serialization_alias='playableBy', default=None, description='Only protocols this entity can take part in: a declared role (ACTED_ON or APPLIED) admits its kind; the implicit `applied` role counts for REAGENT kinds')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ReadoutMeasureInput(BaseModel):
+    """One measure of a readout: what it reads, on which feature, and how it makes one value"""
+    key: str = Field(description='Its column: `ais_length`')
+    label: str | None = None
+    description: str | None = None
+    feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description="The feature of the row's entity it reads: `ais`")
+    "The feature of the row's entity it reads: `ais`\nDefault: general"
+    source: ReadoutSource = Field(description="SCALAR: scalars of `source_key` about the feature (or derived from a shape that is it); ATTRIBUTE: the entity's attribute `source_key`; MARKS: how many places are it")
+    source_key: str | None = Field(validation_alias=AliasChoices('source_key', 'sourceKey'), serialization_alias='sourceKey', default=None, description="The scalars' key (`ais_suite/ais_length`) or the attribute's")
+    protocol: ID | None = Field(default=None, description='Only data recorded by a measurement following this protocol')
+    unit: str | None = Field(default=None, description="The unit to give it in; the first value's when none")
+    aggregate: Annotated[ReadoutAggregate | None, GraphQLDefault('ONLY')] = Field(default=None, description='How many values make one: ONLY refuses more than one, LATEST takes the newest, MEAN…')
+    'How many values make one: ONLY refuses more than one, LATEST takes the newest, MEAN…\nDefault: ONLY'
+    range: 'ReadoutRangeInput | None' = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ReadoutRangeInput(BaseModel):
+    """A measure's plausible range: a value outside it is warned of, not dropped"""
+    min: float | None = None
+    max: float | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordMeasurementInput(BaseModel):
@@ -4043,6 +4110,13 @@ class RecordProtocolEventInput(BaseModel):
     supersedes: ID | None = None
     retracts: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RecordReadoutExportInput(BaseModel):
+    """Say a table is what a readout read: the version, and how many members. Refused to anyone blind to its project"""
+    readout: ID = Field(description='The readout version it read')
+    table: ID = Field(description='The table it wrote')
+    rows: int = Field(description='How many members it read')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RefreshUploadInput(BaseModel):
@@ -4153,11 +4227,10 @@ class RigStateInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RoleInput(BaseModel):
-    """A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many"""
+    """A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many"""
     key: str
-    direction: Annotated[RoleDirection | None, GraphQLDefault('IN')] = None
-    'Default: IN'
-    kinds: tuple[str, ...] | None = None
+    direction: RoleDirection | None = None
+    kinds: tuple[ID, ...] | None = None
     categories: tuple[KindCategory, ...] | None = None
     min: Annotated[int | None, GraphQLDefault('0')] = None
     'Default: 0'
@@ -4313,6 +4386,13 @@ class SetPositionLabelInput(BaseModel):
     """Input for naming the positions a lens pins -- the way a lens is named"""
     lens: ID = Field(description='The lens whose pinned positions to name')
     label: str | None = Field(default=None, description='What to call them, or null (or blank) to remove the name')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class SetProjectReadoutInput(BaseModel):
+    """A new version of a project's readout: its rows (a slot's members) and its measures. Its owner only"""
+    project: ID
+    slot: str | None = Field(default=None, description="The slot whose members are its rows; the first slot's (or every member) when none")
+    measures: tuple[ReadoutMeasureInput, ...]
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SettingInput(BaseModel):
@@ -4571,12 +4651,14 @@ class UpdateDistributionChartLayerInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateEntityInput(BaseModel):
-    """Rename or redescribe an entity, set its frame or attributes. What it is part of is fixed"""
+    """Rename or redescribe an entity, set its frame, attributes, expiry or carried kinds. What it is part of is fixed"""
     id: ID
     name: str | None = None
     description: str | None = None
     frame: ID | None = None
     attributes: Any | None = Field(default=None, description='Values to set, merged into what it has; a null removes one')
+    expires_on: date | None = Field(validation_alias=AliasChoices('expires_on', 'expiresOn'), serialization_alias='expiresOn', default=None, description='When it expires; only for a kind that EXPIRES; null clears')
+    carries: tuple[ID, ...] | None = Field(default=None, description='Kinds it bears of its own (ids); only for a kind that CARRIES; replaces the list, [] clears')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateEntityKindInput(BaseModel):
@@ -4585,7 +4667,7 @@ class UpdateEntityKindInput(BaseModel):
     label: str | None = None
     description: str | None = None
     category: KindCategory | None = None
-    behaviours: tuple[BehaviourInput, ...] | None = Field(default=None, description='What it does (fluoresces, binds, bears); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing')
+    behaviours: tuple[BehaviourInput, ...] | None = Field(default=None, description='What it does (fluoresces, binds, bears, expires, carries); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing; a kind keeps expiring or carrying while its entities hold the field')
     smiles: str | None = Field(default=None, description="Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'; null clears")
     identifiers: tuple[KindIdentifierInput, ...] | None = Field(default=None, description='Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); replaces the list, null clears')
     attributes: tuple[ParameterInput, ...] | None = Field(default=None, description="What its entities record; replaces the list. A held value keeps its key's type, unit and choice")
@@ -6150,6 +6232,15 @@ class EventRuleHas(BaseModel):
     equals: Any
     model_config = ConfigDict(frozen=True)
 
+class EventRuleWithKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    label: str
+    model_config = ConfigDict(frozen=True)
+
 class EventRule(MikroFetchable, BaseModel):
     """Whom a rule picks: who took part in a protocol's events (in a role, with a value, alongside a kind or an entity, in a time window), and who holds `has`"""
     typename: Literal['EventRule'] = Field(alias='__typename', default='EventRule', exclude=True)
@@ -6159,7 +6250,7 @@ class EventRule(MikroFetchable, BaseModel):
     where: tuple[EventRuleWhere, ...]
     has: tuple[EventRuleHas, ...]
     'Attributes its entities hold: genotype = KO'
-    with_kind: str | None = Field(default=None, alias='withKind')
+    with_kind: EventRuleWithKind | None = Field(default=None, alias='withKind')
     "Another participant of that event is of this kind (a reagent's)"
     with_entity: ID | None = Field(default=None, alias='withEntity')
     'Another participant of that event is this entity (a lot)'
@@ -6169,7 +6260,7 @@ class EventRule(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for EventRule"""
-        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}'
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind {\n    id\n    key\n    label\n    __typename\n  }\n  withEntity\n  after\n  before\n  __typename\n}'
         name = 'EventRule'
         type = 'EventRule'
 
@@ -7271,6 +7362,27 @@ class PhasorHistogram(MikroFetchable, BaseModel):
         name = 'PhasorHistogram'
         type = 'PhasorHistogram'
 
+class ReadoutMeasure(MikroFetchable, BaseModel):
+    """One measure of a readout (or a kind's default): what it reads, on which feature, and how it makes one value"""
+    typename: Literal['ReadoutMeasure'] = Field(alias='__typename', default='ReadoutMeasure', exclude=True)
+    key: str
+    label: str | None = Field(default=None)
+    feature: str
+    source: ReadoutSource
+    source_key: str | None = Field(default=None, alias='sourceKey')
+    "The scalars' key (`ais_suite/ais_length`) or the attribute's"
+    protocol: ID | None = Field(default=None)
+    'Only data recorded by a measurement following it'
+    unit: str | None = Field(default=None)
+    aggregate: ReadoutAggregate
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ReadoutMeasure"""
+        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}'
+        name = 'ReadoutMeasure'
+        type = 'ReadoutMeasure'
+
 class ScalarDatasetSupersedes(BaseModel):
     """One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it"""
     __identifier__: ClassVar[Literal['@mikro/scalardataset']] = '@mikro/scalardataset'
@@ -7853,7 +7965,7 @@ class EntityKindBehavioursTarget(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntityKindBehaviours(BaseModel):
-    """One thing a kind does: FLUORESCES (its peaks), BINDS or BEARS a `target` kind"""
+    """One thing a kind does: FLUORESCES (its peaks), BINDS or BEARS a `target` kind; or a field each of its entities gets: EXPIRES (an expiry date), CARRIES (kinds of its own)"""
     typename: Literal['KindBehaviour'] = Field(alias='__typename', default='KindBehaviour', exclude=True)
     id: ID
     type: BehaviourType
@@ -7887,7 +7999,7 @@ class EntityKind(MikroFetchable, BaseModel):
     fluoresces: bool
     'Whether it fluoresces: a channel can detect it'
     behaviours: tuple[EntityKindBehaviours, ...]
-    'What it does: fluoresces, binds a kind, bears a kind. Channel labelling walks these'
+    'What it does: fluoresces, binds a kind, bears a kind (channel labelling walks these); expires, carries (fields of its entities)'
     attributes: tuple[Parameter, ...]
     'What its entities record: genotype, sex'
     model_config = ConfigDict(frozen=True)
@@ -7898,12 +8010,22 @@ class EntityKind(MikroFetchable, BaseModel):
         name = 'EntityKind'
         type = 'EntityKind'
 
+class ProtocolRolesKinds(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    label: str
+    model_config = ConfigDict(frozen=True)
+
 class ProtocolRoles(BaseModel):
     """A role a protocol's events fill"""
     typename: Literal['ProtocolRole'] = Field(alias='__typename', default='ProtocolRole', exclude=True)
     key: str
     direction: RoleDirection
-    kinds: tuple[str, ...]
+    kinds: tuple[ProtocolRolesKinds, ...]
+    'The kinds it admits; with `categories` empty, any'
     categories: tuple[KindCategory, ...]
     min: int
     max: int | None = Field(default=None)
@@ -7942,7 +8064,7 @@ class Protocol(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Protocol"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
         name = 'Protocol'
         type = 'Protocol'
 
@@ -8029,7 +8151,7 @@ class ProtocolEvent(MikroFetchable, BaseModel):
     parameters: Any
     'Its parameter values, keyed as the protocol declares them; empty for a user blind to what was used'
     participants: tuple[Participant, ...]
-    'Who took part, in which role; reagents withheld from a user blind to what was used'
+    'Who took part, in which role; APPLIED roles withheld from a user blind to what was used'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
@@ -8037,6 +8159,15 @@ class ProtocolEvent(MikroFetchable, BaseModel):
         document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}'
         name = 'ProtocolEvent'
         type = 'ProtocolEvent'
+
+class ProjectDesignLayoutKinds(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    label: str
+    model_config = ConfigDict(frozen=True)
 
 class ProjectDesignLayoutMembers(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -8052,7 +8183,8 @@ class ProjectDesignLayout(BaseModel):
     typename: Literal['ProjectSlot'] = Field(alias='__typename', default='ProjectSlot', exclude=True)
     key: str
     label: str | None = Field(default=None)
-    kinds: tuple[str, ...]
+    kinds: tuple[ProjectDesignLayoutKinds, ...]
+    'The kinds that go in; with `categories` empty, any'
     categories: tuple[KindCategory, ...]
     min: int
     max: int | None = Field(default=None)
@@ -8110,7 +8242,7 @@ class ProjectDesignBlindToProtocol(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ProjectDesignBlindTo(BaseModel):
-    """A protocol blinded users are kept from: USED hides its values and reagents (and `roles`), ALL its events"""
+    """A protocol blinded users are kept from: USED hides its values and what was applied (and `roles`), ALL its events"""
     typename: Literal['BlindTo'] = Field(alias='__typename', default='BlindTo', exclude=True)
     protocol: ProjectDesignBlindToProtocol
     hide: BlindHide
@@ -8158,7 +8290,7 @@ class ProjectDesign(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for ProjectDesign"""
-        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind {\n    id\n    key\n    label\n    __typename\n  }\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}'
         name = 'ProjectDesign'
         type = 'Project'
 
@@ -8341,6 +8473,76 @@ class AnnotationLens(MikroFetchable, BaseModel):
         document = 'fragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment AnnotationLens on AnnotationLens {\n  descriptors\n  id\n  name\n  kind\n  annotationCollection {\n    id\n    name\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}'
         name = 'AnnotationLens'
         type = 'AnnotationLens'
+
+class ReadoutPageReadout(BaseModel):
+    """One version of a project's readout: its rows (a slot's members) and its measures. Values are read, never stored"""
+    typename: Literal['ProjectReadout'] = Field(alias='__typename', default='ProjectReadout', exclude=True)
+    id: ID
+    version: int
+    slot: str | None = Field(default=None)
+    measures: tuple[ReadoutMeasure, ...]
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutPageRowsEntityKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutPageRowsEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    kind: ReadoutPageRowsEntityKind
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutPageRowsCells(BaseModel):
+    """One measure's value for one row, with what is wrong with it"""
+    typename: Literal['ReadoutCell'] = Field(alias='__typename', default='ReadoutCell', exclude=True)
+    measure: str
+    "The measure's key"
+    value: float | None = Field(default=None)
+    'Its number, in `unit`'
+    unit: str | None = Field(default=None)
+    code: str | None = Field(default=None)
+    'Its code, where it is one'
+    count: int
+    'How many values were found'
+    warnings: tuple[str, ...]
+    'Why it has no value or one to doubt: several where it takes one, a unit that does not convert, outside the plausible range'
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutPageRows(BaseModel):
+    """One member of a readout and its values"""
+    typename: Literal['ReadoutRow'] = Field(alias='__typename', default='ReadoutRow', exclude=True)
+    entity: ReadoutPageRowsEntity
+    groups: tuple[str, ...]
+    'The groups it fell in'
+    cells: tuple[ReadoutPageRowsCells, ...]
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutPage(MikroFetchable, BaseModel):
+    """A project's readout read now: one row per member, one cell per measure. Paged by entity id, as an export reads it"""
+    typename: Literal['ReadoutTable'] = Field(alias='__typename', default='ReadoutTable', exclude=True)
+    total: int
+    'How many rows it has in all'
+    withheld: bool
+    'Whether you are blind to the project: its rows come without values or groups'
+    readout: ReadoutPageReadout | None = Field(default=None)
+    'The version read; none when the project has no readout yet'
+    rows: tuple[ReadoutPageRows, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ReadoutPage"""
+        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'ReadoutPage'
+        type = 'ReadoutTable'
 
 class File(FileTrait, MikroFetchable, BaseModel):
     """A file in its original format (e.g. a microscopy vendor file), stored in a BigFileStore. Files are the raw bytes that array datasets, table datasets and mesh collections are converted from."""
@@ -10853,7 +11055,7 @@ class CreateProtocolMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class DeleteProtocolMutation(BaseModel):
     """No documentation found for this operation."""
@@ -10983,7 +11185,7 @@ class UpdateProtocolMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocol($input: UpdateProtocolInput!) {\n  updateProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocol($input: UpdateProtocolInput!) {\n  updateProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class PinProjectMutationPinProject(BaseModel):
     """One piece of work, such as a study: the entities added to it, and everything they are made of"""
@@ -11018,7 +11220,7 @@ class DesignProjectMutation(BaseModel):
 
     class Meta:
         """Meta class for DesignProject """
-        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}\n\nmutation DesignProject($input: DesignProjectInput!) {\n  designProject(input: $input) {\n    ...ProjectDesign\n    __typename\n  }\n}'
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind {\n    id\n    key\n    label\n    __typename\n  }\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}\n\nmutation DesignProject($input: DesignProjectInput!) {\n  designProject(input: $input) {\n    ...ProjectDesign\n    __typename\n  }\n}'
 
 class BlindProjectMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11031,7 +11233,7 @@ class BlindProjectMutation(BaseModel):
 
     class Meta:
         """Meta class for BlindProject """
-        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}\n\nmutation BlindProject($input: ProjectBlindInput!) {\n  blindProject(input: $input) {\n    ...ProjectDesign\n    __typename\n  }\n}'
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind {\n    id\n    key\n    label\n    __typename\n  }\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}\n\nmutation BlindProject($input: ProjectBlindInput!) {\n  blindProject(input: $input) {\n    ...ProjectDesign\n    __typename\n  }\n}'
 
 class UnblindProjectMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11044,7 +11246,7 @@ class UnblindProjectMutation(BaseModel):
 
     class Meta:
         """Meta class for UnblindProject """
-        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}\n\nmutation UnblindProject($input: ProjectBlindInput!) {\n  unblindProject(input: $input) {\n    ...ProjectDesign\n    __typename\n  }\n}'
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind {\n    id\n    key\n    label\n    __typename\n  }\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}\n\nmutation UnblindProject($input: ProjectBlindInput!) {\n  unblindProject(input: $input) {\n    ...ProjectDesign\n    __typename\n  }\n}'
 
 class FromFileLikeMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11908,6 +12110,55 @@ class CreatePhasorCalibrationMutation(BaseModel):
     class Meta:
         """Meta class for CreatePhasorCalibration """
         document = 'fragment PhasorCalibration on PhasorCalibration {\n  id\n  axis\n  harmonic\n  phaseOffset\n  modulationFactor\n  reference\n  __typename\n}\n\nmutation CreatePhasorCalibration($input: CreatePhasorCalibrationInput!) {\n  createPhasorCalibration(input: $input) {\n    ...PhasorCalibration\n    __typename\n  }\n}'
+
+class RecordReadoutExportMutationRecordReadoutExportReadout(BaseModel):
+    """One version of a project's readout: its rows (a slot's members) and its measures. Values are read, never stored"""
+    typename: Literal['ProjectReadout'] = Field(alias='__typename', default='ProjectReadout', exclude=True)
+    version: int
+    model_config = ConfigDict(frozen=True)
+
+class RecordReadoutExportMutationRecordReadoutExport(BaseModel):
+    """A readout written out as a table: which version, of how many members, into which table"""
+    typename: Literal['ReadoutExport'] = Field(alias='__typename', default='ReadoutExport', exclude=True)
+    id: ID
+    rows: int
+    readout: RecordReadoutExportMutationRecordReadoutExportReadout
+    'The version it read'
+    model_config = ConfigDict(frozen=True)
+
+class RecordReadoutExportMutation(BaseModel):
+    """ Say a table is what a readout version read: an export's last step."""
+    record_readout_export: RecordReadoutExportMutationRecordReadoutExport = Field(alias='recordReadoutExport')
+    "Say a table is what a project's readout read (its version, how many members): what an export does once it has written the table. Refused to anyone blind to the project"
+
+    class Arguments(BaseModel):
+        """Arguments for RecordReadoutExport """
+        input: RecordReadoutExportInput
+
+    class Meta:
+        """Meta class for RecordReadoutExport """
+        document = 'mutation RecordReadoutExport($input: RecordReadoutExportInput!) {\n  recordReadoutExport(input: $input) {\n    id\n    rows\n    readout {\n      version\n      __typename\n    }\n    __typename\n  }\n}'
+
+class SetProjectReadoutMutationSetProjectReadout(BaseModel):
+    """One version of a project's readout: its rows (a slot's members) and its measures. Values are read, never stored"""
+    typename: Literal['ProjectReadout'] = Field(alias='__typename', default='ProjectReadout', exclude=True)
+    id: ID
+    version: int
+    measures: tuple[ReadoutMeasure, ...]
+    model_config = ConfigDict(frozen=True)
+
+class SetProjectReadoutMutation(BaseModel):
+    """ A new version of a project's readout: its rows (a slot's members) and measures. Its owner only."""
+    set_project_readout: SetProjectReadoutMutationSetProjectReadout = Field(alias='setProjectReadout')
+    "Set what a project's members are read by: its readout's rows and measures, as a new version (unless nothing changed). Its owner only"
+
+    class Arguments(BaseModel):
+        """Arguments for SetProjectReadout """
+        input: SetProjectReadoutInput
+
+    class Meta:
+        """Meta class for SetProjectReadout """
+        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nmutation SetProjectReadout($input: SetProjectReadoutInput!) {\n  setProjectReadout(input: $input) {\n    id\n    version\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n}'
 
 class CreateScalarDatasetMutation(BaseModel):
     """ No `transform` in `derivedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE."""
@@ -14061,7 +14312,7 @@ class GetProtocolQuery(BaseModel):
 
     class Meta:
         """Meta class for GetProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocol($id: ID!) {\n  protocol(id: $id) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocol($id: ID!) {\n  protocol(id: $id) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class ListProtocolsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -14075,7 +14326,7 @@ class ListProtocolsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListProtocols """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class SearchProtocolsQueryOptions(BaseModel):
     """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
@@ -14432,7 +14683,7 @@ class GetProjectDesignQuery(BaseModel):
 
     class Meta:
         """Meta class for GetProjectDesign """
-        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}\n\nquery GetProjectDesign($id: ID!) {\n  project(id: $id) {\n    ...ProjectDesign\n    __typename\n  }\n}'
+        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind {\n    id\n    key\n    label\n    __typename\n  }\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}\n\nquery GetProjectDesign($id: ID!) {\n  project(id: $id) {\n    ...ProjectDesign\n    __typename\n  }\n}'
 
 class PreviewProjectDesignQueryPreviewProjectDesignSlots(BaseModel):
     """A slot as the design would fill it"""
@@ -15548,6 +15799,22 @@ class SearchNetworkCollectionsQuery(BaseModel):
     class Meta:
         """Meta class for SearchNetworkCollections """
         document = 'query SearchNetworkCollections($search: String, $values: [ID!], $limit: Int, $offset: Int = 0) {\n  options: networkCollections(\n    filters: { search: $search, ids: $values }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label\n    __typename\n  }\n}'
+
+class ReadoutTableQuery(BaseModel):
+    """ A project's readout read now, a page at a time: `after` the last entity of the page before, at one `version`."""
+    readout_table: ReadoutPage = Field(alias='readoutTable')
+    "A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful. Values are worked out on every read; blinded users get rows without them. Paged by entity id"
+
+    class Arguments(BaseModel):
+        """Arguments for ReadoutTable """
+        project: ID
+        version: int | None = Field(default=None)
+        after: ID | None = Field(default=None)
+        limit: int | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ReadoutTable """
+        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery ReadoutTable($project: ID!, $version: Int, $after: ID, $limit: Int) {\n  readoutTable(project: $project, version: $version, after: $after, limit: $limit) {\n    ...ReadoutPage\n    __typename\n  }\n}'
 
 class GetScalarDatasetQuery(BaseModel):
     """No documentation found for this operation."""
@@ -20081,7 +20348,7 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: What its entities are; an existing kind without one takes it
-    behaviours: What it does (fluoresces, binds, bears); added to what it does
+    behaviours: What it does (fluoresces, binds, bears, expires, carries); added to what it does
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has
     attributes: What its entities record (genotype, sex); set if it declares none yet
@@ -20119,7 +20386,7 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: What its entities are; an existing kind without one takes it
-    behaviours: What it does (fluoresces, binds, bears); added to what it does
+    behaviours: What it does (fluoresces, binds, bears, expires, carries); added to what it does
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has
     attributes: What its entities record (genotype, sex); set if it declares none yet
@@ -20184,7 +20451,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteEntityKindMutation, variables, task=task).delete_entity_kind
 
-    async def acreate_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    async def acreate_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, expires_on: date | None | UnsetType=UNSET, carries: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """CreateEntity 
  With `reference`, get-or-create: the same reference names the same entity.
 
@@ -20197,6 +20464,8 @@ Args:
     reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
+    expires_on: When it expires; only for a kind that EXPIRES
+    carries: Kinds it bears of its own (ids); only for a kind that CARRIES
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20219,10 +20488,14 @@ Returns:
             _input['description'] = description
         if attributes is not UNSET:
             _input['attributes'] = attributes
+        if expires_on is not UNSET:
+            _input['expiresOn'] = expires_on
+        if carries is not UNSET:
+            _input['carries'] = carries
         variables['input'] = _input
         return (await self.aexecute(CreateEntityMutation, variables, task=task)).create_entity
 
-    def create_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    def create_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, expires_on: date | None | UnsetType=UNSET, carries: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """CreateEntity 
  With `reference`, get-or-create: the same reference names the same entity.
 
@@ -20235,6 +20508,8 @@ Args:
     reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
+    expires_on: When it expires; only for a kind that EXPIRES
+    carries: Kinds it bears of its own (ids); only for a kind that CARRIES
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20257,10 +20532,14 @@ Returns:
             _input['description'] = description
         if attributes is not UNSET:
             _input['attributes'] = attributes
+        if expires_on is not UNSET:
+            _input['expiresOn'] = expires_on
+        if carries is not UNSET:
+            _input['carries'] = carries
         variables['input'] = _input
         return self.execute(CreateEntityMutation, variables, task=task).create_entity
 
-    async def aupdate_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    async def aupdate_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, expires_on: date | None | UnsetType=UNSET, carries: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """UpdateEntity 
 
 Rename or redescribe an entity, or set its frame
@@ -20271,6 +20550,8 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     frame: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     attributes: Values to set, merged into what it has; a null removes one
+    expires_on: When it expires; only for a kind that EXPIRES; null clears
+    carries: Kinds it bears of its own (ids); only for a kind that CARRIES; replaces the list, [] clears
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20287,10 +20568,14 @@ Returns:
             _input['frame'] = frame
         if attributes is not UNSET:
             _input['attributes'] = attributes
+        if expires_on is not UNSET:
+            _input['expiresOn'] = expires_on
+        if carries is not UNSET:
+            _input['carries'] = carries
         variables['input'] = _input
         return (await self.aexecute(UpdateEntityMutation, variables, task=task)).update_entity
 
-    def update_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    def update_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, expires_on: date | None | UnsetType=UNSET, carries: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """UpdateEntity 
 
 Rename or redescribe an entity, or set its frame
@@ -20301,6 +20586,8 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     frame: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     attributes: Values to set, merged into what it has; a null removes one
+    expires_on: When it expires; only for a kind that EXPIRES; null clears
+    carries: Kinds it bears of its own (ids); only for a kind that CARRIES; replaces the list, [] clears
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20317,6 +20604,10 @@ Returns:
             _input['frame'] = frame
         if attributes is not UNSET:
             _input['attributes'] = attributes
+        if expires_on is not UNSET:
+            _input['expiresOn'] = expires_on
+        if carries is not UNSET:
+            _input['carries'] = carries
         variables['input'] = _input
         return self.execute(UpdateEntityMutation, variables, task=task).update_entity
 
@@ -20362,7 +20653,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteEntityMutation, variables, task=task).delete_entity
 
-    async def acreate_instance_mention(self, verb: InstanceVerb, entity: IDCoercible, source: MentionSourceInput, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+    async def acreate_instance_mention(self, verb: InstanceVerb, entity: IDCoercible, source: MentionSourceInput, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
         """CreateInstanceMention 
 
 Say data is about a thing (MEASURES) or shows where it is (MARKS)
@@ -20374,6 +20665,7 @@ Args:
     measurement: (MEASURES from an anchor) The measurement that acquired the data
     region: (MEASURES from an anchor) Where in the entity: a REGION kind's id
     region_key: As `region`, by key (made as a REGION on first ask)
+    feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20390,10 +20682,12 @@ Returns:
             _input['region'] = region
         if region_key is not UNSET:
             _input['regionKey'] = region_key
+        if feature is not UNSET:
+            _input['feature'] = feature
         variables['input'] = _input
         return (await self.aexecute(CreateInstanceMentionMutation, variables, task=task)).create_instance_mention
 
-    def create_instance_mention(self, verb: InstanceVerb, entity: IDCoercible, source: MentionSourceInput, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+    def create_instance_mention(self, verb: InstanceVerb, entity: IDCoercible, source: MentionSourceInput, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
         """CreateInstanceMention 
 
 Say data is about a thing (MEASURES) or shows where it is (MARKS)
@@ -20405,6 +20699,7 @@ Args:
     measurement: (MEASURES from an anchor) The measurement that acquired the data
     region: (MEASURES from an anchor) Where in the entity: a REGION kind's id
     region_key: As `region`, by key (made as a REGION on first ask)
+    feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20421,10 +20716,12 @@ Returns:
             _input['region'] = region
         if region_key is not UNSET:
             _input['regionKey'] = region_key
+        if feature is not UNSET:
+            _input['feature'] = feature
         variables['input'] = _input
         return self.execute(CreateInstanceMentionMutation, variables, task=task).create_instance_mention
 
-    async def acreate_class_mention(self, verb: ClassVerb, source: MentionSourceInput, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ClassMention:
+    async def acreate_class_mention(self, verb: ClassVerb, source: MentionSourceInput, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> ClassMention:
         """CreateClassMention 
 
 Say data shows a kind (LABELS) or one of it (CLASSIFIES)
@@ -20434,6 +20731,7 @@ Args:
     source: What a mention points from: exactly one (`label` goes with `segmentation`) (required)
     kind: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     kind_key: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20447,10 +20745,12 @@ Returns:
             _input['kind'] = kind
         if kind_key is not UNSET:
             _input['kindKey'] = kind_key
+        if feature is not UNSET:
+            _input['feature'] = feature
         variables['input'] = _input
         return (await self.aexecute(CreateClassMentionMutation, variables, task=task)).create_class_mention
 
-    def create_class_mention(self, verb: ClassVerb, source: MentionSourceInput, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ClassMention:
+    def create_class_mention(self, verb: ClassVerb, source: MentionSourceInput, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> ClassMention:
         """CreateClassMention 
 
 Say data shows a kind (LABELS) or one of it (CLASSIFIES)
@@ -20460,6 +20760,7 @@ Args:
     source: What a mention points from: exactly one (`label` goes with `segmentation`) (required)
     kind: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     kind_key: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20473,10 +20774,12 @@ Returns:
             _input['kind'] = kind
         if kind_key is not UNSET:
             _input['kindKey'] = kind_key
+        if feature is not UNSET:
+            _input['feature'] = feature
         variables['input'] = _input
         return self.execute(CreateClassMentionMutation, variables, task=task).create_class_mention
 
-    async def amention_labels(self, segmentation: IDCoercible, instances: Iterable[LabelInstanceInput] | None | UnsetType=UNSET, classes: Iterable[LabelClassInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MentionLabelsMutationMentionLabels:
+    async def amention_labels(self, segmentation: IDCoercible, instances: Iterable[LabelInstanceInput] | None | UnsetType=UNSET, classes: Iterable[LabelClassInput] | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> MentionLabelsMutationMentionLabels:
         """MentionLabels 
  A whole mask in one call: instance labels to entities, class labels to kinds.
 
@@ -20484,6 +20787,7 @@ Args:
     segmentation: The anchor carrying the mask's Segmentation spoke
     instances: One mask value and the entity it marks (required) (list)
     classes: One mask value and the kind it classifies (required) (list)
+    feature: The feature every label is (`general`, `soma`): stated once for the whole mask
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20496,10 +20800,12 @@ Returns:
             _input['instances'] = instances
         if classes is not UNSET:
             _input['classes'] = classes
+        if feature is not UNSET:
+            _input['feature'] = feature
         variables['input'] = _input
         return (await self.aexecute(MentionLabelsMutation, variables, task=task)).mention_labels
 
-    def mention_labels(self, segmentation: IDCoercible, instances: Iterable[LabelInstanceInput] | None | UnsetType=UNSET, classes: Iterable[LabelClassInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MentionLabelsMutationMentionLabels:
+    def mention_labels(self, segmentation: IDCoercible, instances: Iterable[LabelInstanceInput] | None | UnsetType=UNSET, classes: Iterable[LabelClassInput] | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> MentionLabelsMutationMentionLabels:
         """MentionLabels 
  A whole mask in one call: instance labels to entities, class labels to kinds.
 
@@ -20507,6 +20813,7 @@ Args:
     segmentation: The anchor carrying the mask's Segmentation spoke
     instances: One mask value and the entity it marks (required) (list)
     classes: One mask value and the kind it classifies (required) (list)
+    feature: The feature every label is (`general`, `soma`): stated once for the whole mask
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20519,6 +20826,8 @@ Returns:
             _input['instances'] = instances
         if classes is not UNSET:
             _input['classes'] = classes
+        if feature is not UNSET:
+            _input['feature'] = feature
         variables['input'] = _input
         return self.execute(MentionLabelsMutation, variables, task=task).mention_labels
 
@@ -20603,7 +20912,7 @@ Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    roles: A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many (required) (list)
+    roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
     parameters: A parameter or attribute: its key, type, unit (a number is in this unit) and, for a CHOICE, its choices (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -20636,7 +20945,7 @@ Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    roles: A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many (required) (list)
+    roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
     parameters: A parameter or attribute: its key, type, unit (a number is in this unit) and, for a CHOICE, its choices (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -20706,7 +21015,7 @@ Args:
     start: Date with time (isoformat) (required)
     end: Date with time (isoformat)
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kindKey`, `name`) (required) (list)
+    participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     retracts: The `Boolean` scalar type represents `true` or `false`. (required)
@@ -20744,7 +21053,7 @@ Args:
     start: Date with time (isoformat) (required)
     end: Date with time (isoformat)
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kindKey`, `name`) (required) (list)
+    participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     retracts: The `Boolean` scalar type represents `true` or `false`. (required)
@@ -20994,7 +21303,7 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: KindCategory
-    behaviours: What it does (fluoresces, binds, bears); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing
+    behaviours: What it does (fluoresces, binds, bears, expires, carries); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing; a kind keeps expiring or carrying while its entities hold the field
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'; null clears
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); replaces the list, null clears
     attributes: What its entities record; replaces the list. A held value keeps its key's type, unit and choice
@@ -21033,7 +21342,7 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: KindCategory
-    behaviours: What it does (fluoresces, binds, bears); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing
+    behaviours: What it does (fluoresces, binds, bears, expires, carries); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing; a kind keeps expiring or carrying while its entities hold the field
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'; null clears
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); replaces the list, null clears
     attributes: What its entities record; replaces the list. A held value keeps its key's type, unit and choice
@@ -21156,7 +21465,7 @@ Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    roles: A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many (required) (list)
+    roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
     parameters: A parameter or attribute: its key, type, unit (a number is in this unit) and, for a CHOICE, its choices (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -21195,7 +21504,7 @@ Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    roles: A role events fill: who goes in (IN) or comes out (OUT), of which kinds, how many (required) (list)
+    roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
     parameters: A parameter or attribute: its key, type, unit (a number is in this unit) and, for a CHOICE, its choices (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -25025,6 +25334,92 @@ Returns:
             _input['axisAnchors'] = axis_anchors
         variables['input'] = _input
         return self.execute(CreatePhasorCalibrationMutation, variables, task=task).create_phasor_calibration
+
+    async def arecord_readout_export(self, readout: IDCoercible, table: IDCoercible, rows: int, task: TaskLike | None=None) -> RecordReadoutExportMutationRecordReadoutExport:
+        """RecordReadoutExport 
+ Say a table is what a readout version read: an export's last step.
+
+Args:
+    readout: The readout version it read
+    table: The table it wrote
+    rows: How many members it read
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    RecordReadoutExportMutationRecordReadoutExport
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['readout'] = readout
+        _input['table'] = table
+        _input['rows'] = rows
+        variables['input'] = _input
+        return (await self.aexecute(RecordReadoutExportMutation, variables, task=task)).record_readout_export
+
+    def record_readout_export(self, readout: IDCoercible, table: IDCoercible, rows: int, task: TaskLike | None=None) -> RecordReadoutExportMutationRecordReadoutExport:
+        """RecordReadoutExport 
+ Say a table is what a readout version read: an export's last step.
+
+Args:
+    readout: The readout version it read
+    table: The table it wrote
+    rows: How many members it read
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    RecordReadoutExportMutationRecordReadoutExport
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['readout'] = readout
+        _input['table'] = table
+        _input['rows'] = rows
+        variables['input'] = _input
+        return self.execute(RecordReadoutExportMutation, variables, task=task).record_readout_export
+
+    async def aset_project_readout(self, project: IDCoercible, measures: Iterable[ReadoutMeasureInput], slot: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetProjectReadoutMutationSetProjectReadout:
+        """SetProjectReadout 
+ A new version of a project's readout: its rows (a slot's members) and measures. Its owner only.
+
+Args:
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    slot: The slot whose members are its rows; the first slot's (or every member) when none
+    measures: One measure of a readout: what it reads, on which feature, and how it makes one value (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    SetProjectReadoutMutationSetProjectReadout
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['project'] = project
+        if slot is not UNSET:
+            _input['slot'] = slot
+        _input['measures'] = measures
+        variables['input'] = _input
+        return (await self.aexecute(SetProjectReadoutMutation, variables, task=task)).set_project_readout
+
+    def set_project_readout(self, project: IDCoercible, measures: Iterable[ReadoutMeasureInput], slot: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetProjectReadoutMutationSetProjectReadout:
+        """SetProjectReadout 
+ A new version of a project's readout: its rows (a slot's members) and measures. Its owner only.
+
+Args:
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    slot: The slot whose members are its rows; the first slot's (or every member) when none
+    measures: One measure of a readout: what it reads, on which feature, and how it makes one value (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    SetProjectReadoutMutationSetProjectReadout
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['project'] = project
+        if slot is not UNSET:
+            _input['slot'] = slot
+        _input['measures'] = measures
+        variables['input'] = _input
+        return self.execute(SetProjectReadoutMutation, variables, task=task).set_project_readout
 
     async def acreate_scalar_dataset(self, key: str, magnitude: float | None | UnsetType=UNSET, unit: str | None | UnsetType=UNSET, code: str | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ScalarDataset:
         """CreateScalarDataset 
@@ -30894,6 +31289,54 @@ Returns:
             variables['offset'] = offset
         return self.execute(SearchNetworkCollectionsQuery, variables, task=task).options
 
+    async def areadout_table(self, project: IDCoercible, version: int | None | UnsetType=UNSET, after: IDCoercible | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> ReadoutPage:
+        """ReadoutTable 
+ A project's readout read now, a page at a time: `after` the last entity of the page before, at one `version`.
+
+Args:
+    project (ID): No description
+    version (int | None, optional): No description. 
+    after (ID | None, optional): Start after this entity: steady paging while members come and go. 
+    limit (int | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ReadoutPage
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['project'] = project
+        if version is not UNSET:
+            variables['version'] = version
+        if after is not UNSET:
+            variables['after'] = after
+        if limit is not UNSET:
+            variables['limit'] = limit
+        return (await self.aexecute(ReadoutTableQuery, variables, task=task)).readout_table
+
+    def readout_table(self, project: IDCoercible, version: int | None | UnsetType=UNSET, after: IDCoercible | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> ReadoutPage:
+        """ReadoutTable 
+ A project's readout read now, a page at a time: `after` the last entity of the page before, at one `version`.
+
+Args:
+    project (ID): No description
+    version (int | None, optional): No description. 
+    after (ID | None, optional): Start after this entity: steady paging while members come and go. 
+    limit (int | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ReadoutPage
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['project'] = project
+        if version is not UNSET:
+            variables['version'] = version
+        if after is not UNSET:
+            variables['after'] = after
+        if limit is not UNSET:
+            variables['limit'] = limit
+        return self.execute(ReadoutTableQuery, variables, task=task).readout_table
+
     async def aget_scalar_dataset(self, id: IDCoercible, task: TaskLike | None=None) -> ScalarDataset:
         """GetScalarDataset 
 
@@ -31683,6 +32126,7 @@ Pose3DInput.model_rebuild()
 ProjectFilter.model_rebuild()
 ProtocolEventFilter.model_rebuild()
 ProtocolFilter.model_rebuild()
+ReadoutMeasureInput.model_rebuild()
 RegistrationPathInput.model_rebuild()
 SampleElementInput.model_rebuild()
 ScalarDatasetFilter.model_rebuild()

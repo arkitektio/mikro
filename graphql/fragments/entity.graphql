@@ -121,7 +121,11 @@ fragment Protocol on Protocol {
   roles {
     key
     direction
-    kinds
+    kinds {
+      id
+      key
+      label
+    }
     categories
     min
     max
@@ -228,7 +232,11 @@ fragment EventRule on EventRule {
     attribute
     equals
   }
-  withKind
+  withKind {
+    id
+    key
+    label
+  }
   withEntity
   after
   before
@@ -244,7 +252,11 @@ fragment ProjectDesign on Project {
   layout {
     key
     label
-    kinds
+    kinds {
+      id
+      key
+      label
+    }
     categories
     min
     max

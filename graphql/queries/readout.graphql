@@ -1,0 +1,6 @@
+# A project's readout read now, a page at a time: `after` the last entity of the page before, at one `version`.
+query ReadoutTable($project: ID!, $version: Int, $after: ID, $limit: Int) {
+  readoutTable(project: $project, version: $version, after: $after, limit: $limit) {
+    ...ReadoutPage
+  }
+}
