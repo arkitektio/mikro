@@ -34,6 +34,7 @@ from typing import (
     Union,
     cast,
     overload,
+    runtime_checkable,
 )
 
 import numpy as np
@@ -1794,8 +1795,60 @@ class CoordinateAnchorInputTrait(BaseModel):
         ]
 
 
+@runtime_checkable
+class _AxisSlice(Protocol):
+    """One slice of a lens: `Slice`, or the per-query copy turms generates of it."""
+
+    @property
+    def axis(self) -> str:
+        """The axis it cuts."""
+        ...
+
+    @property
+    def start(self) -> int | None:
+        """The first index kept, or None from the beginning."""
+        ...
+
+    @property
+    def stop(self) -> int | None:
+        """The index it stops before, or None to the end."""
+        ...
+
+    @property
+    def step(self) -> int | None:
+        """The stride, or None for every index."""
+        ...
+
+
 class Lensable(HasNamedAxes):
     """What an array lens can do: read its selection and derive data from it."""
+
+    def _lens_dataset(self) -> DatasetTrait:
+        """The dataset this lens cuts, as the query selected it."""
+        store = get_attributes_or_error(self, "dataset")
+        if not isinstance(store, DatasetTrait):
+            raise TypeError(
+                f"{type(self).__name__}.dataset is a {type(store).__name__}, "
+                "not an array dataset"
+            )
+        return store
+
+    def _lens_slices(self) -> list[_AxisSlice]:
+        """The slices this lens cuts its dataset to, as the query selected them."""
+        slices = get_attributes_or_error(self, "slices")
+        if not isinstance(slices, (list, tuple)):
+            raise TypeError(
+                f"{type(self).__name__}.slices is a {type(slices).__name__}, not a list"
+            )
+        found: list[_AxisSlice] = []
+        for lens_slice in slices:
+            if not isinstance(lens_slice, _AxisSlice):
+                raise TypeError(
+                    f"{type(self).__name__}.slices holds a {type(lens_slice).__name__},"
+                    " not a slice"
+                )
+            found.append(lens_slice)
+        return found
 
     @property
     def space(self) -> CoordinateSystem | None:
@@ -1813,10 +1866,8 @@ class Lensable(HasNamedAxes):
         Its dimensions are the dataset's, in ``dataset.axis_names`` order; a slice narrows
         an axis but never drops it.
         """
-        from mikro.api.schema import Slice
-
-        store: DatasetTrait = get_attributes_or_error(self, "dataset")
-        slices: list[Slice] = get_attributes_or_error(self, "slices")
+        store = self._lens_dataset()
+        slices = self._lens_slices()
         dims = list(get_attributes_or_error(store, "axis_names"))
 
         cut: list[slice] = [slice(None)] * len(dims)
@@ -1837,11 +1888,9 @@ class Lensable(HasNamedAxes):
         mikro: Mikro | None = None,
     ) -> xr.DataArray:
         """The dataset's level 0 as an ``xarray.DataArray``, cut to this lens' slices, coordinates and anchors kept."""
-        from mikro.api.schema import Slice
-
-        store: DatasetTrait = get_attributes_or_error(self, "dataset")
+        store = self._lens_dataset()
         whole = store.to_xarray(0, with_coords, anchors, mikro=client_of(self, mikro))
-        slices: list[Slice] = get_attributes_or_error(self, "slices")
+        slices = self._lens_slices()
         return whole.isel({s.axis: slice(s.start, s.stop, s.step) for s in slices})
 
     @property
@@ -1851,7 +1900,7 @@ class Lensable(HasNamedAxes):
         Needs the ``mikro[xarray]`` extra.
         """
         xr = _require_xarray()
-        store: DatasetTrait = get_attributes_or_error(self, "dataset")
+        store = self._lens_dataset()
         return xr.DataArray(
             self.data, dims=list(get_attributes_or_error(store, "axis_names"))
         )
@@ -1897,14 +1946,13 @@ class Lensable(HasNamedAxes):
             CoordinateInput,
             CoordinateSystemDerivedFromInput,
             IdentityTransformInput,
-            Slice,
         )
 
         if collection is not None and scene is not None:
             raise ValueError("Pass either a collection or a scene, not both")
 
         coordinate_system = get_attributes_or_error(self, "coordinate_system")
-        slices: list[Slice] = get_attributes_or_error(self, "slices")
+        slices = self._lens_slices()
 
         discrete_dims = {
             axis.name

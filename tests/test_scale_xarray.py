@@ -1,60 +1,80 @@
 """Coordinates built from a scale's route, and anchors placed as coordinates. No server."""
 
-from types import SimpleNamespace
-
 import numpy as np
-from kanne.scalars import Length
+from kanne.scalars import Length, Unit
 
 from mikro.api.schema import (
+    AnchorState,
+    AnchorStateChannelLabel,
+    AnchorStateMicroscope,
     Axis,
+    AxisType,
     CoordinateSystem,
+    MicroscopeState,
+    MicroscopeStateStage,
+    PartKind,
     Scale,
     ScaleRoute,
     TransformationAffineTransformation,
     TransformationByDimensionTransformation,
     TransformationPart,
+    TransformationPartField,
+    TransformationPartFieldField,
+    TransformKind,
+    ZarrStore,
 )
 from mikro.io.xarray import anchor_coords, extractors, route_coords
 
+TIME, SPACE = AxisType.TIME, AxisType.SPACE
 
-def system(id: str, axes: list[tuple[str, str, str | None]]) -> CoordinateSystem:
+
+def system(id: str, axes: list[tuple[str, AxisType, str | None]]) -> CoordinateSystem:
     return CoordinateSystem(
         id=id,
         name=id,
         axes=tuple(
-            Axis(id=f"{id}-{n}", order=i, name=n, type=t, unit=u)
+            Axis(
+                id=f"{id}-{n}",
+                order=i,
+                name=n,
+                type=t,
+                unit=Unit(u) if u is not None else None,
+            )
             for i, (n, t, u) in enumerate(axes)
         ),
     )
 
 
-LEVEL1 = system(
-    "level1", [("t", "TIME", None), ("y", "SPACE", None), ("x", "SPACE", None)]
-)
-PIX = system("pix", [("t", "TIME", None), ("y", "SPACE", None), ("x", "SPACE", None)])
+LEVEL1 = system("level1", [("t", TIME, None), ("y", SPACE, None), ("x", SPACE, None)])
+PIX = system("pix", [("t", TIME, None), ("y", SPACE, None), ("x", SPACE, None)])
 PHYS = system(
     "phys",
-    [("t", "TIME", "s"), ("y", "SPACE", "micrometer"), ("x", "SPACE", "micrometer")],
+    [("t", TIME, "s"), ("y", SPACE, "micrometer"), ("x", SPACE, "micrometer")],
 )
-TIMES = system("times", [("t", "TIME", None)])
+TIMES = system("times", [("t", TIME, None)])
 
 
-def part(kind: str, axes: tuple[str, ...], **params: object) -> TransformationPart:
+def part(
+    kind: PartKind,
+    axes: tuple[str, ...],
+    scale: tuple[float, ...] = (),
+    field: TransformationPartField | None = None,
+) -> TransformationPart:
     return TransformationPart(
         kind=kind,
         inputAxes=axes,
         outputAxes=axes,
-        scale=params.get("scale", ()),
+        scale=scale,
         translation=(),
         affine=(),
-        field=params.get("field"),
+        field=field,
     )
 
 
 def test_a_level_reads_its_times_array_and_lands_between_level_0_pixels() -> None:
     to_parent = TransformationAffineTransformation(
         id="up",
-        kind="AFFINE",
+        kind=TransformKind.AFFINE,
         version=0,
         input=LEVEL1,
         output=PIX,
@@ -62,7 +82,7 @@ def test_a_level_reads_its_times_array_and_lands_between_level_0_pixels() -> Non
     )
     calibration = TransformationByDimensionTransformation(
         id="cal",
-        kind="BY_DIMENSION",
+        kind=TransformKind.BY_DIMENSION,
         version=0,
         input=PIX,
         output=PHYS,
@@ -70,17 +90,17 @@ def test_a_level_reads_its_times_array_and_lands_between_level_0_pixels() -> Non
         outputAxes=("t", "y", "x"),
         parts=(
             part(
-                "FIELD",
+                PartKind.FIELD,
                 ("t",),
-                field={
-                    "values": "SCALAR",
-                    "spatial": False,
-                    "dereference": False,
-                    "unit": "ms",
-                    "field": {"id": "times"},
-                },
+                field=TransformationPartField(
+                    values="SCALAR",
+                    spatial=False,
+                    dereference=False,
+                    unit="ms",
+                    field=TransformationPartFieldField(id="times"),
+                ),
             ),
-            part("SCALE", ("y", "x"), scale=(0.1, 0.1)),
+            part(PartKind.SCALE, ("y", "x"), scale=(0.1, 0.1)),
         ),
     )
     scale = Scale(
@@ -88,7 +108,7 @@ def test_a_level_reads_its_times_array_and_lands_between_level_0_pixels() -> Non
         level=1,
         shape=(3, 2, 2),
         chunkShape=(1, 2, 2),
-        store={"id": "z", "key": "k", "bucket": "b", "path": "p"},
+        store=ZarrStore(id="z", key="k", bucket="b", path="p"),
         coordinateSystem=LEVEL1,
     )
     route = ScaleRoute.model_validate(
@@ -112,24 +132,35 @@ def test_a_level_reads_its_times_array_and_lands_between_level_0_pixels() -> Non
     assert coords["x"][2]["units"] == "micrometer"
 
 
-def anchor(coordinates: dict[str, int], **spokes: object) -> SimpleNamespace:
-    empty = dict.fromkeys(
-        ["microscope", "acquisition_window", "channel_label", "position_label"]
+def at_stage_z(id: str, coordinates: dict[str, int], z: str) -> AnchorState:
+    return AnchorState(
+        id=id,
+        coordinates=coordinates,
+        microscope=AnchorStateMicroscope(
+            state=MicroscopeState(
+                elements=(),
+                beams=(),
+                devices=(),
+                stage=MicroscopeStateStage(z=Length.validate(z)),
+            )
+        ),
     )
-    return SimpleNamespace(coordinates=coordinates, **{**empty, **spokes})
+
+
+def labelled(id: str, coordinates: dict[str, int], label: str) -> AnchorState:
+    return AnchorState(
+        id=id,
+        coordinates=coordinates,
+        channelLabel=AnchorStateChannelLabel(label=label),
+    )
 
 
 def test_anchors_become_coordinates_by_spoke_name_and_extractor() -> None:
-    stage = lambda z: SimpleNamespace(
-        state=SimpleNamespace(
-            stage=SimpleNamespace(x=None, y=None, z=Length.validate(z))
-        )
-    )  # noqa: E731
     anchors = [
-        anchor({}, microscope=stage("1 um")),
-        anchor({"t": 2}, microscope=stage("2000 nm")),
-        anchor({"c": 0}, channel_label=SimpleNamespace(label="DAPI")),
-        anchor({"c": 1}, channel_label=SimpleNamespace(label="MAP2")),
+        at_stage_z("a1", {}, "1 um"),
+        at_stage_z("a2", {"t": 2}, "2000 nm"),
+        labelled("a3", {"c": 0}, "DAPI"),
+        labelled("a4", {"c": 1}, "MAP2"),
     ]
     wanted = extractors(["channel_label.label", {"z": "microscope.stage.z"}])
 

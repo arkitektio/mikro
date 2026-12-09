@@ -22,6 +22,7 @@ from mikro.io.scheduling import compute_numpy
 
 if TYPE_CHECKING:
     import xarray as xr
+    from typing_extensions import TypeIs
 
     from mikro.api.schema import AnchorState, DataArrayFilter, Scale, ScaleRoute
     from mikro.mikro import Mikro
@@ -120,8 +121,13 @@ def path_extractor(path: str) -> AnchorExtractor:
     return extract
 
 
+def _is_one(anchors: AnchorSpec) -> TypeIs[str | Mapping[str, str | AnchorExtractor]]:
+    """One path or one `{name: path or extractor}`, not a sequence of them."""
+    return isinstance(anchors, (str, Mapping))
+
+
 def _items(anchors: AnchorSpec) -> list[str | Mapping[str, str | AnchorExtractor]]:
-    return [anchors] if isinstance(anchors, (str, Mapping)) else list(anchors)
+    return [anchors] if _is_one(anchors) else list(anchors)
 
 
 def _named(anchors: AnchorSpec) -> dict[str, str | AnchorExtractor]:
@@ -237,6 +243,7 @@ def route_coords(
     scale: Scale, route: ScaleRoute, read_field: Callable[[str], np.ndarray]
 ) -> dict[str, tuple[tuple[str, ...], Any, dict[str, str]]]:
     """`{name: (dims, values, attrs)}` for every physical axis the route reaches from `scale`'s grid."""
+    from mikro.api.schema import ScaleRouteRouteBaseCatchAll
     from mikro.traits import (
         PathStep,
         _edge_axis_map,
@@ -251,6 +258,11 @@ def route_coords(
     }
 
     for edge in route.route:
+        if isinstance(edge, ScaleRouteRouteBaseCatchAll):
+            raise ValueError(
+                f"The route crosses a {edge.typename}, a kind of edge this client "
+                "does not know"
+            )
         affine = _edge_axis_map(PathStep(edge, False))
         stepped: dict[str, _Form] = {}
         for out_axis, row in zip(affine.output_axes, affine.matrix[:-1], strict=False):
@@ -377,7 +389,7 @@ def _column(values: list[Any]) -> tuple[np.ndarray, dict[str, str]]:
                 for v in values
             ]
         ), {}
-    if hasattr(first, "quantity"):
+    if first is not None and hasattr(first, "quantity"):
         unit = first.quantity.units
         return np.array(
             [np.nan if v is None else v.quantity.to(unit).magnitude for v in values],
@@ -472,6 +484,8 @@ def labelling_coords(
 
 def all_anchors(mikro: Mikro, dataset: str) -> tuple[AnchorState, ...]:
     """Every anchor of `dataset`, page by page."""
+    from rath.scalars import ID
+
     from mikro.api.schema import (
         CoordinateAnchorFilter,
         IDFilterLookup,
@@ -481,7 +495,7 @@ def all_anchors(mikro: Mikro, dataset: str) -> tuple[AnchorState, ...]:
     found: list[AnchorState] = []
     while True:
         page = mikro.get_anchor_states(
-            filters=CoordinateAnchorFilter(dataset=IDFilterLookup(exact=dataset)),
+            filters=CoordinateAnchorFilter(dataset=IDFilterLookup(exact=ID(dataset))),
             pagination=OffsetPaginationInput(offset=len(found), limit=1000),
         )
         found.extend(page)
@@ -538,11 +552,15 @@ def scale_to_xarray(
         ).items():
             coords[name] = xr_.Variable(on, values, attrs=coord_attrs)
     if wanted:
-        found = (
-            fetched_anchors
-            if fetched_anchors is not None
-            else all_anchors(client, owner)
-        )
+        found: Sequence[AnchorState]
+        if fetched_anchors is not None:
+            found = fetched_anchors
+        elif owner is not None:
+            found = all_anchors(client, owner)
+        else:  # refused above, before anything was fetched
+            raise ValueError(
+                "This scale does not know its dataset: pass dataset=, or get it from dataset.scales()"
+            )
         factors = {f.axis: f.factor for f in scale.relative_scale or ()}
         extra, extra_attrs = anchor_coords(found, wanted, dims, scale.shape, factors)
         for name, (on, values, coord_attrs) in extra.items():
