@@ -25,3 +25,25 @@ query GetFieldArray($system: ID!) {
     }
   }
 }
+
+# Each channel's dye and what it shows, as the server computes them (nothing stored).
+query GetChannelDyes($dataset: ID!) {
+  channelLabelling(dataset: $dataset) {
+    channels {
+      index
+      fluorophores {
+        kind {
+          id
+          label
+        }
+        source
+      }
+      shows {
+        kind {
+          id
+          label
+        }
+      }
+    }
+  }
+}

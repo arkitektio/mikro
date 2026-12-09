@@ -15931,6 +15931,63 @@ class GetFieldArrayQuery(BaseModel):
         """Meta class for GetFieldArray """
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayDataset on ArrayDataset {\n  descriptors\n  id\n  name\n  axisNames\n  shape\n  multiscale\n  acquisitionStart\n  acquisitionEnd\n  intrinsicSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  dataArrays {\n    id\n    level\n    shape\n    chunkShape\n    store {\n      ...ZarrStore\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetFieldArray($system: ID!) {\n  coordinateSystem(id: $system) {\n    id\n    residents {\n      ... on ArrayDataset {\n        ...ArrayDataset\n      }\n      __typename\n    }\n    __typename\n  }\n}'
 
+class GetChannelDyesQueryChannelLabellingChannelsFluorophoresKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    label: str
+    model_config = ConfigDict(frozen=True)
+
+class GetChannelDyesQueryChannelLabellingChannelsFluorophores(BaseModel):
+    """A fluorophore a channel detects, and how that is known"""
+    typename: Literal['DetectedFluorophore'] = Field(alias='__typename', default='DetectedFluorophore', exclude=True)
+    kind: GetChannelDyesQueryChannelLabellingChannelsFluorophoresKind
+    source: ChannelEvidence
+    model_config = ConfigDict(frozen=True)
+
+class GetChannelDyesQueryChannelLabellingChannelsShowsKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    label: str
+    model_config = ConfigDict(frozen=True)
+
+class GetChannelDyesQueryChannelLabellingChannelsShows(BaseModel):
+    """A kind a channel shows, and how that is known"""
+    typename: Literal['ShownKind'] = Field(alias='__typename', default='ShownKind', exclude=True)
+    kind: GetChannelDyesQueryChannelLabellingChannelsShowsKind
+    model_config = ConfigDict(frozen=True)
+
+class GetChannelDyesQueryChannelLabellingChannels(BaseModel):
+    """One channel: what it detects and what it shows"""
+    typename: Literal['ChannelReading'] = Field(alias='__typename', default='ChannelReading', exclude=True)
+    index: int | None = Field(default=None)
+    'Its index on the `c` axis; null for a dataset without one'
+    fluorophores: tuple[GetChannelDyesQueryChannelLabellingChannelsFluorophores, ...]
+    shows: tuple[GetChannelDyesQueryChannelLabellingChannelsShows, ...]
+    model_config = ConfigDict(frozen=True)
+
+class GetChannelDyesQueryChannelLabelling(BaseModel):
+    """What each channel of a dataset shows, computed from the records"""
+    typename: Literal['ChannelLabelling'] = Field(alias='__typename', default='ChannelLabelling', exclude=True)
+    channels: tuple[GetChannelDyesQueryChannelLabellingChannels, ...]
+    model_config = ConfigDict(frozen=True)
+
+class GetChannelDyesQuery(BaseModel):
+    """ Each channel's dye and what it shows, as the server computes them (nothing stored)."""
+    channel_labelling: GetChannelDyesQueryChannelLabelling = Field(alias='channelLabelling')
+    "What each channel of a dataset shows, computed from its stains: its fluorophore (asserted, named or matched by spectrum) and where the reagents' bonds lead from it. Nothing is stored; a contradicting LABELS is reported"
+
+    class Arguments(BaseModel):
+        """Arguments for GetChannelDyes """
+        dataset: ID
+
+    class Meta:
+        """Meta class for GetChannelDyes """
+        document = 'query GetChannelDyes($dataset: ID!) {\n  channelLabelling(dataset: $dataset) {\n    channels {\n      index\n      fluorophores {\n        kind {\n          id\n          label\n          __typename\n        }\n        source\n        __typename\n      }\n      shows {\n        kind {\n          id\n          label\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}'
+
 class GetSceneQuery(BaseModel):
     """No documentation found for this operation."""
     scene: Scene
@@ -31564,6 +31621,36 @@ Returns:
         variables: dict[str, builtins.object] = {}
         variables['system'] = system
         return self.execute(GetFieldArrayQuery, variables, task=task).coordinate_system
+
+    async def aget_channel_dyes(self, dataset: IDCoercible, task: TaskLike | None=None) -> GetChannelDyesQueryChannelLabelling:
+        """GetChannelDyes 
+ Each channel's dye and what it shows, as the server computes them (nothing stored).
+
+Args:
+    dataset (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetChannelDyesQueryChannelLabelling
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['dataset'] = dataset
+        return (await self.aexecute(GetChannelDyesQuery, variables, task=task)).channel_labelling
+
+    def get_channel_dyes(self, dataset: IDCoercible, task: TaskLike | None=None) -> GetChannelDyesQueryChannelLabelling:
+        """GetChannelDyes 
+ Each channel's dye and what it shows, as the server computes them (nothing stored).
+
+Args:
+    dataset (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetChannelDyesQueryChannelLabelling
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['dataset'] = dataset
+        return self.execute(GetChannelDyesQuery, variables, task=task).channel_labelling
 
     async def aget_scene(self, id: IDCoercible, task: TaskLike | None=None) -> Scene:
         """GetScene 

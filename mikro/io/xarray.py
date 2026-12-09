@@ -38,6 +38,19 @@ def _stage(axis: str) -> AnchorExtractor:
     return lambda a: getattr(a.microscope.state.stage, axis)
 
 
+def _setting(name: str) -> AnchorExtractor:
+    """The first device setting called `name`: what a converter recorded, untyped (Leica's `dye`)."""
+    return lambda a: next(
+        (
+            s.text or s.number or s.quantity
+            for device in a.microscope.state.devices
+            for s in device.settings
+            if s.name == name
+        ),
+        None,
+    )
+
+
 #: What each spoke name adds, coordinate by coordinate.
 SPOKE_COORDS: dict[str, dict[str, AnchorExtractor]] = {
     "acquisition_window": {
@@ -54,22 +67,36 @@ SPOKE_COORDS: dict[str, dict[str, AnchorExtractor]] = {
         "temperature": lambda a: a.microscope.state.temperature,
         "humidity": lambda a: a.microscope.state.humidity,
         "co2": lambda a: a.microscope.state.co2,
+        "dye": _setting("dye"),
     },
 }
 
 
+#: Not a spoke: each channel's `fluorophore` and what it `shows`, computed by `channelLabelling`.
+LABELLING = "labelling"
+
+
+def _items(anchors: AnchorSpec) -> list[str | Mapping[str, AnchorExtractor]]:
+    return [anchors] if isinstance(anchors, (str, Mapping)) else list(anchors)
+
+
+def wants_labelling(anchors: AnchorSpec) -> bool:
+    return LABELLING in [item for item in _items(anchors) if isinstance(item, str)]
+
+
 def extractors(anchors: AnchorSpec) -> dict[str, AnchorExtractor]:
-    """`anchors` as `{coordinate name: extractor}`."""
-    items = [anchors] if isinstance(anchors, (str, Mapping)) else list(anchors)
+    """`anchors` as `{coordinate name: extractor}`; `"labelling"` is read separately."""
     found: dict[str, AnchorExtractor] = {}
-    for item in items:
+    for item in _items(anchors):
         if isinstance(item, Mapping):
             found.update(item)
+        elif item == LABELLING:
+            continue
         elif item in SPOKE_COORDS:
             found.update(SPOKE_COORDS[item])
         else:
             raise ValueError(
-                f"No spoke {item!r}: pick from {sorted(SPOKE_COORDS)}, or pass {{name: extractor}}"
+                f"No spoke {item!r}: pick from {sorted([*SPOKE_COORDS, LABELLING])}, or pass {{name: extractor}}"
             )
     return found
 
@@ -365,6 +392,29 @@ def anchor_coords(
     return coords, attrs
 
 
+def labelling_coords(
+    mikro: Mikro, dataset: str, dims: Sequence[str], shape: Sequence[int]
+) -> dict[str, tuple[tuple[str, ...], np.ndarray, dict[str, str]]]:
+    """`fluorophore` and `shows` along `c`, by kind label; a channel the server cannot tell stays None."""
+    if "c" not in dims:
+        return {}
+    count = shape[dims.index("c")]
+    fluorophore: list[str | None] = [None] * count
+    shows: list[str | None] = [None] * count
+    for channel in mikro.get_channel_dyes(dataset).channels:
+        if channel.index is None or not 0 <= channel.index < count:
+            continue
+        fluorophore[channel.index] = (
+            " / ".join(f.kind.label for f in channel.fluorophores) or None
+        )
+        shows[channel.index] = ", ".join(s.kind.label for s in channel.shows) or None
+    return {
+        name: (("c",), np.array(values, dtype=object), {})
+        for name, values in (("fluorophore", fluorophore), ("shows", shows))
+        if any(v is not None for v in values)
+    }
+
+
 def all_anchors(mikro: Mikro, dataset: str) -> tuple[AnchorState, ...]:
     """Every anchor of `dataset`, page by page."""
     from mikro.api.schema import (
@@ -421,12 +471,21 @@ def scale_to_xarray(
             attrs["mikro_space"] = str(canonical.system.id)
 
     wanted = extractors(anchors)
+    owner = dataset or getattr(scale, _DATASET, None)
+    if (
+        (wanted or wants_labelling(anchors))
+        and owner is None
+        and fetched_anchors is None
+    ):
+        raise ValueError(
+            "This scale does not know its dataset: pass dataset=, or get it from dataset.scales()"
+        )
+    if wants_labelling(anchors) and owner is not None:
+        for name, (on, values, coord_attrs) in labelling_coords(
+            client, owner, dims, scale.shape
+        ).items():
+            coords[name] = xr_.Variable(on, values, attrs=coord_attrs)
     if wanted:
-        owner = dataset or getattr(scale, _DATASET, None)
-        if owner is None and fetched_anchors is None:
-            raise ValueError(
-                "This scale does not know its dataset: pass dataset=, or get it from dataset.scales()"
-            )
         found = (
             fetched_anchors
             if fetched_anchors is not None
