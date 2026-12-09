@@ -611,7 +611,9 @@ class DataArrayTrait:
 
         ``with_coords`` places it in the first physical space the server routes its grid to,
         by composing that route here (FIELD parts included). ``anchors`` adds measured values
-        as coordinates: spoke names (``"acquisition_window"``), ``{name: extractor}``, or both.
+        as coordinates, each named by its path (``"microscope.elements[laser-405].power"``,
+        ``"acquisition_window.start"``, ``"labelling.fluorophore"``) or given as
+        ``{name: path or extractor}``.
         Needs ``mikro[xarray]``.
         """
         from mikro.io.xarray import scale_to_xarray

@@ -131,14 +131,14 @@ def test_anchors_become_coordinates_by_spoke_name_and_extractor() -> None:
         anchor({"c": 0}, channel_label=SimpleNamespace(label="DAPI")),
         anchor({"c": 1}, channel_label=SimpleNamespace(label="MAP2")),
     ]
-    wanted = extractors(["channel_label", {"z": lambda a: a.microscope.state.stage.z}])
+    wanted = extractors(["channel_label.label", {"z": "microscope.stage.z"}])
 
     coords, attrs = anchor_coords(
         anchors, wanted, ["t", "c"], [3, 2], {"t": 1.0, "c": 1.0}
     )
 
-    assert coords["channel_label"][0] == ("c",) and list(
-        coords["channel_label"][1]
+    assert coords["channel_label.label"][0] == ("c",) and list(
+        coords["channel_label.label"][1]
     ) == ["DAPI", "MAP2"]
     # The {} anchor holds wherever a pinned one does not; units follow the first value.
     assert coords["z"][0] == ("t",) and np.allclose(coords["z"][1], [1.0, 1.0, 2.0])
