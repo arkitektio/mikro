@@ -1332,6 +1332,11 @@ type ApertureElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -1354,6 +1359,7 @@ input ApertureElementInput @unionElementOf(union: "OpticalElementInput", discrim
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
 }
@@ -1629,6 +1635,11 @@ input ArrayDatasetFilter {
   Only the datasets acquired on this instrument: a state of its modality at one of their anchors names it
   """
   instrument: ID
+
+  """
+  Only the datasets acquired on an instrument with this part (or a part merged into it): it was in the instrument, whether or not a channel used it
+  """
+  part: ID
 
   """Only the datasets acquired on any revision of this setup"""
   setup: ID
@@ -2447,6 +2458,11 @@ type BeamSplitterElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -2473,6 +2489,7 @@ input BeamSplitterElementInput @unionElementOf(union: "OpticalElementInput", dis
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   rFraction: Float = null
@@ -2835,6 +2852,11 @@ type CCDElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -2859,6 +2881,7 @@ input CCDElementInput @unionElementOf(union: "OpticalElementInput", discriminato
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   pixelSize: Length = null
@@ -5494,6 +5517,11 @@ type CustomElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -5520,6 +5548,7 @@ input CustomElementInput @unionElementOf(union: "OpticalElementInput", discrimin
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   customKind: String!
@@ -6312,6 +6341,11 @@ type DetectorElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -6335,6 +6369,7 @@ input DetectorElementInput @unionElementOf(union: "OpticalElementInput", discrim
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   nepdWPerSqrtHz: Float = null
@@ -7978,6 +8013,11 @@ type FilterElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -8004,6 +8044,7 @@ input FilterElementInput @unionElementOf(union: "OpticalElementInput", discrimin
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   description: String = null
@@ -9589,6 +9630,11 @@ type Instrument @key(fields: "id", resolvable: true) {
   datasetCount: Int!
 
   """
+  The parts its elements are keyed as (`partKey`), as stored: a merged one is still itself here, `standsFor` says what it joined
+  """
+  parts: [Part!]!
+
+  """
   The uploaded models the elements name as `asset`, one per ref. A ref nothing matches yet is absent
   """
   assets: [KulisseStore!]!
@@ -9607,6 +9653,9 @@ input InstrumentFilter {
 
   """Only the revisions of this setup"""
   setup: ID
+
+  """Only instruments with this part, or a part merged into it"""
+  part: ID
 
   """True: only instruments in no setup; false: only grouped ones"""
   ungrouped: Boolean
@@ -10386,6 +10435,11 @@ type LampElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -10410,6 +10464,7 @@ input LampElementInput @unionElementOf(union: "OpticalElementInput", discriminat
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   channel: ChannelKind = null
@@ -10436,6 +10491,11 @@ type LaserElement implements OpticalElement {
   """List of ports on the element"""
   ports: [LightPort!]!
   serialNumber: String
+
+  """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
 
   """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
@@ -10467,6 +10527,7 @@ input LaserElementInput @unionElementOf(union: "OpticalElementInput", discrimina
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   nominalWavelength: Length!
@@ -10843,6 +10904,11 @@ type LensElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -10867,6 +10933,7 @@ input LensElementInput @unionElementOf(union: "OpticalElementInput", discriminat
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   focalLength: Length = null
@@ -11929,6 +11996,12 @@ input MentionSourceInput {
   scalar: ID = null
 }
 
+"""Input for merging parts found to be one piece of hardware"""
+input MergePartsInput {
+  into: ID!
+  parts: [ID!]!
+}
+
 """Input for merging setups: their revisions move into one, the others go"""
 input MergeSetupsInput {
   into: ID!
@@ -12511,6 +12584,11 @@ type MirrorElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -12536,6 +12614,7 @@ input MirrorElementInput @unionElementOf(union: "OpticalElementInput", discrimin
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   angleDeg: Float = null
@@ -13393,6 +13472,16 @@ type Mutation {
   setInstrumentSetup(input: SetInstrumentSetupInput!): Instrument! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
+  Merge parts found to be one piece of hardware: they become aliases of one, and every lookup follows. Keys, instruments and refs stay
+  """
+  mergeParts(input: MergePartsInput!): Part! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Take a part out of the one it was merged into: it stands for itself again
+  """
+  unmergePart(input: UnmergePartInput!): Part! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
   Merge setups: every revision moves into one, the emptied setups are deleted
   """
   mergeSetups(input: MergeSetupsInput!): Setup! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -14194,6 +14283,11 @@ type ObjectiveElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -14224,6 +14318,7 @@ input ObjectiveElementInput @unionElementOf(union: "OpticalElementInput", discri
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   magnification: Float = null
@@ -14287,6 +14382,11 @@ interface OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -14328,6 +14428,11 @@ input OpticalElementInput {
 
   """Serial number of the optical element."""
   serialNumber: String = null
+
+  """
+  The part it is, keyed by whoever issued the identifier: `leica:article:11506353`, `leica:serial:1L0030`. The same key is the same part across instruments. None: no part
+  """
+  partKey: String = null
 
   """
   What the element looks like: a kulisse model by content, `sha256:` and the hex digest of its GLB. Accepted before the model is uploaded.
@@ -14567,6 +14672,11 @@ type OtherElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -14590,6 +14700,7 @@ input OtherElementInput @unionElementOf(union: "OpticalElementInput", discrimina
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   description: String = null
@@ -14617,6 +14728,11 @@ type OtherSourceElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -14641,6 +14757,7 @@ input OtherSourceElementInput @unionElementOf(union: "OpticalElementInput", disc
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   channel: ChannelKind = null
@@ -14742,6 +14859,74 @@ type ParquetUploadGrant {
 }
 
 """
+One piece of hardware -- a lens type, one detector, a laser, a microscope stand -- by the key the converter that saw it gave it (`leica:article:11506353`, `leica:serial:1L0030`). The same key in any instrument is the same part; parts found to be one are merged, keys and instruments untouched
+"""
+type Part @key(fields: "id", resolvable: true) {
+  id: ID!
+
+  """Its identity, namespaced by who issued the identifier"""
+  key: String!
+
+  """The element kind it was first seen as, e.g. OBJECTIVE"""
+  kind: String!
+
+  """The label of the element it was first seen as"""
+  label: String!
+
+  """As first seen"""
+  manufacturer: String
+
+  """As first seen"""
+  model: String
+
+  """As first seen"""
+  serialNumber: String
+
+  """When it was first seen"""
+  createdAt: DateTime!
+
+  """The part it was merged into; null when it stands for itself"""
+  alias: Part
+
+  """The parts merged into this one"""
+  aliases: [Part!]!
+
+  """The part it stands for: the one it was merged into, else itself"""
+  standsFor: Part!
+
+  """The instruments with it, or with a part merged into it. Newest first"""
+  instruments: [Instrument!]!
+
+  """The array datasets acquired on an instrument with it. Newest first"""
+  datasets(pagination: OffsetPaginationInput = null): [ArrayDataset!]!
+
+  """How many datasets `datasets` lists"""
+  datasetCount: Int!
+}
+
+input PartFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+  AND: PartFilter
+  OR: PartFilter
+  NOT: PartFilter
+  DISTINCT: Boolean
+
+  """
+  Search by key, label, model or serial number (case-insensitive substring)
+  """
+  search: String
+
+  """Only parts of these element kinds, e.g. OBJECTIVE"""
+  kinds: [String!]
+
+  """
+  True: only parts that stand for themselves; false: only those merged into another
+  """
+  standing: Boolean
+}
+
+"""
 The kind of one part of a BY_DIMENSION: how it maps its own input axes onto its own output axes.
 """
 enum PartKind {
@@ -14785,6 +14970,13 @@ enum PartKind {
 input PartOfInput {
   entity: ID!
   depth: Int! = 16
+}
+
+input PartOrder @oneOf {
+  createdAt: Ordering
+  key: Ordering
+  kind: Ordering
+  id: Ordering
 }
 
 """An entity in a role of an event"""
@@ -15183,6 +15375,11 @@ type PinholeElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -15205,6 +15402,7 @@ input PinholeElementInput @unionElementOf(union: "OpticalElementInput", discrimi
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
 }
@@ -15578,6 +15776,11 @@ type PolarizerElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -15601,6 +15804,7 @@ input PolarizerElementInput @unionElementOf(union: "OpticalElementInput", discri
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   extinctionRatio: Float = null
@@ -16315,7 +16519,7 @@ type Query {
   """
   The words kinds are filed under (`antibody`), most used first: what a protocol role can admit besides kinds
   """
-  kindTags(search: String = null, categories: [KindCategory!] = null): [KindTag!]!
+  kindTags(search: String = null, categories: [KindCategory!] = null): [KindTag!]! @auth(required_scopes: ["mikro_read"])
 
   """List entities: the things data is about and protocols happen to"""
   entities(filters: EntityFilter, ordering: [EntityOrder!]! = [], pagination: OffsetPaginationInput): [Entity!]! @auth(required_scopes: ["mikro_read"])
@@ -16478,6 +16682,14 @@ type Query {
 
   """Get a single setup by ID"""
   setup(id: ID!): Setup! @auth(required_scopes: ["mikro_read"])
+
+  """
+  List parts (pieces of hardware by the key their converter gave them: lens types, detectors, lasers, stands)
+  """
+  parts(filters: PartFilter, ordering: [PartOrder!]! = [], pagination: OffsetPaginationInput): [Part!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a single part by ID"""
+  part(id: ID!): Part! @auth(required_scopes: ["mikro_read"])
 
   """
   List sparse datasets (matrices over two enumerated axes, stored as anndata-spelled zarr groups)
@@ -17680,6 +17892,11 @@ type SampleElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -17703,6 +17920,7 @@ input SampleElementInput @unionElementOf(union: "OpticalElementInput", discrimin
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   description: String = null
@@ -18809,6 +19027,11 @@ type ShutterElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -18832,6 +19055,7 @@ input ShutterElementInput @unionElementOf(union: "OpticalElementInput", discrimi
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   shutterType: String = null
@@ -20865,6 +21089,11 @@ type UnmappableTransformation implements Transformation @key(fields: "id", resol
   reason: String
 }
 
+"""Input for taking a part out of the one it was merged into"""
+input UnmergePartInput {
+  id: ID!
+}
+
 """Unstructured metadata attached to a file."""
 type UnstructuredMeta {
   id: ID!
@@ -21841,6 +22070,11 @@ type WaveplateElement implements OpticalElement {
   serialNumber: String
 
   """
+  The part it is, as its converter keyed it; `Instrument.parts` holds the parts
+  """
+  partKey: String
+
+  """
   What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are
   """
   asset: String
@@ -21865,6 +22099,7 @@ input WaveplateElementInput @unionElementOf(union: "OpticalElementInput", discri
   manufacturer: String = null
   model: String = null
   serialNumber: String = null
+  partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
   retardance: Float = null
@@ -21997,7 +22232,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

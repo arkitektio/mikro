@@ -1040,6 +1040,7 @@ class ApertureElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
@@ -1058,6 +1059,7 @@ class BeamSplitterElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     r_fraction: float | None = Field(validation_alias=AliasChoices('r_fraction', 'rFraction'), serialization_alias='rFraction', default=None)
@@ -1091,6 +1093,7 @@ class CCDElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None)
@@ -1138,6 +1141,7 @@ class CustomElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     custom_kind: str = Field(validation_alias=AliasChoices('custom_kind', 'customKind'), serialization_alias='customKind')
@@ -1195,6 +1199,7 @@ class DetectorElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nepd_w_per_sqrt_hz: float | None = Field(validation_alias=AliasChoices('nepd_w_per_sqrt_hz', 'nepdWPerSqrtHz'), serialization_alias='nepdWPerSqrtHz', default=None)
@@ -1214,6 +1219,7 @@ class FilterElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
@@ -1260,6 +1266,7 @@ class LampElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     channel: ChannelKind | None = None
@@ -1280,6 +1287,7 @@ class LaserElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nominal_wavelength: Length = Field(validation_alias=AliasChoices('nominal_wavelength', 'nominalWavelength'), serialization_alias='nominalWavelength')
@@ -1316,6 +1324,7 @@ class LensElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     focal_length: Length | None = Field(validation_alias=AliasChoices('focal_length', 'focalLength'), serialization_alias='focalLength', default=None)
@@ -1392,6 +1401,7 @@ class MirrorElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     angle_deg: float | None = Field(validation_alias=AliasChoices('angle_deg', 'angleDeg'), serialization_alias='angleDeg', default=None)
@@ -1435,6 +1445,7 @@ class ObjectiveElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     magnification: float | None = None
@@ -1461,6 +1472,7 @@ class OtherElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
@@ -1480,6 +1492,7 @@ class OtherSourceElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     channel: ChannelKind | None = None
@@ -1500,6 +1513,7 @@ class PinholeElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
@@ -1518,6 +1532,7 @@ class PolarizerElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     extinction_ratio: float | None = Field(validation_alias=AliasChoices('extinction_ratio', 'extinctionRatio'), serialization_alias='extinctionRatio', default=None)
@@ -1546,6 +1561,7 @@ class SampleElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
@@ -1574,6 +1590,7 @@ class ShutterElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     shutter_type: str | None = Field(validation_alias=AliasChoices('shutter_type', 'shutterType'), serialization_alias='shutterType', default=None)
@@ -1655,6 +1672,7 @@ class WaveplateElementInput(BaseModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    part_key: str | None = Field(validation_alias=AliasChoices('part_key', 'partKey'), serialization_alias='partKey', default=None)
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     retardance: float | None = None
@@ -1836,6 +1854,7 @@ class ArrayDatasetFilter(BaseModel):
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description='Filter to the datasets satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every dataset (`@mikro/value_kind` restored whenever a derivation edge leaving it is drawn). A key datasets do not declare is refused rather than ignored')
     instrument: ID | None = Field(default=None, description='Only the datasets acquired on this instrument: a state of its modality at one of their anchors names it')
+    part: ID | None = Field(default=None, description='Only the datasets acquired on an instrument with this part (or a part merged into it): it was in the instrument, whether or not a channel used it')
     setup: ID | None = Field(default=None, description='Only the datasets acquired on any revision of this setup')
     fits: tuple['FitsConstraintInput', ...] | None = Field(default=None, description="Only objects at least one of these implementations can handle: their `Fits` as `Implementation.fits.compiledPath`, with their agent's hardware.")
     folder: ID | None = Field(default=None, description='Filter by the folder this dataset is filed in')
@@ -3961,6 +3980,18 @@ class ParameterInput(BaseModel):
     type: ParameterType
     unit: str | None = None
     choices: tuple[str, ...] | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PartFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    and_: 'PartFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'PartFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'PartFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    search: str | None = Field(default=None, description='Search by key, label, model or serial number (case-insensitive substring)')
+    kinds: tuple[str, ...] | None = Field(default=None, description='Only parts of these element kinds, e.g. OBJECTIVE')
+    standing: bool | None = Field(default=None, description='True: only parts that stand for themselves; false: only those merged into another')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PartOfInput(BaseModel):
@@ -6553,6 +6584,9 @@ class InstrumentGraphElementsBase(BaseModel):
     'Element kind'
     manufacturer: str | None = Field(default=None)
     model: str | None = Field(default=None)
+    serial_number: str | None = Field(default=None, alias='serialNumber')
+    part_key: str | None = Field(default=None, alias='partKey')
+    'The part it is, as its converter keyed it; `Instrument.parts` holds the parts'
     asset: str | None = Field(default=None)
     'What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are'
     model_config = ConfigDict(frozen=True)
@@ -6674,9 +6708,45 @@ class Instrument(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Instrument"""
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
         name = 'Instrument'
         type = 'Instrument'
+
+class PartStandsFor(BaseModel):
+    """One piece of hardware -- a lens type, one detector, a laser, a microscope stand -- by the key the converter that saw it gave it (`leica:article:11506353`, `leica:serial:1L0030`). The same key in any instrument is the same part; parts found to be one are merged, keys and instruments untouched"""
+    typename: Literal['Part'] = Field(alias='__typename', default='Part', exclude=True)
+    id: ID
+    key: str
+    'Its identity, namespaced by who issued the identifier'
+    model_config = ConfigDict(frozen=True)
+
+class Part(MikroFetchable, BaseModel):
+    """One piece of hardware -- a lens type, one detector, a laser, a microscope stand -- by the key the converter that saw it gave it (`leica:article:11506353`, `leica:serial:1L0030`). The same key in any instrument is the same part; parts found to be one are merged, keys and instruments untouched"""
+    typename: Literal['Part'] = Field(alias='__typename', default='Part', exclude=True)
+    id: ID
+    key: str
+    'Its identity, namespaced by who issued the identifier'
+    kind: str
+    'The element kind it was first seen as, e.g. OBJECTIVE'
+    label: str
+    'The label of the element it was first seen as'
+    manufacturer: str | None = Field(default=None)
+    'As first seen'
+    model: str | None = Field(default=None)
+    'As first seen'
+    serial_number: str | None = Field(default=None, alias='serialNumber')
+    'As first seen'
+    created_at: datetime = Field(alias='createdAt')
+    'When it was first seen'
+    stands_for: PartStandsFor = Field(alias='standsFor')
+    'The part it stands for: the one it was merged into, else itself'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Part"""
+        document = 'fragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}'
+        name = 'Part'
+        type = 'Part'
 
 class LayerScene(SceneTrait, BaseModel):
     """A composition that shows **where**: every screen axis is an axis of its world -- a place, with a time or space axis -- and each layer is placed there by the graph's edges, so refining a registration moves what is drawn. Values are drawn as appearance: an image's intensity as colour, a table's `area` as the colour or size of its points. The counterpart of a chart, which shows *how much*: there values are drawn as position. The same table lens may be drawn both ways -- nuclei at their `(y, x)` on the image here, at `(area, volume)` in a VALUES chart. If rotating the view makes sense, it is a scene. The scene carries no units of its own -- they are per-axis, on the axes of its world system"""
@@ -11567,7 +11637,7 @@ class EnsureInstrumentMutation(BaseModel):
 
     class Meta:
         """Meta class for EnsureInstrument """
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureInstrument($input: InstrumentInput!) {\n  ensureInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureInstrument($input: InstrumentInput!) {\n  ensureInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class UpdateInstrumentMutation(BaseModel):
     """ A label only: the ref and optics stay."""
@@ -11580,7 +11650,34 @@ class UpdateInstrumentMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateInstrument """
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateInstrument($input: UpdateInstrumentInput!) {\n  updateInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateInstrument($input: UpdateInstrumentInput!) {\n  updateInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+
+class MergePartsMutation(BaseModel):
+    """No documentation found for this operation."""
+    merge_parts: Part = Field(alias='mergeParts')
+    'Merge parts found to be one piece of hardware: they become aliases of one, and every lookup follows. Keys, instruments and refs stay'
+
+    class Arguments(BaseModel):
+        """Arguments for MergeParts """
+        into: ID
+        parts: list[ID]
+
+    class Meta:
+        """Meta class for MergeParts """
+        document = 'fragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nmutation MergeParts($into: ID!, $parts: [ID!]!) {\n  mergeParts(input: { into: $into, parts: $parts }) {\n    ...Part\n    __typename\n  }\n}'
+
+class UnmergePartMutation(BaseModel):
+    """No documentation found for this operation."""
+    unmerge_part: Part = Field(alias='unmergePart')
+    'Take a part out of the one it was merged into: it stands for itself again'
+
+    class Arguments(BaseModel):
+        """Arguments for UnmergePart """
+        id: ID
+
+    class Meta:
+        """Meta class for UnmergePart """
+        document = 'fragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nmutation UnmergePart($id: ID!) {\n  unmergePart(input: { id: $id }) {\n    ...Part\n    __typename\n  }\n}'
 
 class CreateLayerMutation(BaseModel):
     """No documentation found for this operation."""
@@ -15054,7 +15151,7 @@ class GetInstrumentQuery(BaseModel):
 
     class Meta:
         """Meta class for GetInstrument """
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetInstrument($id: ID!) {\n  instrument(id: $id) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetInstrument($id: ID!) {\n  instrument(id: $id) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class SearchInstrumentsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15068,7 +15165,34 @@ class SearchInstrumentsQuery(BaseModel):
 
     class Meta:
         """Meta class for SearchInstruments """
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery SearchInstruments($search: String, $pagination: OffsetPaginationInput) {\n  instruments(filters: { search: $search }, pagination: $pagination) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery SearchInstruments($search: String, $pagination: OffsetPaginationInput) {\n  instruments(filters: { search: $search }, pagination: $pagination) {\n    ...Instrument\n    __typename\n  }\n}'
+
+class GetPartQuery(BaseModel):
+    """No documentation found for this operation."""
+    part: Part
+    'Get a single part by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetPart """
+        id: ID
+
+    class Meta:
+        """Meta class for GetPart """
+        document = 'fragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nquery GetPart($id: ID!) {\n  part(id: $id) {\n    ...Part\n    __typename\n  }\n}'
+
+class ListPartsQuery(BaseModel):
+    """No documentation found for this operation."""
+    parts: tuple[Part, ...]
+    'List parts (pieces of hardware by the key their converter gave them: lens types, detectors, lasers, stands)'
+
+    class Arguments(BaseModel):
+        """Arguments for ListParts """
+        filters: PartFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListParts """
+        document = 'fragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nquery ListParts($filters: PartFilter, $pagination: OffsetPaginationInput) {\n  parts(filters: $filters, pagination: $pagination) {\n    ...Part\n    __typename\n  }\n}'
 
 class GetLayerQueryLayerBase(BaseModel):
     """A layer placed in a scene and alpha-blended over the layers below it. It carries view state only: a spatial fact is a coordinate system or a transformation edge, never a field here, and every spatial question a layer answers -- `pathToWorld`, `placement`, `placementValidity`, `placementInvariance` -- is derived from the graph on read and stored nowhere, so refining one edge updates every layer that looks through it. Which columns hold a point layer's coordinates is likewise the table dataset's declaration, not a per-layer copy. The concrete kind carries its own data source and render settings: IntensityLayer, RgbLayer, PhasorLayer and LabelLayer each state a recipe of fixed shape as fields, ImageLayer carries a composable render graph for the layers that genuinely composite, and AnnotationLayer, PointLayer, TrackLayer, MeshLayer and NetworkLayer draw through a lens over a collection or a table -- every layer, of every kind, draws through a lens of its source's kind."""
@@ -22759,6 +22883,74 @@ Returns:
             _input['name'] = name
         variables['input'] = _input
         return self.execute(UpdateInstrumentMutation, variables, task=task).update_instrument
+
+    async def amerge_parts(self, into: IDCoercible, parts: list[IDCoercible], task: TaskLike | None=None) -> Part:
+        """MergeParts 
+
+Merge parts found to be one piece of hardware: they become aliases of one, and every lookup follows. Keys, instruments and refs stay
+
+Args:
+    into (ID): No description
+    parts (list[ID]): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Part
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['into'] = into
+        variables['parts'] = parts
+        return (await self.aexecute(MergePartsMutation, variables, task=task)).merge_parts
+
+    def merge_parts(self, into: IDCoercible, parts: list[IDCoercible], task: TaskLike | None=None) -> Part:
+        """MergeParts 
+
+Merge parts found to be one piece of hardware: they become aliases of one, and every lookup follows. Keys, instruments and refs stay
+
+Args:
+    into (ID): No description
+    parts (list[ID]): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Part
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['into'] = into
+        variables['parts'] = parts
+        return self.execute(MergePartsMutation, variables, task=task).merge_parts
+
+    async def aunmerge_part(self, id: IDCoercible, task: TaskLike | None=None) -> Part:
+        """UnmergePart 
+
+Take a part out of the one it was merged into: it stands for itself again
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Part
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(UnmergePartMutation, variables, task=task)).unmerge_part
+
+    def unmerge_part(self, id: IDCoercible, task: TaskLike | None=None) -> Part:
+        """UnmergePart 
+
+Take a part out of the one it was merged into: it stands for itself again
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Part
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(UnmergePartMutation, variables, task=task).unmerge_part
 
     async def acreate_layer(self, lens: IDCoercible, scene: IDCoercible, render_graph: LayerRenderGraphInput, blending: Blending | None | UnsetType=UNSET, opacity: float | None | UnsetType=UNSET, visible: bool | None | UnsetType=UNSET, order: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> LayerImageLayer:
         """CreateLayer 
@@ -30598,6 +30790,78 @@ Returns:
             variables['pagination'] = pagination
         return self.execute(SearchInstrumentsQuery, variables, task=task).instruments
 
+    async def aget_part(self, id: IDCoercible, task: TaskLike | None=None) -> Part:
+        """GetPart 
+
+Get a single part by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Part
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetPartQuery, variables, task=task)).part
+
+    def get_part(self, id: IDCoercible, task: TaskLike | None=None) -> Part:
+        """GetPart 
+
+Get a single part by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Part
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetPartQuery, variables, task=task).part
+
+    async def alist_parts(self, filters: PartFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Part, ...]:
+        """ListParts 
+
+List parts (pieces of hardware by the key their converter gave them: lens types, detectors, lasers, stands)
+
+Args:
+    filters (PartFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Part]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListPartsQuery, variables, task=task)).parts
+
+    def list_parts(self, filters: PartFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Part, ...]:
+        """ListParts 
+
+List parts (pieces of hardware by the key their converter gave them: lens types, detectors, lasers, stands)
+
+Args:
+    filters (PartFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Part]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListPartsQuery, variables, task=task).parts
+
     async def aget_layer(self, id: IDCoercible, task: TaskLike | None=None) -> Annotated[GetLayerQueryLayerBaseAnnotationLayer | GetLayerQueryLayerBaseFixtureLayer | GetLayerQueryLayerBaseImageLayer | GetLayerQueryLayerBaseIntensityLayer | GetLayerQueryLayerBaseLabelLayer | GetLayerQueryLayerBaseMeshLayer | GetLayerQueryLayerBaseNetworkLayer | GetLayerQueryLayerBasePhasorLayer | GetLayerQueryLayerBasePointLayer | GetLayerQueryLayerBaseRgbLayer | GetLayerQueryLayerBaseTrackLayer | GetLayerQueryLayerBaseVectorLayer, Field(discriminator='typename')] | GetLayerQueryLayerBaseCatchAll:
         """GetLayer 
  Read a layer back. The server has had `layer` and `layers` all along; no document ever
@@ -32294,6 +32558,7 @@ ObjectiveElementInput.model_rebuild()
 OptikitStateInput.model_rebuild()
 OtherElementInput.model_rebuild()
 OtherSourceElementInput.model_rebuild()
+PartFilter.model_rebuild()
 PhasorTransferInput.model_rebuild()
 PinholeElementInput.model_rebuild()
 PolarizerElementInput.model_rebuild()

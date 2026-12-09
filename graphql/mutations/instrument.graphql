@@ -11,3 +11,15 @@ mutation UpdateInstrument($input: UpdateInstrumentInput!) {
     ...Instrument
   }
 }
+
+mutation MergeParts($into: ID!, $parts: [ID!]!) {
+  mergeParts(input: { into: $into, parts: $parts }) {
+    ...Part
+  }
+}
+
+mutation UnmergePart($id: ID!) {
+  unmergePart(input: { id: $id }) {
+    ...Part
+  }
+}

@@ -12,6 +12,8 @@ fragment Instrument on Instrument {
       kind
       manufacturer
       model
+      serialNumber
+      partKey
       asset
     }
     edges {
@@ -25,5 +27,21 @@ fragment Instrument on Instrument {
       name
       elements
     }
+  }
+}
+
+# A piece of hardware by the key its converter gave it; `standsFor` follows a merge.
+fragment Part on Part {
+  id
+  key
+  kind
+  label
+  manufacturer
+  model
+  serialNumber
+  createdAt
+  standsFor {
+    id
+    key
   }
 }
