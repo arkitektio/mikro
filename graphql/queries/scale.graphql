@@ -1,0 +1,27 @@
+query ListScales($filters: DataArrayFilter, $pagination: OffsetPaginationInput) {
+  dataArrays(filters: $filters, ordering: [{ level: ASC }], pagination: $pagination) {
+    ...Scale
+  }
+}
+
+# Every physical space a grid reaches, the server's choice marked `canonical`.
+query GetScaleRoutes($system: ID!) {
+  coordinateSystem(id: $system) {
+    id
+    voxelSizes {
+      ...ScaleRoute
+    }
+  }
+}
+
+# The array a FIELD part reads: the dataset living in the part's system.
+query GetFieldArray($system: ID!) {
+  coordinateSystem(id: $system) {
+    id
+    residents {
+      ... on ArrayDataset {
+        ...ArrayDataset
+      }
+    }
+  }
+}

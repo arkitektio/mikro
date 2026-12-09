@@ -1,16 +1,16 @@
 {
-    "schema": "http://jhnnsrs-lab/mikro/schema",
-    "documents": "graphql/**/**.graphql",
+    "schema": "/tmp/claude-1000/s/763033860305/scratchpad/mg/schema.graphql",
+    "documents": "/tmp/claude-1000/s/763033860305/scratchpad/mg/graphql/**/**.graphql",
     "extensions": {
         "turms": {
             "domain": null,
-            "out_dir": "mikro/api",
+            "out_dir": "/tmp/claude-1000/s/763033860305/scratchpad/mg/out",
             "dump_configuration": true,
             "configuration_name": "project.json",
             "dump_schema": true,
             "schema_name": "schema.graphql",
             "generated_name": "schema.py",
-            "documents": "graphql/**/**.graphql",
+            "documents": "/tmp/claude-1000/s/763033860305/scratchpad/mg/graphql/**/**.graphql",
             "verbose": false,
             "exit_on_error": true,
             "allow_introspection": true,

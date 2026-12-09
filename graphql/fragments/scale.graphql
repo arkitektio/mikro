@@ -1,0 +1,30 @@
+# One pyramid level, with the grid its coordinates are built on.
+fragment Scale on DataArray {
+  id
+  level
+  shape
+  chunkShape
+  scaleMethod
+  store {
+    ...ZarrStore
+  }
+  relativeScale {
+    axis
+    factor
+  }
+  coordinateSystem {
+    ...CoordinateSystem
+  }
+}
+
+# A physical space a grid reaches, with the route there; the client composes it.
+fragment ScaleRoute on VoxelSize {
+  canonical
+  problem
+  system {
+    ...CoordinateSystem
+  }
+  route {
+    ...Transformation
+  }
+}

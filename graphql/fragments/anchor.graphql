@@ -178,4 +178,14 @@ fragment AnchorState on CoordinateAnchor {
   acquisitionMetadata {
     metadata
   }
+  acquisitionWindow {
+    start
+    end
+  }
+  channelLabel {
+    label
+  }
+  positionLabel {
+    label
+  }
 }

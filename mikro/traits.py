@@ -113,6 +113,7 @@ if TYPE_CHECKING:
         CoordinateAnchorInput,
         CoordinateSystem,
         CreateTransformationMutationCreateTransformationBase,
+        DataArrayFilter,
         DerivedFromInput,
         DimensionPartInput,
         GetCoordinateGraphQueryCoordinateGraph,
@@ -132,6 +133,7 @@ if TYPE_CHECKING:
         WindowInput,
     )
     from mikro.io.obstore import ParquetDatasetViaObstore
+    from mikro.io.xarray import AnchorSpec, Scales
     from mikro.mikro import Mikro
 
     #: What `create_transformation` hands back: the shared base of every edge
@@ -597,6 +599,31 @@ class DataArrayTrait:
         store: HasZarrStoreAccessor = get_attributes_or_error(self, "store")
         return from_zarr(store.zarr_store)
 
+    def to_xarray(
+        self,
+        with_coords: bool = True,
+        anchors: AnchorSpec = (),
+        *,
+        dataset: IDCoercible | None = None,
+        mikro: Mikro | None = None,
+    ) -> xr.DataArray:
+        """This level as an ``xarray.DataArray``, axes named.
+
+        ``with_coords`` places it in the first physical space the server routes its grid to,
+        by composing that route here (FIELD parts included). ``anchors`` adds measured values
+        as coordinates: spoke names (``"acquisition_window"``), ``{name: extractor}``, or both.
+        Needs ``mikro[xarray]``.
+        """
+        from mikro.io.xarray import scale_to_xarray
+
+        return scale_to_xarray(
+            self,  # type: ignore[arg-type]
+            with_coords=with_coords,
+            anchors=anchors,
+            dataset=None if dataset is None else str(getattr(dataset, "id", dataset)),
+            mikro=mikro,
+        )
+
 
 def _as_calibration(axis: str, value: object) -> Calibration:
     """Accept a bare ``(factor, unit)`` pair wherever a `Calibration` is wanted.
@@ -698,6 +725,57 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
     def data(self) -> da.Array:
         """This dataset's full-resolution array, lazily, as a dask array in ``axis_names`` order."""
         return self.level_data(0)
+
+    def scales(
+        self,
+        level: int | None = None,
+        filters: DataArrayFilter | None = None,
+        mikro: Mikro | None = None,
+    ) -> Scales:
+        """This dataset's pyramid levels, finest first, fetched on first use."""
+        from mikro.io.xarray import scales
+
+        return scales(client_of(self, mikro), self, level=level, filters=filters)
+
+    def to_xarray(
+        self,
+        level: int = 0,
+        with_coords: bool = True,
+        anchors: AnchorSpec = (),
+        mikro: Mikro | None = None,
+    ) -> xr.DataArray:
+        """One level as an ``xarray.DataArray``; see `DataArrayTrait.to_xarray`."""
+        return (
+            self.scales(level=level, mikro=mikro)
+            .level(level)
+            .to_xarray(with_coords, anchors, mikro=mikro)
+        )
+
+    def to_datatree(
+        self,
+        with_coords: bool = True,
+        anchors: AnchorSpec = (),
+        mikro: Mikro | None = None,
+    ) -> xr.DataTree:
+        """Every level as a node of an ``xarray.DataTree`` (``/0``, ``/1``, ...), variable ``data``."""
+        from mikro.io.xarray import all_anchors, extractors, scale_to_xarray
+
+        xr = _require_xarray()
+        client = client_of(self, mikro)
+        dataset_id = str(get_attributes_or_error(self, "id"))
+        found = all_anchors(client, dataset_id) if extractors(anchors) else ()
+        return xr.DataTree.from_dict(
+            {
+                f"/{scale.level}": scale_to_xarray(
+                    scale,
+                    with_coords=with_coords,
+                    anchors=anchors,
+                    mikro=client,
+                    fetched_anchors=found,
+                ).to_dataset(name="data")
+                for scale in self.scales(mikro=client)
+            }
+        )
 
     @property
     def xarray_data(self) -> xr.DataArray:
@@ -1749,6 +1827,20 @@ class Lensable(HasNamedAxes):
                 lens_slice.start, lens_slice.stop, lens_slice.step
             )
         return store.data[tuple(cut)]
+
+    def to_xarray(
+        self,
+        with_coords: bool = True,
+        anchors: AnchorSpec = (),
+        mikro: Mikro | None = None,
+    ) -> xr.DataArray:
+        """The dataset's level 0 as an ``xarray.DataArray``, cut to this lens' slices, coordinates and anchors kept."""
+        from mikro.api.schema import Slice
+
+        store: DatasetTrait = get_attributes_or_error(self, "dataset")
+        whole = store.to_xarray(0, with_coords, anchors, mikro=client_of(self, mikro))
+        slices: list[Slice] = get_attributes_or_error(self, "slices")
+        return whole.isel({s.axis: slice(s.start, s.stop, s.step) for s in slices})
 
     @property
     def xarray_data(self) -> xr.DataArray:

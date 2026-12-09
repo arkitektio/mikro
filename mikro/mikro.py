@@ -12,8 +12,9 @@ from rath.origin import origin_context
 from rath.task import TASK_HEADER, TaskLike, current_task, token_of
 from rath.turms.funcs import TOperation
 
-from mikro.api.schema import MikroApi
+from mikro.api.schema import DataArrayFilter, MikroApi
 from mikro.datalayer import DataLayer
+from mikro.io.xarray import Scales
 from mikro.rath import MikroRath
 
 TESTED = tested_against("mikro")
@@ -73,6 +74,18 @@ class Mikro(Composition, MikroApi):
 
         datalayer = DataLayer.from_alias(s3)
         return cls(rath=mikro_rath(mikro, datalayer, tokens), datalayer=datalayer)
+
+    def scales(
+        self,
+        dataset: Any = None,  # noqa: ANN401 -- an ID or a dataset
+        *,
+        level: int | None = None,
+        filters: DataArrayFilter | None = None,
+    ) -> Scales:
+        """Pyramid levels matching the filters, fetched on first use; each has ``.to_xarray()``."""
+        from mikro.io.xarray import scales
+
+        return scales(self, dataset, level=level, filters=filters)
 
     # --- executing the generated operations
 
