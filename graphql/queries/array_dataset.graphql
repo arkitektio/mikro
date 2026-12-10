@@ -59,3 +59,44 @@ query SearchArrayDatasets(
     label: name
   }
 }
+
+# Training pairs: a source and what was made from it, one direct hop per step.
+query DerivedPairs(
+  $sources: ArrayDatasetFilter!
+  $steps: [ArrayDatasetFilter!]!
+  $pick: DerivedPick! = ALL
+) {
+  derivedPairs(sources: $sources, steps: $steps, pick: $pick) {
+    source {
+      ...ArrayDataset
+    }
+    derived {
+      ...ArrayDataset
+    }
+    sourceLens {
+      ...ArrayLens
+    }
+  }
+}
+
+# `DerivedPairs` with each pair's placement on its source lens: computed per pair.
+query PlacedDerivedPairs(
+  $sources: ArrayDatasetFilter!
+  $steps: [ArrayDatasetFilter!]!
+  $pick: DerivedPick! = ALL
+) {
+  derivedPairs(sources: $sources, steps: $steps, pick: $pick) {
+    source {
+      ...ArrayDataset
+    }
+    derived {
+      ...ArrayDataset
+    }
+    sourceLens {
+      ...ArrayLens
+    }
+    placement {
+      ...LensPlacement
+    }
+  }
+}

@@ -4829,12 +4829,17 @@ input CreateHeatmapGridLayerInput {
 }
 
 """
-Acquired data of a SUBJECT or SPECIMEN (MEASURES: an anchor or a scalar), or where a thing is (MARKS: a shape or an instance-mask label)
+Acquired data of a SUBJECT or SPECIMEN (MEASURES: an anchor or a scalar), or where a thing is (MARKS: a shape or an instance-mask label). The thing is `entity`, or one made with it from `newEntity`
 """
 input CreateInstanceMentionInput {
   verb: InstanceVerb!
-  entity: ID!
   source: MentionSourceInput!
+
+  """The thing; or `newEntity`"""
+  entity: ID = null
+
+  """A new thing, made with this mention; or `entity`"""
+  newEntity: NewEntityInput = null
 
   """
   (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)
@@ -6266,6 +6271,44 @@ input DerivedFromInput {
   valueRelation: ValueRelation = null
 }
 
+"""
+A source dataset and a dataset made from it along `derivedPairs`' steps: one training pair
+"""
+type DerivedPair {
+  """The dataset `sources` admitted"""
+  source: ArrayDataset!
+
+  """What the last step admitted, made from `source`"""
+  derived: ArrayDataset!
+
+  """
+  The lens of `source` the first step was computed from -- a channel, a crop, or the whole dataset. Null when that hop was no derivation edge
+  """
+  sourceLens: ArrayLens
+
+  """
+  Where `derived`'s voxels land on `sourceLens` (the whole source when null), composed. Computed per pair: ask only when needed
+  """
+  placement: LensPlacement
+}
+
+"""Which pairs `derivedPairs` keeps when one source has several matches"""
+enum DerivedPick {
+  """Every match: a source with n matches is n pairs"""
+  ALL
+
+  """The newest match per source"""
+  LATEST
+
+  """The oldest match per source"""
+  EARLIEST
+
+  """
+  Exactly one match per source; several refuse the query, naming those sources
+  """
+  ONLY
+}
+
 """One thing made from a `descendants` root, as a tile names it"""
 type DescendantNode {
   """`<kind>:<id>`, the same key `lineage` gives it"""
@@ -6994,6 +7037,16 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
   placement: Placement
 
   """
+  The nearest thing it is part of that is a SPECIMEN: the slice a cell lies in; null when none
+  """
+  sample: Entity
+
+  """
+  The nearest thing it is part of that is a SUBJECT: the animal a slice was cut from; null when none
+  """
+  subject: Entity
+
+  """
   Where it has been: its placements, newest first, the current one included
   """
   placements: [Placement!]!
@@ -7173,6 +7226,11 @@ input EntityFilter {
 
   """Only the parts of this entity, transitively (not the entity itself)"""
   partOf: PartOfInput
+
+  """
+  True: only entities part of a SPECIMEN or SUBJECT, at any depth; false: only those part of none (with `category: [STRUCTURE]`, the structures nobody said a sample of)
+  """
+  inSample: Boolean
 
   """Only the entities of a project"""
   project: InProjectInput
@@ -11929,6 +11987,37 @@ type MapAxisTransformation implements Transformation @key(fields: "id", resolvab
   invariance: TransformInvariance!
 }
 
+"""
+One feature of one structure a shape about to be drawn may mark: `soma` of Neuron 7
+"""
+type MarkingOption {
+  """
+  `<entity id>:<feature key>`, as `featureOptions(values:)` takes it back
+  """
+  value: String!
+
+  """`soma of Neuron 7`; the thing's name for the whole of it"""
+  label: String!
+
+  """
+  Its kind, why it is offered first (marked here, marked lately), and what the feature is
+  """
+  description: String
+
+  """Its kind's label"""
+  group: String!
+  entity: ID!
+  feature: String!
+
+  """
+  The feature is ONE and already marked: another mark is refused until that one is unlinked
+  """
+  taken: Boolean!
+
+  """How many shapes and mask labels mark this feature of it"""
+  marks: Int!
+}
+
 input MeasuredArrayDatasetFilter {
   """
   Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not
@@ -13739,6 +13828,11 @@ type Mutation {
   updateEntity(input: UpdateEntityInput!): Entity! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
+  Say what a thing that is part of nothing is in; it and its parts go below it. Said once: a thing already in something is never moved, and a thing cannot be in its own part
+  """
+  setPartOf(input: SetPartOfInput!): Entity! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
   Delete an entity; refused while it has parts, mentions, participations or relations unless `cascade`
   """
   deleteEntity(input: DeleteEntityInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
@@ -14719,6 +14813,29 @@ type NetworkSample implements SampleStep {
   The konnektion store holding the collection -- its manifest, both catalogs and every octree level. Ask it for an accessGrant; one grant covers the whole prefix
   """
   store: KonnektionStore!
+}
+
+"""
+A thing made with its first mention, in the same transaction: a mention refused takes it back
+"""
+input NewEntityInput {
+  """Its kind, by id"""
+  kind: ID = null
+
+  """
+  Its kind, by key, made on first ask; for a MARKS a STRUCTURE (a kind still OTHER becomes one)
+  """
+  kindKey: String = null
+
+  """
+  Its name; left out, its kind's next (`Neuron 8`), picked with the kind locked so two at once never share one
+  """
+  name: String = null
+
+  """
+  What it is in; left out, for a MARKS of a kind that is not measured, the sample the data under the source measures (the most specific, nearest one; several are refused, none leaves it in nothing)
+  """
+  partOf: ID = null
 }
 
 enum ObjectiveCorrectionKind {
@@ -17397,6 +17514,11 @@ type Query {
   featureOptions(identifier: String!, id: ID!, search: String = null, values: [String!] = null, limit: Int! = 30): [FeatureOption!]! @auth(required_scopes: ["mikro_read"])
 
   """
+  Before a shape is drawn: the features of the STRUCTUREs inside a sample that a shape of `annotationKind` may mark, as `soma of Neuron 7`, matching every word typed. The sample is `within`, or the one the data under `start` measures (the nearest, most specific; several are refused, naming them; none lists nothing). A feature whose linkables require descriptors is judged on what the shape will be: its kind, and the axes of its collection when `start` is a collection or a shape in one. Marked here (the collection's shapes), then marked lately, then newest; a feature that is ONE and marked is `taken` and last
+  """
+  markingOptions(start: LineageRootInput!, within: ID = null, annotationKind: AnnotationKind = null, search: String = null, limit: Int! = 30): [MarkingOption!]! @auth(required_scopes: ["mikro_read"])
+
+  """
   A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful. Values are worked out on every read; blinded users get rows without them. Paged by entity id
   """
   readoutTable(
@@ -17463,6 +17585,11 @@ type Query {
   What was made from one container or file along a path: the graph `lineage` draws (`up: 0`), of only the nodes on a way down from it that meets `steps` in order -- each step's matches (`LineageNode.steps`) and every node between them -- with every edge among them. A step matches a node any number of hops below the previous step's (unless `direct`), so a file's conversion or a pyramid level in between needs no step of its own. No steps: everything made from it. `depth` bounds the whole way, `limit` the nodes drawn (nearest first; `truncated` says so)
   """
   derivedLineage(start: LineageRootInput!, steps: [LineageStepInput!] = null, depth: Int! = 8, limit: Int! = 300, fanout: Int! = 50): Lineage! @auth(required_scopes: ["mikro_read"])
+
+  """
+  Pairs of a source dataset and a dataset made from it -- an image and its segmentation, for training. From every dataset `sources` admits, one direct derivation hop per step, each into a dataset that step's filter admits (its app, its task, its segmentation...): the last step's datasets are the pairs. `pick` says what one source with several matches keeps. Refuses rather than cuts a pair short: too many sources or ways is an error
+  """
+  derivedPairs(sources: ArrayDatasetFilter!, steps: [ArrayDatasetFilter!]!, pick: DerivedPick! = ALL): [DerivedPair!]! @auth(required_scopes: ["mikro_read"])
 
   """
   The newest parentless data, whatever its kind, newest first: what a home page lists. A root has no up-hop in `lineage` -- no derivation edge into another container and no file it was converted from; a file is one unless it was exported from a container. A file's converted series and a dataset's mask are not roots: they are reached from their parent, with `descendants`. Annotation collections are drawn rather than brought in and are never listed. `kinds` narrows it; the default is every other kind. `filters` narrows it further, by creator, collaboration, creation time and acquisition time; its `search` ranks by match instead of newest first
@@ -19495,6 +19622,16 @@ input SetLensDefaultSceneInput {
 
   """The scene to nominate, or null to clear the nomination"""
   scene: ID = null
+}
+
+"""
+Say what a thing that is part of nothing is in: a structure marked before anyone said which sample it lies in
+"""
+input SetPartOfInput {
+  entity: ID!
+
+  """The one thing it is part of from now on"""
+  partOf: ID!
 }
 
 """Input for naming the positions a lens pins -- the way a lens is named"""
@@ -22193,7 +22330,7 @@ input UpdateDistributionChartLayerInput {
 }
 
 """
-Rename or redescribe an entity, set its frame or attributes (its expiry, what it bears of its own: the columns its kind marks). What it is part of is fixed
+Rename or redescribe an entity, set its frame or attributes (its expiry, what it bears of its own: the columns its kind marks). What it is part of is said once, with `setPartOf`
 """
 input UpdateEntityInput {
   id: ID!

@@ -59,9 +59,41 @@ fragment Entity on Entity {
     id
     name
   }
+  sample {
+    id
+    name
+  }
+  subject {
+    id
+    name
+  }
   attributes
   withheldAttributes
   createdAt
+}
+
+fragment MarkingOption on MarkingOption {
+  value
+  label
+  description
+  group
+  entity
+  feature
+  taken
+  marks
+}
+
+fragment Subject on Subject {
+  mention {
+    ...InstanceMention
+  }
+  depth
+  via {
+    key
+    kind
+    id
+    name
+  }
 }
 
 fragment InstanceMention on InstanceMention {

@@ -272,3 +272,29 @@ query LookupKinds($database: KindSource!, $search: String!, $limit: Int = 8) {
     conjugate
   }
 }
+
+# Before a shape is drawn: the structures' features in the sample it may mark.
+query MarkingOptions(
+  $start: LineageRootInput!
+  $within: ID
+  $annotationKind: AnnotationKind
+  $search: String
+  $limit: Int! = 30
+) {
+  markingOptions(
+    start: $start
+    within: $within
+    annotationKind: $annotationKind
+    search: $search
+    limit: $limit
+  ) {
+    ...MarkingOption
+  }
+}
+
+# What data is about, through what it was made from: nearest first.
+query Subjects($start: LineageRootInput!, $up: Int! = 4) {
+  subjects(start: $start, up: $up) {
+    ...Subject
+  }
+}

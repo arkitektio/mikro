@@ -457,6 +457,18 @@ class DerivationSourceKind(str, Enum):
     'A coordinate system directly, when the source is a space rather than a container -- a physical space, or a world.'
     __str__ = str.__str__
 
+class DerivedPick(str, Enum):
+    """Which pairs `derivedPairs` keeps when one source has several matches"""
+    ALL = 'ALL'
+    'Every match: a source with n matches is n pairs'
+    LATEST = 'LATEST'
+    'The newest match per source'
+    EARLIEST = 'EARLIEST'
+    'The oldest match per source'
+    ONLY = 'ONLY'
+    'Exactly one match per source; several refuse the query, naming those sources'
+    __str__ = str.__str__
+
 class DescriptorOperator(str, Enum):
     """How a descriptor constraint compares the object's value with the stated one. The operators a rekuest port's `requires` and `provides` are written in, with the same meaning."""
     EQUALS = 'EQUALS'
@@ -2499,10 +2511,11 @@ class CreateHeatmapGridLayerInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateInstanceMentionInput(BaseModel):
-    """Acquired data of a SUBJECT or SPECIMEN (MEASURES: an anchor or a scalar), or where a thing is (MARKS: a shape or an instance-mask label)"""
+    """Acquired data of a SUBJECT or SPECIMEN (MEASURES: an anchor or a scalar), or where a thing is (MARKS: a shape or an instance-mask label). The thing is `entity`, or one made with it from `newEntity`"""
     verb: InstanceVerb
-    entity: ID
     source: 'MentionSourceInput'
+    entity: ID | None = Field(default=None, description='The thing; or `newEntity`')
+    new_entity: 'NewEntityInput | None' = Field(validation_alias=AliasChoices('new_entity', 'newEntity'), serialization_alias='newEntity', default=None, description='A new thing, made with this mention; or `entity`')
     measurement: ID | None = Field(default=None, description="(MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)")
     region: ID | None = Field(default=None, description="(MEASURES from an anchor) Where in the entity: a REGION kind's id")
     region_key: str | None = Field(validation_alias=AliasChoices('region_key', 'regionKey'), serialization_alias='regionKey', default=None, description='As `region`, by key (made as a REGION on first ask)')
@@ -3308,6 +3321,7 @@ class EntityFilter(BaseModel):
     within_entities: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('within_entities', 'withinEntities'), serialization_alias='withinEntities', default=None, description='Only these entities (their ids) or their parts, transitively: a mouse and its slices and their cells. Empty, any')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only entities whose kind is of these categories: SUBJECT, SPECIMEN, ...')
     part_of: 'PartOfInput | None' = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='Only the parts of this entity, transitively (not the entity itself)')
+    in_sample: bool | None = Field(validation_alias=AliasChoices('in_sample', 'inSample'), serialization_alias='inSample', default=None, description='True: only entities part of a SPECIMEN or SUBJECT, at any depth; false: only those part of none (with `category: [STRUCTURE]`, the structures nobody said a sample of)')
     project: 'InProjectInput | None' = Field(default=None, description='Only the entities of a project')
     underwent: 'UnderwentInput | None' = Field(default=None, description='Only entities that underwent a protocol')
     measured_in: ID | None = Field(validation_alias=AliasChoices('measured_in', 'measuredIn'), serialization_alias='measuredIn', default=None, description='Only entities measured by data of this array dataset (any of its anchors)')
@@ -4037,6 +4051,14 @@ class NetworkFilterByInput(BaseModel):
     label: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class NewEntityInput(BaseModel):
+    """A thing made with its first mention, in the same transaction: a mention refused takes it back"""
+    kind: ID | None = Field(default=None, description='Its kind, by id')
+    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Its kind, by key, made on first ask; for a MARKS a STRUCTURE (a kind still OTHER becomes one)')
+    name: str | None = Field(default=None, description="Its name; left out, its kind's next (`Neuron 8`), picked with the kind locked so two at once never share one")
+    part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='What it is in; left out, for a MARKS of a kind that is not measured, the sample the data under the source measures (the most specific, nearest one; several are refused, none leaves it in nothing)')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class OffsetPaginationInput(BaseModel):
     """No documentation"""
     offset: Annotated[int | None, GraphQLDefault('0')] = None
@@ -4630,6 +4652,12 @@ class SetLensDefaultSceneInput(BaseModel):
     scene: ID | None = Field(default=None, description='The scene to nominate, or null to clear the nomination')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class SetPartOfInput(BaseModel):
+    """Say what a thing that is part of nothing is in: a structure marked before anyone said which sample it lies in"""
+    entity: ID
+    part_of: ID = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', description='The one thing it is part of from now on')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class SetPositionLabelInput(BaseModel):
     """Input for naming the positions a lens pins -- the way a lens is named"""
     lens: ID = Field(description='The lens whose pinned positions to name')
@@ -4915,7 +4943,7 @@ class UpdateDistributionChartLayerInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateEntityInput(BaseModel):
-    """Rename or redescribe an entity, set its frame or attributes (its expiry, what it bears of its own: the columns its kind marks). What it is part of is fixed"""
+    """Rename or redescribe an entity, set its frame or attributes (its expiry, what it bears of its own: the columns its kind marks). What it is part of is said once, with `setPartOf`"""
     id: ID
     name: str | None = None
     description: str | None = None
@@ -6278,6 +6306,31 @@ class Parameter(MikroFetchable, BaseModel):
         document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}'
         name = 'Parameter'
         type = 'Parameter'
+
+class MarkingOption(MikroFetchable, BaseModel):
+    """One feature of one structure a shape about to be drawn may mark: `soma` of Neuron 7"""
+    typename: Literal['MarkingOption'] = Field(alias='__typename', default='MarkingOption', exclude=True)
+    value: str
+    '`<entity id>:<feature key>`, as `featureOptions(values:)` takes it back'
+    label: str
+    "`soma of Neuron 7`; the thing's name for the whole of it"
+    description: str | None = Field(default=None)
+    'Its kind, why it is offered first (marked here, marked lately), and what the feature is'
+    group: str
+    "Its kind's label"
+    entity: ID
+    feature: str
+    taken: bool
+    'The feature is ONE and already marked: another mark is refused until that one is unlinked'
+    marks: int
+    'How many shapes and mask labels mark this feature of it'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for MarkingOption"""
+        document = 'fragment MarkingOption on MarkingOption {\n  value\n  label\n  description\n  group\n  entity\n  feature\n  taken\n  marks\n  __typename\n}'
+        name = 'MarkingOption'
+        type = 'MarkingOption'
 
 class InstanceMentionEntity(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -8479,6 +8532,36 @@ class Protocol(MikroFetchable, BaseModel):
         name = 'Protocol'
         type = 'Protocol'
 
+class SubjectVia(BaseModel):
+    """A lineage node, named"""
+    typename: Literal['LineageRef'] = Field(alias='__typename', default='LineageRef', exclude=True)
+    key: ID
+    '`<kind>:<id>`, the key `lineage` gives it'
+    kind: LineageNodeKind
+    'What it is'
+    id: ID
+    'Its ID, as its own query takes it'
+    name: str
+    'Its name'
+    model_config = ConfigDict(frozen=True)
+
+class Subject(MikroFetchable, BaseModel):
+    """An entity some data is about: a MEASURES mention of the data itself, or (`depth` > 0) of something it was made from, named in `via`"""
+    typename: Literal['Subject'] = Field(alias='__typename', default='Subject', exclude=True)
+    mention: InstanceMention
+    'The MEASURES mention: the entity, which of its features, the measurement that acquired it'
+    depth: int
+    '0 when the data itself says it; else how many lineage hops up the container saying it is'
+    via: SubjectVia | None = Field(default=None)
+    'The container the mention is of, when it is not the data itself: the image a mask was segmented from, the image a shape is drawn over'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Subject"""
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Subject on Subject {\n  mention {\n    ...InstanceMention\n    __typename\n  }\n  depth\n  via {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        name = 'Subject'
+        type = 'Subject'
+
 class MeasurementEventProtocol(BaseModel):
     """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
@@ -9657,6 +9740,24 @@ class EntityPartOf(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
+class EntitySample(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    model_config = ConfigDict(frozen=True)
+
+class EntitySubject(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    model_config = ConfigDict(frozen=True)
+
 class Entity(MikroFetchable, BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
@@ -9673,6 +9774,10 @@ class Entity(MikroFetchable, BaseModel):
     kind: EntityKind
     part_of: EntityPartOf | None = Field(default=None, alias='partOf')
     'The one thing this is part of'
+    sample: EntitySample | None = Field(default=None)
+    'The nearest thing it is part of that is a SPECIMEN: the slice a cell lies in; null when none'
+    subject: EntitySubject | None = Field(default=None)
+    'The nearest thing it is part of that is a SUBJECT: the animal a slice was cut from; null when none'
     attributes: Any
     'Its values of what its kind declares; those you are blind to left out'
     withheld_attributes: tuple[str, ...] = Field(alias='withheldAttributes')
@@ -9682,7 +9787,7 @@ class Entity(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Entity"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
         name = 'Entity'
         type = 'Entity'
 
@@ -11356,7 +11461,7 @@ class CreateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class UpdateEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11369,7 +11474,7 @@ class UpdateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class DeleteEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11659,6 +11764,19 @@ class UnblindProjectMutation(BaseModel):
     class Meta:
         """Meta class for UnblindProject """
         document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind {\n    id\n    key\n    label\n    __typename\n  }\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}\n\nmutation UnblindProject($input: ProjectBlindInput!) {\n  unblindProject(input: $input) {\n    ...ProjectDesign\n    __typename\n  }\n}'
+
+class SetPartOfMutation(BaseModel):
+    """ What a thing that is part of nothing is in: set once, never moved."""
+    set_part_of: Entity = Field(alias='setPartOf')
+    'Say what a thing that is part of nothing is in; it and its parts go below it. Said once: a thing already in something is never moved, and a thing cannot be in its own part'
+
+    class Arguments(BaseModel):
+        """Arguments for SetPartOf """
+        input: SetPartOfInput
+
+    class Meta:
+        """Meta class for SetPartOf """
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation SetPartOf($input: SetPartOfInput!) {\n  setPartOf(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class FromFileLikeMutation(BaseModel):
     """No documentation found for this operation."""
@@ -13486,6 +13604,60 @@ class SearchArrayDatasetsQuery(BaseModel):
         """Meta class for SearchArrayDatasets """
         document = 'query SearchArrayDatasets($search: String, $values: [ID!], $fits: [FitsConstraintInput!], $limit: Int, $offset: Int = 0) {\n  options: arrayDatasets(\n    filters: { search: $search, ids: $values, fits: $fits }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label: name\n    __typename\n  }\n}'
 
+class DerivedPairsQueryDerivedPairs(BaseModel):
+    """A source dataset and a dataset made from it along `derivedPairs`' steps: one training pair"""
+    typename: Literal['DerivedPair'] = Field(alias='__typename', default='DerivedPair', exclude=True)
+    source: ArrayDataset
+    'The dataset `sources` admitted'
+    derived: ArrayDataset
+    'What the last step admitted, made from `source`'
+    source_lens: ArrayLens | None = Field(default=None, alias='sourceLens')
+    'The lens of `source` the first step was computed from -- a channel, a crop, or the whole dataset. Null when that hop was no derivation edge'
+    model_config = ConfigDict(frozen=True)
+
+class DerivedPairsQuery(BaseModel):
+    """ Training pairs: a source and what was made from it, one direct hop per step."""
+    derived_pairs: tuple[DerivedPairsQueryDerivedPairs, ...] = Field(alias='derivedPairs')
+    "Pairs of a source dataset and a dataset made from it -- an image and its segmentation, for training. From every dataset `sources` admits, one direct derivation hop per step, each into a dataset that step's filter admits (its app, its task, its segmentation...): the last step's datasets are the pairs. `pick` says what one source with several matches keeps. Refuses rather than cuts a pair short: too many sources or ways is an error"
+
+    class Arguments(BaseModel):
+        """Arguments for DerivedPairs """
+        sources: ArrayDatasetFilter
+        steps: list[ArrayDatasetFilter]
+        pick: Annotated[DerivedPick | None, GraphQLDefault('ALL')] = Field(default=None)
+
+    class Meta:
+        """Meta class for DerivedPairs """
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Slice on Slice {\n  axis\n  start\n  stop\n  step\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayDataset on ArrayDataset {\n  descriptors\n  id\n  name\n  axisNames\n  shape\n  multiscale\n  acquisitionStart\n  acquisitionEnd\n  intrinsicSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  dataArrays {\n    id\n    level\n    shape\n    chunkShape\n    store {\n      ...ZarrStore\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment ArrayLens on ArrayLens {\n  descriptors\n  id\n  name\n  label\n  kind\n  dataset {\n    id\n    axisNames\n    dataArrays {\n      id\n      level\n      store {\n        ...ZarrStore\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  shape\n  axisNames\n  voxelSize {\n    axis\n    size\n    unit\n    type\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  slices {\n    ...Slice\n    __typename\n  }\n  __typename\n}\n\nquery DerivedPairs($sources: ArrayDatasetFilter!, $steps: [ArrayDatasetFilter!]!, $pick: DerivedPick! = ALL) {\n  derivedPairs(sources: $sources, steps: $steps, pick: $pick) {\n    source {\n      ...ArrayDataset\n      __typename\n    }\n    derived {\n      ...ArrayDataset\n      __typename\n    }\n    sourceLens {\n      ...ArrayLens\n      __typename\n    }\n    __typename\n  }\n}'
+
+class PlacedDerivedPairsQueryDerivedPairs(BaseModel):
+    """A source dataset and a dataset made from it along `derivedPairs`' steps: one training pair"""
+    typename: Literal['DerivedPair'] = Field(alias='__typename', default='DerivedPair', exclude=True)
+    source: ArrayDataset
+    'The dataset `sources` admitted'
+    derived: ArrayDataset
+    'What the last step admitted, made from `source`'
+    source_lens: ArrayLens | None = Field(default=None, alias='sourceLens')
+    'The lens of `source` the first step was computed from -- a channel, a crop, or the whole dataset. Null when that hop was no derivation edge'
+    placement: LensPlacement | None = Field(default=None)
+    "Where `derived`'s voxels land on `sourceLens` (the whole source when null), composed. Computed per pair: ask only when needed"
+    model_config = ConfigDict(frozen=True)
+
+class PlacedDerivedPairsQuery(BaseModel):
+    """ `DerivedPairs` with each pair's placement on its source lens: computed per pair."""
+    derived_pairs: tuple[PlacedDerivedPairsQueryDerivedPairs, ...] = Field(alias='derivedPairs')
+    "Pairs of a source dataset and a dataset made from it -- an image and its segmentation, for training. From every dataset `sources` admits, one direct derivation hop per step, each into a dataset that step's filter admits (its app, its task, its segmentation...): the last step's datasets are the pairs. `pick` says what one source with several matches keeps. Refuses rather than cuts a pair short: too many sources or ways is an error"
+
+    class Arguments(BaseModel):
+        """Arguments for PlacedDerivedPairs """
+        sources: ArrayDatasetFilter
+        steps: list[ArrayDatasetFilter]
+        pick: Annotated[DerivedPick | None, GraphQLDefault('ALL')] = Field(default=None)
+
+    class Meta:
+        """Meta class for PlacedDerivedPairs """
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Slice on Slice {\n  axis\n  start\n  stop\n  step\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayDataset on ArrayDataset {\n  descriptors\n  id\n  name\n  axisNames\n  shape\n  multiscale\n  acquisitionStart\n  acquisitionEnd\n  intrinsicSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  dataArrays {\n    id\n    level\n    shape\n    chunkShape\n    store {\n      ...ZarrStore\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment ArrayLens on ArrayLens {\n  descriptors\n  id\n  name\n  label\n  kind\n  dataset {\n    id\n    axisNames\n    dataArrays {\n      id\n      level\n      store {\n        ...ZarrStore\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  shape\n  axisNames\n  voxelSize {\n    axis\n    size\n    unit\n    type\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  slices {\n    ...Slice\n    __typename\n  }\n  __typename\n}\n\nfragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery PlacedDerivedPairs($sources: ArrayDatasetFilter!, $steps: [ArrayDatasetFilter!]!, $pick: DerivedPick! = ALL) {\n  derivedPairs(sources: $sources, steps: $steps, pick: $pick) {\n    source {\n      ...ArrayDataset\n      __typename\n    }\n    derived {\n      ...ArrayDataset\n      __typename\n    }\n    sourceLens {\n      ...ArrayLens\n      __typename\n    }\n    placement {\n      ...LensPlacement\n      __typename\n    }\n    __typename\n  }\n}'
+
 class GetAtlasQuery(BaseModel):
     """No documentation found for this operation."""
     atlas: Atlas
@@ -14633,7 +14805,7 @@ class GetEntityQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
 
 class ListEntitiesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -14647,7 +14819,7 @@ class ListEntitiesQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntities """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
 
 class SearchEntitiesQueryOptions(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -15220,6 +15392,37 @@ class LookupKindsQuery(BaseModel):
     class Meta:
         """Meta class for LookupKinds """
         document = 'query LookupKinds($database: KindSource!, $search: String!, $limit: Int = 8) {\n  lookupKinds(database: $database, search: $search, limit: $limit) {\n    source\n    accession\n    label\n    description\n    url\n    smiles\n    formula\n    molecularWeight\n    excitationPeak\n    emissionPeak\n    organism\n    host\n    target\n    conjugate\n    __typename\n  }\n}'
+
+class MarkingOptionsQuery(BaseModel):
+    """ Before a shape is drawn: the structures' features in the sample it may mark."""
+    marking_options: tuple[MarkingOption, ...] = Field(alias='markingOptions')
+    "Before a shape is drawn: the features of the STRUCTUREs inside a sample that a shape of `annotationKind` may mark, as `soma of Neuron 7`, matching every word typed. The sample is `within`, or the one the data under `start` measures (the nearest, most specific; several are refused, naming them; none lists nothing). A feature whose linkables require descriptors is judged on what the shape will be: its kind, and the axes of its collection when `start` is a collection or a shape in one. Marked here (the collection's shapes), then marked lately, then newest; a feature that is ONE and marked is `taken` and last"
+
+    class Arguments(BaseModel):
+        """Arguments for MarkingOptions """
+        start: LineageRootInput
+        within: ID | None = Field(default=None)
+        annotation_kind: AnnotationKind | None = Field(validation_alias=AliasChoices('annotation_kind', 'annotationKind'), serialization_alias='annotationKind', default=None)
+        search: str | None = Field(default=None)
+        limit: Annotated[int | None, GraphQLDefault('30')] = Field(default=None)
+
+    class Meta:
+        """Meta class for MarkingOptions """
+        document = 'fragment MarkingOption on MarkingOption {\n  value\n  label\n  description\n  group\n  entity\n  feature\n  taken\n  marks\n  __typename\n}\n\nquery MarkingOptions($start: LineageRootInput!, $within: ID, $annotationKind: AnnotationKind, $search: String, $limit: Int! = 30) {\n  markingOptions(\n    start: $start\n    within: $within\n    annotationKind: $annotationKind\n    search: $search\n    limit: $limit\n  ) {\n    ...MarkingOption\n    __typename\n  }\n}'
+
+class SubjectsQuery(BaseModel):
+    """ What data is about, through what it was made from: nearest first."""
+    subjects: tuple[Subject, ...]
+    "What some data is about, through what it was made from: the MEASURES mentions of `start` and of every container `up` hops up its lineage, nearest first, each with `depth` and the container it was said of (`via`). A mask, a table or a crop says nothing of its own and answers with its image's; a shape answers with what the image under its collection measures. Computed on every read; nothing is stored"
+
+    class Arguments(BaseModel):
+        """Arguments for Subjects """
+        start: LineageRootInput
+        up: Annotated[int | None, GraphQLDefault('4')] = Field(default=None)
+
+    class Meta:
+        """Meta class for Subjects """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Subject on Subject {\n  mention {\n    ...InstanceMention\n    __typename\n  }\n  depth\n  via {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nquery Subjects($start: LineageRootInput!, $up: Int! = 4) {\n  subjects(start: $start, up: $up) {\n    ...Subject\n    __typename\n  }\n}'
 
 class GetFileQuery(BaseModel):
     """No documentation found for this operation."""
@@ -21296,15 +21499,16 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteEntityMutation, variables, task=task).delete_entity
 
-    async def acreate_instance_mention(self, verb: InstanceVerb, entity: IDCoercible, source: MentionSourceInput, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+    async def acreate_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
         """CreateInstanceMention 
 
 Say data is about a thing (MEASURES) or shows where it is (MARKS)
 
 Args:
     verb: InstanceVerb (required)
-    entity: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     source: What a mention points from: exactly one (`label` goes with `segmentation`) (required)
+    entity: The thing; or `newEntity`
+    new_entity: A new thing, made with this mention; or `entity`
     measurement: (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)
     region: (MEASURES from an anchor) Where in the entity: a REGION kind's id
     region_key: As `region`, by key (made as a REGION on first ask)
@@ -21317,8 +21521,11 @@ Returns:
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
         _input['verb'] = verb
-        _input['entity'] = entity
         _input['source'] = source
+        if entity is not UNSET:
+            _input['entity'] = entity
+        if new_entity is not UNSET:
+            _input['newEntity'] = new_entity
         if measurement is not UNSET:
             _input['measurement'] = measurement
         if region is not UNSET:
@@ -21330,15 +21537,16 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(CreateInstanceMentionMutation, variables, task=task)).create_instance_mention
 
-    def create_instance_mention(self, verb: InstanceVerb, entity: IDCoercible, source: MentionSourceInput, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+    def create_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
         """CreateInstanceMention 
 
 Say data is about a thing (MEASURES) or shows where it is (MARKS)
 
 Args:
     verb: InstanceVerb (required)
-    entity: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     source: What a mention points from: exactly one (`label` goes with `segmentation`) (required)
+    entity: The thing; or `newEntity`
+    new_entity: A new thing, made with this mention; or `entity`
     measurement: (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)
     region: (MEASURES from an anchor) Where in the entity: a REGION kind's id
     region_key: As `region`, by key (made as a REGION on first ask)
@@ -21351,8 +21559,11 @@ Returns:
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
         _input['verb'] = verb
-        _input['entity'] = entity
         _input['source'] = source
+        if entity is not UNSET:
+            _input['entity'] = entity
+        if new_entity is not UNSET:
+            _input['newEntity'] = new_entity
         if measurement is not UNSET:
             _input['measurement'] = measurement
         if region is not UNSET:
@@ -22403,6 +22614,44 @@ Returns:
             _input['subs'] = subs
         variables['input'] = _input
         return self.execute(UnblindProjectMutation, variables, task=task).unblind_project
+
+    async def aset_part_of(self, entity: IDCoercible, part_of: IDCoercible, task: TaskLike | None=None) -> Entity:
+        """SetPartOf 
+ What a thing that is part of nothing is in: set once, never moved.
+
+Args:
+    entity: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    part_of: The one thing it is part of from now on
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Entity
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['entity'] = entity
+        _input['partOf'] = part_of
+        variables['input'] = _input
+        return (await self.aexecute(SetPartOfMutation, variables, task=task)).set_part_of
+
+    def set_part_of(self, entity: IDCoercible, part_of: IDCoercible, task: TaskLike | None=None) -> Entity:
+        """SetPartOf 
+ What a thing that is part of nothing is in: set once, never moved.
+
+Args:
+    entity: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    part_of: The one thing it is part of from now on
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Entity
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['entity'] = entity
+        _input['partOf'] = part_of
+        variables['input'] = _input
+        return self.execute(SetPartOfMutation, variables, task=task).set_part_of
 
     async def afrom_file_like(self, file: ImageFileCoercible, file_name: str, folder: IDCoercible | None | UnsetType=UNSET, export_of: Iterable[ExportOfInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> File:
         """FromFileLike 
@@ -28084,6 +28333,86 @@ Returns:
             variables['offset'] = offset
         return self.execute(SearchArrayDatasetsQuery, variables, task=task).options
 
+    async def aderived_pairs(self, sources: ArrayDatasetFilter, steps: list[ArrayDatasetFilter], pick: DerivedPick | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[DerivedPairsQueryDerivedPairs, ...]:
+        """DerivedPairs 
+ Training pairs: a source and what was made from it, one direct hop per step.
+
+Args:
+    sources (ArrayDatasetFilter): No description
+    steps (list[ArrayDatasetFilter]): No description
+    pick (DerivedPick, optional): No description. Defaults to ALL
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[DerivedPairsQueryDerivedPairs]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['sources'] = sources
+        variables['steps'] = steps
+        if pick is not UNSET:
+            variables['pick'] = pick
+        return (await self.aexecute(DerivedPairsQuery, variables, task=task)).derived_pairs
+
+    def derived_pairs(self, sources: ArrayDatasetFilter, steps: list[ArrayDatasetFilter], pick: DerivedPick | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[DerivedPairsQueryDerivedPairs, ...]:
+        """DerivedPairs 
+ Training pairs: a source and what was made from it, one direct hop per step.
+
+Args:
+    sources (ArrayDatasetFilter): No description
+    steps (list[ArrayDatasetFilter]): No description
+    pick (DerivedPick, optional): No description. Defaults to ALL
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[DerivedPairsQueryDerivedPairs]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['sources'] = sources
+        variables['steps'] = steps
+        if pick is not UNSET:
+            variables['pick'] = pick
+        return self.execute(DerivedPairsQuery, variables, task=task).derived_pairs
+
+    async def aplaced_derived_pairs(self, sources: ArrayDatasetFilter, steps: list[ArrayDatasetFilter], pick: DerivedPick | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[PlacedDerivedPairsQueryDerivedPairs, ...]:
+        """PlacedDerivedPairs 
+ `DerivedPairs` with each pair's placement on its source lens: computed per pair.
+
+Args:
+    sources (ArrayDatasetFilter): No description
+    steps (list[ArrayDatasetFilter]): No description
+    pick (DerivedPick, optional): No description. Defaults to ALL
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[PlacedDerivedPairsQueryDerivedPairs]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['sources'] = sources
+        variables['steps'] = steps
+        if pick is not UNSET:
+            variables['pick'] = pick
+        return (await self.aexecute(PlacedDerivedPairsQuery, variables, task=task)).derived_pairs
+
+    def placed_derived_pairs(self, sources: ArrayDatasetFilter, steps: list[ArrayDatasetFilter], pick: DerivedPick | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[PlacedDerivedPairsQueryDerivedPairs, ...]:
+        """PlacedDerivedPairs 
+ `DerivedPairs` with each pair's placement on its source lens: computed per pair.
+
+Args:
+    sources (ArrayDatasetFilter): No description
+    steps (list[ArrayDatasetFilter]): No description
+    pick (DerivedPick, optional): No description. Defaults to ALL
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[PlacedDerivedPairsQueryDerivedPairs]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['sources'] = sources
+        variables['steps'] = steps
+        if pick is not UNSET:
+            variables['pick'] = pick
+        return self.execute(PlacedDerivedPairsQuery, variables, task=task).derived_pairs
+
     async def aget_atlas(self, id: IDCoercible, task: TaskLike | None=None) -> Atlas:
         """GetAtlas 
 
@@ -30723,6 +31052,96 @@ Returns:
         if limit is not UNSET:
             variables['limit'] = limit
         return self.execute(LookupKindsQuery, variables, task=task).lookup_kinds
+
+    async def amarking_options(self, start: LineageRootInput, within: IDCoercible | None | UnsetType=UNSET, annotation_kind: AnnotationKind | None | UnsetType=UNSET, search: str | None | UnsetType=UNSET, limit: int | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[MarkingOption, ...]:
+        """MarkingOptions 
+ Before a shape is drawn: the structures' features in the sample it may mark.
+
+Args:
+    start (LineageRootInput): No description
+    within (ID | None, optional): No description. 
+    annotation_kind (AnnotationKind | None, optional): No description. 
+    search (str | None, optional): No description. 
+    limit (int, optional): No description. Defaults to 30
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[MarkingOption]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['start'] = start
+        if within is not UNSET:
+            variables['within'] = within
+        if annotation_kind is not UNSET:
+            variables['annotationKind'] = annotation_kind
+        if search is not UNSET:
+            variables['search'] = search
+        if limit is not UNSET:
+            variables['limit'] = limit
+        return (await self.aexecute(MarkingOptionsQuery, variables, task=task)).marking_options
+
+    def marking_options(self, start: LineageRootInput, within: IDCoercible | None | UnsetType=UNSET, annotation_kind: AnnotationKind | None | UnsetType=UNSET, search: str | None | UnsetType=UNSET, limit: int | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[MarkingOption, ...]:
+        """MarkingOptions 
+ Before a shape is drawn: the structures' features in the sample it may mark.
+
+Args:
+    start (LineageRootInput): No description
+    within (ID | None, optional): No description. 
+    annotation_kind (AnnotationKind | None, optional): No description. 
+    search (str | None, optional): No description. 
+    limit (int, optional): No description. Defaults to 30
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[MarkingOption]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['start'] = start
+        if within is not UNSET:
+            variables['within'] = within
+        if annotation_kind is not UNSET:
+            variables['annotationKind'] = annotation_kind
+        if search is not UNSET:
+            variables['search'] = search
+        if limit is not UNSET:
+            variables['limit'] = limit
+        return self.execute(MarkingOptionsQuery, variables, task=task).marking_options
+
+    async def asubjects(self, start: LineageRootInput, up: int | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Subject, ...]:
+        """Subjects 
+ What data is about, through what it was made from: nearest first.
+
+Args:
+    start (LineageRootInput): No description
+    up (int, optional): No description. Defaults to 4
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Subject]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['start'] = start
+        if up is not UNSET:
+            variables['up'] = up
+        return (await self.aexecute(SubjectsQuery, variables, task=task)).subjects
+
+    def subjects(self, start: LineageRootInput, up: int | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Subject, ...]:
+        """Subjects 
+ What data is about, through what it was made from: nearest first.
+
+Args:
+    start (LineageRootInput): No description
+    up (int, optional): No description. Defaults to 4
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Subject]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['start'] = start
+        if up is not UNSET:
+            variables['up'] = up
+        return self.execute(SubjectsQuery, variables, task=task).subjects
 
     async def aget_file(self, id: IDCoercible, task: TaskLike | None=None) -> File:
         """GetFile 

@@ -144,3 +144,10 @@ mutation UnblindProject($input: ProjectBlindInput!) {
     ...ProjectDesign
   }
 }
+
+# What a thing that is part of nothing is in: set once, never moved.
+mutation SetPartOf($input: SetPartOfInput!) {
+  setPartOf(input: $input) {
+    ...Entity
+  }
+}
