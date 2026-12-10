@@ -1,0 +1,44 @@
+# What `lineage` and `derivedLineage` return: containers and files, and the steps between them.
+fragment Lineage on Lineage {
+  root
+  truncated
+  nodes {
+    key
+    kind
+    id
+    name
+    depth
+    createdAt
+    taskId
+    hasMoreUp
+    hasMoreDown
+    app {
+      identifier
+      version
+    }
+    creator
+    # (derivedLineage) the steps of the path it matched, from 1
+    steps
+  }
+  edges {
+    key
+    kind
+    source
+    target
+    taskId
+    primary
+    action {
+      hash
+      name
+    }
+  }
+}
+
+# Where a lineage starts: data nothing came before.
+fragment RootNode on RootNode {
+  key
+  kind
+  id
+  name
+  createdAt
+}

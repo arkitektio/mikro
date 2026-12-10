@@ -1,0 +1,54 @@
+# What a container or file was made from, `up` hops, and what was made from it, `down` hops.
+query GetLineage($start: LineageRootInput!, $up: Int! = 1, $down: Int! = 3) {
+  lineage(start: $start, up: $up, down: $down) {
+    ...Lineage
+  }
+}
+
+# What was made from a root along a path of steps, in order; no steps: everything.
+query DerivedLineage($start: LineageRootInput!, $steps: [LineageStepInput!], $depth: Int! = 8) {
+  derivedLineage(start: $start, steps: $steps, depth: $depth) {
+    ...Lineage
+  }
+}
+
+# Where lineages start, e.g. the roots something was made from along `filters.derived`.
+query ListRoots($kinds: [LineageNodeKind!], $filters: RootFilter, $pagination: OffsetPaginationInput) {
+  roots(kinds: $kinds, filters: $filters, pagination: $pagination) {
+    ...RootNode
+  }
+}
+
+# `roots`, narrowed also by what the data is about (`about`) and what a channel shows (`channel`).
+query ListMeasuredRoots(
+  $kinds: [LineageNodeKind!]
+  $filters: MeasuredRootFilter
+  $pagination: OffsetPaginationInput
+) {
+  measuredRoots(kinds: $kinds, filters: $filters, pagination: $pagination) {
+    ...RootNode
+  }
+}
+
+# What a path step can ask anywhere: the apps data was made with, the actions its tasks ran.
+query LineageStepOptions {
+  lineageStepOptions {
+    apps {
+      identifier
+      count
+    }
+    actions {
+      hash
+      name
+      count
+    }
+  }
+}
+
+# Whether an array dataset is where a lineage starts.
+query IsLineageRoot($id: ID!) {
+  arrayDataset(id: $id) {
+    id
+    isLineageRoot
+  }
+}

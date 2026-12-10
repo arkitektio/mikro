@@ -1465,6 +1465,11 @@ type ArrayDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/a
   exports(filters: FileLinkFilter): [FileLink!]!
 
   """
+  Whether its lineage starts here: no derivation edge from another container above it. A file it was converted out of does not count -- the file is the bytes the lineage came in as, and its series are the roots. Where `derivedLineage` asks from
+  """
+  isLineageRoot: Boolean!
+
+  """
   The dataset's INTRINSIC coordinate system: its level-0 pixel grid, the space every pyramid level and lens maps into and the space ROIs resolve against. Structural and unit-independent
   """
   intrinsicSystem: CoordinateSystem
@@ -4824,14 +4829,16 @@ input CreateHeatmapGridLayerInput {
 }
 
 """
-Data about one thing (MEASURES: an anchor or a scalar), or where it is (MARKS: a shape or an instance-mask label)
+Acquired data of a SUBJECT or SPECIMEN (MEASURES: an anchor or a scalar), or where a thing is (MARKS: a shape or an instance-mask label)
 """
 input CreateInstanceMentionInput {
   verb: InstanceVerb!
   entity: ID!
   source: MentionSourceInput!
 
-  """(MEASURES from an anchor) The measurement that acquired the data"""
+  """
+  (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)
+  """
   measurement: ID = null
 
   """(MEASURES from an anchor) Where in the entity: a REGION kind's id"""
@@ -5462,6 +5469,18 @@ input CreateVolumeLayerInput {
   opacity: Float = null
   visible: Boolean = null
   order: Int = null
+}
+
+"""An action the organization's tasks ran, and how often"""
+type CreatingAction {
+  """The action's hash, as `LineageStepInput.action` takes it"""
+  hash: String!
+
+  """Its name when a task last ran it, if the token said"""
+  name: String
+
+  """How many tasks ran it here"""
+  count: Int!
 }
 
 """An app the organization's data was made with, and how much of it"""
@@ -7138,6 +7157,16 @@ input EntityFilter {
   kindKey: String
 
   """
+  Only entities of one of these kinds (their ids), or part of one that is, transitively: a cell of a brain slice counts as the slice's, the slice as its mouse's. Empty, any
+  """
+  withinKinds: [ID!]
+
+  """
+  Only these entities (their ids) or their parts, transitively: a mouse and its slices and their cells. Empty, any
+  """
+  withinEntities: [ID!]
+
+  """
   Only entities whose kind is of these categories: SUBJECT, SPECIMEN, ...
   """
   category: [KindCategory!]
@@ -7185,6 +7214,14 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
   Its structure as SMILES, for a small molecule; formula and weight follow from it
   """
   smiles: String
+
+  """
+  Whether data may MEASURE its entities: a SUBJECT or a SPECIMEN. Others are MARKED in their specimen's data
+  """
+  measurable: Boolean!
+
+  """Whether you pinned it to your home"""
+  pinned: Boolean!
 
   """
   What it does: fluoresces, binds a kind, bears a kind (channel labelling walks these); expires, carries (fields of its entities)
@@ -7248,6 +7285,9 @@ input EntityKindFilter {
 
   """Filter by the creator's subject ID"""
   owner: ID
+
+  """Filter by whether the current user has pinned the item"""
+  pinned: Boolean
   id: ID
   key: StrFilterLookup
   AND: EntityKindFilter
@@ -9667,7 +9707,9 @@ input InstanceMentionFilter {
   underwent: UnderwentInput
 }
 
-"""What an instance mention says about its entity"""
+"""
+What an instance mention says about its entity: MEASURES (acquired data of a SUBJECT or SPECIMEN, in a measurement), MARKS (where a thing is)
+"""
 enum InstanceVerb {
   MEASURES
   MARKS
@@ -11621,6 +11663,11 @@ type LineageNode {
   The sub of the user it was made for, from the same record: the assigner of the task it was made through, else the user who wrote it
   """
   creator: ID
+
+  """
+  (`derivedLineage`) The steps of the path it matched, counted from 1: empty for a node a path only passes through, and for every node of `lineage`
+  """
+  steps: [Int!]!
 }
 
 """
@@ -11676,6 +11723,38 @@ type LineageSlice {
 
   """Every how many it keeps"""
   step: Int!
+}
+
+"""
+One step of a path down the lineage: what a node further down must be. Every field set must hold; none set matches anything
+"""
+input LineageStepInput {
+  """
+  Made with this app (its identifier, e.g. 'openuc'): the app `lineage` names on a node, from its creation's provenance record
+  """
+  app: String = null
+
+  """
+  Made under a task running this action, by its hash: what `lineage` names on the edge into it (`action.hash`). A node made without a task, or under a token from before rekuest named actions, never matches
+  """
+  action: String = null
+
+  """Of one of these kinds"""
+  kinds: [LineageNodeKind!] = null
+
+  """
+  The very next hop below the node the previous step matched (the root, for the first) rather than any number of hops below it, past nodes that match nothing
+  """
+  direct: Boolean! = false
+}
+
+"""What a step of a lineage path can ask anywhere in the organization"""
+type LineageStepOptions {
+  """The apps any of its data was made with, most first"""
+  apps: [CreatingApp!]!
+
+  """The actions its tasks ran, most first"""
+  actions: [CreatingAction!]!
 }
 
 """
@@ -12050,10 +12129,12 @@ input MeasuredFromInput {
 
 """One piece of acquired data, of what, and where in it"""
 input MeasuredInput {
-  """The data: an anchor (a dataset, or a channel of it)"""
+  """
+  The data: an anchor (a dataset, or a channel of it) or a scalar; acquired, never computed
+  """
   source: MentionSourceInput!
 
-  """What it was taken of"""
+  """What it was taken of: a SUBJECT or a SPECIMEN"""
   entity: ID!
 
   """Where in it: a REGION kind's id"""
@@ -12094,13 +12175,76 @@ type MeasuredNode {
 }
 
 """
+What narrows `measuredRoots`: `roots`' filter, and what the data is about. A field left out does not narrow
+"""
+input MeasuredRootFilter {
+  """
+  Only what this user created, by their subject ID. Kinds that record no creator drop out
+  """
+  owner: ID = null
+
+  """
+  Only what is in this collaboration, by its key: put in, or part of what was -- what `inCollaboration` lists. A file counts when it, or a series converted out of it, is in it
+  """
+  collaboration: ID = null
+
+  """Only what was created at or after this moment"""
+  createdAfter: DateTime = null
+
+  """Only what was created at or before this moment"""
+  createdBefore: DateTime = null
+
+  """
+  Only what was acquired, at least in part, at or after this moment -- the same overlap as `ArrayDatasetFilter.acquiredAfter`. A file is judged by the series converted out of it; kinds with no acquisition time drop out
+  """
+  acquiredAfter: DateTime = null
+
+  """
+  Only what was acquired, at least in part, at or before this moment -- the same overlap as `ArrayDatasetFilter.acquiredBefore`. A file is judged by the series converted out of it; kinds with no acquisition time drop out
+  """
+  acquiredBefore: DateTime = null
+
+  """
+  Only what is named with this text, anywhere in the name, ignoring case, or (array and table datasets) whose name and description mean something close to it. A file also matches by the name of a series converted out of it. An unnamed mesh or network collection never matches. Ranked instead of newest first: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning
+  """
+  search: String = null
+
+  """
+  Only what was made with this app (its identifier, e.g. 'openuc'): through one of its clients, by a task or not, as the creation's provenance record names it -- the app `lineage` names on a node
+  """
+  app: String = null
+
+  """
+  Only roots something was made from along these steps, in order: what `derivedLineage` would find from the root, walked 8 hops deep. Each root is walked until its first match, so a selective path over many roots costs a walk per root
+  """
+  derived: [LineageStepInput!] = null
+
+  """
+  Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out
+  """
+  spec: [ArrayDatasetSpec!] = null
+
+  """
+  Only data measuring an entity matching this, as `measuredArrayDatasets`' `about` reads it. A file is judged by the series converted out of it, and matches only when one series meets this with `spec` and the acquisition window; kinds that are not array data drop out
+  """
+  about: EntityFilter = null
+
+  """
+  Only data with a channel known to show `shows` and/or detect `fluorophore`, as `measuredArrayDatasets`' `channel` reads it. A file is judged by the series converted out of it, like `about`
+  """
+  channel: ChannelInput = null
+}
+
+"""
 One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Immutable: a correction or a retraction supersedes it
 """
 type MeasurementEvent @key(fields: "id", resolvable: true) @identified(by: "@mikro/measurementevent") {
   id: ID!
   name: String
   protocol: Protocol
-  start: DateTime!
+
+  """When it began; null when no one knows"""
+  start: DateTime
   end: DateTime
   note: String
   retracts: Boolean!
@@ -13542,6 +13686,9 @@ type Mutation {
 
   """Relabel, redescribe or recategorize a kind"""
   updateEntityKind(input: UpdateEntityKindInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Pin a kind to your home, or unpin it"""
+  pinEntityKind(input: PinEntityKindInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
   Add one feature to a kind (curators): a new part to link to, taking what it says may link to it
@@ -15658,6 +15805,14 @@ input PhysicalAxisInput {
   description: String = null
 }
 
+"""Pin a kind to your home, or unpin it"""
+input PinEntityKindInput {
+  id: ID!
+
+  """True to pin, false to unpin"""
+  pin: Boolean!
+}
+
 """Input for pinning or unpinning a folder for quick access"""
 input PinFolderInput {
   """The ID of the folder to pin or unpin"""
@@ -17305,9 +17460,29 @@ type Query {
   lineage(start: LineageRootInput!, up: Int! = 1, down: Int! = 3, limit: Int! = 300, fanout: Int! = 50): Lineage! @auth(required_scopes: ["mikro_read"])
 
   """
+  What was made from one container or file along a path: the graph `lineage` draws (`up: 0`), of only the nodes on a way down from it that meets `steps` in order -- each step's matches (`LineageNode.steps`) and every node between them -- with every edge among them. A step matches a node any number of hops below the previous step's (unless `direct`), so a file's conversion or a pyramid level in between needs no step of its own. No steps: everything made from it. `depth` bounds the whole way, `limit` the nodes drawn (nearest first; `truncated` says so)
+  """
+  derivedLineage(start: LineageRootInput!, steps: [LineageStepInput!] = null, depth: Int! = 8, limit: Int! = 300, fanout: Int! = 50): Lineage! @auth(required_scopes: ["mikro_read"])
+
+  """
   The newest parentless data, whatever its kind, newest first: what a home page lists. A root has no up-hop in `lineage` -- no derivation edge into another container and no file it was converted from; a file is one unless it was exported from a container. A file's converted series and a dataset's mask are not roots: they are reached from their parent, with `descendants`. Annotation collections are drawn rather than brought in and are never listed. `kinds` narrows it; the default is every other kind. `filters` narrows it further, by creator, collaboration, creation time and acquisition time; its `search` ranks by match instead of newest first
   """
   roots(kinds: [LineageNodeKind!] = null, pagination: OffsetPaginationInput = null, filters: RootFilter = null): [RootNode!]! @auth(required_scopes: ["mikro_read"])
+
+  """
+  `roots`, narrowed also by what the data is about: `filters.about` takes an entity filter (what the sample underwent, what was applied to it, where it is stored), `filters.channel` what a channel shows or detects. Only array data answers either -- a file by the series converted out of it -- so other kinds drop out while one is set
+  """
+  measuredRoots(kinds: [LineageNodeKind!] = null, pagination: OffsetPaginationInput = null, filters: MeasuredRootFilter = null): [RootNode!]! @auth(required_scopes: ["mikro_read"])
+
+  """
+  What some data is about, through what it was made from: the MEASURES mentions of `start` and of every container `up` hops up its lineage, nearest first, each with `depth` and the container it was said of (`via`). A mask, a table or a crop says nothing of its own and answers with its image's; a shape answers with what the image under its collection measures. Computed on every read; nothing is stored
+  """
+  subjects(start: LineageRootInput!, up: Int! = 4): [Subject!]! @auth(required_scopes: ["mikro_read"])
+
+  """
+  What a step of a lineage path (`derivedLineage`, `RootFilter.derived`) can ask anywhere in the organization: the apps any of its data was made with and the actions its tasks ran, most first. Where a root is at hand, its own lineage says it more narrowly
+  """
+  lineageStepOptions: LineageStepOptions! @auth(required_scopes: ["mikro_read"])
 
   """
   The apps the organization's data was made with, most first, with how much each made. Without `kind`: over what `roots` lists (its parentless data), so an app that only derives data is not offered -- what `roots`' `filters.app` takes. With `kind`: over every row of that kind -- what that kind's list filter `createdWithApp` takes. Read off each row's creation provenance record (the client it was written through, task or not)
@@ -17670,34 +17845,38 @@ enum ReadoutWithin {
 }
 
 """
-One time data was acquired; `supersedes` corrects a record, with `retracts` withdraws it
+One time data was acquired; `supersedes` corrects a record, keeping what it leaves out (change only `start`/`end` to move it); with `retracts` it withdraws it
 """
 input RecordMeasurementInput {
-  start: DateTime!
-  end: DateTime = null
+  """
+  When it began (default: its data's acquisition window, else the corrected record's; else unknown)
+  """
+  start: DateTime = null
+  end: DateTime
 
   """What it was: Head CT, Confocal (default: its protocol's name)"""
   name: String = null
 
   """The recipe it followed; `parameters` are checked against it"""
   protocol: ID = null
-  parameters: JSON = null
-  note: String = null
+  parameters: JSON
+  note: String
   measured: [MeasuredInput!] = null
   supersedes: ID = null
   retracts: Boolean! = false
 }
 
 """
-One time a protocol was done. `supersedes` corrects an event; with `retracts` it withdraws it
+One time a protocol was done. `supersedes` corrects an event, keeping what it leaves out (change only `start`/`end` to move it); with `retracts` it withdraws it
 """
 input RecordProtocolEventInput {
-  protocol: ID!
-  start: DateTime!
-  end: DateTime = null
-  parameters: JSON = null
-  participants: [ParticipantInput!] = null
-  note: String = null
+  """Its protocol (a correction: the corrected event's)"""
+  protocol: ID = null
+  start: DateTime
+  end: DateTime
+  parameters: JSON
+  participants: [ParticipantInput!]
+  note: String
   supersedes: ID = null
   retracts: Boolean! = false
 }
@@ -18181,6 +18360,11 @@ input RootFilter {
   Only what was made with this app (its identifier, e.g. 'openuc'): through one of its clients, by a task or not, as the creation's provenance record names it -- the app `lineage` names on a node
   """
   app: String = null
+
+  """
+  Only roots something was made from along these steps, in order: what `derivedLineage` would find from the root, walked 8 hops deep. Each root is walked until its first match, so a selective path over many roots costs a walk per root
+  """
+  derived: [LineageStepInput!] = null
 
   """
   Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out
@@ -20448,6 +20632,26 @@ input StrFilterLookup {
   isNull: Boolean
   regex: String
   iRegex: String
+}
+
+"""
+An entity some data is about: a MEASURES mention of the data itself, or (`depth` > 0) of something it was made from, named in `via`
+"""
+type Subject {
+  """
+  The MEASURES mention: the entity, which of its features, the measurement that acquired it
+  """
+  mention: InstanceMention!
+
+  """
+  0 when the data itself says it; else how many lineage hops up the container saying it is
+  """
+  depth: Int!
+
+  """
+  The container the mention is of, when it is not the data itself: the image a mask was segmented from, the image a shape is drawn over
+  """
+  via: LineageRef
 }
 
 type Subscription {

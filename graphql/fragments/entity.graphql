@@ -13,6 +13,8 @@ fragment EntityKind on EntityKind {
   label
   description
   category
+  # SUBJECT or SPECIMEN: its data may MEASURE it; others are MARKED inside it
+  measurable
   binds {
     id
     key

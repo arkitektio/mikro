@@ -567,7 +567,7 @@ class IdentificationKind(str, Enum):
     __str__ = str.__str__
 
 class InstanceVerb(str, Enum):
-    """What an instance mention says about its entity"""
+    """What an instance mention says about its entity: MEASURES (acquired data of a SUBJECT or SPECIMEN, in a measurement), MARKS (where a thing is)"""
     MEASURES = 'MEASURES'
     MARKS = 'MARKS'
     __str__ = str.__str__
@@ -643,6 +643,14 @@ class LensKind(str, Enum):
     NETWORK = 'NETWORK'
     ANNOTATION = 'ANNOTATION'
     FIXTURE = 'FIXTURE'
+    __str__ = str.__str__
+
+class LineageEdgeKind(str, Enum):
+    """What a lineage edge records: a derivation (between containers, or from a shape to data computed along or within it), an ingest, an export, or a shape made from a shape"""
+    DERIVATION = 'DERIVATION'
+    INGEST = 'INGEST'
+    EXPORT = 'EXPORT'
+    SHAPE_DERIVATION = 'SHAPE_DERIVATION'
     __str__ = str.__str__
 
 class LineageNodeKind(str, Enum):
@@ -2491,11 +2499,11 @@ class CreateHeatmapGridLayerInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateInstanceMentionInput(BaseModel):
-    """Data about one thing (MEASURES: an anchor or a scalar), or where it is (MARKS: a shape or an instance-mask label)"""
+    """Acquired data of a SUBJECT or SPECIMEN (MEASURES: an anchor or a scalar), or where a thing is (MARKS: a shape or an instance-mask label)"""
     verb: InstanceVerb
     entity: ID
     source: 'MentionSourceInput'
-    measurement: ID | None = Field(default=None, description='(MEASURES from an anchor) The measurement that acquired the data')
+    measurement: ID | None = Field(default=None, description="(MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)")
     region: ID | None = Field(default=None, description="(MEASURES from an anchor) Where in the entity: a REGION kind's id")
     region_key: str | None = Field(validation_alias=AliasChoices('region_key', 'regionKey'), serialization_alias='regionKey', default=None, description='As `region`, by key (made as a REGION on first ask)')
     feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)')
@@ -3296,6 +3304,8 @@ class EntityFilter(BaseModel):
     kind: ID | None = Field(default=None, description='Only entities of this kind (its id)')
     kinds: tuple[ID, ...] | None = Field(default=None, description='Only entities of one of these kinds (their ids); empty, any')
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only entities of this kind (its key)')
+    within_kinds: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('within_kinds', 'withinKinds'), serialization_alias='withinKinds', default=None, description="Only entities of one of these kinds (their ids), or part of one that is, transitively: a cell of a brain slice counts as the slice's, the slice as its mouse's. Empty, any")
+    within_entities: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('within_entities', 'withinEntities'), serialization_alias='withinEntities', default=None, description='Only these entities (their ids) or their parts, transitively: a mouse and its slices and their cells. Empty, any')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only entities whose kind is of these categories: SUBJECT, SPECIMEN, ...')
     part_of: 'PartOfInput | None' = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='Only the parts of this entity, transitively (not the entity itself)')
     project: 'InProjectInput | None' = Field(default=None, description='Only the entities of a project')
@@ -3310,6 +3320,7 @@ class EntityKindFilter(BaseModel):
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
     created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
     owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
+    pinned: bool | None = Field(default=None, description='Filter by whether the current user has pinned the item')
     id: ID | None = None
     key: 'StrFilterLookup | None' = None
     and_: 'EntityKindFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
@@ -3765,6 +3776,15 @@ class LineageRootInput(BaseModel):
     id: ID = Field(description='Its ID')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class LineageStepInput(BaseModel):
+    """One step of a path down the lineage: what a node further down must be. Every field set must hold; none set matches anything"""
+    app: str | None = Field(default=None, description="Made with this app (its identifier, e.g. 'openuc'): the app `lineage` names on a node, from its creation's provenance record")
+    action: str | None = Field(default=None, description='Made under a task running this action, by its hash: what `lineage` names on the edge into it (`action.hash`). A node made without a task, or under a token from before rekuest named actions, never matches')
+    kinds: tuple[LineageNodeKind, ...] | None = Field(default=None, description='Of one of these kinds')
+    direct: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='The very next hop below the node the previous step matched (the root, for the first) rather than any number of hops below it, past nodes that match nothing')
+    'The very next hop below the node the previous step matched (the root, for the first) rather than any number of hops below it, past nodes that match nothing\nDefault: False'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class LookupStopInput(BaseModel):
     """One control point of an intensity transfer curve: a raw intensity, and the normalized value it maps to. The two sides are on different scales -- `position` in the data's units, `value` in the 0..1 the colormap is indexed with"""
     position: float
@@ -3831,12 +3851,28 @@ class MeasuredFromInput(BaseModel):
 
 class MeasuredInput(BaseModel):
     """One piece of acquired data, of what, and where in it"""
-    source: 'MentionSourceInput' = Field(description='The data: an anchor (a dataset, or a channel of it)')
-    entity: ID = Field(description='What it was taken of')
+    source: 'MentionSourceInput' = Field(description='The data: an anchor (a dataset, or a channel of it) or a scalar; acquired, never computed')
+    entity: ID = Field(description='What it was taken of: a SUBJECT or a SPECIMEN')
     region: ID | None = Field(default=None, description="Where in it: a REGION kind's id")
     region_key: str | None = Field(validation_alias=AliasChoices('region_key', 'regionKey'), serialization_alias='regionKey', default=None, description='As `region`, by key (made as a REGION on first ask)')
     feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature of it the data is about: `general` (the whole thing), `soma`')
     'Which feature of it the data is about: `general` (the whole thing), `soma`\nDefault: general'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MeasuredRootFilter(BaseModel):
+    """What narrows `measuredRoots`: `roots`' filter, and what the data is about. A field left out does not narrow"""
+    owner: ID | None = Field(default=None, description='Only what this user created, by their subject ID. Kinds that record no creator drop out')
+    collaboration: ID | None = Field(default=None, description='Only what is in this collaboration, by its key: put in, or part of what was -- what `inCollaboration` lists. A file counts when it, or a series converted out of it, is in it')
+    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Only what was created at or after this moment')
+    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Only what was created at or before this moment')
+    acquired_after: datetime | None = Field(validation_alias=AliasChoices('acquired_after', 'acquiredAfter'), serialization_alias='acquiredAfter', default=None, description='Only what was acquired, at least in part, at or after this moment -- the same overlap as `ArrayDatasetFilter.acquiredAfter`. A file is judged by the series converted out of it; kinds with no acquisition time drop out')
+    acquired_before: datetime | None = Field(validation_alias=AliasChoices('acquired_before', 'acquiredBefore'), serialization_alias='acquiredBefore', default=None, description='Only what was acquired, at least in part, at or before this moment -- the same overlap as `ArrayDatasetFilter.acquiredBefore`. A file is judged by the series converted out of it; kinds with no acquisition time drop out')
+    search: str | None = Field(default=None, description='Only what is named with this text, anywhere in the name, ignoring case, or (array and table datasets) whose name and description mean something close to it. A file also matches by the name of a series converted out of it. An unnamed mesh or network collection never matches. Ranked instead of newest first: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning')
+    app: str | None = Field(default=None, description="Only what was made with this app (its identifier, e.g. 'openuc'): through one of its clients, by a task or not, as the creation's provenance record names it -- the app `lineage` names on a node")
+    derived: tuple[LineageStepInput, ...] | None = Field(default=None, description='Only roots something was made from along these steps, in order: what `derivedLineage` would find from the root, walked 8 hops deep. Each root is walked until its first match, so a selective path over many roots costs a walk per root')
+    spec: tuple[ArrayDatasetSpec, ...] | None = Field(default=None, description='Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out')
+    about: EntityFilter | None = Field(default=None, description="Only data measuring an entity matching this, as `measuredArrayDatasets`' `about` reads it. A file is judged by the series converted out of it, and matches only when one series meets this with `spec` and the acquisition window; kinds that are not array data drop out")
+    channel: ChannelInput | None = Field(default=None, description="Only data with a channel known to show `shows` and/or detect `fluorophore`, as `measuredArrayDatasets`' `channel` reads it. A file is judged by the series converted out of it, like `about`")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeasurementEventFilter(BaseModel):
@@ -4273,8 +4309,8 @@ class ReadoutRangeInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordMeasurementInput(BaseModel):
-    """One time data was acquired; `supersedes` corrects a record, with `retracts` withdraws it"""
-    start: datetime
+    """One time data was acquired; `supersedes` corrects a record, keeping what it leaves out (change only `start`/`end` to move it); with `retracts` it withdraws it"""
+    start: datetime | None = Field(default=None, description="When it began (default: its data's acquisition window, else the corrected record's; else unknown)")
     end: datetime | None = None
     name: str | None = Field(default=None, description="What it was: Head CT, Confocal (default: its protocol's name)")
     protocol: ID | None = Field(default=None, description='The recipe it followed; `parameters` are checked against it')
@@ -4287,9 +4323,9 @@ class RecordMeasurementInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordProtocolEventInput(BaseModel):
-    """One time a protocol was done. `supersedes` corrects an event; with `retracts` it withdraws it"""
-    protocol: ID
-    start: datetime
+    """One time a protocol was done. `supersedes` corrects an event, keeping what it leaves out (change only `start`/`end` to move it); with `retracts` it withdraws it"""
+    protocol: ID | None = Field(default=None, description="Its protocol (a correction: the corrected event's)")
+    start: datetime | None = None
     end: datetime | None = None
     parameters: Any | None = None
     participants: tuple[ParticipantInput, ...] | None = None
@@ -4434,6 +4470,20 @@ class RoleInput(BaseModel):
     'Default: 0'
     max: int | None = None
     parameters: tuple[ParameterInput, ...] | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RootFilter(BaseModel):
+    """What narrows `roots`. A field left out does not narrow"""
+    owner: ID | None = Field(default=None, description='Only what this user created, by their subject ID. Kinds that record no creator drop out')
+    collaboration: ID | None = Field(default=None, description='Only what is in this collaboration, by its key: put in, or part of what was -- what `inCollaboration` lists. A file counts when it, or a series converted out of it, is in it')
+    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Only what was created at or after this moment')
+    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Only what was created at or before this moment')
+    acquired_after: datetime | None = Field(validation_alias=AliasChoices('acquired_after', 'acquiredAfter'), serialization_alias='acquiredAfter', default=None, description='Only what was acquired, at least in part, at or after this moment -- the same overlap as `ArrayDatasetFilter.acquiredAfter`. A file is judged by the series converted out of it; kinds with no acquisition time drop out')
+    acquired_before: datetime | None = Field(validation_alias=AliasChoices('acquired_before', 'acquiredBefore'), serialization_alias='acquiredBefore', default=None, description='Only what was acquired, at least in part, at or before this moment -- the same overlap as `ArrayDatasetFilter.acquiredBefore`. A file is judged by the series converted out of it; kinds with no acquisition time drop out')
+    search: str | None = Field(default=None, description='Only what is named with this text, anywhere in the name, ignoring case, or (array and table datasets) whose name and description mean something close to it. A file also matches by the name of a series converted out of it. An unnamed mesh or network collection never matches. Ranked instead of newest first: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning')
+    app: str | None = Field(default=None, description="Only what was made with this app (its identifier, e.g. 'openuc'): through one of its clients, by a task or not, as the creation's provenance record names it -- the app `lineage` names on a node")
+    derived: tuple[LineageStepInput, ...] | None = Field(default=None, description='Only roots something was made from along these steps, in order: what `derivedLineage` would find from the root, walked 8 hops deep. Each root is walked until its first match, so a selective path over many roots costs a walk per root')
+    spec: tuple[ArrayDatasetSpec, ...] | None = Field(default=None, description='Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RuleConditionInput(BaseModel):
@@ -6279,7 +6329,8 @@ class InstanceMentionMeasurement(BaseModel):
     __identifier__: ClassVar[Literal['@mikro/measurementevent']] = '@mikro/measurementevent'
     typename: Literal['MeasurementEvent'] = Field(alias='__typename', default='MeasurementEvent', exclude=True)
     id: ID
-    start: datetime
+    start: datetime | None = Field(default=None)
+    'When it began; null when no one knows'
     model_config = ConfigDict(frozen=True)
 
 class InstanceMention(MikroFetchable, BaseModel):
@@ -7572,6 +7623,112 @@ class Window(MikroFetchable, BaseModel):
         name = 'Window'
         type = 'Window'
 
+class LineageNodesApp(BaseModel):
+    """The app a lineage node was made with: the client its creation was recorded under, and that client's app"""
+    typename: Literal['LineageApp'] = Field(alias='__typename', default='LineageApp', exclude=True)
+    identifier: str | None = Field(default=None)
+    "The app's identifier (e.g. 'openuc'). Null when the client was registered without a release"
+    version: str | None = Field(default=None)
+    "The app release's version"
+    model_config = ConfigDict(frozen=True)
+
+class LineageNodes(BaseModel):
+    """One container or file in a lineage"""
+    typename: Literal['LineageNode'] = Field(alias='__typename', default='LineageNode', exclude=True)
+    key: ID
+    "`<kind>:<id>`, unique within the lineage and stable across walks: what the edges' `source` and `target` name"
+    kind: LineageNodeKind
+    'What this node is'
+    id: ID
+    'Its ID, as its own query takes it'
+    name: str
+    "Its name; a mesh or network collection without one is named by its store's key"
+    depth: int
+    'Hops from the root along the walk: positive downstream (made from the root), negative upstream (the root was made from it), 0 for the root. The nearest, when several paths reach it'
+    created_at: datetime | None = Field(default=None, alias='createdAt')
+    'When it was created'
+    task_id: ID | None = Field(default=None, alias='taskId')
+    'The task it was created through, if any: a rekuest task ID. Null for a mesh or network collection, which do not record one'
+    has_more_up: bool = Field(alias='hasMoreUp')
+    'Whether it was made from something this answer leaves out -- past the depth bound, past the fan-out cap or past the limit. Walk again rooted here to continue'
+    has_more_down: bool = Field(alias='hasMoreDown')
+    'Whether something made from it is left out of this answer, for the same reasons'
+    app: LineageNodesApp | None = Field(default=None)
+    "The app it was made with, from its creation's provenance record -- through a task or not (an upload names the app it came from). Null where that record or its client is gone"
+    creator: ID | None = Field(default=None)
+    'The sub of the user it was made for, from the same record: the assigner of the task it was made through, else the user who wrote it'
+    steps: tuple[int, ...]
+    '(`derivedLineage`) The steps of the path it matched, counted from 1: empty for a node a path only passes through, and for every node of `lineage`'
+    model_config = ConfigDict(frozen=True)
+
+class LineageEdgesAction(BaseModel):
+    """The action a lineage step's task ran, as rekuest named it in the task's provenance token"""
+    typename: Literal['LineageAction'] = Field(alias='__typename', default='LineageAction', exclude=True)
+    hash: str
+    "The action's hash: the same function on any rekuest instance. Group by this"
+    name: str | None = Field(default=None)
+    "The action's name when the task was assigned"
+    model_config = ConfigDict(frozen=True)
+
+class LineageEdges(BaseModel):
+    """That one node was made from another. Always parent to child, the way provenance reads"""
+    typename: Literal['LineageEdge'] = Field(alias='__typename', default='LineageEdge', exclude=True)
+    key: ID
+    'Unique within the lineage and stable across walks'
+    kind: LineageEdgeKind
+    'A derivation between containers or out of a shape, an ingest from a file, an export to one, or a shape made from a shape'
+    source: ID
+    "The parent's node key"
+    target: ID
+    "The child's node key"
+    task_id: ID | None = Field(default=None, alias='taskId')
+    "The task that made this step, if any: a rekuest task ID. For a file link, the link's own task when it records one; otherwise, and for every derivation, the task that made the child"
+    primary: bool
+    "(DERIVATION) Whether this is the child's primary parent: the first edge its creator declared, the one that places it"
+    action: LineageEdgesAction | None = Field(default=None)
+    'The action (function) its task ran. Null without a task, or for a task recorded before rekuest named actions in its tokens'
+    model_config = ConfigDict(frozen=True)
+
+class Lineage(MikroFetchable, BaseModel):
+    """The directed lineage around one container or file: `up` hops of what it was made from and `down` hops of what was made from it, files included. Unlike `lineageGraph`, which returns the whole undirected derivation component, this never turns sideways -- a node's siblings appear once its parent is walked from"""
+    typename: Literal['Lineage'] = Field(alias='__typename', default='Lineage', exclude=True)
+    root: ID
+    "The root's node key"
+    truncated: bool
+    'Whether the walk stopped at `limit` before reaching its depth'
+    nodes: tuple[LineageNodes, ...]
+    'Every node reached, the root included, nearest-upstream first'
+    edges: tuple[LineageEdges, ...]
+    'Every edge between two of `nodes`'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Lineage"""
+        document = 'fragment Lineage on Lineage {\n  root\n  truncated\n  nodes {\n    key\n    kind\n    id\n    name\n    depth\n    createdAt\n    taskId\n    hasMoreUp\n    hasMoreDown\n    app {\n      identifier\n      version\n      __typename\n    }\n    creator\n    steps\n    __typename\n  }\n  edges {\n    key\n    kind\n    source\n    target\n    taskId\n    primary\n    action {\n      hash\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'Lineage'
+        type = 'Lineage'
+
+class RootNode(MikroFetchable, BaseModel):
+    """A piece of parentless data: nothing it was made from is recorded, so it is where a lineage starts"""
+    typename: Literal['RootNode'] = Field(alias='__typename', default='RootNode', exclude=True)
+    key: ID
+    '`<kind>:<id>`, the same key `lineage` gives it'
+    kind: LineageNodeKind
+    'What it is'
+    id: ID
+    'Its ID, as its own query takes it'
+    name: str
+    "Its name; a mesh or network collection without one is named by its store's key"
+    created_at: datetime | None = Field(default=None, alias='createdAt')
+    'When it was created'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for RootNode"""
+        document = 'fragment RootNode on RootNode {\n  key\n  kind\n  id\n  name\n  createdAt\n  __typename\n}'
+        name = 'RootNode'
+        type = 'RootNode'
+
 class PhasorCalibration(MikroFetchable, BaseModel):
     """The instrument-response correction taking a raw phasor to a calibrated one, pinned to a coordinate anchor. An acquisition fact, not a display choice: two layers over one dataset cannot coherently disagree about it. Its absence means the phasor is uncalibrated, which still renders"""
     typename: Literal['PhasorCalibration'] = Field(alias='__typename', default='PhasorCalibration', exclude=True)
@@ -8240,6 +8397,8 @@ class EntityKind(MikroFetchable, BaseModel):
     label: str
     description: str | None = Field(default=None)
     category: KindCategory
+    measurable: bool
+    "Whether data may MEASURE its entities: a SUBJECT or a SPECIMEN. Others are MARKED in their specimen's data"
     binds: tuple[EntityKindBinds, ...]
     "What it binds by affinity (its BINDS behaviours): an antigen, a species' IgG, DNA"
     bears: tuple[EntityKindBears, ...]
@@ -8258,7 +8417,7 @@ class EntityKind(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for EntityKind"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}'
         name = 'EntityKind'
         type = 'EntityKind'
 
@@ -8343,7 +8502,8 @@ class MeasurementEvent(MikroFetchable, BaseModel):
     "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
     id: ID
     name: str | None = Field(default=None)
-    start: datetime
+    start: datetime | None = Field(default=None)
+    'When it began; null when no one knows'
     end: datetime | None = Field(default=None)
     note: str | None = Field(default=None)
     parameters: Any
@@ -9522,7 +9682,7 @@ class Entity(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Entity"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
         name = 'Entity'
         type = 'Entity'
 
@@ -11170,7 +11330,7 @@ class EnsureEntityKindMutation(BaseModel):
 
     class Meta:
         """Meta class for EnsureEntityKind """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class DeleteEntityKindMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11196,7 +11356,7 @@ class CreateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class UpdateEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11209,7 +11369,7 @@ class UpdateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class DeleteEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11411,7 +11571,7 @@ class UpdateEntityKindMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntityKind """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class RecordMeasurementMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14423,7 +14583,7 @@ class GetEntityKindQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntityKind """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery GetEntityKind($id: ID!) {\n  entityKind(id: $id) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery GetEntityKind($id: ID!) {\n  entityKind(id: $id) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class ListEntityKindsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -14437,7 +14597,7 @@ class ListEntityKindsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntityKinds """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class SearchEntityKindsQueryOptions(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
@@ -14473,7 +14633,7 @@ class GetEntityQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
 
 class ListEntitiesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -14487,7 +14647,7 @@ class ListEntitiesQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntities """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
 
 class SearchEntitiesQueryOptions(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -16015,6 +16175,130 @@ class SearchAnnotationLensesQuery(BaseModel):
     class Meta:
         """Meta class for SearchAnnotationLenses """
         document = 'query SearchAnnotationLenses($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!], $limit: Int, $offset: Int = 0) {\n  options: lenses(\n    filters: { kind: ANNOTATION, search: $search, ids: $values, requires: $requires }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label: title\n    description: detail\n    group: origin\n    __typename\n  }\n}'
+
+class GetLineageQuery(BaseModel):
+    """ What a container or file was made from, `up` hops, and what was made from it, `down` hops."""
+    lineage: Lineage
+    "The directed lineage around one container or file: `up` hops of what it was made from and `down` hops of what was made from it, with the tasks that made each step and the files it was ingested from or exported to. One recursive walk per direction, so the cost follows the lineage and not the organization. A node whose hops were cut off -- by depth, by `fanout` per node or by `limit` overall -- says so in `hasMoreUp`/`hasMoreDown`; walk again rooted there to continue. Unlike `lineageGraph` it never turns sideways: a node's siblings appear once its parent is walked from"
+
+    class Arguments(BaseModel):
+        """Arguments for GetLineage """
+        start: LineageRootInput
+        up: Annotated[int | None, GraphQLDefault('1')] = Field(default=None)
+        down: Annotated[int | None, GraphQLDefault('3')] = Field(default=None)
+
+    class Meta:
+        """Meta class for GetLineage """
+        document = 'fragment Lineage on Lineage {\n  root\n  truncated\n  nodes {\n    key\n    kind\n    id\n    name\n    depth\n    createdAt\n    taskId\n    hasMoreUp\n    hasMoreDown\n    app {\n      identifier\n      version\n      __typename\n    }\n    creator\n    steps\n    __typename\n  }\n  edges {\n    key\n    kind\n    source\n    target\n    taskId\n    primary\n    action {\n      hash\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetLineage($start: LineageRootInput!, $up: Int! = 1, $down: Int! = 3) {\n  lineage(start: $start, up: $up, down: $down) {\n    ...Lineage\n    __typename\n  }\n}'
+
+class DerivedLineageQuery(BaseModel):
+    """ What was made from a root along a path of steps, in order; no steps: everything."""
+    derived_lineage: Lineage = Field(alias='derivedLineage')
+    "What was made from one container or file along a path: the graph `lineage` draws (`up: 0`), of only the nodes on a way down from it that meets `steps` in order -- each step's matches (`LineageNode.steps`) and every node between them -- with every edge among them. A step matches a node any number of hops below the previous step's (unless `direct`), so a file's conversion or a pyramid level in between needs no step of its own. No steps: everything made from it. `depth` bounds the whole way, `limit` the nodes drawn (nearest first; `truncated` says so)"
+
+    class Arguments(BaseModel):
+        """Arguments for DerivedLineage """
+        start: LineageRootInput
+        steps: list[LineageStepInput] | None = Field(default=None)
+        depth: Annotated[int | None, GraphQLDefault('8')] = Field(default=None)
+
+    class Meta:
+        """Meta class for DerivedLineage """
+        document = 'fragment Lineage on Lineage {\n  root\n  truncated\n  nodes {\n    key\n    kind\n    id\n    name\n    depth\n    createdAt\n    taskId\n    hasMoreUp\n    hasMoreDown\n    app {\n      identifier\n      version\n      __typename\n    }\n    creator\n    steps\n    __typename\n  }\n  edges {\n    key\n    kind\n    source\n    target\n    taskId\n    primary\n    action {\n      hash\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery DerivedLineage($start: LineageRootInput!, $steps: [LineageStepInput!], $depth: Int! = 8) {\n  derivedLineage(start: $start, steps: $steps, depth: $depth) {\n    ...Lineage\n    __typename\n  }\n}'
+
+class ListRootsQuery(BaseModel):
+    """ Where lineages start, e.g. the roots something was made from along `filters.derived`."""
+    roots: tuple[RootNode, ...]
+    "The newest parentless data, whatever its kind, newest first: what a home page lists. A root has no up-hop in `lineage` -- no derivation edge into another container and no file it was converted from; a file is one unless it was exported from a container. A file's converted series and a dataset's mask are not roots: they are reached from their parent, with `descendants`. Annotation collections are drawn rather than brought in and are never listed. `kinds` narrows it; the default is every other kind. `filters` narrows it further, by creator, collaboration, creation time and acquisition time; its `search` ranks by match instead of newest first"
+
+    class Arguments(BaseModel):
+        """Arguments for ListRoots """
+        kinds: list[LineageNodeKind] | None = Field(default=None)
+        filters: RootFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListRoots """
+        document = 'fragment RootNode on RootNode {\n  key\n  kind\n  id\n  name\n  createdAt\n  __typename\n}\n\nquery ListRoots($kinds: [LineageNodeKind!], $filters: RootFilter, $pagination: OffsetPaginationInput) {\n  roots(kinds: $kinds, filters: $filters, pagination: $pagination) {\n    ...RootNode\n    __typename\n  }\n}'
+
+class ListMeasuredRootsQuery(BaseModel):
+    """ `roots`, narrowed also by what the data is about (`about`) and what a channel shows (`channel`)."""
+    measured_roots: tuple[RootNode, ...] = Field(alias='measuredRoots')
+    '`roots`, narrowed also by what the data is about: `filters.about` takes an entity filter (what the sample underwent, what was applied to it, where it is stored), `filters.channel` what a channel shows or detects. Only array data answers either -- a file by the series converted out of it -- so other kinds drop out while one is set'
+
+    class Arguments(BaseModel):
+        """Arguments for ListMeasuredRoots """
+        kinds: list[LineageNodeKind] | None = Field(default=None)
+        filters: MeasuredRootFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListMeasuredRoots """
+        document = 'fragment RootNode on RootNode {\n  key\n  kind\n  id\n  name\n  createdAt\n  __typename\n}\n\nquery ListMeasuredRoots($kinds: [LineageNodeKind!], $filters: MeasuredRootFilter, $pagination: OffsetPaginationInput) {\n  measuredRoots(kinds: $kinds, filters: $filters, pagination: $pagination) {\n    ...RootNode\n    __typename\n  }\n}'
+
+class LineageStepOptionsQueryLineageStepOptionsApps(BaseModel):
+    """An app the organization's data was made with, and how much of it"""
+    typename: Literal['CreatingApp'] = Field(alias='__typename', default='CreatingApp', exclude=True)
+    identifier: str
+    "The app's identifier, as `RootFilter.app` takes it"
+    count: int
+    'How many it made: of what `roots` lists, or of the asked kind'
+    model_config = ConfigDict(frozen=True)
+
+class LineageStepOptionsQueryLineageStepOptionsActions(BaseModel):
+    """An action the organization's tasks ran, and how often"""
+    typename: Literal['CreatingAction'] = Field(alias='__typename', default='CreatingAction', exclude=True)
+    hash: str
+    "The action's hash, as `LineageStepInput.action` takes it"
+    name: str | None = Field(default=None)
+    'Its name when a task last ran it, if the token said'
+    count: int
+    'How many tasks ran it here'
+    model_config = ConfigDict(frozen=True)
+
+class LineageStepOptionsQueryLineageStepOptions(BaseModel):
+    """What a step of a lineage path can ask anywhere in the organization"""
+    typename: Literal['LineageStepOptions'] = Field(alias='__typename', default='LineageStepOptions', exclude=True)
+    apps: tuple[LineageStepOptionsQueryLineageStepOptionsApps, ...]
+    'The apps any of its data was made with, most first'
+    actions: tuple[LineageStepOptionsQueryLineageStepOptionsActions, ...]
+    'The actions its tasks ran, most first'
+    model_config = ConfigDict(frozen=True)
+
+class LineageStepOptionsQuery(BaseModel):
+    """ What a path step can ask anywhere: the apps data was made with, the actions its tasks ran."""
+    lineage_step_options: LineageStepOptionsQueryLineageStepOptions = Field(alias='lineageStepOptions')
+    'What a step of a lineage path (`derivedLineage`, `RootFilter.derived`) can ask anywhere in the organization: the apps any of its data was made with and the actions its tasks ran, most first. Where a root is at hand, its own lineage says it more narrowly'
+
+    class Arguments(BaseModel):
+        """Arguments for LineageStepOptions """
+        pass
+
+    class Meta:
+        """Meta class for LineageStepOptions """
+        document = 'query LineageStepOptions {\n  lineageStepOptions {\n    apps {\n      identifier\n      count\n      __typename\n    }\n    actions {\n      hash\n      name\n      count\n      __typename\n    }\n    __typename\n  }\n}'
+
+class IsLineageRootQueryArrayDataset(DatasetTrait, BaseModel):
+    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
+    __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
+    typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
+    id: ID
+    is_lineage_root: bool = Field(alias='isLineageRoot')
+    'Whether its lineage starts here: no derivation edge from another container above it. A file it was converted out of does not count -- the file is the bytes the lineage came in as, and its series are the roots. Where `derivedLineage` asks from'
+    model_config = ConfigDict(frozen=True)
+
+class IsLineageRootQuery(BaseModel):
+    """ Whether an array dataset is where a lineage starts."""
+    array_dataset: IsLineageRootQueryArrayDataset = Field(alias='arrayDataset')
+    'Get a single array dataset by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for IsLineageRoot """
+        id: ID
+
+    class Meta:
+        """Meta class for IsLineageRoot """
+        document = 'query IsLineageRoot($id: ID!) {\n  arrayDataset(id: $id) {\n    id\n    isLineageRoot\n    __typename\n  }\n}'
 
 class GetMeshCollectionQuery(BaseModel):
     """No documentation found for this operation."""
@@ -21021,7 +21305,7 @@ Args:
     verb: InstanceVerb (required)
     entity: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     source: What a mention points from: exactly one (`label` goes with `segmentation`) (required)
-    measurement: (MEASURES from an anchor) The measurement that acquired the data
+    measurement: (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)
     region: (MEASURES from an anchor) Where in the entity: a REGION kind's id
     region_key: As `region`, by key (made as a REGION on first ask)
     feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
@@ -21055,7 +21339,7 @@ Args:
     verb: InstanceVerb (required)
     entity: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     source: What a mention points from: exactly one (`label` goes with `segmentation`) (required)
-    measurement: (MEASURES from an anchor) The measurement that acquired the data
+    measurement: (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)
     region: (MEASURES from an anchor) Where in the entity: a REGION kind's id
     region_key: As `region`, by key (made as a REGION on first ask)
     feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
@@ -21364,14 +21648,14 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteProtocolMutation, variables, task=task).delete_protocol
 
-    async def arecord_protocol_event(self, protocol: IDCoercible, start: datetime, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
+    async def arecord_protocol_event(self, protocol: IDCoercible | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
         """RecordProtocolEvent 
 
 Record one time a protocol was done, its participants, and the entities it brought out
 
 Args:
-    protocol: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    start: Date with time (isoformat) (required)
+    protocol: Its protocol (a correction: the corrected event's)
+    start: Date with time (isoformat)
     end: Date with time (isoformat)
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
@@ -21385,8 +21669,10 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
-        _input['protocol'] = protocol
-        _input['start'] = start
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
+        if start is not UNSET:
+            _input['start'] = start
         if end is not UNSET:
             _input['end'] = end
         if parameters is not UNSET:
@@ -21402,14 +21688,14 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(RecordProtocolEventMutation, variables, task=task)).record_protocol_event
 
-    def record_protocol_event(self, protocol: IDCoercible, start: datetime, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
+    def record_protocol_event(self, protocol: IDCoercible | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
         """RecordProtocolEvent 
 
 Record one time a protocol was done, its participants, and the entities it brought out
 
 Args:
-    protocol: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    start: Date with time (isoformat) (required)
+    protocol: Its protocol (a correction: the corrected event's)
+    start: Date with time (isoformat)
     end: Date with time (isoformat)
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
@@ -21423,8 +21709,10 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
-        _input['protocol'] = protocol
-        _input['start'] = start
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
+        if start is not UNSET:
+            _input['start'] = start
         if end is not UNSET:
             _input['end'] = end
         if parameters is not UNSET:
@@ -21736,13 +22024,13 @@ Returns:
         variables['input'] = _input
         return self.execute(UpdateEntityKindMutation, variables, task=task).update_entity_kind
 
-    async def arecord_measurement(self, start: datetime, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
+    async def arecord_measurement(self, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
         """RecordMeasurement 
 
 Record one time data was acquired, and of what and where each piece of it was taken; or correct or retract a record
 
 Args:
-    start: Date with time (isoformat) (required)
+    start: When it began (default: its data's acquisition window, else the corrected record's; else unknown)
     end: Date with time (isoformat)
     name: What it was: Head CT, Confocal (default: its protocol's name)
     protocol: The recipe it followed; `parameters` are checked against it
@@ -21758,7 +22046,8 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
-        _input['start'] = start
+        if start is not UNSET:
+            _input['start'] = start
         if end is not UNSET:
             _input['end'] = end
         if name is not UNSET:
@@ -21778,13 +22067,13 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(RecordMeasurementMutation, variables, task=task)).record_measurement
 
-    def record_measurement(self, start: datetime, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
+    def record_measurement(self, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
         """RecordMeasurement 
 
 Record one time data was acquired, and of what and where each piece of it was taken; or correct or retract a record
 
 Args:
-    start: Date with time (isoformat) (required)
+    start: When it began (default: its data's acquisition window, else the corrected record's; else unknown)
     end: Date with time (isoformat)
     name: What it was: Head CT, Confocal (default: its protocol's name)
     protocol: The recipe it followed; `parameters` are checked against it
@@ -21800,7 +22089,8 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
-        _input['start'] = start
+        if start is not UNSET:
+            _input['start'] = start
         if end is not UNSET:
             _input['end'] = end
         if name is not UNSET:
@@ -31583,6 +31873,234 @@ Returns:
         if offset is not UNSET:
             variables['offset'] = offset
         return self.execute(SearchAnnotationLensesQuery, variables, task=task).options
+
+    async def aget_lineage(self, start: LineageRootInput, up: int | UnsetType=UNSET, down: int | UnsetType=UNSET, task: TaskLike | None=None) -> Lineage:
+        """GetLineage 
+ What a container or file was made from, `up` hops, and what was made from it, `down` hops.
+
+Args:
+    start (LineageRootInput): No description
+    up (int, optional): No description. Defaults to 1
+    down (int, optional): No description. Defaults to 3
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Lineage
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['start'] = start
+        if up is not UNSET:
+            variables['up'] = up
+        if down is not UNSET:
+            variables['down'] = down
+        return (await self.aexecute(GetLineageQuery, variables, task=task)).lineage
+
+    def get_lineage(self, start: LineageRootInput, up: int | UnsetType=UNSET, down: int | UnsetType=UNSET, task: TaskLike | None=None) -> Lineage:
+        """GetLineage 
+ What a container or file was made from, `up` hops, and what was made from it, `down` hops.
+
+Args:
+    start (LineageRootInput): No description
+    up (int, optional): No description. Defaults to 1
+    down (int, optional): No description. Defaults to 3
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Lineage
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['start'] = start
+        if up is not UNSET:
+            variables['up'] = up
+        if down is not UNSET:
+            variables['down'] = down
+        return self.execute(GetLineageQuery, variables, task=task).lineage
+
+    async def aderived_lineage(self, start: LineageRootInput, steps: list[LineageStepInput] | None | UnsetType=UNSET, depth: int | UnsetType=UNSET, task: TaskLike | None=None) -> Lineage:
+        """DerivedLineage 
+ What was made from a root along a path of steps, in order; no steps: everything.
+
+Args:
+    start (LineageRootInput): No description
+    steps (list[LineageStepInput] | None, optional): No description. 
+    depth (int, optional): No description. Defaults to 8
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Lineage
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['start'] = start
+        if steps is not UNSET:
+            variables['steps'] = steps
+        if depth is not UNSET:
+            variables['depth'] = depth
+        return (await self.aexecute(DerivedLineageQuery, variables, task=task)).derived_lineage
+
+    def derived_lineage(self, start: LineageRootInput, steps: list[LineageStepInput] | None | UnsetType=UNSET, depth: int | UnsetType=UNSET, task: TaskLike | None=None) -> Lineage:
+        """DerivedLineage 
+ What was made from a root along a path of steps, in order; no steps: everything.
+
+Args:
+    start (LineageRootInput): No description
+    steps (list[LineageStepInput] | None, optional): No description. 
+    depth (int, optional): No description. Defaults to 8
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Lineage
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['start'] = start
+        if steps is not UNSET:
+            variables['steps'] = steps
+        if depth is not UNSET:
+            variables['depth'] = depth
+        return self.execute(DerivedLineageQuery, variables, task=task).derived_lineage
+
+    async def alist_roots(self, kinds: list[LineageNodeKind] | None | UnsetType=UNSET, filters: RootFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[RootNode, ...]:
+        """ListRoots 
+ Where lineages start, e.g. the roots something was made from along `filters.derived`.
+
+Args:
+    kinds (list[LineageNodeKind] | None, optional): No description. 
+    filters (RootFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[RootNode]
+"""
+        variables: dict[str, builtins.object] = {}
+        if kinds is not UNSET:
+            variables['kinds'] = kinds
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListRootsQuery, variables, task=task)).roots
+
+    def list_roots(self, kinds: list[LineageNodeKind] | None | UnsetType=UNSET, filters: RootFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[RootNode, ...]:
+        """ListRoots 
+ Where lineages start, e.g. the roots something was made from along `filters.derived`.
+
+Args:
+    kinds (list[LineageNodeKind] | None, optional): No description. 
+    filters (RootFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[RootNode]
+"""
+        variables: dict[str, builtins.object] = {}
+        if kinds is not UNSET:
+            variables['kinds'] = kinds
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListRootsQuery, variables, task=task).roots
+
+    async def alist_measured_roots(self, kinds: list[LineageNodeKind] | None | UnsetType=UNSET, filters: MeasuredRootFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[RootNode, ...]:
+        """ListMeasuredRoots 
+ `roots`, narrowed also by what the data is about (`about`) and what a channel shows (`channel`).
+
+Args:
+    kinds (list[LineageNodeKind] | None, optional): No description. 
+    filters (MeasuredRootFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[RootNode]
+"""
+        variables: dict[str, builtins.object] = {}
+        if kinds is not UNSET:
+            variables['kinds'] = kinds
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListMeasuredRootsQuery, variables, task=task)).measured_roots
+
+    def list_measured_roots(self, kinds: list[LineageNodeKind] | None | UnsetType=UNSET, filters: MeasuredRootFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[RootNode, ...]:
+        """ListMeasuredRoots 
+ `roots`, narrowed also by what the data is about (`about`) and what a channel shows (`channel`).
+
+Args:
+    kinds (list[LineageNodeKind] | None, optional): No description. 
+    filters (MeasuredRootFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[RootNode]
+"""
+        variables: dict[str, builtins.object] = {}
+        if kinds is not UNSET:
+            variables['kinds'] = kinds
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListMeasuredRootsQuery, variables, task=task).measured_roots
+
+    async def alineage_step_options(self, task: TaskLike | None=None) -> LineageStepOptionsQueryLineageStepOptions:
+        """LineageStepOptions 
+ What a path step can ask anywhere: the apps data was made with, the actions its tasks ran.
+
+Args:
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    LineageStepOptionsQueryLineageStepOptions
+"""
+        variables: dict[str, builtins.object] = {}
+        return (await self.aexecute(LineageStepOptionsQuery, variables, task=task)).lineage_step_options
+
+    def lineage_step_options(self, task: TaskLike | None=None) -> LineageStepOptionsQueryLineageStepOptions:
+        """LineageStepOptions 
+ What a path step can ask anywhere: the apps data was made with, the actions its tasks ran.
+
+Args:
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    LineageStepOptionsQueryLineageStepOptions
+"""
+        variables: dict[str, builtins.object] = {}
+        return self.execute(LineageStepOptionsQuery, variables, task=task).lineage_step_options
+
+    async def ais_lineage_root(self, id: IDCoercible, task: TaskLike | None=None) -> IsLineageRootQueryArrayDataset:
+        """IsLineageRoot 
+ Whether an array dataset is where a lineage starts.
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    IsLineageRootQueryArrayDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(IsLineageRootQuery, variables, task=task)).array_dataset
+
+    def is_lineage_root(self, id: IDCoercible, task: TaskLike | None=None) -> IsLineageRootQueryArrayDataset:
+        """IsLineageRoot 
+ Whether an array dataset is where a lineage starts.
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    IsLineageRootQueryArrayDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(IsLineageRootQuery, variables, task=task).array_dataset
 
     async def aget_mesh_collection(self, id: IDCoercible, task: TaskLike | None=None) -> MeshCollection:
         """GetMeshCollection 
