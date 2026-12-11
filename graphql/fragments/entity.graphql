@@ -30,6 +30,7 @@ fragment EntityKind on EntityKind {
     url
   }
   fluoresces
+  stains
   behaviours {
     id
     type
@@ -39,6 +40,14 @@ fragment EntityKind on EntityKind {
     }
     excitation
     emission
+    absorbance
+    stainVector
+    offer {
+      vendor
+      catalogNumber
+      packSize
+      url
+    }
   }
   attributes {
     ...Parameter

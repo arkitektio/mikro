@@ -2505,10 +2505,13 @@ input BeamSplitterElementInput @unionElementOf(union: "OpticalElementInput", dis
 }
 
 """
-One thing a kind does: exactly one of fluoresces, binds, bears, expires (the same for every one of its entities), or each (different for each)
+One thing a kind does: exactly one of fluoresces, stains, binds, bears, expires, relates, storable, orderable (the same for every one of its entities), or each (different for each)
 """
 input BehaviourInput @oneOf {
   fluoresces: FluorescesInput
+
+  """It absorbs light: hematoxylin, eosin, DAB"""
+  stains: StainsInput
 
   """
   A kind it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI
@@ -2531,6 +2534,9 @@ input BehaviourInput @oneOf {
   """
   storable: StorableInput
 
+  """It can be ordered: one vendor's offer (a kind may have several)"""
+  orderable: OrderableInput
+
   """
   Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own
   """
@@ -2538,15 +2544,17 @@ input BehaviourInput @oneOf {
 }
 
 """
-What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day)
+What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day), RELATES, STORABLE (how kept), ORDERABLE (a vendor's offer)
 """
 enum BehaviourType {
   FLUORESCES
+  STAINS
   BINDS
   BEARS
   EXPIRES
   RELATES
   STORABLE
+  ORDERABLE
 }
 
 """A structure and how deep below it"""
@@ -3053,13 +3061,21 @@ input ChangeFolderInput {
   id: ID!
 }
 
+"""What one save did: made it, changed it, or deleted it"""
+enum ChangeKind {
+  CREATED
+  CHANGED
+  DELETED
+}
+
 """
-Where a channel fact comes from: ASSERTED (a stored mention), NAME (its label), SPECTRUM (its wavelengths against the sample's fluorophores), DERIVED (the reagents that carried its fluorophore)
+Where a channel fact comes from: ASSERTED (a stored mention), NAME (its label), SPECTRUM (its wavelengths against the sample's fluorophores), TRANSMITTED (a transmitted-light channel: the stains on the sample), DERIVED (the reagents that carried its fluorophore)
 """
 enum ChannelEvidence {
   ASSERTED
   NAME
   SPECTRUM
+  TRANSMITTED
   DERIVED
 }
 
@@ -3068,7 +3084,7 @@ input ChannelInput {
   """A kind it shows: MAP2, the nuclei"""
   shows: ID = null
 
-  """A fluorophore it detects: AF488"""
+  """A fluorophore or stain it detects: AF488, hematoxylin"""
   fluorophore: ID = null
 
   """
@@ -3116,6 +3132,13 @@ type ChannelReading {
 
   """What it excited and detected, as recorded"""
   spectrum: ChannelSpectrum
+
+  """
+  Transmitted light (named brightfield, DIC, ..., or a component of the dataset's RGB picture): it detects stains, not fluorophores
+  """
+  transmitted: Boolean!
+
+  """What it detects: fluorophores; on a transmitted-light channel, stains"""
   fluorophores: [DetectedFluorophore!]!
 
   """
@@ -5976,6 +5999,13 @@ input DeleteLensInput {
   id: ID!
 }
 
+"""
+Delete a measurement and the mentions filing data under it; its history keeps it
+"""
+input DeleteMeasurementInput {
+  id: ID!
+}
+
 """Delete a mention by id"""
 input DeleteMentionInput {
   id: ID!
@@ -6043,6 +6073,11 @@ type DeletePreflight {
 
 """Delete a project; its entities stay"""
 input DeleteProjectInput {
+  id: ID!
+}
+
+"""Delete an event; its history keeps it"""
+input DeleteProtocolEventInput {
   id: ID!
 }
 
@@ -6440,7 +6475,7 @@ input DesociateInput {
   other: ID!
 }
 
-"""A fluorophore a channel detects, and how that is known"""
+"""A fluorophore or stain a channel detects, and how that is known"""
 type DetectedFluorophore {
   kind: EntityKind!
   source: ChannelEvidence!
@@ -6771,7 +6806,7 @@ input EachOwnInput {
   type: BehaviourType!
 
   """
-  The column it marks: PEAKS for FLUORESCES, KINDS for BINDS and BEARS, DATE for EXPIRES. Omitted: `peaks`, `binds`, `bears` or `expires_on`, declared if the kind has none. Not for RELATES
+  The column it marks: PEAKS for FLUORESCES, STAIN for STAINS, KINDS for BINDS and BEARS, DATE for EXPIRES. Omitted: `peaks`, `stain`, `binds`, `bears` or `expires_on`, declared if the kind has none. Not for RELATES
   """
   attribute: String = null
 
@@ -6956,7 +6991,7 @@ input EnsureEntityKindInput {
   category: KindCategory = null
 
   """
-  What it does (fluoresces, binds, bears, expires, carries); added to what it does
+  What it does (fluoresces, stains, binds, bears, expires, carries); added to what it does
   """
   behaviours: [BehaviourInput!]
 
@@ -7282,7 +7317,7 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
   pinned: Boolean!
 
   """
-  What it does: fluoresces, binds a kind, bears a kind (channel labelling walks these); expires, carries (fields of its entities)
+  What it does: fluoresces, stains, binds a kind, bears a kind (channel labelling walks these); expires, carries (fields of its entities)
   """
   behaviours: [KindBehaviour!]!
 
@@ -7303,6 +7338,9 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
 
   """Whether it fluoresces: a channel can detect it"""
   fluoresces: Boolean!
+
+  """Whether it stains: a transmitted-light channel shows it"""
+  stains: Boolean!
 
   """What its entities record: genotype, sex"""
   attributes: [Parameter!]!
@@ -7378,6 +7416,16 @@ input EntityKindFilter {
   fluorophore: Boolean
 
   """
+  Only kinds that stain (or, false, that do not): what transmitted light shows
+  """
+  stain: Boolean
+
+  """
+  Only kinds that can be ordered (or, false, that cannot): what has a vendor's offer
+  """
+  orderable: Boolean
+
+  """
   Only kinds naming this database entry (PubChem CID, UniProt accession, ...)
   """
   identifier: KindIdentifierInput
@@ -7451,6 +7499,22 @@ input EventRuleInput {
   withEntity: ID = null
   after: DateTime = null
   before: DateTime = null
+}
+
+"""
+An event or a measurement as it read after one save: who saved what, when
+"""
+type EventVersion {
+  date: DateTime!
+  change: ChangeKind!
+  user: User
+  client: Client
+  task: Task
+  revision: Int!
+  start: DateTime
+  end: DateTime
+  note: String
+  parameters: JSON!
 }
 
 """
@@ -9690,7 +9754,7 @@ type InstanceMention @key(fields: "id", resolvable: true) {
   createdAt: DateTime!
 
   """
-  (MEASURES) The measurement that acquired the data, as last corrected; null when retracted or never recorded
+  (MEASURES) The measurement that acquired the data; null when never recorded
   """
   measurement: MeasurementEvent
 
@@ -9731,7 +9795,7 @@ input InstanceMentionFilter {
   """Only data taken in this region (a REGION kind's id)"""
   region: ID
 
-  """Only data acquired by this measurement (any record of it)"""
+  """Only data acquired by this measurement"""
   measurement: ID
 
   """Only mentions of entities of this kind (its key)"""
@@ -10003,14 +10067,14 @@ type KeyMap {
 }
 
 """
-One thing a kind does: FLUORESCES (its peaks), BINDS or BEARS a `target` kind, EXPIRES (on a day); the same for every one of its entities, or different for each, when `attribute` names the column holding each one's own
+One thing a kind does: FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS or BEARS a `target` kind, EXPIRES (on a day), STORABLE (how kept), ORDERABLE (an `offer`); the same for every one of its entities, or different for each, when `attribute` names the column holding each one's own
 """
 type KindBehaviour {
   id: ID!
   type: BehaviourType!
 
   """
-  Different for each entity: the column holding each one's own (its peaks, the kinds it binds or bears, its expiry day)
+  Different for each entity: the column holding each one's own (its peaks, its stain, the kinds it binds or bears, its expiry day)
   """
   attribute: String
 
@@ -10036,8 +10100,17 @@ type KindBehaviour {
   """FLUORESCES: its emission peak"""
   emission: Length
 
+  """STAINS: its absorbance peak"""
+  absorbance: Length
+
+  """STAINS: its reference RGB optical density, unit length"""
+  stainVector: [Float!]
+
   """STORABLE: how every one is kept; where each one is, is its `placement`"""
   storageConditions: StorageConditions
+
+  """ORDERABLE: the vendor's offer"""
+  offer: Offer
 }
 
 """
@@ -12325,7 +12398,7 @@ input MeasuredRootFilter {
 }
 
 """
-One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Immutable: a correction or a retraction supersedes it
+One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Edited in place: `versions` keeps what it was
 """
 type MeasurementEvent @key(fields: "id", resolvable: true) @identified(by: "@mikro/measurementevent") {
   id: ID!
@@ -12336,10 +12409,10 @@ type MeasurementEvent @key(fields: "id", resolvable: true) @identified(by: "@mik
   start: DateTime
   end: DateTime
   note: String
-  retracts: Boolean!
+
+  """One up per edit: send it with an edit, which is refused if it moved"""
+  revision: Int!
   createdAt: DateTime!
-  supersedes: MeasurementEvent
-  supersededBy(filters: MeasurementEventFilter, ordering: [MeasurementEventOrder!]! = [], pagination: OffsetPaginationInput): [MeasurementEvent!]!
   creator: User
   createdThrough: Task
 
@@ -12354,10 +12427,11 @@ type MeasurementEvent @key(fields: "id", resolvable: true) @identified(by: "@mik
   """Its parameter values, keyed as its protocol declares them"""
   parameters: JSON!
 
-  """
-  The data it acquired, of what and where: the MEASURES mentions of every record of this measurement
-  """
+  """The data it acquired, of what and where: its MEASURES mentions"""
   measured: [InstanceMention!]!
+
+  """Every version, oldest first: who saved what, when"""
+  versions: [EventVersion!]!
 }
 
 input MeasurementEventFilter {
@@ -12400,9 +12474,6 @@ input MeasurementEventFilter {
 
   """Only current measurements of a project's entities and their parts"""
   project: ID
-
-  """Only the heads of correction chains, retractions dropped"""
-  current: Boolean
 }
 
 input MeasurementEventOrder @oneOf {
@@ -13907,15 +13978,27 @@ type Mutation {
   """
   recordProtocolEvent(input: RecordProtocolEventInput!): ProtocolEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
+  """Edit an event in place; its history keeps what it was"""
+  updateProtocolEvent(input: UpdateProtocolEventInput!): ProtocolEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete an event and its participations; its history keeps them"""
+  deleteProtocolEvent(input: DeleteProtocolEventInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
   """
   Edit a protocol; the save is its next version, and recorded events keep theirs
   """
   updateProtocol(input: UpdateProtocolInput!): Protocol! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Record one time data was acquired, and of what and where each piece of it was taken; or correct or retract a record
+  Record one time data was acquired, and of what and where each piece of it was taken
   """
   recordMeasurement(input: RecordMeasurementInput!): MeasurementEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Edit a measurement in place; its history keeps what it was"""
+  updateMeasurement(input: UpdateMeasurementInput!): MeasurementEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete a measurement and the mentions filing data under it"""
+  deleteMeasurement(input: DeleteMeasurementInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """Create a project, with the entities it starts with"""
   createProject(input: CreateProjectInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -14935,6 +15018,20 @@ enum ObjectiveImmersion {
   OTHER
 }
 
+"""A vendor's offer: who sells it, under which number, in which pack"""
+type Offer {
+  vendor: String!
+
+  """The vendor's catalogue number"""
+  catalogNumber: String
+
+  """What one order brings: `100 µl`, `5 x 1 mg`"""
+  packSize: String
+
+  """Its shop page"""
+  url: String
+}
+
 input OffsetPaginationInput {
   offset: Int! = 0
   limit: Int
@@ -15230,6 +15327,21 @@ input OptikitStateInput {
   instrumentGraph: InstrumentInput = null
 }
 
+"""A vendor's offer: who sells it, under which number, in which pack"""
+input OrderableInput {
+  """Who sells it: Abcam, Thermo Fisher"""
+  vendor: String!
+
+  """The vendor's catalogue number"""
+  catalogNumber: String = null
+
+  """What one order brings: `100 µl`, `5 x 1 mg`"""
+  packSize: String = null
+
+  """Its shop page"""
+  url: String = null
+}
+
 enum Ordering {
   ASC
   ASC_NULLS_FIRST
@@ -15380,7 +15492,7 @@ input ParameterInput {
 }
 
 """
-The type of a parameter's or attribute's value: CHOICE is one of its `choices`, DATE an ISO date
+The type of a parameter's or attribute's value: CHOICE is one of its `choices`, DATE an ISO date, PEAKS `{excitation?, emission}` and STAIN `{absorbance?, vector?}` in nm
 """
 enum ParameterType {
   FLOAT
@@ -15391,6 +15503,7 @@ enum ParameterType {
   DATE
   KINDS
   PEAKS
+  STAIN
 }
 
 """Temporary S3 credentials for reading a parquet object."""
@@ -15584,6 +15697,20 @@ type Participant @key(fields: "id", resolvable: true) {
   """
   Its own parameter values (a reagent's volume); empty for a user blind to what was used
   """
+  parameters: JSON!
+}
+
+"""One participant added to an event, changed, or taken off it"""
+type ParticipantChange {
+  date: DateTime!
+  change: ChangeKind!
+  user: User
+  client: Client
+  task: Task
+  role: String!
+
+  """Null once the entity is deleted"""
+  entity: Entity
   parameters: JSON!
 }
 
@@ -16889,18 +17016,20 @@ type Protocol @key(fields: "id", resolvable: true) @identified(by: "@mikro/proto
 }
 
 """
-One time a protocol was done. Immutable: a correction or a retraction supersedes it
+One time a protocol was done. Edited in place: `versions` and `participantChanges` keep what it was
 """
 type ProtocolEvent @key(fields: "id", resolvable: true) @identified(by: "@mikro/protocolevent") {
   id: ID!
   protocol: Protocol!
-  start: DateTime!
+
+  """When it began; null when no one knows"""
+  start: DateTime
   end: DateTime
   note: String
-  retracts: Boolean!
+
+  """One up per edit: send it with an edit, which is refused if it moved"""
+  revision: Int!
   createdAt: DateTime!
-  supersedes: ProtocolEvent
-  supersededBy(filters: ProtocolEventFilter, ordering: [ProtocolEventOrder!]! = [], pagination: OffsetPaginationInput): [ProtocolEvent!]!
   creator: User
   createdThrough: Task
 
@@ -16911,6 +17040,16 @@ type ProtocolEvent @key(fields: "id", resolvable: true) @identified(by: "@mikro/
 
   """The version of its protocol it followed, pinned when it was recorded"""
   protocolVersion: ProtocolVersion!
+
+  """
+  Every version, oldest first: who saved what, when; parameters empty for a user blind to what was used
+  """
+  versions: [EventVersion!]!
+
+  """
+  Each participant added, changed or taken off, oldest first; withheld roles left out for a user blind to them
+  """
+  participantChanges: [ParticipantChange!]!
 
   """
   Who took part, in which role; APPLIED roles withheld from a user blind to what was used
@@ -16970,9 +17109,6 @@ input ProtocolEventFilter {
   Only events of a project's entities, their parts, and what its members are part of
   """
   project: ID
-
-  """Only the heads of correction chains, retractions dropped"""
-  current: Boolean
 }
 
 input ProtocolEventOrder @oneOf {
@@ -17971,13 +18107,9 @@ enum ReadoutWithin {
   INSIDE
 }
 
-"""
-One time data was acquired; `supersedes` corrects a record, keeping what it leaves out (change only `start`/`end` to move it); with `retracts` it withdraws it
-"""
+"""One time data was acquired"""
 input RecordMeasurementInput {
-  """
-  When it began (default: its data's acquisition window, else the corrected record's; else unknown)
-  """
+  """When it began (default: its data's acquisition window; else unknown)"""
   start: DateTime = null
   end: DateTime
 
@@ -17986,26 +18118,21 @@ input RecordMeasurementInput {
 
   """The recipe it followed; `parameters` are checked against it"""
   protocol: ID = null
-  parameters: JSON
-  note: String
+  parameters: JSON = null
+  note: String = null
   measured: [MeasuredInput!] = null
-  supersedes: ID = null
-  retracts: Boolean! = false
 }
 
-"""
-One time a protocol was done. `supersedes` corrects an event, keeping what it leaves out (change only `start`/`end` to move it); with `retracts` it withdraws it
-"""
+"""One time a protocol was done"""
 input RecordProtocolEventInput {
-  """Its protocol (a correction: the corrected event's)"""
-  protocol: ID = null
-  start: DateTime
-  end: DateTime
-  parameters: JSON
-  participants: [ParticipantInput!]
-  note: String
-  supersedes: ID = null
-  retracts: Boolean! = false
+  protocol: ID!
+
+  """When it began; left out, unknown"""
+  start: DateTime = null
+  end: DateTime = null
+  parameters: JSON = null
+  participants: [ParticipantInput!] = null
+  note: String = null
 }
 
 """
@@ -19763,11 +19890,11 @@ type ShownKind {
   kind: EntityKind!
   source: ChannelEvidence!
 
-  """The fluorophore it shows through"""
+  """The fluorophore or stain it shows through"""
   via: EntityKind
 
   """
-  From the fluorophore to the kind: the fluorophore, then each reagent in the chain
+  From the fluorophore or stain to the kind: it, then each reagent in the chain
   """
   path: [EntityKind!]!
 
@@ -20539,6 +20666,17 @@ input StageStateInput {
   x: Length = null
   y: Length = null
   z: Length = null
+}
+
+"""How it absorbs, at least one of: a transmitted-light channel shows it"""
+input StainsInput {
+  """Its absorbance peak, e.g. '540 nm'"""
+  absorbance: Length = null
+
+  """
+  Its reference RGB optical density for colour deconvolution, e.g. hematoxylin [0.65, 0.70, 0.29]; stored unit length
+  """
+  vector: [Float!] = null
 }
 
 """
@@ -22487,6 +22625,24 @@ input UpdateLayerInput {
 }
 
 """
+Edit a measurement: what it leaves out stays, null clears; its data stays filed under it
+"""
+input UpdateMeasurementInput {
+  id: ID!
+
+  """The revision you read: refused if someone edited it since"""
+  revision: Int = null
+  start: DateTime
+  end: DateTime
+  name: String
+
+  """Another recipe, followed as it is today; null, none"""
+  protocol: ID
+  parameters: JSON
+  note: String
+}
+
+"""
 Retune how a mesh layer is drawn. A patch: an OMITTED field keeps its current value, so switching the colouring cannot silently drop the material or the wireframe -- while an explicit `null` CLEARS the fields whose null means something. The collection and the scene are not editable -- a layer renders what it was created to render
 """
 input UpdateMeshLayerInput {
@@ -22674,6 +22830,21 @@ input UpdateProjectInput {
   id: ID!
   name: String = null
   description: String = null
+}
+
+"""
+Edit an event: what it leaves out stays, null clears; `participants` replaces the list
+"""
+input UpdateProtocolEventInput {
+  id: ID!
+
+  """The revision you read: refused if someone edited it since"""
+  revision: Int = null
+  start: DateTime
+  end: DateTime
+  parameters: JSON
+  participants: [ParticipantInput!]
+  note: String
 }
 
 """

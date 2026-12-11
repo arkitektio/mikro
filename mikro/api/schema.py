@@ -195,13 +195,15 @@ class AxisType(str, Enum):
     __str__ = str.__str__
 
 class BehaviourType(str, Enum):
-    """What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day)"""
+    """What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day), RELATES, STORABLE (how kept), ORDERABLE (a vendor's offer)"""
     FLUORESCES = 'FLUORESCES'
+    STAINS = 'STAINS'
     BINDS = 'BINDS'
     BEARS = 'BEARS'
     EXPIRES = 'EXPIRES'
     RELATES = 'RELATES'
     STORABLE = 'STORABLE'
+    ORDERABLE = 'ORDERABLE'
     __str__ = str.__str__
 
 class Blending(str, Enum):
@@ -242,10 +244,11 @@ class BootstrapLayerKind(str, Enum):
     __str__ = str.__str__
 
 class ChannelEvidence(str, Enum):
-    """Where a channel fact comes from: ASSERTED (a stored mention), NAME (its label), SPECTRUM (its wavelengths against the sample's fluorophores), DERIVED (the reagents that carried its fluorophore)"""
+    """Where a channel fact comes from: ASSERTED (a stored mention), NAME (its label), SPECTRUM (its wavelengths against the sample's fluorophores), TRANSMITTED (a transmitted-light channel: the stains on the sample), DERIVED (the reagents that carried its fluorophore)"""
     ASSERTED = 'ASSERTED'
     NAME = 'NAME'
     SPECTRUM = 'SPECTRUM'
+    TRANSMITTED = 'TRANSMITTED'
     DERIVED = 'DERIVED'
     __str__ = str.__str__
 
@@ -720,7 +723,7 @@ class ObjectiveImmersion(str, Enum):
     __str__ = str.__str__
 
 class ParameterType(str, Enum):
-    """The type of a parameter's or attribute's value: CHOICE is one of its `choices`, DATE an ISO date"""
+    """The type of a parameter's or attribute's value: CHOICE is one of its `choices`, DATE an ISO date, PEAKS `{excitation?, emission}` and STAIN `{absorbance?, vector?}` in nm"""
     FLOAT = 'FLOAT'
     INT = 'INT'
     STRING = 'STRING'
@@ -729,6 +732,7 @@ class ParameterType(str, Enum):
     DATE = 'DATE'
     KINDS = 'KINDS'
     PEAKS = 'PEAKS'
+    STAIN = 'STAIN'
     __str__ = str.__str__
 
 class PartKind(str, Enum):
@@ -1979,6 +1983,11 @@ class BehaviourInputFluoresces(BaseModel):
     fluoresces: 'FluorescesInput'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class BehaviourInputStains(BaseModel):
+    """It absorbs light: hematoxylin, eosin, DAB"""
+    stains: 'StainsInput' = Field(description='It absorbs light: hematoxylin, eosin, DAB')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class BehaviourInputBinds(BaseModel):
     """A kind it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI"""
     binds: ID = Field(description='A kind it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI')
@@ -2004,11 +2013,16 @@ class BehaviourInputStorable(BaseModel):
     storable: 'StorableInput' = Field(description='Every one is stored, kept like this (-20 °C, protected from light); where each one is, is its placement')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class BehaviourInputOrderable(BaseModel):
+    """It can be ordered: one vendor's offer (a kind may have several)"""
+    orderable: 'OrderableInput' = Field(description="It can be ordered: one vendor's offer (a kind may have several)")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class BehaviourInputEach(BaseModel):
     """Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own"""
     each: 'EachOwnInput' = Field(description='Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own')
     model_config = ConfigDict(frozen=True, extra='forbid')
-BehaviourInput = BehaviourInputFluoresces | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputStorable | BehaviourInputEach
+BehaviourInput = BehaviourInputFluoresces | BehaviourInputStains | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputStorable | BehaviourInputOrderable | BehaviourInputEach
 
 class BelowInput(BaseModel):
     """A structure and how deep below it"""
@@ -2056,7 +2070,7 @@ class ChangeFolderInput(BaseModel):
 class ChannelInput(BaseModel):
     """What a channel shows or detects: kinds (their ids), on one channel"""
     shows: ID | None = Field(default=None, description='A kind it shows: MAP2, the nuclei')
-    fluorophore: ID | None = Field(default=None, description='A fluorophore it detects: AF488')
+    fluorophore: ID | None = Field(default=None, description='A fluorophore or stain it detects: AF488, hematoxylin')
     evidence: tuple[ChannelEvidence, ...] | None = Field(default=None, description='Only facts from these: DERIVED from the records, ASSERTED, NAME, SPECTRUM')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3052,6 +3066,11 @@ class DeleteLensInput(BaseModel):
     id: ID = Field(description='The ID of the lens to delete')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class DeleteMeasurementInput(BaseModel):
+    """Delete a measurement and the mentions filing data under it; its history keeps it"""
+    id: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DeleteMentionInput(BaseModel):
     """Delete a mention by id"""
     id: ID
@@ -3073,6 +3092,11 @@ class DeleteNetworkCollectionInput(BaseModel):
 
 class DeleteProjectInput(BaseModel):
     """Delete a project; its entities stay"""
+    id: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeleteProtocolEventInput(BaseModel):
+    """Delete an event; its history keeps it"""
     id: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3226,7 +3250,7 @@ class DimensionPartInput(BaseModel):
 class EachOwnInput(BaseModel):
     """Something each of a kind's entities does differently: the column holding each one's own value; RELATES: each one's relations of a type"""
     type: BehaviourType
-    attribute: str | None = Field(default=None, description='The column it marks: PEAKS for FLUORESCES, KINDS for BINDS and BEARS, DATE for EXPIRES. Omitted: `peaks`, `binds`, `bears` or `expires_on`, declared if the kind has none. Not for RELATES')
+    attribute: str | None = Field(default=None, description='The column it marks: PEAKS for FLUORESCES, STAIN for STAINS, KINDS for BINDS and BEARS, DATE for EXPIRES. Omitted: `peaks`, `stain`, `binds`, `bears` or `expires_on`, declared if the kind has none. Not for RELATES')
     relation: ID | None = Field(default=None, description='RELATES: the relation type each of its entities relates by, to entities of their own')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3283,7 +3307,7 @@ class EnsureEntityKindInput(BaseModel):
     label: str | None = None
     description: str | None = None
     category: KindCategory | None = Field(default=None, description='What its entities are; an existing kind without one takes it')
-    behaviours: tuple[BehaviourInput, ...] | None = Field(default=None, description='What it does (fluoresces, binds, bears, expires, carries); added to what it does')
+    behaviours: tuple[BehaviourInput, ...] | None = Field(default=None, description='What it does (fluoresces, stains, binds, bears, expires, carries); added to what it does')
     smiles: str | None = Field(default=None, description="Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'")
     identifiers: tuple['KindIdentifierInput', ...] | None = Field(default=None, description='Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has')
     attributes: tuple['ParameterInput', ...] | None = Field(default=None, description='What its entities record (genotype, sex); set if it declares none yet')
@@ -3347,6 +3371,8 @@ class EntityKindFilter(BaseModel):
     carries: ID | None = Field(default=None, description='Only kinds carrying this kind (its id): it, or bearing it through any chain of BEARS -- every conjugate with Alexa 488 on it')
     tags: tuple[str, ...] | None = Field(default=None, description='Only kinds carrying one of these tags')
     fluorophore: bool | None = Field(default=None, description='Only kinds that fluoresce (or, false, that do not): what a channel can detect')
+    stain: bool | None = Field(default=None, description='Only kinds that stain (or, false, that do not): what transmitted light shows')
+    orderable: bool | None = Field(default=None, description="Only kinds that can be ordered (or, false, that cannot): what has a vendor's offer")
     identifier: 'KindIdentifierInput | None' = Field(default=None, description='Only kinds naming this database entry (PubChem CID, UniProt accession, ...)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3554,7 +3580,7 @@ class InstanceMentionFilter(BaseModel):
     feature: str | None = Field(default=None, description='Only links to this feature (`general`, `soma`, `ais.start`)')
     within: ID | None = Field(default=None, description='Only mentions of this entity or anything it is made of: all data of Mouse 7, its slices and cells')
     region: ID | None = Field(default=None, description="Only data taken in this region (a REGION kind's id)")
-    measurement: ID | None = Field(default=None, description='Only data acquired by this measurement (any record of it)')
+    measurement: ID | None = Field(default=None, description='Only data acquired by this measurement')
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only mentions of entities of this kind (its key)')
     dataset: ID | None = Field(default=None, description='Only mentions from this array dataset: its anchors and its mask labels')
     annotation_collection: ID | None = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection', default=None, description='Only mentions from shapes of this annotation collection')
@@ -3907,7 +3933,6 @@ class MeasurementEventFilter(BaseModel):
     protocol: ID | None = Field(default=None, description='Only measurements following this protocol, whichever version')
     entity: ID | None = Field(default=None, description='Only current measurements of this entity or anything it is made of')
     project: ID | None = Field(default=None, description="Only current measurements of a project's entities and their parts")
-    current: bool | None = Field(default=None, description='Only the heads of correction chains, retractions dropped')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MentionLabelsInput(BaseModel):
@@ -4102,6 +4127,14 @@ class OptikitStateInput(BaseModel):
     instrument_graph: InstrumentInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class OrderableInput(BaseModel):
+    """A vendor's offer: who sells it, under which number, in which pack"""
+    vendor: str = Field(description='Who sells it: Abcam, Thermo Fisher')
+    catalog_number: str | None = Field(validation_alias=AliasChoices('catalog_number', 'catalogNumber'), serialization_alias='catalogNumber', default=None, description="The vendor's catalogue number")
+    pack_size: str | None = Field(validation_alias=AliasChoices('pack_size', 'packSize'), serialization_alias='packSize', default=None, description='What one order brings: `100 µl`, `5 x 1 mg`')
+    url: str | None = Field(default=None, description='Its shop page')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class ParameterInput(BaseModel):
     """A parameter or attribute: its key, type, unit (a number is in this unit) and, for a CHOICE, its choices"""
     key: str
@@ -4284,7 +4317,6 @@ class ProtocolEventFilter(BaseModel):
     protocol_version: ID | None = Field(validation_alias=AliasChoices('protocol_version', 'protocolVersion'), serialization_alias='protocolVersion', default=None, description='Only events that followed this version (a `ProtocolVersion` id)')
     entity: ID | None = Field(default=None, description='Only events this entity took part in')
     project: ID | None = Field(default=None, description="Only events of a project's entities, their parts, and what its members are part of")
-    current: bool | None = Field(default=None, description='Only the heads of correction chains, retractions dropped')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ProtocolFilter(BaseModel):
@@ -4331,30 +4363,24 @@ class ReadoutRangeInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordMeasurementInput(BaseModel):
-    """One time data was acquired; `supersedes` corrects a record, keeping what it leaves out (change only `start`/`end` to move it); with `retracts` it withdraws it"""
-    start: datetime | None = Field(default=None, description="When it began (default: its data's acquisition window, else the corrected record's; else unknown)")
+    """One time data was acquired"""
+    start: datetime | None = Field(default=None, description="When it began (default: its data's acquisition window; else unknown)")
     end: datetime | None = None
     name: str | None = Field(default=None, description="What it was: Head CT, Confocal (default: its protocol's name)")
     protocol: ID | None = Field(default=None, description='The recipe it followed; `parameters` are checked against it')
     parameters: Any | None = None
     note: str | None = None
     measured: tuple[MeasuredInput, ...] | None = None
-    supersedes: ID | None = None
-    retracts: Annotated[bool | None, GraphQLDefault('False')] = None
-    'Default: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordProtocolEventInput(BaseModel):
-    """One time a protocol was done. `supersedes` corrects an event, keeping what it leaves out (change only `start`/`end` to move it); with `retracts` it withdraws it"""
-    protocol: ID | None = Field(default=None, description="Its protocol (a correction: the corrected event's)")
-    start: datetime | None = None
+    """One time a protocol was done"""
+    protocol: ID
+    start: datetime | None = Field(default=None, description='When it began; left out, unknown')
     end: datetime | None = None
     parameters: Any | None = None
     participants: tuple[ParticipantInput, ...] | None = None
     note: str | None = None
-    supersedes: ID | None = None
-    retracts: Annotated[bool | None, GraphQLDefault('False')] = None
-    'Default: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordReadoutExportInput(BaseModel):
@@ -4731,6 +4757,12 @@ class StageStateInput(BaseModel):
     z: Length | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class StainsInput(BaseModel):
+    """How it absorbs, at least one of: a transmitted-light channel shows it"""
+    absorbance: Length | None = Field(default=None, description="Its absorbance peak, e.g. '540 nm'")
+    vector: tuple[float, ...] | None = Field(default=None, description='Its reference RGB optical density for colour deconvolution, e.g. hematoxylin [0.65, 0.70, 0.29]; stored unit length')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class StorableInput(BaseModel):
     """How every one of a kind is kept: at -20 °C, protected from light. Both may be left out: it is stored, no more said"""
     temperature: float | None = Field(default=None, description='In °C')
@@ -5009,6 +5041,18 @@ class UpdateLabelLayerInput(BaseModel):
     order: int | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class UpdateMeasurementInput(BaseModel):
+    """Edit a measurement: what it leaves out stays, null clears; its data stays filed under it"""
+    id: ID
+    revision: int | None = Field(default=None, description='The revision you read: refused if someone edited it since')
+    start: datetime | None = None
+    end: datetime | None = None
+    name: str | None = None
+    protocol: ID | None = Field(default=None, description='Another recipe, followed as it is today; null, none')
+    parameters: Any | None = None
+    note: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class UpdateMeshLayerInput(BaseModel):
     """Retune how a mesh layer is drawn. A patch: an OMITTED field keeps its current value, so switching the colouring cannot silently drop the material or the wireframe -- while an explicit `null` CLEARS the fields whose null means something. The collection and the scene are not editable -- a layer renders what it was created to render"""
     id: ID = Field(description='The ID of the mesh layer to update')
@@ -5089,6 +5133,17 @@ class UpdateProjectInput(BaseModel):
     id: ID
     name: str | None = None
     description: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class UpdateProtocolEventInput(BaseModel):
+    """Edit an event: what it leaves out stays, null clears; `participants` replaces the list"""
+    id: ID
+    revision: int | None = Field(default=None, description='The revision you read: refused if someone edited it since')
+    start: datetime | None = None
+    end: datetime | None = None
+    parameters: Any | None = None
+    participants: tuple[ParticipantInput, ...] | None = None
+    note: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateProtocolInput(BaseModel):
@@ -6378,7 +6433,7 @@ class InstanceMentionRegion(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class InstanceMentionMeasurement(BaseModel):
-    """One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Immutable: a correction or a retraction supersedes it"""
+    """One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Edited in place: `versions` keeps what it was"""
     __identifier__: ClassVar[Literal['@mikro/measurementevent']] = '@mikro/measurementevent'
     typename: Literal['MeasurementEvent'] = Field(alias='__typename', default='MeasurementEvent', exclude=True)
     id: ID
@@ -6401,7 +6456,7 @@ class InstanceMention(MikroFetchable, BaseModel):
     region: InstanceMentionRegion | None = Field(default=None)
     '(MEASURES) Where in the entity the data was taken: a REGION kind'
     measurement: InstanceMentionMeasurement | None = Field(default=None)
-    '(MEASURES) The measurement that acquired the data, as last corrected; null when retracted or never recorded'
+    '(MEASURES) The measurement that acquired the data; null when never recorded'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
@@ -8426,8 +8481,20 @@ class EntityKindBehavioursTarget(BaseModel):
     key: str
     model_config = ConfigDict(frozen=True)
 
+class EntityKindBehavioursOffer(BaseModel):
+    """A vendor's offer: who sells it, under which number, in which pack"""
+    typename: Literal['Offer'] = Field(alias='__typename', default='Offer', exclude=True)
+    vendor: str
+    catalog_number: str | None = Field(default=None, alias='catalogNumber')
+    "The vendor's catalogue number"
+    pack_size: str | None = Field(default=None, alias='packSize')
+    'What one order brings: `100 µl`, `5 x 1 mg`'
+    url: str | None = Field(default=None)
+    'Its shop page'
+    model_config = ConfigDict(frozen=True)
+
 class EntityKindBehaviours(BaseModel):
-    """One thing a kind does: FLUORESCES (its peaks), BINDS or BEARS a `target` kind, EXPIRES (on a day); the same for every one of its entities, or different for each, when `attribute` names the column holding each one's own"""
+    """One thing a kind does: FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS or BEARS a `target` kind, EXPIRES (on a day), STORABLE (how kept), ORDERABLE (an `offer`); the same for every one of its entities, or different for each, when `attribute` names the column holding each one's own"""
     typename: Literal['KindBehaviour'] = Field(alias='__typename', default='KindBehaviour', exclude=True)
     id: ID
     type: BehaviourType
@@ -8437,6 +8504,12 @@ class EntityKindBehaviours(BaseModel):
     'FLUORESCES: its excitation peak'
     emission: Length | None = Field(default=None)
     'FLUORESCES: its emission peak'
+    absorbance: Length | None = Field(default=None)
+    'STAINS: its absorbance peak'
+    stain_vector: tuple[float, ...] | None = Field(default=None, alias='stainVector')
+    'STAINS: its reference RGB optical density, unit length'
+    offer: EntityKindBehavioursOffer | None = Field(default=None)
+    "ORDERABLE: the vendor's offer"
     model_config = ConfigDict(frozen=True)
 
 class EntityKind(MikroFetchable, BaseModel):
@@ -8462,15 +8535,17 @@ class EntityKind(MikroFetchable, BaseModel):
     'Its entries in public databases: PubChem, UniProt, FPbase, Antibody Registry'
     fluoresces: bool
     'Whether it fluoresces: a channel can detect it'
+    stains: bool
+    'Whether it stains: a transmitted-light channel shows it'
     behaviours: tuple[EntityKindBehaviours, ...]
-    'What it does: fluoresces, binds a kind, bears a kind (channel labelling walks these); expires, carries (fields of its entities)'
+    'What it does: fluoresces, stains, binds a kind, bears a kind (channel labelling walks these); expires, carries (fields of its entities)'
     attributes: tuple[Parameter, ...]
     'What its entities record: genotype, sex'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for EntityKind"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}'
         name = 'EntityKind'
         type = 'EntityKind'
 
@@ -8570,15 +8645,8 @@ class MeasurementEventProtocol(BaseModel):
     name: str
     model_config = ConfigDict(frozen=True)
 
-class MeasurementEventSupersedes(BaseModel):
-    """One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Immutable: a correction or a retraction supersedes it"""
-    __identifier__: ClassVar[Literal['@mikro/measurementevent']] = '@mikro/measurementevent'
-    typename: Literal['MeasurementEvent'] = Field(alias='__typename', default='MeasurementEvent', exclude=True)
-    id: ID
-    model_config = ConfigDict(frozen=True)
-
 class MeasurementEvent(MikroFetchable, BaseModel):
-    """One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Immutable: a correction or a retraction supersedes it"""
+    """One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Edited in place: `versions` keeps what it was"""
     __identifier__: ClassVar[Literal['@mikro/measurementevent']] = '@mikro/measurementevent'
     typename: Literal['MeasurementEvent'] = Field(alias='__typename', default='MeasurementEvent', exclude=True)
     descriptors: Any
@@ -8591,16 +8659,16 @@ class MeasurementEvent(MikroFetchable, BaseModel):
     note: str | None = Field(default=None)
     parameters: Any
     'Its parameter values, keyed as its protocol declares them'
-    retracts: bool
+    revision: int
+    'One up per edit: send it with an edit, which is refused if it moved'
     protocol: MeasurementEventProtocol | None = Field(default=None)
-    supersedes: MeasurementEventSupersedes | None = Field(default=None)
     measured: tuple[InstanceMention, ...]
-    'The data it acquired, of what and where: the MEASURES mentions of every record of this measurement'
+    'The data it acquired, of what and where: its MEASURES mentions'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for MeasurementEvent"""
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  retracts\n  protocol {\n    id\n    name\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}'
         name = 'MeasurementEvent'
         type = 'MeasurementEvent'
 
@@ -8621,15 +8689,8 @@ class ProtocolEventProtocolVersion(BaseModel):
     '1 for the protocol as made, then one up per save'
     model_config = ConfigDict(frozen=True)
 
-class ProtocolEventSupersedes(BaseModel):
-    """One time a protocol was done. Immutable: a correction or a retraction supersedes it"""
-    __identifier__: ClassVar[Literal['@mikro/protocolevent']] = '@mikro/protocolevent'
-    typename: Literal['ProtocolEvent'] = Field(alias='__typename', default='ProtocolEvent', exclude=True)
-    id: ID
-    model_config = ConfigDict(frozen=True)
-
 class ProtocolEvent(MikroFetchable, BaseModel):
-    """One time a protocol was done. Immutable: a correction or a retraction supersedes it"""
+    """One time a protocol was done. Edited in place: `versions` and `participantChanges` keep what it was"""
     __identifier__: ClassVar[Literal['@mikro/protocolevent']] = '@mikro/protocolevent'
     typename: Literal['ProtocolEvent'] = Field(alias='__typename', default='ProtocolEvent', exclude=True)
     descriptors: Any
@@ -8638,11 +8699,12 @@ class ProtocolEvent(MikroFetchable, BaseModel):
     protocol: ProtocolEventProtocol
     protocol_version: ProtocolEventProtocolVersion = Field(alias='protocolVersion')
     'The version of its protocol it followed, pinned when it was recorded'
-    start: datetime
+    start: datetime | None = Field(default=None)
+    'When it began; null when no one knows'
     end: datetime | None = Field(default=None)
     note: str | None = Field(default=None)
-    retracts: bool
-    supersedes: ProtocolEventSupersedes | None = Field(default=None)
+    revision: int
+    'One up per edit: send it with an edit, which is refused if it moved'
     parameters: Any
     'Its parameter values, keyed as the protocol declares them; empty for a user blind to what was used'
     participants: tuple[Participant, ...]
@@ -8651,7 +8713,7 @@ class ProtocolEvent(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for ProtocolEvent"""
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}'
         name = 'ProtocolEvent'
         type = 'ProtocolEvent'
 
@@ -9787,7 +9849,7 @@ class Entity(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Entity"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
         name = 'Entity'
         type = 'Entity'
 
@@ -11435,7 +11497,7 @@ class EnsureEntityKindMutation(BaseModel):
 
     class Meta:
         """Meta class for EnsureEntityKind """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class DeleteEntityKindMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11461,7 +11523,7 @@ class CreateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class UpdateEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11474,7 +11536,7 @@ class UpdateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class DeleteEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11598,7 +11660,33 @@ class RecordProtocolEventMutation(BaseModel):
 
     class Meta:
         """Meta class for RecordProtocolEvent """
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nmutation RecordProtocolEvent($input: RecordProtocolEventInput!) {\n  recordProtocolEvent(input: $input) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nmutation RecordProtocolEvent($input: RecordProtocolEventInput!) {\n  recordProtocolEvent(input: $input) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+
+class UpdateProtocolEventMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_protocol_event: ProtocolEvent = Field(alias='updateProtocolEvent')
+    'Edit an event in place; its history keeps what it was'
+
+    class Arguments(BaseModel):
+        """Arguments for UpdateProtocolEvent """
+        input: UpdateProtocolEventInput
+
+    class Meta:
+        """Meta class for UpdateProtocolEvent """
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocolEvent($input: UpdateProtocolEventInput!) {\n  updateProtocolEvent(input: $input) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+
+class DeleteProtocolEventMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_protocol_event: ID = Field(alias='deleteProtocolEvent')
+    'Delete an event and its participations; its history keeps them'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteProtocolEvent """
+        input: DeleteProtocolEventInput
+
+    class Meta:
+        """Meta class for DeleteProtocolEvent """
+        document = 'mutation DeleteProtocolEvent($input: DeleteProtocolEventInput!) {\n  deleteProtocolEvent(input: $input)\n}'
 
 class CreateProjectMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11676,12 +11764,12 @@ class UpdateEntityKindMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntityKind """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class RecordMeasurementMutation(BaseModel):
     """No documentation found for this operation."""
     record_measurement: MeasurementEvent = Field(alias='recordMeasurement')
-    'Record one time data was acquired, and of what and where each piece of it was taken; or correct or retract a record'
+    'Record one time data was acquired, and of what and where each piece of it was taken'
 
     class Arguments(BaseModel):
         """Arguments for RecordMeasurement """
@@ -11689,7 +11777,33 @@ class RecordMeasurementMutation(BaseModel):
 
     class Meta:
         """Meta class for RecordMeasurement """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  retracts\n  protocol {\n    id\n    name\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation RecordMeasurement($input: RecordMeasurementInput!) {\n  recordMeasurement(input: $input) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation RecordMeasurement($input: RecordMeasurementInput!) {\n  recordMeasurement(input: $input) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+
+class UpdateMeasurementMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_measurement: MeasurementEvent = Field(alias='updateMeasurement')
+    'Edit a measurement in place; its history keeps what it was'
+
+    class Arguments(BaseModel):
+        """Arguments for UpdateMeasurement """
+        input: UpdateMeasurementInput
+
+    class Meta:
+        """Meta class for UpdateMeasurement """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateMeasurement($input: UpdateMeasurementInput!) {\n  updateMeasurement(input: $input) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+
+class DeleteMeasurementMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_measurement: ID = Field(alias='deleteMeasurement')
+    'Delete a measurement and the mentions filing data under it'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteMeasurement """
+        input: DeleteMeasurementInput
+
+    class Meta:
+        """Meta class for DeleteMeasurement """
+        document = 'mutation DeleteMeasurement($input: DeleteMeasurementInput!) {\n  deleteMeasurement(input: $input)\n}'
 
 class UpdateProtocolMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11776,7 +11890,7 @@ class SetPartOfMutation(BaseModel):
 
     class Meta:
         """Meta class for SetPartOf """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation SetPartOf($input: SetPartOfInput!) {\n  setPartOf(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation SetPartOf($input: SetPartOfInput!) {\n  setPartOf(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class FromFileLikeMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14755,7 +14869,7 @@ class GetEntityKindQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntityKind """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery GetEntityKind($id: ID!) {\n  entityKind(id: $id) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery GetEntityKind($id: ID!) {\n  entityKind(id: $id) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class ListEntityKindsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -14769,7 +14883,7 @@ class ListEntityKindsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntityKinds """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class SearchEntityKindsQueryOptions(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
@@ -14805,7 +14919,7 @@ class GetEntityQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
 
 class ListEntitiesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -14819,7 +14933,7 @@ class ListEntitiesQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntities """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
 
 class SearchEntitiesQueryOptions(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -14874,7 +14988,7 @@ class EntityHistoryQuery(BaseModel):
 
     class Meta:
         """Meta class for EntityHistory """
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery EntityHistory($id: ID!, $inherited: Boolean! = true) {\n  entity(id: $id) {\n    history(inherited: $inherited) {\n      role\n      parameters\n      event {\n        ...ProtocolEvent\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery EntityHistory($id: ID!, $inherited: Boolean! = true) {\n  entity(id: $id) {\n    history(inherited: $inherited) {\n      role\n      parameters\n      event {\n        ...ProtocolEvent\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}'
 
 class EntityScalarsQueryEntity(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -14987,7 +15101,7 @@ class GetProtocolEventQuery(BaseModel):
 
     class Meta:
         """Meta class for GetProtocolEvent """
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocolEvent($id: ID!) {\n  protocolEvent(id: $id) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocolEvent($id: ID!) {\n  protocolEvent(id: $id) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
 
 class ListProtocolEventsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15001,7 +15115,7 @@ class ListProtocolEventsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListProtocolEvents """
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  retracts\n  supersedes {\n    id\n    __typename\n  }\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocolEvents($filters: ProtocolEventFilter, $pagination: OffsetPaginationInput) {\n  protocolEvents(filters: $filters, pagination: $pagination) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocolEvents($filters: ProtocolEventFilter, $pagination: OffsetPaginationInput) {\n  protocolEvents(filters: $filters, pagination: $pagination) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
 
 class GetProjectQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15142,7 +15256,7 @@ class GetMeasurementEventQuery(BaseModel):
 
     class Meta:
         """Meta class for GetMeasurementEvent """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  retracts\n  protocol {\n    id\n    name\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery GetMeasurementEvent($id: ID!) {\n  measurementEvent(id: $id) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery GetMeasurementEvent($id: ID!) {\n  measurementEvent(id: $id) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
 
 class ListMeasurementEventsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15156,7 +15270,7 @@ class ListMeasurementEventsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListMeasurementEvents """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  retracts\n  protocol {\n    id\n    name\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery ListMeasurementEvents($filters: MeasurementEventFilter, $pagination: OffsetPaginationInput) {\n  measurementEvents(filters: $filters, pagination: $pagination) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery ListMeasurementEvents($filters: MeasurementEventFilter, $pagination: OffsetPaginationInput) {\n  measurementEvents(filters: $filters, pagination: $pagination) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
 
 class EntityMeasurementsQueryEntity(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -15179,7 +15293,7 @@ class EntityMeasurementsQuery(BaseModel):
 
     class Meta:
         """Meta class for EntityMeasurements """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  retracts\n  protocol {\n    id\n    name\n    __typename\n  }\n  supersedes {\n    id\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {\n  entity(id: $id) {\n    measurements(inherited: $inherited, parts: $parts) {\n      ...MeasurementEvent\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {\n  entity(id: $id) {\n    measurements(inherited: $inherited, parts: $parts) {\n      ...MeasurementEvent\n      __typename\n    }\n    __typename\n  }\n}'
 
 class ChannelLabellingQueryChannelLabellingEntities(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -15206,7 +15320,7 @@ class ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChannelLabellingQueryChannelLabellingChannelsFluorophores(BaseModel):
-    """A fluorophore a channel detects, and how that is known"""
+    """A fluorophore or stain a channel detects, and how that is known"""
     typename: Literal['DetectedFluorophore'] = Field(alias='__typename', default='DetectedFluorophore', exclude=True)
     kind: ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind
     source: ChannelEvidence
@@ -15250,9 +15364,9 @@ class ChannelLabellingQueryChannelLabellingChannelsShows(BaseModel):
     kind: ChannelLabellingQueryChannelLabellingChannelsShowsKind
     source: ChannelEvidence
     via: ChannelLabellingQueryChannelLabellingChannelsShowsVia | None = Field(default=None)
-    'The fluorophore it shows through'
+    'The fluorophore or stain it shows through'
     path: tuple[ChannelLabellingQueryChannelLabellingChannelsShowsPath, ...]
-    'From the fluorophore to the kind: the fluorophore, then each reagent in the chain'
+    'From the fluorophore or stain to the kind: it, then each reagent in the chain'
     asserted: bool
     'A stored LABELS says so too (redundant when DERIVED)'
     model_config = ConfigDict(frozen=True)
@@ -15267,6 +15381,7 @@ class ChannelLabellingQueryChannelLabellingChannels(BaseModel):
     anchor: ChannelLabellingQueryChannelLabellingChannelsAnchor | None = Field(default=None)
     'Its anchor, once anything was said about it'
     fluorophores: tuple[ChannelLabellingQueryChannelLabellingChannelsFluorophores, ...]
+    'What it detects: fluorophores; on a transmitted-light channel, stains'
     candidates: tuple[ChannelLabellingQueryChannelLabellingChannelsCandidates, ...]
     'Undecided: the fluorophores that could be it. Settle with a DETECTS mention'
     shows: tuple[ChannelLabellingQueryChannelLabellingChannelsShows, ...]
@@ -16747,7 +16862,7 @@ class GetChannelDyesQueryChannelLabellingChannelsFluorophoresKind(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class GetChannelDyesQueryChannelLabellingChannelsFluorophores(BaseModel):
-    """A fluorophore a channel detects, and how that is known"""
+    """A fluorophore or stain a channel detects, and how that is known"""
     typename: Literal['DetectedFluorophore'] = Field(alias='__typename', default='DetectedFluorophore', exclude=True)
     kind: GetChannelDyesQueryChannelLabellingChannelsFluorophoresKind
     source: ChannelEvidence
@@ -16773,6 +16888,7 @@ class GetChannelDyesQueryChannelLabellingChannels(BaseModel):
     index: int | None = Field(default=None)
     'Its index on the `c` axis; null for a dataset without one'
     fluorophores: tuple[GetChannelDyesQueryChannelLabellingChannelsFluorophores, ...]
+    'What it detects: fluorophores; on a transmitted-light channel, stains'
     shows: tuple[GetChannelDyesQueryChannelLabellingChannelsShows, ...]
     model_config = ConfigDict(frozen=True)
 
@@ -21212,7 +21328,7 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: What its entities are; an existing kind without one takes it
-    behaviours: What it does (fluoresces, binds, bears, expires, carries); added to what it does
+    behaviours: What it does (fluoresces, stains, binds, bears, expires, carries); added to what it does
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has
     attributes: What its entities record (genotype, sex); set if it declares none yet
@@ -21253,7 +21369,7 @@ Args:
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     category: What its entities are; an existing kind without one takes it
-    behaviours: What it does (fluoresces, binds, bears, expires, carries); added to what it does
+    behaviours: What it does (fluoresces, stains, binds, bears, expires, carries); added to what it does
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has
     attributes: What its entities record (genotype, sex); set if it declares none yet
@@ -21859,20 +21975,18 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteProtocolMutation, variables, task=task).delete_protocol
 
-    async def arecord_protocol_event(self, protocol: IDCoercible | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
+    async def arecord_protocol_event(self, protocol: IDCoercible, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
         """RecordProtocolEvent 
 
 Record one time a protocol was done, its participants, and the entities it brought out
 
 Args:
-    protocol: Its protocol (a correction: the corrected event's)
-    start: Date with time (isoformat)
+    protocol: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    start: When it began; left out, unknown
     end: Date with time (isoformat)
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
-    retracts: The `Boolean` scalar type represents `true` or `false`. (required)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -21880,8 +21994,7 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
-        if protocol is not UNSET:
-            _input['protocol'] = protocol
+        _input['protocol'] = protocol
         if start is not UNSET:
             _input['start'] = start
         if end is not UNSET:
@@ -21892,27 +22005,21 @@ Returns:
             _input['participants'] = participants
         if note is not UNSET:
             _input['note'] = note
-        if supersedes is not UNSET:
-            _input['supersedes'] = supersedes
-        if retracts is not UNSET:
-            _input['retracts'] = retracts
         variables['input'] = _input
         return (await self.aexecute(RecordProtocolEventMutation, variables, task=task)).record_protocol_event
 
-    def record_protocol_event(self, protocol: IDCoercible | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
+    def record_protocol_event(self, protocol: IDCoercible, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
         """RecordProtocolEvent 
 
 Record one time a protocol was done, its participants, and the entities it brought out
 
 Args:
-    protocol: Its protocol (a correction: the corrected event's)
-    start: Date with time (isoformat)
+    protocol: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    start: When it began; left out, unknown
     end: Date with time (isoformat)
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
-    retracts: The `Boolean` scalar type represents `true` or `false`. (required)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -21920,8 +22027,7 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
-        if protocol is not UNSET:
-            _input['protocol'] = protocol
+        _input['protocol'] = protocol
         if start is not UNSET:
             _input['start'] = start
         if end is not UNSET:
@@ -21932,12 +22038,116 @@ Returns:
             _input['participants'] = participants
         if note is not UNSET:
             _input['note'] = note
-        if supersedes is not UNSET:
-            _input['supersedes'] = supersedes
-        if retracts is not UNSET:
-            _input['retracts'] = retracts
         variables['input'] = _input
         return self.execute(RecordProtocolEventMutation, variables, task=task).record_protocol_event
+
+    async def aupdate_protocol_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
+        """UpdateProtocolEvent 
+
+Edit an event in place; its history keeps what it was
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    revision: The revision you read: refused if someone edited it since
+    start: Date with time (isoformat)
+    end: Date with time (isoformat)
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProtocolEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if revision is not UNSET:
+            _input['revision'] = revision
+        if start is not UNSET:
+            _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if participants is not UNSET:
+            _input['participants'] = participants
+        if note is not UNSET:
+            _input['note'] = note
+        variables['input'] = _input
+        return (await self.aexecute(UpdateProtocolEventMutation, variables, task=task)).update_protocol_event
+
+    def update_protocol_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
+        """UpdateProtocolEvent 
+
+Edit an event in place; its history keeps what it was
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    revision: The revision you read: refused if someone edited it since
+    start: Date with time (isoformat)
+    end: Date with time (isoformat)
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ProtocolEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if revision is not UNSET:
+            _input['revision'] = revision
+        if start is not UNSET:
+            _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if participants is not UNSET:
+            _input['participants'] = participants
+        if note is not UNSET:
+            _input['note'] = note
+        variables['input'] = _input
+        return self.execute(UpdateProtocolEventMutation, variables, task=task).update_protocol_event
+
+    async def adelete_protocol_event(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteProtocolEvent 
+
+Delete an event and its participations; its history keeps them
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(DeleteProtocolEventMutation, variables, task=task)).delete_protocol_event
+
+    def delete_protocol_event(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteProtocolEvent 
+
+Delete an event and its participations; its history keeps them
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(DeleteProtocolEventMutation, variables, task=task).delete_protocol_event
 
     async def acreate_project(self, name: str, description: str | None | UnsetType=UNSET, entities: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Project:
         """CreateProject 
@@ -22235,21 +22445,19 @@ Returns:
         variables['input'] = _input
         return self.execute(UpdateEntityKindMutation, variables, task=task).update_entity_kind
 
-    async def arecord_measurement(self, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
+    async def arecord_measurement(self, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
         """RecordMeasurement 
 
-Record one time data was acquired, and of what and where each piece of it was taken; or correct or retract a record
+Record one time data was acquired, and of what and where each piece of it was taken
 
 Args:
-    start: When it began (default: its data's acquisition window, else the corrected record's; else unknown)
+    start: When it began (default: its data's acquisition window; else unknown)
     end: Date with time (isoformat)
     name: What it was: Head CT, Confocal (default: its protocol's name)
     protocol: The recipe it followed; `parameters` are checked against it
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     measured: One piece of acquired data, of what, and where in it (required) (list)
-    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
-    retracts: The `Boolean` scalar type represents `true` or `false`. (required)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -22271,28 +22479,22 @@ Returns:
             _input['note'] = note
         if measured is not UNSET:
             _input['measured'] = measured
-        if supersedes is not UNSET:
-            _input['supersedes'] = supersedes
-        if retracts is not UNSET:
-            _input['retracts'] = retracts
         variables['input'] = _input
         return (await self.aexecute(RecordMeasurementMutation, variables, task=task)).record_measurement
 
-    def record_measurement(self, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, retracts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
+    def record_measurement(self, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
         """RecordMeasurement 
 
-Record one time data was acquired, and of what and where each piece of it was taken; or correct or retract a record
+Record one time data was acquired, and of what and where each piece of it was taken
 
 Args:
-    start: When it began (default: its data's acquisition window, else the corrected record's; else unknown)
+    start: When it began (default: its data's acquisition window; else unknown)
     end: Date with time (isoformat)
     name: What it was: Head CT, Confocal (default: its protocol's name)
     protocol: The recipe it followed; `parameters` are checked against it
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     measured: One piece of acquired data, of what, and where in it (required) (list)
-    supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
-    retracts: The `Boolean` scalar type represents `true` or `false`. (required)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -22314,12 +22516,122 @@ Returns:
             _input['note'] = note
         if measured is not UNSET:
             _input['measured'] = measured
-        if supersedes is not UNSET:
-            _input['supersedes'] = supersedes
-        if retracts is not UNSET:
-            _input['retracts'] = retracts
         variables['input'] = _input
         return self.execute(RecordMeasurementMutation, variables, task=task).record_measurement
+
+    async def aupdate_measurement(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
+        """UpdateMeasurement 
+
+Edit a measurement in place; its history keeps what it was
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    revision: The revision you read: refused if someone edited it since
+    start: Date with time (isoformat)
+    end: Date with time (isoformat)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    protocol: Another recipe, followed as it is today; null, none
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MeasurementEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if revision is not UNSET:
+            _input['revision'] = revision
+        if start is not UNSET:
+            _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if name is not UNSET:
+            _input['name'] = name
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if note is not UNSET:
+            _input['note'] = note
+        variables['input'] = _input
+        return (await self.aexecute(UpdateMeasurementMutation, variables, task=task)).update_measurement
+
+    def update_measurement(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
+        """UpdateMeasurement 
+
+Edit a measurement in place; its history keeps what it was
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    revision: The revision you read: refused if someone edited it since
+    start: Date with time (isoformat)
+    end: Date with time (isoformat)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    protocol: Another recipe, followed as it is today; null, none
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MeasurementEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if revision is not UNSET:
+            _input['revision'] = revision
+        if start is not UNSET:
+            _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if name is not UNSET:
+            _input['name'] = name
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if note is not UNSET:
+            _input['note'] = note
+        variables['input'] = _input
+        return self.execute(UpdateMeasurementMutation, variables, task=task).update_measurement
+
+    async def adelete_measurement(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteMeasurement 
+
+Delete a measurement and the mentions filing data under it
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(DeleteMeasurementMutation, variables, task=task)).delete_measurement
+
+    def delete_measurement(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteMeasurement 
+
+Delete a measurement and the mentions filing data under it
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(DeleteMeasurementMutation, variables, task=task).delete_measurement
 
     async def aupdate_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """UpdateProtocol 
@@ -33549,7 +33861,9 @@ AtlasStructureFilter.model_rebuild()
 BeamSplitterElementInput.model_rebuild()
 BehaviourInputEach.model_rebuild()
 BehaviourInputFluoresces.model_rebuild()
+BehaviourInputOrderable.model_rebuild()
 BehaviourInputRelates.model_rebuild()
+BehaviourInputStains.model_rebuild()
 BehaviourInputStorable.model_rebuild()
 ByDimensionTransformInput.model_rebuild()
 CCDElementInput.model_rebuild()
