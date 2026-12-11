@@ -186,7 +186,7 @@ fragment Participant on Participant {
   }
 }
 
-# Immutable: a correction or a retraction supersedes it.
+# Edited in place; `revision` goes with an edit.
 fragment ProtocolEvent on ProtocolEvent {
   descriptors
   id
@@ -201,10 +201,7 @@ fragment ProtocolEvent on ProtocolEvent {
   start
   end
   note
-  retracts
-  supersedes {
-    id
-  }
+  revision
   parameters
   participants {
     ...Participant
@@ -227,13 +224,10 @@ fragment MeasurementEvent on MeasurementEvent {
   end
   note
   parameters
-  retracts
+  revision
   protocol {
     id
     name
-  }
-  supersedes {
-    id
   }
   measured {
     ...InstanceMention
