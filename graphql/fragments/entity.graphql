@@ -24,6 +24,10 @@ fragment EntityKind on EntityKind {
     key
   }
   smiles
+  # What it is drawn as (a LOGO blok); hash keys a drawing
+  symbol {
+    hash
+  }
   identifiers {
     source
     accession

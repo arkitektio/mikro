@@ -7316,6 +7316,9 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
   """Whether you pinned it to your home"""
   pinned: Boolean!
 
+  """What it is drawn as; null: drawn by its name or category"""
+  symbol: KindSymbol
+
   """
   What it does: fluoresces, stains, binds a kind, bears a kind (channel labelling walks these); expires, carries (fields of its entities)
   """
@@ -10250,6 +10253,18 @@ enum KindSource {
   UNIPROT
   FPBASE
   ANTIBODY_REGISTRY
+}
+
+"""What a kind is drawn as: a LOGO blok"""
+type KindSymbol {
+  """The blok in BSX"""
+  source: String!
+
+  """`sha256:` of what it draws: keep a drawing under it"""
+  hash: String!
+
+  """The blok parsed: a list of roots, as `Blok.componentTree`"""
+  componentTree: JSON!
 }
 
 """A word kinds are filed under, and how many carry it"""
@@ -22509,6 +22524,11 @@ input UpdateEntityKindInput {
 
   """Words it is filed under (`antibody`, `virus`); replaces the list"""
   tags: [String!] = null
+
+  """
+  What it is drawn as: a LOGO blok in BSX (`<Blok kind="agent" context="logo">`); null clears
+  """
+  symbol: String
 }
 
 """
