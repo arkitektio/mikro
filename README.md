@@ -274,12 +274,15 @@ An entity is a thing in the world (Mouse 7, Slice 3, Cell 12), of a kind, and `p
 Data points at it through mentions: an anchor or a scalar MEASURES it, a shape or an instance-mask
 label MARKS it; a channel LABELS a kind, a shape or a semantic-mask label CLASSIFIES as one.
 A protocol event records what was done to entities, and when; a measurement event records when data
-was acquired, of which entity and region. A kind's `category` says what its entities are (SUBJECT,
-SPECIMEN, STRUCTURE, REGION). A project collects entities for one piece of work; their parts come along.
+was acquired, and of which specimen. A kind's `category` says what its entities are: SPECIMEN
+(measured), STRUCTURE (found in one) or REAGENT (applied to one). A project collects entities for one piece of work; their parts come along.
 
 ```python
 mouse = mikro.create_entity(
-    name="Mouse 7", kind_key="Animal", reference="mgi:animal/4411"
+    name="Mouse 7",
+    kind_key="Animal",
+    kind_category=KindCategory.SPECIMEN,
+    reference="mgi:animal/4411",
 )
 inject = mikro.create_protocol(
     name="AAV injection", roles=[RoleInput(key="subject", kinds=["Animal"], min=1)]
@@ -302,7 +305,6 @@ mikro.record_measurement(
         MeasuredInput(
             source=MentionSourceInput(anchor=anchor.id),
             entity=slice_.id,
-            region_key="Hippocampus",
         )
     ],
 )

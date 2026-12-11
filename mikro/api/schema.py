@@ -582,19 +582,16 @@ class IdentificationKind(str, Enum):
     __str__ = str.__str__
 
 class InstanceVerb(str, Enum):
-    """What an instance mention says about its entity: MEASURES (acquired data of a SUBJECT or SPECIMEN, in a measurement), MARKS (where a thing is)"""
+    """What an instance mention says about its entity: MEASURES (acquired data of a SPECIMEN, in a measurement), MARKS (where a thing is)"""
     MEASURES = 'MEASURES'
     MARKS = 'MARKS'
     __str__ = str.__str__
 
 class KindCategory(str, Enum):
-    """What a kind's entities are: SUBJECT (studied whole), SPECIMEN (taken for measuring), STRUCTURE (found within), REGION (a place a measurement names), REAGENT (used in a protocol), OTHER"""
-    SUBJECT = 'SUBJECT'
+    """What a kind's entities are: SPECIMEN (measured), STRUCTURE (found in a specimen), REAGENT (applied to one)"""
     SPECIMEN = 'SPECIMEN'
     STRUCTURE = 'STRUCTURE'
-    REGION = 'REGION'
     REAGENT = 'REAGENT'
-    OTHER = 'OTHER'
     __str__ = str.__str__
 
 class KindSource(str, Enum):
@@ -2119,6 +2116,13 @@ class ChartPolicyInput(BaseModel):
     'Default: 32'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class ChoiceInput(BaseModel):
+    """One choice of a CHOICE: its value is what is stored, its label what is shown"""
+    value: str
+    label: str | None = None
+    description: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class ClaimAtlasStructureInput(BaseModel):
     """State that a dataset lies within a structure, before any pixel alignment. Re-claiming replaces the dataset's claim in that atlas"""
     dataset: ID
@@ -2370,7 +2374,7 @@ class CreateAtlasInput(BaseModel):
     description: str | None = None
     source: str | None = None
     reference: str | None = None
-    species: ID | None = Field(default=None, description='The kind of subject it maps (Mouse); an entity finds its atlas up its part_of chain')
+    species: ID | None = Field(default=None, description='The kind of specimen it maps (Mouse); an entity finds its atlas up its part_of chain')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateCellsGridLayerInput(BaseModel):
@@ -2452,7 +2456,8 @@ class CreateEntityInput(BaseModel):
     """An entity; with a `reference`, the one already holding it is returned"""
     name: str
     kind: ID | None = Field(default=None, description='Its kind, by id')
-    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Its kind, by key (made on first ask)')
+    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Its kind, by key (a new one made as `kindCategory`)')
+    kind_category: KindCategory | None = Field(validation_alias=AliasChoices('kind_category', 'kindCategory'), serialization_alias='kindCategory', default=None, description='What a kind new by `kindKey` is made as')
     part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='The one thing it is part of')
     frame: ID | None = Field(default=None, description='Its own coordinate system, if it has one')
     reference: str | None = Field(default=None, description="Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's")
@@ -2525,14 +2530,12 @@ class CreateHeatmapGridLayerInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateInstanceMentionInput(BaseModel):
-    """Acquired data of a SUBJECT or SPECIMEN (MEASURES: an anchor or a scalar), or where a thing is (MARKS: a shape or an instance-mask label). The thing is `entity`, or one made with it from `newEntity`"""
+    """Acquired data of a SPECIMEN (MEASURES: an anchor or a scalar), or where a thing is (MARKS: a shape or an instance-mask label). The thing is `entity`, or one made with it from `newEntity`"""
     verb: InstanceVerb
     source: 'MentionSourceInput'
     entity: ID | None = Field(default=None, description='The thing; or `newEntity`')
     new_entity: 'NewEntityInput | None' = Field(validation_alias=AliasChoices('new_entity', 'newEntity'), serialization_alias='newEntity', default=None, description='A new thing, made with this mention; or `entity`')
     measurement: ID | None = Field(default=None, description="(MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)")
-    region: ID | None = Field(default=None, description="(MEASURES from an anchor) Where in the entity: a REGION kind's id")
-    region_key: str | None = Field(validation_alias=AliasChoices('region_key', 'regionKey'), serialization_alias='regionKey', default=None, description='As `region`, by key (made as a REGION on first ask)')
     feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)')
     'Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)\nDefault: general'
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -3306,7 +3309,7 @@ class EnsureEntityKindInput(BaseModel):
     key: str = Field(description='One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`')
     label: str | None = None
     description: str | None = None
-    category: KindCategory | None = Field(default=None, description='What its entities are; an existing kind without one takes it')
+    category: KindCategory = Field(description='What its entities are; an existing kind of another is refused')
     behaviours: tuple[BehaviourInput, ...] | None = Field(default=None, description='What it does (fluoresces, stains, binds, bears, expires, carries); added to what it does')
     smiles: str | None = Field(default=None, description="Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'")
     identifiers: tuple['KindIdentifierInput', ...] | None = Field(default=None, description='Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has')
@@ -3343,9 +3346,9 @@ class EntityFilter(BaseModel):
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only entities of this kind (its key)')
     within_kinds: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('within_kinds', 'withinKinds'), serialization_alias='withinKinds', default=None, description="Only entities of one of these kinds (their ids), or part of one that is, transitively: a cell of a brain slice counts as the slice's, the slice as its mouse's. Empty, any")
     within_entities: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('within_entities', 'withinEntities'), serialization_alias='withinEntities', default=None, description='Only these entities (their ids) or their parts, transitively: a mouse and its slices and their cells. Empty, any')
-    category: tuple[KindCategory, ...] | None = Field(default=None, description='Only entities whose kind is of these categories: SUBJECT, SPECIMEN, ...')
+    category: tuple[KindCategory, ...] | None = Field(default=None, description='Only entities whose kind is of these categories')
     part_of: 'PartOfInput | None' = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='Only the parts of this entity, transitively (not the entity itself)')
-    in_sample: bool | None = Field(validation_alias=AliasChoices('in_sample', 'inSample'), serialization_alias='inSample', default=None, description='True: only entities part of a SPECIMEN or SUBJECT, at any depth; false: only those part of none (with `category: [STRUCTURE]`, the structures nobody said a sample of)')
+    in_sample: bool | None = Field(validation_alias=AliasChoices('in_sample', 'inSample'), serialization_alias='inSample', default=None, description='True: only entities part of a SPECIMEN, at any depth; false: only those part of none (with `category: [STRUCTURE]`, the structures nobody said a sample of)')
     project: 'InProjectInput | None' = Field(default=None, description='Only the entities of a project')
     underwent: 'UnderwentInput | None' = Field(default=None, description='Only entities that underwent a protocol')
     measured_in: ID | None = Field(validation_alias=AliasChoices('measured_in', 'measuredIn'), serialization_alias='measuredIn', default=None, description='Only entities measured by data of this array dataset (any of its anchors)')
@@ -3579,7 +3582,6 @@ class InstanceMentionFilter(BaseModel):
     entity: ID | None = Field(default=None, description='Only mentions of this entity')
     feature: str | None = Field(default=None, description='Only links to this feature (`general`, `soma`, `ais.start`)')
     within: ID | None = Field(default=None, description='Only mentions of this entity or anything it is made of: all data of Mouse 7, its slices and cells')
-    region: ID | None = Field(default=None, description="Only data taken in this region (a REGION kind's id)")
     measurement: ID | None = Field(default=None, description='Only data acquired by this measurement')
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Only mentions of entities of this kind (its key)')
     dataset: ID | None = Field(default=None, description='Only mentions from this array dataset: its anchors and its mask labels')
@@ -3890,11 +3892,9 @@ class MeasuredFromInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeasuredInput(BaseModel):
-    """One piece of acquired data, of what, and where in it"""
+    """One piece of acquired data, and of what"""
     source: 'MentionSourceInput' = Field(description='The data: an anchor (a dataset, or a channel of it) or a scalar; acquired, never computed')
-    entity: ID = Field(description='What it was taken of: a SUBJECT or a SPECIMEN')
-    region: ID | None = Field(default=None, description="Where in it: a REGION kind's id")
-    region_key: str | None = Field(validation_alias=AliasChoices('region_key', 'regionKey'), serialization_alias='regionKey', default=None, description='As `region`, by key (made as a REGION on first ask)')
+    entity: ID = Field(description='What it was taken of: a SPECIMEN')
     feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature of it the data is about: `general` (the whole thing), `soma`')
     'Which feature of it the data is about: `general` (the whole thing), `soma`\nDefault: general'
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -4079,7 +4079,7 @@ class NetworkFilterByInput(BaseModel):
 class NewEntityInput(BaseModel):
     """A thing made with its first mention, in the same transaction: a mention refused takes it back"""
     kind: ID | None = Field(default=None, description='Its kind, by id')
-    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Its kind, by key, made on first ask; for a MARKS a STRUCTURE (a kind still OTHER becomes one)')
+    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Its kind, by key; a new one is a STRUCTURE for a MARKS, a SPECIMEN for a MEASURES')
     name: str | None = Field(default=None, description="Its name; left out, its kind's next (`Neuron 8`), picked with the kind locked so two at once never share one")
     part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='What it is in; left out, for a MARKS of a kind that is not measured, the sample the data under the source measures (the most specific, nearest one; several are refused, none leaves it in nothing)')
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -4136,11 +4136,15 @@ class OrderableInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ParameterInput(BaseModel):
-    """A parameter or attribute: its key, type, unit (a number is in this unit) and, for a CHOICE, its choices"""
+    """A parameter or attribute (a column): its key, type, how it reads, and what a value may be"""
     key: str
     type: ParameterType
+    label: str | None = None
+    description: str | None = None
     unit: str | None = None
-    choices: tuple[str, ...] | None = None
+    choices: tuple[ChoiceInput, ...] | None = None
+    min: float | None = None
+    max: float | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PartFilter(BaseModel):
@@ -4168,7 +4172,7 @@ class ParticipantInput(BaseModel):
     entity: ID | None = None
     parameters: Any | None = None
     kind: ID | None = Field(default=None, description="(OUT) a new entity's kind (its id)")
-    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description="(OUT) a new entity's kind by key, made on first ask: for apps; else `kind`")
+    kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description="(OUT) a new entity's kind by key, made on first ask of the role's one category: for apps; else `kind`")
     name: str | None = None
     part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None)
     reference: str | None = None
@@ -4918,7 +4922,7 @@ class UpdateAtlasInput(BaseModel):
     version: str | None = None
     description: str | None = None
     source: str | None = None
-    species: ID | None = Field(default=None, description='The kind of subject it maps; null clears it')
+    species: ID | None = Field(default=None, description='The kind of specimen it maps; null clears it')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateChartInput(BaseModel):
@@ -6347,19 +6351,27 @@ class DeletePreflight(MikroFetchable, BaseModel):
         name = 'DeletePreflight'
         type = 'DeletePreflight'
 
+class ParameterChoices(BaseModel):
+    """One choice of a CHOICE: its value is what is stored, its label what is shown"""
+    typename: Literal['Choice'] = Field(alias='__typename', default='Choice', exclude=True)
+    value: str
+    label: str | None = Field(default=None)
+    description: str | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
 class Parameter(MikroFetchable, BaseModel):
     """A declared value: a protocol's or role's parameter, a kind's attribute"""
     typename: Literal['Parameter'] = Field(alias='__typename', default='Parameter', exclude=True)
     key: str
     type: ParameterType
     unit: str | None = Field(default=None)
-    choices: tuple[str, ...] | None = Field(default=None)
-    "A CHOICE's choices"
+    choices: tuple[ParameterChoices, ...] | None = Field(default=None)
+    "A CHOICE's choices, in order"
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for Parameter"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}'
         name = 'Parameter'
         type = 'Parameter'
 
@@ -6425,14 +6437,6 @@ class InstanceMentionScalar(BaseModel):
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class InstanceMentionRegion(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
-    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
-    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
-    id: ID
-    key: str
-    model_config = ConfigDict(frozen=True)
-
 class InstanceMentionMeasurement(BaseModel):
     """One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Edited in place: `versions` keeps what it was"""
     __identifier__: ClassVar[Literal['@mikro/measurementevent']] = '@mikro/measurementevent'
@@ -6454,15 +6458,13 @@ class InstanceMention(MikroFetchable, BaseModel):
     'The anchor carrying the mask; `label` is the value'
     label: int | None = Field(default=None)
     scalar: InstanceMentionScalar | None = Field(default=None)
-    region: InstanceMentionRegion | None = Field(default=None)
-    '(MEASURES) Where in the entity the data was taken: a REGION kind'
     measurement: InstanceMentionMeasurement | None = Field(default=None)
     '(MEASURES) The measurement that acquired the data; null when never recorded'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for InstanceMention"""
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}'
         name = 'InstanceMention'
         type = 'InstanceMention'
 
@@ -8412,7 +8414,7 @@ class Atlas(MikroFetchable, BaseModel):
     source: str | None = Field(default=None)
     reference: str | None = Field(default=None)
     species: AtlasSpecies | None = Field(default=None)
-    'The kind of subject it maps (Mouse)'
+    'The kind of specimen it maps (Mouse)'
     frame: AtlasFrame
     'The shared space samples align to'
     structure_table: AtlasStructureTable = Field(alias='structureTable')
@@ -8532,7 +8534,7 @@ class EntityKind(MikroFetchable, BaseModel):
     description: str | None = Field(default=None)
     category: KindCategory
     measurable: bool
-    "Whether data may MEASURE its entities: a SUBJECT or a SPECIMEN. Others are MARKED in their specimen's data"
+    "Whether data may MEASURE its entities: a SPECIMEN. Others are MARKED in their specimen's data"
     binds: tuple[EntityKindBinds, ...]
     "What it binds by affinity (its BINDS behaviours): an antigen, a species' IgG, DNA"
     bears: tuple[EntityKindBears, ...]
@@ -8555,7 +8557,7 @@ class EntityKind(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for EntityKind"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}'
         name = 'EntityKind'
         type = 'EntityKind'
 
@@ -8613,7 +8615,7 @@ class Protocol(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Protocol"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
         name = 'Protocol'
         type = 'Protocol'
 
@@ -8643,7 +8645,7 @@ class Subject(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Subject"""
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Subject on Subject {\n  mention {\n    ...InstanceMention\n    __typename\n  }\n  depth\n  via {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Subject on Subject {\n  mention {\n    ...InstanceMention\n    __typename\n  }\n  depth\n  via {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}'
         name = 'Subject'
         type = 'Subject'
 
@@ -8678,7 +8680,7 @@ class MeasurementEvent(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for MeasurementEvent"""
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}'
         name = 'MeasurementEvent'
         type = 'MeasurementEvent'
 
@@ -9849,7 +9851,7 @@ class Entity(MikroFetchable, BaseModel):
     sample: EntitySample | None = Field(default=None)
     'The nearest thing it is part of that is a SPECIMEN: the slice a cell lies in; null when none'
     subject: EntitySubject | None = Field(default=None)
-    'The nearest thing it is part of that is a SUBJECT: the animal a slice was cut from; null when none'
+    'The outermost thing it is part of: the animal a slice was cut from; null when none'
     attributes: Any
     'Its values of what its kind declares; those you are blind to left out'
     withheld_attributes: tuple[str, ...] = Field(alias='withheldAttributes')
@@ -9859,7 +9861,7 @@ class Entity(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Entity"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
         name = 'Entity'
         type = 'Entity'
 
@@ -11507,7 +11509,7 @@ class EnsureEntityKindMutation(BaseModel):
 
     class Meta:
         """Meta class for EnsureEntityKind """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class DeleteEntityKindMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11533,7 +11535,7 @@ class CreateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class UpdateEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11546,7 +11548,7 @@ class UpdateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class DeleteEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11572,7 +11574,7 @@ class CreateInstanceMentionMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateInstanceMention """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nmutation CreateInstanceMention($input: CreateInstanceMentionInput!) {\n  createInstanceMention(input: $input) {\n    ...InstanceMention\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nmutation CreateInstanceMention($input: CreateInstanceMentionInput!) {\n  createInstanceMention(input: $input) {\n    ...InstanceMention\n    __typename\n  }\n}'
 
 class CreateClassMentionMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11605,7 +11607,7 @@ class MentionLabelsMutation(BaseModel):
 
     class Meta:
         """Meta class for MentionLabels """
-        document = 'fragment ClassMention on ClassMention {\n  id\n  verb\n  kind {\n    id\n    key\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  __typename\n}\n\nfragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nmutation MentionLabels($input: MentionLabelsInput!) {\n  mentionLabels(input: $input) {\n    instances {\n      ...InstanceMention\n      __typename\n    }\n    classes {\n      ...ClassMention\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment ClassMention on ClassMention {\n  id\n  verb\n  kind {\n    id\n    key\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  __typename\n}\n\nfragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nmutation MentionLabels($input: MentionLabelsInput!) {\n  mentionLabels(input: $input) {\n    instances {\n      ...InstanceMention\n      __typename\n    }\n    classes {\n      ...ClassMention\n      __typename\n    }\n    __typename\n  }\n}'
 
 class DeleteInstanceMentionMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11644,7 +11646,7 @@ class CreateProtocolMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class DeleteProtocolMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11774,7 +11776,7 @@ class UpdateEntityKindMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntityKind """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class RecordMeasurementMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11787,7 +11789,7 @@ class RecordMeasurementMutation(BaseModel):
 
     class Meta:
         """Meta class for RecordMeasurement """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation RecordMeasurement($input: RecordMeasurementInput!) {\n  recordMeasurement(input: $input) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation RecordMeasurement($input: RecordMeasurementInput!) {\n  recordMeasurement(input: $input) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
 
 class UpdateMeasurementMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11800,7 +11802,7 @@ class UpdateMeasurementMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateMeasurement """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateMeasurement($input: UpdateMeasurementInput!) {\n  updateMeasurement(input: $input) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateMeasurement($input: UpdateMeasurementInput!) {\n  updateMeasurement(input: $input) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
 
 class DeleteMeasurementMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11826,7 +11828,7 @@ class UpdateProtocolMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocol($input: UpdateProtocolInput!) {\n  updateProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocol($input: UpdateProtocolInput!) {\n  updateProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class PinProjectMutationPinProject(BaseModel):
     """One piece of work, such as a study: the entities added to it, and everything they are made of"""
@@ -11900,7 +11902,7 @@ class SetPartOfMutation(BaseModel):
 
     class Meta:
         """Meta class for SetPartOf """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation SetPartOf($input: SetPartOfInput!) {\n  setPartOf(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation SetPartOf($input: SetPartOfInput!) {\n  setPartOf(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class FromFileLikeMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14879,7 +14881,7 @@ class GetEntityKindQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntityKind """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery GetEntityKind($id: ID!) {\n  entityKind(id: $id) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery GetEntityKind($id: ID!) {\n  entityKind(id: $id) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class ListEntityKindsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -14893,7 +14895,7 @@ class ListEntityKindsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntityKinds """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...EntityKind\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nquery ListEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...EntityKind\n    __typename\n  }\n}'
 
 class SearchEntityKindsQueryOptions(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
@@ -14929,7 +14931,7 @@ class GetEntityQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
 
 class ListEntitiesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -14943,7 +14945,7 @@ class ListEntitiesQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntities """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
 
 class SearchEntitiesQueryOptions(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -15034,7 +15036,7 @@ class ListInstanceMentionsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListInstanceMentions """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nquery ListInstanceMentions($filters: InstanceMentionFilter, $pagination: OffsetPaginationInput) {\n  instanceMentions(filters: $filters, pagination: $pagination) {\n    ...InstanceMention\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nquery ListInstanceMentions($filters: InstanceMentionFilter, $pagination: OffsetPaginationInput) {\n  instanceMentions(filters: $filters, pagination: $pagination) {\n    ...InstanceMention\n    __typename\n  }\n}'
 
 class ListClassMentionsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15061,7 +15063,7 @@ class GetProtocolQuery(BaseModel):
 
     class Meta:
         """Meta class for GetProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocol($id: ID!) {\n  protocol(id: $id) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocol($id: ID!) {\n  protocol(id: $id) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class ListProtocolsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15075,7 +15077,7 @@ class ListProtocolsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListProtocols """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class SearchProtocolsQueryOptions(BaseModel):
     """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
@@ -15266,7 +15268,7 @@ class GetMeasurementEventQuery(BaseModel):
 
     class Meta:
         """Meta class for GetMeasurementEvent """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery GetMeasurementEvent($id: ID!) {\n  measurementEvent(id: $id) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery GetMeasurementEvent($id: ID!) {\n  measurementEvent(id: $id) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
 
 class ListMeasurementEventsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15280,7 +15282,7 @@ class ListMeasurementEventsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListMeasurementEvents """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery ListMeasurementEvents($filters: MeasurementEventFilter, $pagination: OffsetPaginationInput) {\n  measurementEvents(filters: $filters, pagination: $pagination) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery ListMeasurementEvents($filters: MeasurementEventFilter, $pagination: OffsetPaginationInput) {\n  measurementEvents(filters: $filters, pagination: $pagination) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
 
 class EntityMeasurementsQueryEntity(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -15303,7 +15305,7 @@ class EntityMeasurementsQuery(BaseModel):
 
     class Meta:
         """Meta class for EntityMeasurements """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {\n  entity(id: $id) {\n    measurements(inherited: $inherited, parts: $parts) {\n      ...MeasurementEvent\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {\n  entity(id: $id) {\n    measurements(inherited: $inherited, parts: $parts) {\n      ...MeasurementEvent\n      __typename\n    }\n    __typename\n  }\n}'
 
 class ChannelLabellingQueryChannelLabellingEntities(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -15547,7 +15549,7 @@ class SubjectsQuery(BaseModel):
 
     class Meta:
         """Meta class for Subjects """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  region {\n    id\n    key\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Subject on Subject {\n  mention {\n    ...InstanceMention\n    __typename\n  }\n  depth\n  via {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nquery Subjects($start: LineageRootInput!, $up: Int! = 4) {\n  subjects(start: $start, up: $up) {\n    ...Subject\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Subject on Subject {\n  mention {\n    ...InstanceMention\n    __typename\n  }\n  depth\n  via {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nquery Subjects($start: LineageRootInput!, $up: Int! = 4) {\n  subjects(start: $start, up: $up) {\n    ...Subject\n    __typename\n  }\n}'
 
 class GetFileQuery(BaseModel):
     """No documentation found for this operation."""
@@ -17958,7 +17960,7 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     reference: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    species: The kind of subject it maps (Mouse); an entity finds its atlas up its part_of chain
+    species: The kind of specimen it maps (Mouse); an entity finds its atlas up its part_of chain
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -17996,7 +17998,7 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     reference: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    species: The kind of subject it maps (Mouse); an entity finds its atlas up its part_of chain
+    species: The kind of specimen it maps (Mouse); an entity finds its atlas up its part_of chain
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -18032,7 +18034,7 @@ Args:
     version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    species: The kind of subject it maps; null clears it
+    species: The kind of specimen it maps; null clears it
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -18065,7 +18067,7 @@ Args:
     version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    species: The kind of subject it maps; null clears it
+    species: The kind of specimen it maps; null clears it
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -21329,7 +21331,7 @@ Returns:
             variables['ownOnly'] = own_only
         return self.execute(DeleteDerivedMutation, variables, task=task).delete_derived
 
-    async def aensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    async def aensure_entity_kind(self, key: str, category: KindCategory, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
@@ -21337,7 +21339,7 @@ Args:
     key: One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    category: What its entities are; an existing kind without one takes it
+    category: What its entities are; an existing kind of another is refused
     behaviours: What it does (fluoresces, stains, binds, bears, expires, carries); added to what it does
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has
@@ -21355,8 +21357,7 @@ Returns:
             _input['label'] = label
         if description is not UNSET:
             _input['description'] = description
-        if category is not UNSET:
-            _input['category'] = category
+        _input['category'] = category
         if behaviours is not UNSET:
             _input['behaviours'] = behaviours
         if smiles is not UNSET:
@@ -21370,7 +21371,7 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(EnsureEntityKindMutation, variables, task=task)).ensure_entity_kind
 
-    def ensure_entity_kind(self, key: str, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    def ensure_entity_kind(self, key: str, category: KindCategory, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
@@ -21378,7 +21379,7 @@ Args:
     key: One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`
     label: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    category: What its entities are; an existing kind without one takes it
+    category: What its entities are; an existing kind of another is refused
     behaviours: What it does (fluoresces, stains, binds, bears, expires, carries); added to what it does
     smiles: Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has
@@ -21396,8 +21397,7 @@ Returns:
             _input['label'] = label
         if description is not UNSET:
             _input['description'] = description
-        if category is not UNSET:
-            _input['category'] = category
+        _input['category'] = category
         if behaviours is not UNSET:
             _input['behaviours'] = behaviours
         if smiles is not UNSET:
@@ -21447,14 +21447,15 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteEntityKindMutation, variables, task=task).delete_entity_kind
 
-    async def acreate_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    async def acreate_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """CreateEntity 
  With `reference`, get-or-create: the same reference names the same entity.
 
 Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
     kind: Its kind, by id
-    kind_key: Its kind, by key (made on first ask)
+    kind_key: Its kind, by key (a new one made as `kindCategory`)
+    kind_category: What a kind new by `kindKey` is made as
     part_of: The one thing it is part of
     frame: Its own coordinate system, if it has one
     reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
@@ -21472,6 +21473,8 @@ Returns:
             _input['kind'] = kind
         if kind_key is not UNSET:
             _input['kindKey'] = kind_key
+        if kind_category is not UNSET:
+            _input['kindCategory'] = kind_category
         if part_of is not UNSET:
             _input['partOf'] = part_of
         if frame is not UNSET:
@@ -21485,14 +21488,15 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(CreateEntityMutation, variables, task=task)).create_entity
 
-    def create_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    def create_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """CreateEntity 
  With `reference`, get-or-create: the same reference names the same entity.
 
 Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
     kind: Its kind, by id
-    kind_key: Its kind, by key (made on first ask)
+    kind_key: Its kind, by key (a new one made as `kindCategory`)
+    kind_category: What a kind new by `kindKey` is made as
     part_of: The one thing it is part of
     frame: Its own coordinate system, if it has one
     reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
@@ -21510,6 +21514,8 @@ Returns:
             _input['kind'] = kind
         if kind_key is not UNSET:
             _input['kindKey'] = kind_key
+        if kind_category is not UNSET:
+            _input['kindCategory'] = kind_category
         if part_of is not UNSET:
             _input['partOf'] = part_of
         if frame is not UNSET:
@@ -21625,7 +21631,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteEntityMutation, variables, task=task).delete_entity
 
-    async def acreate_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+    async def acreate_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
         """CreateInstanceMention 
 
 Say data is about a thing (MEASURES) or shows where it is (MARKS)
@@ -21636,8 +21642,6 @@ Args:
     entity: The thing; or `newEntity`
     new_entity: A new thing, made with this mention; or `entity`
     measurement: (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)
-    region: (MEASURES from an anchor) Where in the entity: a REGION kind's id
-    region_key: As `region`, by key (made as a REGION on first ask)
     feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -21654,16 +21658,12 @@ Returns:
             _input['newEntity'] = new_entity
         if measurement is not UNSET:
             _input['measurement'] = measurement
-        if region is not UNSET:
-            _input['region'] = region
-        if region_key is not UNSET:
-            _input['regionKey'] = region_key
         if feature is not UNSET:
             _input['feature'] = feature
         variables['input'] = _input
         return (await self.aexecute(CreateInstanceMentionMutation, variables, task=task)).create_instance_mention
 
-    def create_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, region: IDCoercible | None | UnsetType=UNSET, region_key: str | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+    def create_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
         """CreateInstanceMention 
 
 Say data is about a thing (MEASURES) or shows where it is (MARKS)
@@ -21674,8 +21674,6 @@ Args:
     entity: The thing; or `newEntity`
     new_entity: A new thing, made with this mention; or `entity`
     measurement: (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)
-    region: (MEASURES from an anchor) Where in the entity: a REGION kind's id
-    region_key: As `region`, by key (made as a REGION on first ask)
     feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -21692,10 +21690,6 @@ Returns:
             _input['newEntity'] = new_entity
         if measurement is not UNSET:
             _input['measurement'] = measurement
-        if region is not UNSET:
-            _input['region'] = region
-        if region_key is not UNSET:
-            _input['regionKey'] = region_key
         if feature is not UNSET:
             _input['feature'] = feature
         variables['input'] = _input
@@ -21893,7 +21887,7 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
-    parameters: A parameter or attribute: its key, type, unit (a number is in this unit) and, for a CHOICE, its choices (required) (list)
+    parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -21926,7 +21920,7 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
-    parameters: A parameter or attribute: its key, type, unit (a number is in this unit) and, for a CHOICE, its choices (required) (list)
+    parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -22473,7 +22467,7 @@ Args:
     protocol: The recipe it followed; `parameters` are checked against it
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    measured: One piece of acquired data, of what, and where in it (required) (list)
+    measured: One piece of acquired data, and of what (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -22510,7 +22504,7 @@ Args:
     protocol: The recipe it followed; `parameters` are checked against it
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    measured: One piece of acquired data, of what, and where in it (required) (list)
+    measured: One piece of acquired data, and of what (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -22660,7 +22654,7 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
-    parameters: A parameter or attribute: its key, type, unit (a number is in this unit) and, for a CHOICE, its choices (required) (list)
+    parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -22699,7 +22693,7 @@ Args:
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
-    parameters: A parameter or attribute: its key, type, unit (a number is in this unit) and, for a CHOICE, its choices (required) (list)
+    parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.

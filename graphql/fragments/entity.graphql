@@ -3,7 +3,11 @@ fragment Parameter on Parameter {
   key
   type
   unit
-  choices
+  choices {
+    value
+    label
+    description
+  }
 }
 
 fragment EntityKind on EntityKind {
@@ -13,7 +17,7 @@ fragment EntityKind on EntityKind {
   label
   description
   category
-  # SUBJECT or SPECIMEN: its data may MEASURE it; others are MARKED inside it
+  # SPECIMEN: its data may MEASURE it; others are MARKED inside it
   measurable
   binds {
     id
@@ -128,10 +132,6 @@ fragment InstanceMention on InstanceMention {
   label
   scalar {
     id
-  }
-  region {
-    id
-    key
   }
   measurement {
     id
