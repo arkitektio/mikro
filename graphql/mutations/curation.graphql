@@ -1,0 +1,23 @@
+mutation SetKindFeatures($input: SetKindFeaturesInput!) {
+  setKindFeatures(input: $input) {
+    ...KindShape
+  }
+}
+
+mutation MoveInstanceMention($input: MoveInstanceMentionInput!) {
+  moveInstanceMention(input: $input) {
+    ...MentionLink
+  }
+}
+
+mutation MoveClassMention($input: MoveClassMentionInput!) {
+  moveClassMention(input: $input) {
+    ...ClassMentionLink
+  }
+}
+
+mutation CreateCuratedEntity($input: CreateEntityInput!) {
+  createEntity(input: $input) {
+    ...CuratedEntity
+  }
+}

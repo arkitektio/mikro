@@ -1,0 +1,29 @@
+query KindShape($id: ID!) {
+  entityKind(id: $id) {
+    ...KindShape
+  }
+}
+
+query KindShapes($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {
+  entityKinds(filters: $filters, pagination: $pagination) {
+    ...KindShape
+  }
+}
+
+query CuratedEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {
+  entities(filters: $filters, pagination: $pagination) {
+    ...CuratedEntity
+  }
+}
+
+query MentionLinks($filters: InstanceMentionFilter, $pagination: OffsetPaginationInput) {
+  instanceMentions(filters: $filters, pagination: $pagination) {
+    ...MentionLink
+  }
+}
+
+query ClassMentionLinks($filters: ClassMentionFilter, $pagination: OffsetPaginationInput) {
+  classMentions(filters: $filters, pagination: $pagination) {
+    ...ClassMentionLink
+  }
+}

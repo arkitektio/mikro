@@ -10385,11 +10385,34 @@ type KindFeature {
   """
   linkables: [FeatureLinkable!]!
 
+  """What it is drawn as; null: drawn by its name"""
+  symbol: KindSymbol
+
+  """The kind declaring it"""
+  kind: EntityKind
+
   """The feature it is part of, by key"""
   parent: String
 
   """Whether it is the implicit whole thing"""
   general: Boolean!
+}
+
+"""Which kinds' features to list"""
+input KindFeatureFilter {
+  """
+  Only features declared for this shape (a feature taking anything is not)
+  """
+  annotationKind: AnnotationKind = null
+
+  """Only features of the kinds of the structures inside the specimen there"""
+  markableIn: MarkableInInput = null
+
+  """Only features of these kinds"""
+  kinds: [ID!] = null
+
+  """Every word in the feature's key or label, or its kind's"""
+  search: String = null
 }
 
 """One feature a kind declares"""
@@ -10408,6 +10431,11 @@ input KindFeatureInput {
 
   """What may be it; none takes anything"""
   linkables: [FeatureLinkableInput!] = null
+
+  """
+  What it is drawn as: a logo blok in BSX (`<Blok context="logo">`), as a kind's symbol. Left out, it has none
+  """
+  symbol: String = null
 }
 
 """A kind's entry in a public database"""
@@ -12298,6 +12326,17 @@ type MapAxisTransformation implements Transformation @key(fields: "id", resolvab
 }
 
 """
+Where shapes are drawn: a collection whose shapes overlap images, or the image itself (`dataset`, for a collection with no shapes yet). The specimen there is found, or named with `specimen`
+"""
+input MarkableInInput {
+  collection: ID = null
+  dataset: ID = null
+
+  """The specimen, when the images there measure several"""
+  specimen: ID = null
+}
+
+"""
 One feature of one structure a shape about to be drawn may mark: `soma` of Neuron 7
 """
 type MarkingOption {
@@ -13383,6 +13422,28 @@ type ModelChange {
   newValueJson: JSON
 }
 
+"""Re-point a class mention: its id and who made it stay"""
+input MoveClassMentionInput {
+  id: ID!
+
+  """The kind it now shows; left out, the same"""
+  kind: ID = null
+
+  """The feature of it; left out, the same"""
+  feature: String = null
+}
+
+"""Re-point an instance mention: its id and who made it stay"""
+input MoveInstanceMentionInput {
+  id: ID!
+
+  """The thing it now is or is about; left out, the same"""
+  entity: ID = null
+
+  """The feature of it; left out, the same"""
+  feature: String = null
+}
+
 """
 Move a storage into another (a box to another rack), at a slot when that one has a layout; no parent, to the top of the tree
 """
@@ -14118,6 +14179,16 @@ type Mutation {
   Mention a whole mask's labels: instance labels MARK entities, semantic ones CLASSIFY kinds
   """
   mentionLabels(input: MentionLabelsInput!): LabelMentions! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Re-point an instance mention to another thing or feature (curators), checked as if made there; its id and provenance stay
+  """
+  moveInstanceMention(input: MoveInstanceMentionInput!): InstanceMention! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
+
+  """
+  Re-point a class mention to another kind or feature (curators), checked as if made there; its id and provenance stay
+  """
+  moveClassMention(input: MoveClassMentionInput!): ClassMention! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
 
   """Delete an instance mention"""
   deleteInstanceMention(input: DeleteMentionInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
@@ -17746,7 +17817,12 @@ type Query {
   featureOptions(identifier: String!, id: ID!, search: String = null, values: [String!] = null, limit: Int! = 30): [FeatureOption!]! @auth(required_scopes: ["mikro_read"])
 
   """
-  Before a shape is drawn: the features of the STRUCTUREs inside a sample that a shape of `annotationKind` may mark, as `soma of Neuron 7`, matching every word typed. The sample is `within`, or the one the data under `start` measures (the nearest, most specific; several are refused, naming them; none lists nothing). A feature whose linkables require descriptors is judged on what the shape will be: its kind, and the axes of its collection when `start` is a collection or a shape in one. Marked here (the collection's shapes), then marked lately, then newest; a feature that is ONE and marked is `taken` and last
+  Features of kinds, each naming its kind: for a shape about to be drawn, those declared for it (`annotationKind`) of the structure kinds inside the specimen where it is drawn (`markableIn`)
+  """
+  kindFeatures(filters: KindFeatureFilter = null): [KindFeature!]! @auth(required_scopes: ["mikro_read"])
+
+  """
+  Before a shape is drawn: the features of the STRUCTUREs inside a sample whose kind declares them for a shape of `annotationKind` (a feature taking anything is not offered for it), as `soma of Neuron 7`, matching every word typed. The sample is `within`, or the one the data under `start` measures (the nearest, most specific; several are refused, naming them; none lists nothing). A feature whose linkables require descriptors is judged on what the shape will be: its kind, and the axes of its collection when `start` is a collection or a shape in one. Marked here (the collection's shapes), then marked lately, then newest; a feature that is ONE and marked is `taken` and last
   """
   markingOptions(start: LineageRootInput!, within: ID = null, annotationKind: AnnotationKind = null, search: String = null, limit: Int! = 30): [MarkingOption!]! @auth(required_scopes: ["mikro_read"])
 

@@ -523,6 +523,12 @@ class EventCategory(str, Enum):
     OCCURRENCE = 'OCCURRENCE'
     __str__ = str.__str__
 
+class FeatureCardinality(str, Enum):
+    """How many places may be one entity's feature: ONE (a start, a soma) or MANY (widths, puncta)"""
+    ONE = 'ONE'
+    MANY = 'MANY'
+    __str__ = str.__str__
+
 class FileLinkContainerKind(str, Enum):
     """Which sort of container a file link names: the discriminator of `ExportOfInput`. Only the four containers that hold data a file can be written from or read into -- a lens is a selection over a dataset rather than a thing with its own bytes, and a coordinate system is a space, which no file encodes"""
     DATASET = 'DATASET'
@@ -3426,6 +3432,12 @@ class EventRuleInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 ExportOfInput = Annotated[AnnotationCollectionExportOfInput | DatasetExportOfInput | MeshCollectionExportOfInput | TableDatasetExportOfInput, Field(discriminator='kind')]
 
+class FeatureLinkableInput(BaseModel):
+    """What may be a feature: a structure identifier and, for one of mikro's own, what its descriptors must say"""
+    identifier: str = Field(description="`@mikro/annotation`, `@mikro/masklabel`, `@mikro/arraydataset`, or another service's (`@elektro/trace`)")
+    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description="What its descriptors must say, as a port's `requires`: `@mikro/annotation_kind` IN [POINT]. Only mikro's own structures take any")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class FieldInput(BaseModel):
     """The array a FIELD part reads: a times array, a warp field, a label mask whose pixels are the ids of a table's rows. The array is read at a fractional position by linear interpolation of its sample centres, so a pyramid level's fractional index is still a position"""
     system: ID
@@ -3655,6 +3667,17 @@ class JoinStepInput(BaseModel):
     """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     table: ID
     column: str
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class KindFeatureInput(BaseModel):
+    """One feature a kind declares"""
+    key: str = Field(description='A lowercase word, or dotted under a feature declared before it: `soma`, `ais.start`. `general` narrows the whole thing')
+    label: str | None = None
+    description: str | None = Field(default=None, description='What it is, shown to whoever links something to it: its definition')
+    cardinality: Annotated[FeatureCardinality | None, GraphQLDefault('MANY')] = Field(default=None, description='ONE: at most one place is it per entity')
+    'ONE: at most one place is it per entity\nDefault: MANY'
+    linkables: tuple[FeatureLinkableInput, ...] | None = Field(default=None, description='What may be it; none takes anything')
+    symbol: str | None = Field(default=None, description='What it is drawn as: a logo blok in BSX (`<Blok context="logo">`), as a kind\'s symbol. Left out, it has none')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class KindIdentifierInput(BaseModel):
@@ -3999,6 +4022,20 @@ class MeshFilterByInput(BaseModel):
     exclude: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
     label: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MoveClassMentionInput(BaseModel):
+    """Re-point a class mention: its id and who made it stay"""
+    id: ID
+    kind: ID | None = Field(default=None, description='The kind it now shows; left out, the same')
+    feature: str | None = Field(default=None, description='The feature of it; left out, the same')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MoveInstanceMentionInput(BaseModel):
+    """Re-point an instance mention: its id and who made it stay"""
+    id: ID
+    entity: ID | None = Field(default=None, description='The thing it now is or is about; left out, the same')
+    feature: str | None = Field(default=None, description='The feature of it; left out, the same')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrDiffusionInput(BaseModel):
@@ -4655,6 +4692,13 @@ class SetDefaultDisplayInput(BaseModel):
     white_balance: tuple[float, ...] | None = Field(validation_alias=AliasChoices('white_balance', 'whiteBalance'), serialization_alias='whiteBalance', default=None)
     lens: ID | None = Field(default=None, description='The single-channel array lens whose channel to set it for')
     layer: ID | None = Field(default=None, description="An intensity layer whose look to make the default of its lens' channel")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class SetKindFeaturesInput(BaseModel):
+    """Declare a kind's features, replacing the list. A feature links name stays; the links it holds keep fitting it"""
+    kind: ID
+    features: tuple[KindFeatureInput, ...]
+    measures: tuple[ReadoutMeasureInput, ...] | None = Field(default=None, description="Its default measures, replacing the list: what a project's readout of it starts from. Left out, they stay (and must still read declared features)")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetLensDefaultSceneInput(BaseModel):
@@ -5947,6 +5991,207 @@ class Axis(MikroFetchable, BaseModel):
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}'
         name = 'Axis'
         type = 'Axis'
+
+class KindFeatureLinkablesRequires(BaseModel):
+    """One constraint a linkable's descriptors meet, as a rekuest port states its `requires`"""
+    typename: Literal['FeatureRequirement'] = Field(alias='__typename', default='FeatureRequirement', exclude=True)
+    key: str
+    operator: DescriptorOperator
+    value: Any | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class KindFeatureLinkables(BaseModel):
+    """What may be a feature: a structure (`@mikro/annotation`), and what its descriptors must say"""
+    typename: Literal['FeatureLinkable'] = Field(alias='__typename', default='FeatureLinkable', exclude=True)
+    identifier: str
+    requires: tuple[KindFeatureLinkablesRequires, ...]
+    model_config = ConfigDict(frozen=True)
+
+class KindFeatureSymbol(BaseModel):
+    """What a kind is drawn as: a LOGO blok"""
+    typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
+    source: str
+    'The blok in BSX'
+    model_config = ConfigDict(frozen=True)
+
+class KindFeature(MikroFetchable, BaseModel):
+    """A named part of a kind a link points at: `general` (the whole thing), `soma`, `ais.start`"""
+    typename: Literal['KindFeature'] = Field(alias='__typename', default='KindFeature', exclude=True)
+    key: str
+    'Dotted under its parent: `ais.start`'
+    label: str | None = Field(default=None)
+    description: str | None = Field(default=None)
+    'What it is, for whoever links something to it: its definition'
+    cardinality: FeatureCardinality
+    "How many places may be one entity's feature"
+    linkables: tuple[KindFeatureLinkables, ...]
+    'What may be it; empty takes anything. Data about the feature needs none of these'
+    symbol: KindFeatureSymbol | None = Field(default=None)
+    'What it is drawn as; null: drawn by its name'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for KindFeature"""
+        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  __typename\n}'
+        name = 'KindFeature'
+        type = 'KindFeature'
+
+class CuratedEntityKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class CuratedEntityPartOfKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class CuratedEntityPartOf(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    kind: CuratedEntityPartOfKind
+    model_config = ConfigDict(frozen=True)
+
+class CuratedEntityProjects(BaseModel):
+    """One piece of work, such as a study: the entities added to it, and everything they are made of"""
+    __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
+    typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class CuratedEntityRelationsType(BaseModel):
+    """A curated way one entity relates to another: `Synapses onto` (read back `Receives synapses from`), `Littermate of` (the same both ways). Kinds take it up as a RELATES behaviour"""
+    typename: Literal['RelationType'] = Field(alias='__typename', default='RelationType', exclude=True)
+    id: ID
+    label: str
+    model_config = ConfigDict(frozen=True)
+
+class CuratedEntityRelationsSource(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class CuratedEntityRelationsTarget(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class CuratedEntityRelations(BaseModel):
+    """One entity related to another by a relation type, at a feature of each if named. Hidden (kept) while its source's kind no longer relates that way"""
+    typename: Literal['Relation'] = Field(alias='__typename', default='Relation', exclude=True)
+    id: ID
+    type: CuratedEntityRelationsType
+    source: CuratedEntityRelationsSource
+    target: CuratedEntityRelationsTarget
+    source_feature: str | None = Field(default=None, alias='sourceFeature')
+    "The source's feature it starts at; null, the whole thing"
+    target_feature: str | None = Field(default=None, alias='targetFeature')
+    "The target's feature it ends at; null, the whole thing"
+    model_config = ConfigDict(frozen=True)
+
+class CuratedEntityHistory(BaseModel):
+    """An entity in a role of an event"""
+    typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class CuratedEntity(MikroFetchable, BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    kind: CuratedEntityKind
+    part_of: CuratedEntityPartOf | None = Field(default=None, alias='partOf')
+    'The one thing this is part of'
+    projects: tuple[CuratedEntityProjects, ...]
+    'The projects it was added to (not those it is in through what it is part of)'
+    relations: tuple[CuratedEntityRelations, ...]
+    'Its relations, either end: those from it read by their label, those to it by their inverse. Archived ones are left out'
+    history: tuple[CuratedEntityHistory, ...]
+    'Its participations in procedures and occurrences, in time order; `inherited` adds those of what it is part of'
+    attributes: Any
+    'Its values of what its kind declares; those you are blind to left out'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for CuratedEntity"""
+        document = 'fragment CuratedEntity on Entity {\n  id\n  name\n  kind {\n    id\n    key\n    __typename\n  }\n  partOf {\n    id\n    name\n    kind {\n      id\n      key\n      __typename\n    }\n    __typename\n  }\n  projects {\n    id\n    __typename\n  }\n  relations {\n    id\n    type {\n      id\n      label\n      __typename\n    }\n    source {\n      id\n      __typename\n    }\n    target {\n      id\n      __typename\n    }\n    sourceFeature\n    targetFeature\n    __typename\n  }\n  history(inherited: false) {\n    id\n    __typename\n  }\n  attributes\n  __typename\n}'
+        name = 'CuratedEntity'
+        type = 'Entity'
+
+class MentionLinkEntityKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class MentionLinkEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    kind: MentionLinkEntityKind
+    model_config = ConfigDict(frozen=True)
+
+class MentionLink(MikroFetchable, BaseModel):
+    """Data pointing at one thing: MEASURES (an anchor or a scalar is about it) or MARKS (a shape or an instance-mask label shows where it is)"""
+    typename: Literal['InstanceMention'] = Field(alias='__typename', default='InstanceMention', exclude=True)
+    id: ID
+    verb: InstanceVerb
+    feature: str
+    'Which feature of the entity: `general` (the whole thing), `soma`, `ais.start`'
+    entity: MentionLinkEntity
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for MentionLink"""
+        document = 'fragment MentionLink on InstanceMention {\n  id\n  verb\n  feature\n  entity {\n    id\n    name\n    kind {\n      id\n      key\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'MentionLink'
+        type = 'InstanceMention'
+
+class ClassMentionLinkKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ClassMentionLink(MikroFetchable, BaseModel):
+    """Data pointing at a kind: LABELS (a channel shows it) or CLASSIFIES (a shape or a semantic-mask label is one of it)"""
+    typename: Literal['ClassMention'] = Field(alias='__typename', default='ClassMention', exclude=True)
+    id: ID
+    verb: ClassVerb
+    feature: str
+    'Which feature of the kind: `general` (one of it), `soma` (a soma of one)'
+    kind: ClassMentionLinkKind
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ClassMentionLink"""
+        document = 'fragment ClassMentionLink on ClassMention {\n  id\n  verb\n  feature\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}'
+        name = 'ClassMentionLink'
+        type = 'ClassMention'
 
 class BigFileUploadGrant(MikroFetchable, BaseModel):
     """Temporary S3 credentials for uploading a big file."""
@@ -8455,6 +8700,51 @@ class CoordinateSystem(CoordinateSystemTrait, MikroFetchable, BaseModel):
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}'
         name = 'CoordinateSystem'
         type = 'CoordinateSystem'
+
+class KindShapeSymbol(BaseModel):
+    """What a kind is drawn as: a LOGO blok"""
+    typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
+    source: str
+    'The blok in BSX'
+    model_config = ConfigDict(frozen=True)
+
+class KindShapeMeasures(BaseModel):
+    """One measure of a readout (or a kind's default): what it reads, on which feature, and how it makes one value"""
+    typename: Literal['ReadoutMeasure'] = Field(alias='__typename', default='ReadoutMeasure', exclude=True)
+    key: str
+    feature: str
+    model_config = ConfigDict(frozen=True)
+
+class KindShapeBehaviours(BaseModel):
+    """One thing a kind does: FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS or BEARS a `target` kind, EXPIRES (on a day), STORABLE (how kept), ORDERABLE (an `offer`); the same for every one of its entities, or different for each, when `attribute` names the column holding each one's own"""
+    typename: Literal['KindBehaviour'] = Field(alias='__typename', default='KindBehaviour', exclude=True)
+    id: ID
+    type: BehaviourType
+    model_config = ConfigDict(frozen=True)
+
+class KindShape(MikroFetchable, BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    label: str
+    category: KindCategory
+    symbol: KindShapeSymbol | None = Field(default=None)
+    'What it is drawn as; null: drawn by its name or category'
+    features: tuple[KindFeature, ...]
+    'Its features, `general` (the whole thing) first: the parts a link names, `soma`, `ais.start`'
+    measures: tuple[KindShapeMeasures, ...]
+    "Its default measures: what a project's readout of it starts from"
+    behaviours: tuple[KindShapeBehaviours, ...]
+    'What it does: fluoresces, stains, binds a kind, bears a kind (channel labelling walks these); expires, carries (fields of its entities)'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for KindShape"""
+        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  __typename\n}'
+        name = 'KindShape'
+        type = 'EntityKind'
 
 class EntityKindBinds(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
@@ -11057,6 +11347,58 @@ class DeleteRegistrationMutation(BaseModel):
     class Meta:
         """Meta class for DeleteRegistration """
         document = 'mutation DeleteRegistration($input: DeleteRegistrationInput!) {\n  deleteRegistration(input: $input)\n}'
+
+class SetKindFeaturesMutation(BaseModel):
+    """No documentation found for this operation."""
+    set_kind_features: KindShape = Field(alias='setKindFeatures')
+    "Declare a kind's features (curators): the parts links name, what may be each, and how many"
+
+    class Arguments(BaseModel):
+        """Arguments for SetKindFeatures """
+        input: SetKindFeaturesInput
+
+    class Meta:
+        """Meta class for SetKindFeatures """
+        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  __typename\n}\n\nmutation SetKindFeatures($input: SetKindFeaturesInput!) {\n  setKindFeatures(input: $input) {\n    ...KindShape\n    __typename\n  }\n}'
+
+class MoveInstanceMentionMutation(BaseModel):
+    """No documentation found for this operation."""
+    move_instance_mention: MentionLink = Field(alias='moveInstanceMention')
+    'Re-point an instance mention to another thing or feature (curators), checked as if made there; its id and provenance stay'
+
+    class Arguments(BaseModel):
+        """Arguments for MoveInstanceMention """
+        input: MoveInstanceMentionInput
+
+    class Meta:
+        """Meta class for MoveInstanceMention """
+        document = 'fragment MentionLink on InstanceMention {\n  id\n  verb\n  feature\n  entity {\n    id\n    name\n    kind {\n      id\n      key\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation MoveInstanceMention($input: MoveInstanceMentionInput!) {\n  moveInstanceMention(input: $input) {\n    ...MentionLink\n    __typename\n  }\n}'
+
+class MoveClassMentionMutation(BaseModel):
+    """No documentation found for this operation."""
+    move_class_mention: ClassMentionLink = Field(alias='moveClassMention')
+    'Re-point a class mention to another kind or feature (curators), checked as if made there; its id and provenance stay'
+
+    class Arguments(BaseModel):
+        """Arguments for MoveClassMention """
+        input: MoveClassMentionInput
+
+    class Meta:
+        """Meta class for MoveClassMention """
+        document = 'fragment ClassMentionLink on ClassMention {\n  id\n  verb\n  feature\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nmutation MoveClassMention($input: MoveClassMentionInput!) {\n  moveClassMention(input: $input) {\n    ...ClassMentionLink\n    __typename\n  }\n}'
+
+class CreateCuratedEntityMutation(BaseModel):
+    """No documentation found for this operation."""
+    create_entity: CuratedEntity = Field(alias='createEntity')
+    'Create an entity; with a `reference`, return the one holding it'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateCuratedEntity """
+        input: CreateEntityInput
+
+    class Meta:
+        """Meta class for CreateCuratedEntity """
+        document = 'fragment CuratedEntity on Entity {\n  id\n  name\n  kind {\n    id\n    key\n    __typename\n  }\n  partOf {\n    id\n    name\n    kind {\n      id\n      key\n      __typename\n    }\n    __typename\n  }\n  projects {\n    id\n    __typename\n  }\n  relations {\n    id\n    type {\n      id\n      label\n      __typename\n    }\n    source {\n      id\n      __typename\n    }\n    target {\n      id\n      __typename\n    }\n    sourceFeature\n    targetFeature\n    __typename\n  }\n  history(inherited: false) {\n    id\n    __typename\n  }\n  attributes\n  __typename\n}\n\nmutation CreateCuratedEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...CuratedEntity\n    __typename\n  }\n}'
 
 class RequestBigfileUploadMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14703,6 +15045,75 @@ class SearchCoordinateSystemsQuery(BaseModel):
         """Meta class for SearchCoordinateSystems """
         document = 'query SearchCoordinateSystems($search: String, $values: [ID!], $limit: Int, $offset: Int = 0) {\n  options: coordinateSystems(\n    filters: { search: $search, ids: $values }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label: name\n    __typename\n  }\n}'
 
+class KindShapeQuery(BaseModel):
+    """No documentation found for this operation."""
+    entity_kind: KindShape = Field(alias='entityKind')
+    'Get a kind by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for KindShape """
+        id: ID
+
+    class Meta:
+        """Meta class for KindShape """
+        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  __typename\n}\n\nquery KindShape($id: ID!) {\n  entityKind(id: $id) {\n    ...KindShape\n    __typename\n  }\n}'
+
+class KindShapesQuery(BaseModel):
+    """No documentation found for this operation."""
+    entity_kinds: tuple[KindShape, ...] = Field(alias='entityKinds')
+    'List the kinds of things (Animal, Cell, MAP2)'
+
+    class Arguments(BaseModel):
+        """Arguments for KindShapes """
+        filters: EntityKindFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for KindShapes """
+        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  __typename\n}\n\nquery KindShapes($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...KindShape\n    __typename\n  }\n}'
+
+class CuratedEntitiesQuery(BaseModel):
+    """No documentation found for this operation."""
+    entities: tuple[CuratedEntity, ...]
+    'List entities: the things data is about and protocols happen to'
+
+    class Arguments(BaseModel):
+        """Arguments for CuratedEntities """
+        filters: EntityFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for CuratedEntities """
+        document = 'fragment CuratedEntity on Entity {\n  id\n  name\n  kind {\n    id\n    key\n    __typename\n  }\n  partOf {\n    id\n    name\n    kind {\n      id\n      key\n      __typename\n    }\n    __typename\n  }\n  projects {\n    id\n    __typename\n  }\n  relations {\n    id\n    type {\n      id\n      label\n      __typename\n    }\n    source {\n      id\n      __typename\n    }\n    target {\n      id\n      __typename\n    }\n    sourceFeature\n    targetFeature\n    __typename\n  }\n  history(inherited: false) {\n    id\n    __typename\n  }\n  attributes\n  __typename\n}\n\nquery CuratedEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...CuratedEntity\n    __typename\n  }\n}'
+
+class MentionLinksQuery(BaseModel):
+    """No documentation found for this operation."""
+    instance_mentions: tuple[MentionLink, ...] = Field(alias='instanceMentions')
+    'List instance mentions: data about a thing (MEASURES) or showing where it is (MARKS)'
+
+    class Arguments(BaseModel):
+        """Arguments for MentionLinks """
+        filters: InstanceMentionFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for MentionLinks """
+        document = 'fragment MentionLink on InstanceMention {\n  id\n  verb\n  feature\n  entity {\n    id\n    name\n    kind {\n      id\n      key\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery MentionLinks($filters: InstanceMentionFilter, $pagination: OffsetPaginationInput) {\n  instanceMentions(filters: $filters, pagination: $pagination) {\n    ...MentionLink\n    __typename\n  }\n}'
+
+class ClassMentionLinksQuery(BaseModel):
+    """No documentation found for this operation."""
+    class_mentions: tuple[ClassMentionLink, ...] = Field(alias='classMentions')
+    'List class mentions: data showing a kind (LABELS) or one of it (CLASSIFIES)'
+
+    class Arguments(BaseModel):
+        """Arguments for ClassMentionLinks """
+        filters: ClassMentionFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ClassMentionLinks """
+        document = 'fragment ClassMentionLink on ClassMention {\n  id\n  verb\n  feature\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nquery ClassMentionLinks($filters: ClassMentionFilter, $pagination: OffsetPaginationInput) {\n  classMentions(filters: $filters, pagination: $pagination) {\n    ...ClassMentionLink\n    __typename\n  }\n}'
+
 class PreflightDeleteArrayDatasetQuery(BaseModel):
     """No documentation found for this operation."""
     preflight_delete_array_dataset: DeletePreflight = Field(alias='preflightDeleteArrayDataset')
@@ -15474,7 +15885,7 @@ class LookupKindsQuery(BaseModel):
 class MarkingOptionsQuery(BaseModel):
     """ Before a shape is drawn: the structures' features in the sample it may mark."""
     marking_options: tuple[MarkingOption, ...] = Field(alias='markingOptions')
-    "Before a shape is drawn: the features of the STRUCTUREs inside a sample that a shape of `annotationKind` may mark, as `soma of Neuron 7`, matching every word typed. The sample is `within`, or the one the data under `start` measures (the nearest, most specific; several are refused, naming them; none lists nothing). A feature whose linkables require descriptors is judged on what the shape will be: its kind, and the axes of its collection when `start` is a collection or a shape in one. Marked here (the collection's shapes), then marked lately, then newest; a feature that is ONE and marked is `taken` and last"
+    "Before a shape is drawn: the features of the STRUCTUREs inside a sample whose kind declares them for a shape of `annotationKind` (a feature taking anything is not offered for it), as `soma of Neuron 7`, matching every word typed. The sample is `within`, or the one the data under `start` measures (the nearest, most specific; several are refused, naming them; none lists nothing). A feature whose linkables require descriptors is judged on what the shape will be: its kind, and the axes of its collection when `start` is a collection or a shape in one. Marked here (the collection's shapes), then marked lately, then newest; a feature that is ONE and marked is `taken` and last"
 
     class Arguments(BaseModel):
         """Arguments for MarkingOptions """
@@ -20057,6 +20468,232 @@ Returns:
         _input['world'] = world
         variables['input'] = _input
         return self.execute(DeleteRegistrationMutation, variables, task=task).delete_registration
+
+    async def aset_kind_features(self, kind: IDCoercible, features: Iterable[KindFeatureInput], measures: Iterable[ReadoutMeasureInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> KindShape:
+        """SetKindFeatures 
+
+Declare a kind's features (curators): the parts links name, what may be each, and how many
+
+Args:
+    kind: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    features: One feature a kind declares (required) (list) (required)
+    measures: Its default measures, replacing the list: what a project's readout of it starts from. Left out, they stay (and must still read declared features)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    KindShape
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['kind'] = kind
+        _input['features'] = features
+        if measures is not UNSET:
+            _input['measures'] = measures
+        variables['input'] = _input
+        return (await self.aexecute(SetKindFeaturesMutation, variables, task=task)).set_kind_features
+
+    def set_kind_features(self, kind: IDCoercible, features: Iterable[KindFeatureInput], measures: Iterable[ReadoutMeasureInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> KindShape:
+        """SetKindFeatures 
+
+Declare a kind's features (curators): the parts links name, what may be each, and how many
+
+Args:
+    kind: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    features: One feature a kind declares (required) (list) (required)
+    measures: Its default measures, replacing the list: what a project's readout of it starts from. Left out, they stay (and must still read declared features)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    KindShape
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['kind'] = kind
+        _input['features'] = features
+        if measures is not UNSET:
+            _input['measures'] = measures
+        variables['input'] = _input
+        return self.execute(SetKindFeaturesMutation, variables, task=task).set_kind_features
+
+    async def amove_instance_mention(self, id: IDCoercible, entity: IDCoercible | None | UnsetType=UNSET, feature: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> MentionLink:
+        """MoveInstanceMention 
+
+Re-point an instance mention to another thing or feature (curators), checked as if made there; its id and provenance stay
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    entity: The thing it now is or is about; left out, the same
+    feature: The feature of it; left out, the same
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MentionLink
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if entity is not UNSET:
+            _input['entity'] = entity
+        if feature is not UNSET:
+            _input['feature'] = feature
+        variables['input'] = _input
+        return (await self.aexecute(MoveInstanceMentionMutation, variables, task=task)).move_instance_mention
+
+    def move_instance_mention(self, id: IDCoercible, entity: IDCoercible | None | UnsetType=UNSET, feature: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> MentionLink:
+        """MoveInstanceMention 
+
+Re-point an instance mention to another thing or feature (curators), checked as if made there; its id and provenance stay
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    entity: The thing it now is or is about; left out, the same
+    feature: The feature of it; left out, the same
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MentionLink
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if entity is not UNSET:
+            _input['entity'] = entity
+        if feature is not UNSET:
+            _input['feature'] = feature
+        variables['input'] = _input
+        return self.execute(MoveInstanceMentionMutation, variables, task=task).move_instance_mention
+
+    async def amove_class_mention(self, id: IDCoercible, kind: IDCoercible | None | UnsetType=UNSET, feature: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ClassMentionLink:
+        """MoveClassMention 
+
+Re-point a class mention to another kind or feature (curators), checked as if made there; its id and provenance stay
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    kind: The kind it now shows; left out, the same
+    feature: The feature of it; left out, the same
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ClassMentionLink
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if kind is not UNSET:
+            _input['kind'] = kind
+        if feature is not UNSET:
+            _input['feature'] = feature
+        variables['input'] = _input
+        return (await self.aexecute(MoveClassMentionMutation, variables, task=task)).move_class_mention
+
+    def move_class_mention(self, id: IDCoercible, kind: IDCoercible | None | UnsetType=UNSET, feature: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ClassMentionLink:
+        """MoveClassMention 
+
+Re-point a class mention to another kind or feature (curators), checked as if made there; its id and provenance stay
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    kind: The kind it now shows; left out, the same
+    feature: The feature of it; left out, the same
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ClassMentionLink
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if kind is not UNSET:
+            _input['kind'] = kind
+        if feature is not UNSET:
+            _input['feature'] = feature
+        variables['input'] = _input
+        return self.execute(MoveClassMentionMutation, variables, task=task).move_class_mention
+
+    async def acreate_curated_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> CuratedEntity:
+        """CreateCuratedEntity 
+
+Create an entity; with a `reference`, return the one holding it
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    kind: Its kind, by id
+    kind_key: Its kind, by key (a new one made as `kindCategory`)
+    kind_category: What a kind new by `kindKey` is made as
+    part_of: The one thing it is part of
+    frame: Its own coordinate system, if it has one
+    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    attributes: Its values of what its kind declares: `{genotype: 'KO'}`
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    CuratedEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if kind is not UNSET:
+            _input['kind'] = kind
+        if kind_key is not UNSET:
+            _input['kindKey'] = kind_key
+        if kind_category is not UNSET:
+            _input['kindCategory'] = kind_category
+        if part_of is not UNSET:
+            _input['partOf'] = part_of
+        if frame is not UNSET:
+            _input['frame'] = frame
+        if reference is not UNSET:
+            _input['reference'] = reference
+        if description is not UNSET:
+            _input['description'] = description
+        if attributes is not UNSET:
+            _input['attributes'] = attributes
+        variables['input'] = _input
+        return (await self.aexecute(CreateCuratedEntityMutation, variables, task=task)).create_entity
+
+    def create_curated_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> CuratedEntity:
+        """CreateCuratedEntity 
+
+Create an entity; with a `reference`, return the one holding it
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    kind: Its kind, by id
+    kind_key: Its kind, by key (a new one made as `kindCategory`)
+    kind_category: What a kind new by `kindKey` is made as
+    part_of: The one thing it is part of
+    frame: Its own coordinate system, if it has one
+    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    attributes: Its values of what its kind declares: `{genotype: 'KO'}`
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    CuratedEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if kind is not UNSET:
+            _input['kind'] = kind
+        if kind_key is not UNSET:
+            _input['kindKey'] = kind_key
+        if kind_category is not UNSET:
+            _input['kindCategory'] = kind_category
+        if part_of is not UNSET:
+            _input['partOf'] = part_of
+        if frame is not UNSET:
+            _input['frame'] = frame
+        if reference is not UNSET:
+            _input['reference'] = reference
+        if description is not UNSET:
+            _input['description'] = description
+        if attributes is not UNSET:
+            _input['attributes'] = attributes
+        variables['input'] = _input
+        return self.execute(CreateCuratedEntityMutation, variables, task=task).create_entity
 
     async def arequest_bigfile_upload(self, original_file_name: str, file_size: ByteCountCoercible, content_type: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> BigFileUploadGrant:
         """RequestBigfileUpload 
@@ -29743,6 +30380,198 @@ Returns:
         if offset is not UNSET:
             variables['offset'] = offset
         return self.execute(SearchCoordinateSystemsQuery, variables, task=task).options
+
+    async def akind_shape(self, id: IDCoercible, task: TaskLike | None=None) -> KindShape:
+        """KindShape 
+
+Get a kind by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    KindShape
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(KindShapeQuery, variables, task=task)).entity_kind
+
+    def kind_shape(self, id: IDCoercible, task: TaskLike | None=None) -> KindShape:
+        """KindShape 
+
+Get a kind by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    KindShape
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(KindShapeQuery, variables, task=task).entity_kind
+
+    async def akind_shapes(self, filters: EntityKindFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[KindShape, ...]:
+        """KindShapes 
+
+List the kinds of things (Animal, Cell, MAP2)
+
+Args:
+    filters (EntityKindFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[KindShape]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(KindShapesQuery, variables, task=task)).entity_kinds
+
+    def kind_shapes(self, filters: EntityKindFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[KindShape, ...]:
+        """KindShapes 
+
+List the kinds of things (Animal, Cell, MAP2)
+
+Args:
+    filters (EntityKindFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[KindShape]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(KindShapesQuery, variables, task=task).entity_kinds
+
+    async def acurated_entities(self, filters: EntityFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[CuratedEntity, ...]:
+        """CuratedEntities 
+
+List entities: the things data is about and protocols happen to
+
+Args:
+    filters (EntityFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[CuratedEntity]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(CuratedEntitiesQuery, variables, task=task)).entities
+
+    def curated_entities(self, filters: EntityFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[CuratedEntity, ...]:
+        """CuratedEntities 
+
+List entities: the things data is about and protocols happen to
+
+Args:
+    filters (EntityFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[CuratedEntity]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(CuratedEntitiesQuery, variables, task=task).entities
+
+    async def amention_links(self, filters: InstanceMentionFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[MentionLink, ...]:
+        """MentionLinks 
+
+List instance mentions: data about a thing (MEASURES) or showing where it is (MARKS)
+
+Args:
+    filters (InstanceMentionFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[MentionLink]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(MentionLinksQuery, variables, task=task)).instance_mentions
+
+    def mention_links(self, filters: InstanceMentionFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[MentionLink, ...]:
+        """MentionLinks 
+
+List instance mentions: data about a thing (MEASURES) or showing where it is (MARKS)
+
+Args:
+    filters (InstanceMentionFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[MentionLink]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(MentionLinksQuery, variables, task=task).instance_mentions
+
+    async def aclass_mention_links(self, filters: ClassMentionFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ClassMentionLink, ...]:
+        """ClassMentionLinks 
+
+List class mentions: data showing a kind (LABELS) or one of it (CLASSIFIES)
+
+Args:
+    filters (ClassMentionFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ClassMentionLink]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ClassMentionLinksQuery, variables, task=task)).class_mentions
+
+    def class_mention_links(self, filters: ClassMentionFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ClassMentionLink, ...]:
+        """ClassMentionLinks 
+
+List class mentions: data showing a kind (LABELS) or one of it (CLASSIFIES)
+
+Args:
+    filters (ClassMentionFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ClassMentionLink]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ClassMentionLinksQuery, variables, task=task).class_mentions
 
     async def apreflight_delete_array_dataset(self, id: IDCoercible, task: TaskLike | None=None) -> DeletePreflight:
         """PreflightDeleteArrayDataset 

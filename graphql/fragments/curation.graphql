@@ -1,0 +1,103 @@
+# What reshaping a kind reads: its features (with symbols and linkables), measures and behaviours.
+fragment KindFeature on KindFeature {
+  key
+  label
+  description
+  cardinality
+  linkables {
+    identifier
+    requires {
+      key
+      operator
+      value
+    }
+  }
+  symbol {
+    source
+  }
+}
+
+fragment KindShape on EntityKind {
+  id
+  key
+  label
+  category
+  symbol {
+    source
+  }
+  features {
+    ...KindFeature
+  }
+  measures {
+    key
+    feature
+  }
+  behaviours {
+    id
+    type
+  }
+}
+
+# A thing as curation sees it: what it is part of, and what would keep it from folding.
+fragment CuratedEntity on Entity {
+  id
+  name
+  kind {
+    id
+    key
+  }
+  partOf {
+    id
+    name
+    kind {
+      id
+      key
+    }
+  }
+  projects {
+    id
+  }
+  relations {
+    id
+    type {
+      id
+      label
+    }
+    source {
+      id
+    }
+    target {
+      id
+    }
+    sourceFeature
+    targetFeature
+  }
+  history(inherited: false) {
+    id
+  }
+  attributes
+}
+
+fragment MentionLink on InstanceMention {
+  id
+  verb
+  feature
+  entity {
+    id
+    name
+    kind {
+      id
+      key
+    }
+  }
+}
+
+fragment ClassMentionLink on ClassMention {
+  id
+  verb
+  feature
+  kind {
+    id
+    key
+  }
+}
