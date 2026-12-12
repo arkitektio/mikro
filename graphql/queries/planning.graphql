@@ -1,0 +1,39 @@
+query GetStock($id: ID!) {
+  entity(id: $id) {
+    id
+    stock {
+      ...Stock
+    }
+    stockChecks {
+      ...StockCheck
+    }
+  }
+}
+
+query ListSetups($filters: SetupFilter, $pagination: OffsetPaginationInput) {
+  setups(filters: $filters, pagination: $pagination) {
+    ...Setup
+  }
+}
+
+query GetPlannedEvent($id: ID!) {
+  plannedEvent(id: $id) {
+    ...PlannedEvent
+  }
+}
+
+# The lab calendar, soonest first.
+query ListPlannedEvents(
+  $filters: PlannedEventFilter
+  $pagination: OffsetPaginationInput
+) {
+  plannedEvents(filters: $filters, pagination: $pagination) {
+    ...PlannedEvent
+  }
+}
+
+query ListScheduleTemplates {
+  scheduleTemplates {
+    ...ScheduleTemplate
+  }
+}

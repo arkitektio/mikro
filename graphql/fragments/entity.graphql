@@ -167,6 +167,7 @@ fragment Protocol on Protocol {
   roles {
     key
     direction
+    madeFrom
     kinds {
       id
       key
@@ -193,9 +194,18 @@ fragment Participant on Participant {
   role
   direction
   parameters
+  amount
   entity {
     id
     name
+  }
+  madeFrom {
+    id
+    role
+    entity {
+      id
+      name
+    }
   }
 }
 
@@ -218,6 +228,11 @@ fragment Event on Event {
   note
   revision
   parameters
+  setup {
+    id
+    name
+    category
+  }
   participants {
     ...Participant
   }

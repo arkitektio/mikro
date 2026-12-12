@@ -217,6 +217,14 @@ enum AllocationStatus {
   CONFLICT
 }
 
+"""An amount: a number in a unit"""
+input AmountInput {
+  value: Float!
+
+  """µl, mg, count"""
+  unit: String!
+}
+
 """
 A kind of fact pinned to a coordinate anchor: what `CoordinateAnchorFilter.spokes` asks for
 """
@@ -1362,6 +1370,17 @@ input ApertureElementInput @unionElementOf(union: "OpticalElementInput", discrim
   partKey: String = null
   asset: String = null
   assetPose: Pose3DInput = null
+}
+
+"""
+Plan a schedule for entities: from `start`, or (left out) from the event each was made by, its birth
+"""
+input ApplyScheduleInput {
+  template: ID!
+  entities: [ID!]!
+  start: DateTime = null
+  assignee: ID = null
+  project: ID = null
 }
 
 """Rows archived together: read-only until unarchived."""
@@ -2587,7 +2606,7 @@ input BehaviourInput @oneOf {
 }
 
 """
-What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day), RELATES, STORABLE (how kept), ORDERABLE (a vendor's offer)
+What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day), RELATES, STORABLE (how kept), ORDERABLE (a vendor's offer), QUANTIFIED (each one's starting amount, drawn from by uses)
 """
 enum BehaviourType {
   FLUORESCES
@@ -2598,6 +2617,7 @@ enum BehaviourType {
   RELATES
   STORABLE
   ORDERABLE
+  QUANTIFIED
 }
 
 """A structure and how deep below it"""
@@ -2764,7 +2784,7 @@ input BlindToInput {
   protocol: ID!
   hide: BlindHide! = USED
 
-  """Roles withheld besides the APPLIED ones (USED)"""
+  """Roles withheld besides the IN ones (USED)"""
   roles: [String!] = null
 }
 
@@ -5277,6 +5297,36 @@ input CreatePhasorLayerInput {
 }
 
 """
+Plan an event: when (`start`, or `afterPlan` / `afterEvent` + `offsetDays`), what, on which setup, by whom. `everyDays` + `count` plans a repeat
+"""
+input CreatePlannedEventInput {
+  category: EventCategory! = PROCEDURE
+
+  """A procedure's: the recipe it will follow"""
+  protocol: ID = null
+  name: String = null
+  start: DateTime = null
+  end: DateTime = null
+  parameters: JSON = null
+  setup: ID = null
+  assignee: ID = null
+  project: ID = null
+  note: String = null
+  participants: [PlannedParticipantInput!] = null
+  afterPlan: ID = null
+  afterEvent: ID = null
+
+  """Days after what it follows: P60 is 60 after the birth"""
+  offsetDays: Float = null
+
+  """A repeat: days between its plans"""
+  everyDays: Float = null
+
+  """A repeat: how many plans"""
+  count: Int! = 1
+}
+
+"""
 Create a layer that renders a point cloud (e.g. SMLM localisations, centroids) from a table dataset
 """
 input CreatePointLayerInput {
@@ -5427,6 +5477,15 @@ input CreateSceneInput {
 }
 
 """
+A reusable experiment timeline: perfuse at P60, section a day later, image two days after
+"""
+input CreateScheduleTemplateInput {
+  name: String!
+  description: String = null
+  steps: [ScheduleStepInput!]!
+}
+
+"""
 Input for drawing a table as a series in a chart: one numeric column read as the value against the coordinate column the graph lays along the chart's axis. The coordinate column is not named here -- it is whichever of the table's coordinate columns its registration maps onto the chart's axis. The table must already be registered into the chart's world: this writes no edge
 """
 input CreateSeriesChartLayerInput {
@@ -5449,6 +5508,7 @@ input CreateSeriesChartLayerInput {
 """Input for a setup: a name, and the instruments that are its revisions"""
 input CreateSetupInput {
   name: String!
+  category: String = null
   description: String = null
   instruments: [ID!]! = []
 }
@@ -6185,6 +6245,11 @@ input DeleteNetworkCollectionInput {
   cascade: Boolean! = false
 }
 
+"""Delete a plan; the plans after it keep their times and follow nothing"""
+input DeletePlannedEventInput {
+  id: ID!
+}
+
 """
 What deleting one object would cost, without deleting it: everything made from it (which a plain delete refuses over, and `cascade: true` takes along), what would stop the delete, and what else cascades with it
 """
@@ -6275,6 +6340,11 @@ input DeleteSceneSnapshotInput {
   id: ID!
 }
 
+"""Delete a schedule; plans made from it stay"""
+input DeleteScheduleTemplateInput {
+  id: ID!
+}
+
 """Input for deleting a setup. Its instruments stay, ungrouped"""
 input DeleteSetupInput {
   id: ID!
@@ -6289,6 +6359,11 @@ input DeleteSparseDatasetInput {
   Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what
   """
   cascade: Boolean! = false
+}
+
+"""Delete a stock check: the estimate falls back"""
+input DeleteStockCheckInput {
+  id: ID!
 }
 
 """
@@ -6953,9 +7028,14 @@ input EachOwnInput {
   type: BehaviourType!
 
   """
-  The column it marks: PEAKS for FLUORESCES, STAIN for STAINS, KINDS for BINDS and BEARS, DATE for EXPIRES. Omitted: `peaks`, `stain`, `binds`, `bears` or `expires_on`, declared if the kind has none. Not for RELATES
+  The column it marks: PEAKS for FLUORESCES, STAIN for STAINS, KINDS for BINDS and BEARS, DATE for EXPIRES, FLOAT for QUANTIFIED. Omitted: `peaks`, `stain`, `binds`, `bears`, `expires_on` or `amount`, declared if the kind has none. Not for RELATES
   """
   attribute: String = null
+
+  """
+  QUANTIFIED: what it is counted in (µl, mg, count), when its column has no unit yet
+  """
+  unit: String = null
 
   """
   RELATES: the relation type each of its entities relates by, to entities of their own
@@ -7244,6 +7324,29 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
   features: [EntityFeature!]!
 
   """
+  The entities it was made from, one event's hop: a slice's brain, a pup's parents, a slide's sections and medium
+  """
+  madeFrom: [Entity!]!
+
+  """
+  The entities made from it, one event's hop: a brain's slices, a pair's pups, a slide its sections are on
+  """
+  madeInto: [Entity!]!
+
+  """
+  (a QUANTIFIED kind) how much is probably left: its last stock check, else its starting amount, less the uses recorded since; null, it is not counted
+  """
+  stock: Stock
+
+  """Its stock checks, newest first"""
+  stockChecks: [StockCheck!]!
+
+  """
+  What is planned for it, still to do, soonest first: the next thing to happen to it
+  """
+  planned: [PlannedEvent!]!
+
+  """
   Its participations in procedures and occurrences, in time order; `inherited` adds those of what it is part of
   """
   history(inherited: Boolean! = true): [Participant!]!
@@ -7396,6 +7499,16 @@ input EntityFilter {
   """Only entities whose kind is of these categories"""
   category: [KindCategory!]
 
+  """
+  Only what was made from these entities (their ids), event after event: the slices of a mouse's brain, the slides they went onto, a pair's grandchildren. Not the entities themselves
+  """
+  descendedFrom: [ID!]
+
+  """
+  Only what these entities (their ids) were made from, event after event: a slide's sections, their brains, the mice. Not the entities themselves
+  """
+  ancestorsOf: [ID!]
+
   """Only the parts of this entity, transitively (not the entity itself)"""
   partOf: PartOfInput
 
@@ -7476,19 +7589,25 @@ type EntityGraphEdge {
   verb: InstanceVerb
 
   """
-  (RELATION) The event that shows it; (MENTIONS) the measurement that acquired it
+  (RELATION) The event that shows it; (MENTIONS) the measurement that acquired it; (MADE_FROM) the event that made it
   """
   event: ID
+
+  """
+  (MADE_FROM) the role of what it was made from; `role` is the made thing's
+  """
+  sourceRole: String
 }
 
 """
-What an entity graph edge says: PART_OF (part to whole), RELATION (source to target), PARTICIPATES (entity to event), MENTIONS (entity to the data about it)
+What an entity graph edge says: PART_OF (part to whole), RELATION (source to target), PARTICIPATES (entity to event), MENTIONS (entity to the data about it), MADE_FROM (what an event made to what it was made from: a slice to its brain, a pup to its parents). Leave PARTICIPATES out for things alone, made from things, without their events
 """
 enum EntityGraphEdgeKind {
   PART_OF
   RELATION
   PARTICIPATES
   MENTIONS
+  MADE_FROM
 }
 
 """One entity, event or piece of data in an entity graph"""
@@ -7528,6 +7647,12 @@ type EntityGraphNode {
 
   """(EVENT) When it ended"""
   end: DateTime
+
+  """(EVENT) The setup it happened on"""
+  setup: ID
+
+  """(EVENT) Its setup's name: the vibratome, the confocal"""
+  setupName: String
 }
 
 """
@@ -7769,6 +7894,9 @@ type Event @key(fields: "id", resolvable: true) @identified(by: "@mikro/event") 
   """
   protocol: Protocol
 
+  """The machine it happened on: the vibratome, the confocal"""
+  setup: Setup
+
   """When it began; null when no one knows"""
   start: DateTime
   end: DateTime
@@ -7799,7 +7927,7 @@ type Event @key(fields: "id", resolvable: true) @identified(by: "@mikro/event") 
   participantChanges: [ParticipantChange!]!
 
   """
-  Who took part, in which role (never in a measurement); APPLIED roles withheld from a user blind to what was used
+  Who took part, in which role (never in a measurement); IN roles withheld from a user blind to what was used
   """
   participants: [Participant!]!
 
@@ -7819,9 +7947,6 @@ type Event @key(fields: "id", resolvable: true) @identified(by: "@mikro/event") 
   withheld: Boolean!
 }
 
-"""
-What an event is: a PROCEDURE (a protocol done), a MEASUREMENT (data acquired), an OCCURRENCE (it happened)
-"""
 enum EventCategory {
   PROCEDURE
   MEASUREMENT
@@ -7853,6 +7978,12 @@ input EventFilter {
 
   """Only events of these categories"""
   category: [EventCategory!]
+
+  """Only events on one of these setups (their ids)"""
+  setups: [ID!]
+
+  """Only events on a setup of this category: 'vibratome', 'confocal'"""
+  setupCategory: String
 
   """Search its name and its protocol's (case-insensitive substring)"""
   search: String
@@ -14524,6 +14655,38 @@ type Mutation {
   """
   deleteEvent(input: DeleteEventInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
+  """Plan an event on the lab calendar, or a repeat of them"""
+  createPlannedEvent(input: CreatePlannedEventInput!): [PlannedEvent!]! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Edit an open plan; the plans after it move with it"""
+  updatePlannedEvent(input: UpdatePlannedEventInput!): PlannedEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Skip, cancel or reopen a plan"""
+  setPlannedEventStatus(input: SetPlannedEventStatusInput!): PlannedEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete a plan"""
+  deletePlannedEvent(input: DeletePlannedEventInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """Make a reusable experiment timeline"""
+  createScheduleTemplate(input: CreateScheduleTemplateInput!): ScheduleTemplate! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Edit a schedule; plans made from it stay"""
+  updateScheduleTemplate(input: UpdateScheduleTemplateInput!): ScheduleTemplate! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete a schedule; plans made from it stay"""
+  deleteScheduleTemplate(input: DeleteScheduleTemplateInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """Plan a schedule's steps for each of these entities"""
+  applySchedule(input: ApplyScheduleInput!): [PlannedEvent!]! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Record how much of a counted entity is there: its stock estimate starts again from it
+  """
+  recordStockCheck(input: RecordStockCheckInput!): StockCheck! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Delete a stock check"""
+  deleteStockCheck(input: DeleteStockCheckInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
   """
   Edit a protocol; the save is its next version, and recorded events keep theirs
   """
@@ -16268,13 +16431,28 @@ type Participant @key(fields: "id", resolvable: true) {
   entity: Entity!
   role: String!
 
-  """How it took part: ACTED_ON, APPLIED or OUT (brought out by the event)"""
+  """
+  (a QUANTIFIED kind) how much it used, in its kind's unit; null, not counted
+  """
+  amount: Float
+
+  """How it took part: IN, THROUGH or OUT (made by the event)"""
   direction: RoleDirection
 
   """
   Its own parameter values (a reagent's volume); empty for a user blind to what was used
   """
   parameters: JSON!
+
+  """
+  (OUT, THROUGH) the participants of its event it was made from: a slice's brain, a pup's parents
+  """
+  madeFrom: [Participant!]!
+
+  """
+  The participants of its event made from it: a brain's slices, the parents' pups
+  """
+  madeInto: [Participant!]!
 }
 
 """One participant added to an event, changed, or taken off it"""
@@ -16296,6 +16474,11 @@ An entity in a role: an existing one (`entity`), or for an OUT role a new one (`
 """
 input ParticipantInput {
   role: String!
+
+  """
+  (a QUANTIFIED kind) how much it used, in any unit of its dimension: 20 µl of a 1 ml stock
+  """
+  amount: AmountInput = null
   entity: ID = null
   parameters: JSON = null
 
@@ -16309,6 +16492,16 @@ input ParticipantInput {
   name: String = null
   partOf: ID = null
   reference: String = null
+
+  """
+  What `madeFrom` of the other participants names it by; unset, its entity's id. Give one to a new (OUT) participant to name it
+  """
+  key: String = null
+
+  """
+  (OUT, THROUGH) the participants of this event it was made from, by key, instead of what its role says: the slices of two brains cut at once, the pups of an occurrence
+  """
+  madeFrom: [String!] = null
 }
 
 type PermissionOption {
@@ -16933,6 +17126,145 @@ type PlanKeyColumn {
   The declared coordinate column this value binds, carrying the parquet column name and its dtype
   """
   column: Column!
+}
+
+"""
+Where a plan stands: PLANNED, DONE (its event recorded), SKIPPED or CANCELLED
+"""
+enum PlanStatus {
+  PLANNED
+  DONE
+  SKIPPED
+  CANCELLED
+}
+
+"""
+An event still to happen, on the lab calendar. Recording an event with `plan` does it
+"""
+type PlannedEvent @key(fields: "id", resolvable: true) {
+  id: ID!
+  category: EventCategory!
+  status: PlanStatus!
+  name: String
+  protocol: Protocol
+  start: DateTime!
+  end: DateTime
+
+  """Values its event will start from"""
+  parameters: JSON!
+
+  """The machine it is booked on"""
+  setup: Setup
+
+  """Who will do it"""
+  assignee: User
+  project: Project
+  note: String
+
+  """Why it was skipped or cancelled"""
+  reason: String
+
+  """The event that did it"""
+  event: Event
+
+  """
+  The plan it follows: it starts `offsetDays` after that one (its event, once done)
+  """
+  afterPlan: PlannedEvent
+
+  """The event it follows: it starts `offsetDays` after"""
+  afterEvent: Event
+
+  """Shared by the plans of one repeat"""
+  series: ID
+  participants: [PlannedParticipant!]!
+  createdAt: DateTime!
+
+  """Days after what it follows it starts"""
+  offsetDays: Float
+
+  """Still to do, and its time is past"""
+  overdue: Boolean!
+
+  """
+  Other open plans booked on its setup at an overlapping time (one without an end books an hour): a warning, not a refusal
+  """
+  conflicts: [PlannedEvent!]!
+
+  """The open plans that follow it"""
+  followers: [PlannedEvent!]!
+}
+
+input PlannedEventFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+  id: ID
+  series: UUID
+  AND: PlannedEventFilter
+  OR: PlannedEventFilter
+  NOT: PlannedEventFilter
+  DISTINCT: Boolean
+
+  """Only plans still running at or after this time"""
+  from_: DateTime
+
+  """Only plans starting before this time"""
+  to: DateTime
+
+  """Only plans in these states"""
+  status: [PlanStatus!]
+
+  """Only plans of these categories"""
+  category: [EventCategory!]
+
+  """Only plans assigned to these users"""
+  assignees: [ID!]
+
+  """Only plans booked on these setups"""
+  setups: [ID!]
+
+  """Only plans of these projects"""
+  projects: [ID!]
+
+  """Only plans following these protocols"""
+  protocols: [ID!]
+
+  """Only plans involving one of these entities"""
+  entities: [ID!]
+
+  """true: only plans still to do whose time is past; false: the others"""
+  overdue: Boolean
+}
+
+input PlannedEventOrder @oneOf {
+  start: Ordering
+  createdAt: Ordering
+}
+
+"""
+What a plan will involve: an entity, or a count of a kind still to be made
+"""
+type PlannedParticipant @key(fields: "id", resolvable: true) {
+  id: ID!
+  role: String!
+
+  """One that exists"""
+  entity: Entity
+
+  """Of what still to be made: 4 slices"""
+  kind: EntityKind
+  count: Int!
+}
+
+"""
+Who or what a plan will involve: an entity that exists, or `count` of a kind still to be made
+"""
+input PlannedParticipantInput {
+  """Its role in the protocol; a planned measurement's targets: `target`"""
+  role: String!
+  entity: ID = null
+  kind: ID = null
+  count: Int! = 1
 }
 
 """
@@ -17635,7 +17967,7 @@ input ProtocolFilter {
   uses: KindCategory
 
   """
-  Only protocols this entity can take part in: a declared role (ACTED_ON or APPLIED) admits its kind; the implicit `applied` role counts for REAGENT kinds
+  Only protocols this entity can take part in: a declared role (IN or THROUGH) admits its kind; the implicit `applied` role counts for REAGENT kinds
   """
   playableBy: ID
 }
@@ -17668,6 +18000,9 @@ type ProtocolRole {
   Every protocol has it without declaring it: `applied`, what was applied, of any kind
   """
   implicit: Boolean!
+
+  """(OUT, THROUGH) the roles it is made from, by key"""
+  madeFrom: [String!]!
 }
 
 """
@@ -17918,6 +18253,18 @@ type Query {
 
   """Get an event by ID"""
   event(id: ID!): Event! @auth(required_scopes: ["mikro_read"])
+
+  """The lab calendar: plans, soonest first unless ordered otherwise"""
+  plannedEvents(filters: PlannedEventFilter, ordering: [PlannedEventOrder!]! = [], pagination: OffsetPaginationInput): [PlannedEvent!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a plan by ID"""
+  plannedEvent(id: ID!): PlannedEvent! @auth(required_scopes: ["mikro_read"])
+
+  """Reusable experiment timelines"""
+  scheduleTemplates: [ScheduleTemplate!]! @auth(required_scopes: ["mikro_read"])
+
+  """Get a schedule template by ID"""
+  scheduleTemplate(id: ID!): ScheduleTemplate! @auth(required_scopes: ["mikro_read"])
 
   """
   List projects: pieces of work and the entities they cover. Archived ones only with the `archived` filter
@@ -18657,13 +19004,23 @@ input RecordEventInput {
   parameters: JSON = null
 
   """
-  Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else ACTED_ON
+  Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else THROUGH; what it brought out is made from what went through it unless `madeFrom` says otherwise
   """
   participants: [ParticipantInput!] = null
 
   """(MEASUREMENT) The data it acquired, and of what"""
   measured: [MeasuredInput!] = null
   note: String = null
+
+  """
+  The plan it does: linked, set DONE, and the plans after it moved to its time
+  """
+  plan: ID = null
+
+  """
+  The machine it happened on (a setup). Left out, a measurement takes the one its data's instrument is a revision of; another is refused
+  """
+  setup: ID = null
 }
 
 """
@@ -18678,6 +19035,16 @@ input RecordReadoutExportInput {
 
   """How many members it read"""
   rows: Int!
+}
+
+"""What someone found of a counted entity: later uses draw from it"""
+input RecordStockCheckInput {
+  entity: ID!
+  amount: AmountInput!
+
+  """When it was looked at; unset, now"""
+  at: DateTime = null
+  note: String = null
 }
 
 input RefreshUploadInput {
@@ -19092,16 +19459,16 @@ input RigStateInput {
 }
 
 """
-How a role takes part: ACTED_ON (the event happens to it and it carries on: the mouse injected, the slice stained), APPLIED (put in or used up: the virus lot, the antibody, the fixative), OUT (made by the event: the slices cut)
+How a role takes part: IN (taken in: the antibody, the fixative, the brains pooled, the egg; a helper when nothing is made from it), THROUGH (the subject, which carries on: the mouse injected, the slice stained, the patient operated on), OUT (made by the event: the slices cut, the pups)
 """
 enum RoleDirection {
-  ACTED_ON
-  APPLIED
+  IN
+  THROUGH
   OUT
 }
 
 """
-A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many
+A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles
 """
 input RoleInput {
   key: String!
@@ -19112,6 +19479,7 @@ input RoleInput {
   min: Int! = 0
   max: Int = null
   parameters: [ParameterInput!] = null
+  madeFrom: [String!] = null
 }
 
 """What narrows `roots`. A field left out does not narrow"""
@@ -20010,6 +20378,80 @@ enum SceneTimestampField {
 }
 
 """
+One step of a schedule: a plan, timed after an earlier step or the anchor
+"""
+type ScheduleStep {
+  key: String!
+  category: EventCategory!
+  protocol: ID
+  name: String
+
+  """
+  The step it follows; null, the anchor (the start, or the event the entity was made by)
+  """
+  after: String
+  offsetDays: Float!
+  setup: ID
+  parameters: JSON!
+  participants: [ScheduleStepParticipant!]!
+}
+
+"""One step of a schedule"""
+input ScheduleStepInput {
+  """What later steps' `after` names it by"""
+  key: String!
+  category: EventCategory! = PROCEDURE
+  protocol: ID = null
+  name: String = null
+
+  """
+  An earlier step's key; null, the anchor (the start, or the event the entity was made by)
+  """
+  after: String = null
+
+  """Days after what it follows"""
+  offsetDays: Float! = 0
+  setup: ID = null
+  parameters: JSON = null
+  participants: [ScheduleStepParticipantInput!] = null
+}
+
+"""Who or what a schedule step involves"""
+type ScheduleStepParticipant {
+  role: String!
+
+  """The entity the schedule is applied to"""
+  subject: Boolean!
+
+  """Else a kind still to be made, `count` of it"""
+  kind: ID
+  count: Int!
+}
+
+"""
+Who or what a step involves: `subject` (the entity the schedule is applied to), or `kind` + `count` still to be made
+"""
+input ScheduleStepParticipantInput {
+  role: String!
+  subject: Boolean! = false
+  kind: ID = null
+  count: Int! = 1
+}
+
+"""
+A reusable experiment timeline: `applySchedule` makes it each entity's chain of plans
+"""
+type ScheduleTemplate @key(fields: "id", resolvable: true) {
+  id: ID!
+  name: String!
+  description: String
+  createdAt: DateTime!
+
+  """Its steps, in order"""
+  steps: [ScheduleStep!]!
+}
+
+"""
 The values at an anchor's coordinates are a segmentation, and of which kind
 """
 type Segmentation @key(fields: "id", resolvable: true) {
@@ -20319,6 +20761,15 @@ input SetPartOfInput {
   partOf: ID!
 }
 
+"""
+Skip or cancel a plan (with why), or open it again. Done is recording its event with `plan`
+"""
+input SetPlannedEventStatusInput {
+  id: ID!
+  status: PlanStatus!
+  reason: String = null
+}
+
 """Input for naming the positions a lens pins -- the way a lens is named"""
 input SetPositionLabelInput {
   """The lens whose pinned positions to name"""
@@ -20369,6 +20820,9 @@ type Setup @key(fields: "id", resolvable: true) {
 
   """What the facility calls it"""
   name: String!
+
+  """What kind of machine it is: 'vibratome', 'confocal'"""
+  category: String
 
   """Free text about it"""
   description: String
@@ -21246,6 +21700,51 @@ input StainsInput {
   Its reference RGB optical density for colour deconvolution, e.g. hematoxylin [0.65, 0.70, 0.29]; stored unit length
   """
   vector: [Float!] = null
+}
+
+"""An estimate, not a count: what a counted entity probably has left"""
+type Stock {
+  """What its kind counts in"""
+  unit: String!
+
+  """
+  What it had at `since`: its last check, else its starting amount; null, never said
+  """
+  amount: Float
+  since: DateTime!
+
+  """Whether `amount` is a stock check's, not its starting amount"""
+  sinceCheck: Boolean!
+
+  """What the uses since say they took"""
+  used: Float!
+
+  """Its uses since, in events"""
+  uses: Int!
+
+  """Uses that said no amount: the estimate leaves them out"""
+  uncountedUses: Int!
+
+  """`amount` less `used`; null, no amount to start from"""
+  leftover: Float
+
+  """Whether the leftover is gone: check it, it may be wrong"""
+  probablyEmpty: Boolean!
+}
+
+"""
+How much of a counted entity someone found there, and when: later uses draw from it
+"""
+type StockCheck @key(fields: "id", resolvable: true) {
+  id: ID!
+  entity: Entity!
+
+  """In its kind's unit"""
+  amount: Float!
+  at: DateTime!
+  note: String
+  creator: User
+  createdAt: DateTime!
 }
 
 """
@@ -22775,6 +23274,8 @@ type Trash {
   rootModel: String!
 }
 
+scalar UUID
+
 """Unarchive a project: writable and listed again"""
 input UnarchiveProjectInput {
   id: ID!
@@ -22793,7 +23294,7 @@ input UnderwentInput {
   before: DateTime = null
 
   """
-  Only events that applied (an APPLIED role) an entity matching this: a lot of a kind carrying Alexa 488
+  Only events that took in (an IN role) an entity matching this: a lot of a kind carrying Alexa 488
   """
   applied: EntityFilter = null
 
@@ -23146,6 +23647,11 @@ input UpdateEventInput {
   parameters: JSON
   participants: [ParticipantInput!]
   note: String
+
+  """
+  The machine it happened on; null, none. A measurement's must be its data's
+  """
+  setup: ID
 }
 
 """
@@ -23404,6 +23910,25 @@ input UpdatePhasorLayerInput {
 }
 
 """
+Edit an open plan: what it leaves out stays; moving it moves the plans after it
+"""
+input UpdatePlannedEventInput {
+  id: ID!
+  name: String
+  start: DateTime
+  end: DateTime
+  parameters: JSON
+  setup: ID
+  assignee: ID
+  note: String
+  offsetDays: Float
+  participants: [PlannedParticipantInput!]
+
+  """Follow another plan from now on; null, follow nothing"""
+  afterPlan: ID
+}
+
+"""
 Retune a point layer after creation -- above all, switch or republish its colour picker
 """
 input UpdatePointLayerInput {
@@ -23503,6 +24028,14 @@ input UpdateSceneInput {
   backgroundColor: [Float!] = null
 }
 
+"""Edit a schedule; plans made from it stay as they are"""
+input UpdateScheduleTemplateInput {
+  id: ID!
+  name: String = null
+  description: String = null
+  steps: [ScheduleStepInput!] = null
+}
+
 """
 Retune a series: read another value column, or another table lens, against the chart's axis
 """
@@ -23528,6 +24061,7 @@ input UpdateSeriesChartLayerInput {
 input UpdateSetupInput {
   id: ID!
   name: String = null
+  category: String = null
   description: String = null
 }
 
@@ -24108,7 +24642,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

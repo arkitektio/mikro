@@ -1,0 +1,65 @@
+mutation CreateSetup($input: CreateSetupInput!) {
+  createSetup(input: $input) {
+    ...Setup
+  }
+}
+
+mutation UpdateSetup($input: UpdateSetupInput!) {
+  updateSetup(input: $input) {
+    ...Setup
+  }
+}
+
+mutation RecordStockCheck($input: RecordStockCheckInput!) {
+  recordStockCheck(input: $input) {
+    ...StockCheck
+  }
+}
+
+mutation DeleteStockCheck($input: DeleteStockCheckInput!) {
+  deleteStockCheck(input: $input)
+}
+
+mutation CreatePlannedEvent($input: CreatePlannedEventInput!) {
+  createPlannedEvent(input: $input) {
+    ...PlannedEvent
+  }
+}
+
+mutation UpdatePlannedEvent($input: UpdatePlannedEventInput!) {
+  updatePlannedEvent(input: $input) {
+    ...PlannedEvent
+  }
+}
+
+mutation SetPlannedEventStatus($input: SetPlannedEventStatusInput!) {
+  setPlannedEventStatus(input: $input) {
+    ...PlannedEvent
+  }
+}
+
+mutation DeletePlannedEvent($input: DeletePlannedEventInput!) {
+  deletePlannedEvent(input: $input)
+}
+
+mutation CreateScheduleTemplate($input: CreateScheduleTemplateInput!) {
+  createScheduleTemplate(input: $input) {
+    ...ScheduleTemplate
+  }
+}
+
+mutation UpdateScheduleTemplate($input: UpdateScheduleTemplateInput!) {
+  updateScheduleTemplate(input: $input) {
+    ...ScheduleTemplate
+  }
+}
+
+mutation DeleteScheduleTemplate($input: DeleteScheduleTemplateInput!) {
+  deleteScheduleTemplate(input: $input)
+}
+
+mutation ApplySchedule($input: ApplyScheduleInput!) {
+  applySchedule(input: $input) {
+    ...PlannedEvent
+  }
+}

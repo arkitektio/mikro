@@ -1,0 +1,106 @@
+fragment Setup on Setup {
+  id
+  name
+  category
+  description
+}
+
+# An estimate: the last stock check (else the starting amount) less the uses since.
+fragment Stock on Stock {
+  unit
+  amount
+  since
+  sinceCheck
+  used
+  uses
+  uncountedUses
+  leftover
+  probablyEmpty
+}
+
+fragment StockCheck on StockCheck {
+  id
+  amount
+  at
+  note
+  entity {
+    id
+    name
+  }
+}
+
+fragment PlannedParticipant on PlannedParticipant {
+  id
+  role
+  count
+  entity {
+    id
+    name
+  }
+  kind {
+    id
+    key
+  }
+}
+
+# An event still to happen; `recordEvent(input: {plan})` does it.
+fragment PlannedEvent on PlannedEvent {
+  id
+  category
+  status
+  name
+  start
+  end
+  parameters
+  note
+  reason
+  series
+  offsetDays
+  overdue
+  protocol {
+    id
+    name
+  }
+  setup {
+    id
+    name
+  }
+  assignee {
+    id
+    sub
+  }
+  event {
+    id
+  }
+  afterPlan {
+    id
+  }
+  afterEvent {
+    id
+  }
+  participants {
+    ...PlannedParticipant
+  }
+}
+
+fragment ScheduleTemplate on ScheduleTemplate {
+  id
+  name
+  description
+  steps {
+    key
+    category
+    protocol
+    name
+    after
+    offsetDays
+    setup
+    parameters
+    participants {
+      role
+      subject
+      kind
+      count
+    }
+  }
+}

@@ -192,7 +192,7 @@ class AxisType(str, Enum):
     __str__ = str.__str__
 
 class BehaviourType(str, Enum):
-    """What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day), RELATES, STORABLE (how kept), ORDERABLE (a vendor's offer)"""
+    """What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day), RELATES, STORABLE (how kept), ORDERABLE (a vendor's offer), QUANTIFIED (each one's starting amount, drawn from by uses)"""
     FLUORESCES = 'FLUORESCES'
     STAINS = 'STAINS'
     BINDS = 'BINDS'
@@ -201,6 +201,7 @@ class BehaviourType(str, Enum):
     RELATES = 'RELATES'
     STORABLE = 'STORABLE'
     ORDERABLE = 'ORDERABLE'
+    QUANTIFIED = 'QUANTIFIED'
     __str__ = str.__str__
 
 class Blending(str, Enum):
@@ -517,11 +518,12 @@ class ElementKind(str, Enum):
     __str__ = str.__str__
 
 class EntityGraphEdgeKind(str, Enum):
-    """What an entity graph edge says: PART_OF (part to whole), RELATION (source to target), PARTICIPATES (entity to event), MENTIONS (entity to the data about it)"""
+    """What an entity graph edge says: PART_OF (part to whole), RELATION (source to target), PARTICIPATES (entity to event), MENTIONS (entity to the data about it), MADE_FROM (what an event made to what it was made from: a slice to its brain, a pup to its parents). Leave PARTICIPATES out for things alone, made from things, without their events"""
     PART_OF = 'PART_OF'
     RELATION = 'RELATION'
     PARTICIPATES = 'PARTICIPATES'
     MENTIONS = 'MENTIONS'
+    MADE_FROM = 'MADE_FROM'
     __str__ = str.__str__
 
 class EntityGraphNodeKind(str, Enum):
@@ -539,7 +541,7 @@ class EntityGraphRootKind(str, Enum):
     __str__ = str.__str__
 
 class EventCategory(str, Enum):
-    """What an event is: a PROCEDURE (a protocol done), a MEASUREMENT (data acquired), an OCCURRENCE (it happened)"""
+    """No documentation"""
     PROCEDURE = 'PROCEDURE'
     MEASUREMENT = 'MEASUREMENT'
     OCCURRENCE = 'OCCURRENCE'
@@ -826,6 +828,14 @@ class PlacementValidity(str, Enum):
     'This map was assumed, never measured -- badge it. The server writes it nowhere: nothing fabricates a placement any more, so an edge wears UNKNOWN only because a client said so on `createTransformation`, or because it is a historical auto-registered edge.'
     __str__ = str.__str__
 
+class PlanStatus(str, Enum):
+    """Where a plan stands: PLANNED, DONE (its event recorded), SKIPPED or CANCELLED"""
+    PLANNED = 'PLANNED'
+    DONE = 'DONE'
+    SKIPPED = 'SKIPPED'
+    CANCELLED = 'CANCELLED'
+    __str__ = str.__str__
+
 class PortRole(str, Enum):
     """No documentation"""
     INPUT = 'INPUT'
@@ -892,9 +902,9 @@ class ReadoutWithin(str, Enum):
     __str__ = str.__str__
 
 class RoleDirection(str, Enum):
-    """How a role takes part: ACTED_ON (the event happens to it and it carries on: the mouse injected, the slice stained), APPLIED (put in or used up: the virus lot, the antibody, the fixative), OUT (made by the event: the slices cut)"""
-    ACTED_ON = 'ACTED_ON'
-    APPLIED = 'APPLIED'
+    """How a role takes part: IN (taken in: the antibody, the fixative, the brains pooled, the egg; a helper when nothing is made from it), THROUGH (the subject, which carries on: the mouse injected, the slice stained, the patient operated on), OUT (made by the event: the slices cut, the pups)"""
+    IN = 'IN'
+    THROUGH = 'THROUGH'
     OUT = 'OUT'
     __str__ = str.__str__
 
@@ -1780,6 +1790,12 @@ class AdmittedByInput(BaseModel):
     tags: tuple[str, ...] | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class AmountInput(BaseModel):
+    """An amount: a number in a unit"""
+    value: float
+    unit: str = Field(description='µl, mg, count')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class AnimationFilter(BaseModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
@@ -1894,6 +1910,15 @@ class AnnotationSpecInput(BaseModel):
     derived_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
     traced_on: ID | None = Field(validation_alias=AliasChoices('traced_on', 'tracedOn'), serialization_alias='tracedOn', default=None)
     index: int | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ApplyScheduleInput(BaseModel):
+    """Plan a schedule for entities: from `start`, or (left out) from the event each was made by, its birth"""
+    template: ID
+    entities: tuple[ID, ...]
+    start: datetime | None = None
+    assignee: ID | None = None
+    project: ID | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ArchiveProjectInput(BaseModel):
@@ -2085,7 +2110,7 @@ class BlindToInput(BaseModel):
     protocol: ID
     hide: Annotated[BlindHide | None, GraphQLDefault('USED')] = None
     'Default: USED'
-    roles: tuple[str, ...] | None = Field(default=None, description='Roles withheld besides the APPLIED ones (USED)')
+    roles: tuple[str, ...] | None = Field(default=None, description='Roles withheld besides the IN ones (USED)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BoundingBoxInput(BaseModel):
@@ -2754,6 +2779,28 @@ class CreatePhasorLayerInput(BaseModel):
     order: int | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CreatePlannedEventInput(BaseModel):
+    """Plan an event: when (`start`, or `afterPlan` / `afterEvent` + `offsetDays`), what, on which setup, by whom. `everyDays` + `count` plans a repeat"""
+    category: Annotated[EventCategory | None, GraphQLDefault('PROCEDURE')] = None
+    'Default: PROCEDURE'
+    protocol: ID | None = Field(default=None, description="A procedure's: the recipe it will follow")
+    name: str | None = None
+    start: datetime | None = None
+    end: datetime | None = None
+    parameters: Any | None = None
+    setup: ID | None = None
+    assignee: ID | None = None
+    project: ID | None = None
+    note: str | None = None
+    participants: tuple['PlannedParticipantInput', ...] | None = None
+    after_plan: ID | None = Field(validation_alias=AliasChoices('after_plan', 'afterPlan'), serialization_alias='afterPlan', default=None)
+    after_event: ID | None = Field(validation_alias=AliasChoices('after_event', 'afterEvent'), serialization_alias='afterEvent', default=None)
+    offset_days: float | None = Field(validation_alias=AliasChoices('offset_days', 'offsetDays'), serialization_alias='offsetDays', default=None, description='Days after what it follows: P60 is 60 after the birth')
+    every_days: float | None = Field(validation_alias=AliasChoices('every_days', 'everyDays'), serialization_alias='everyDays', default=None, description='A repeat: days between its plans')
+    count: Annotated[int | None, GraphQLDefault('1')] = Field(default=None, description='A repeat: how many plans')
+    'A repeat: how many plans\nDefault: 1'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class CreatePointLayerInput(BaseModel):
     """Create a layer that renders a point cloud (e.g. SMLM localisations, centroids) from a table dataset"""
     scene: ID
@@ -2860,6 +2907,13 @@ class CreateSceneInput(BaseModel):
     default_for: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('default_for', 'defaultFor'), serialization_alias='defaultFor', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CreateScheduleTemplateInput(BaseModel):
+    """A reusable experiment timeline: perfuse at P60, section a day later, image two days after"""
+    name: str
+    description: str | None = None
+    steps: tuple['ScheduleStepInput', ...]
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class CreateSeriesChartLayerInput(BaseModel):
     """Input for drawing a table as a series in a chart: one numeric column read as the value against the coordinate column the graph lays along the chart's axis. The coordinate column is not named here -- it is whichever of the table's coordinate columns its registration maps onto the chart's axis. The table must already be registered into the chart's world: this writes no edge"""
     name: str | None = None
@@ -2876,6 +2930,15 @@ class CreateSeriesChartLayerInput(BaseModel):
     chart: ID
     lens: ID
     value_column: str | None = Field(validation_alias=AliasChoices('value_column', 'valueColumn'), serialization_alias='valueColumn', default=None)
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class CreateSetupInput(BaseModel):
+    """Input for a setup: a name, and the instruments that are its revisions"""
+    name: str
+    category: str | None = None
+    description: str | None = None
+    instruments: Annotated[tuple[ID, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateSparseDatasetInput(CreateSparseDatasetTrait, BaseModel):
@@ -3148,6 +3211,11 @@ class DeleteNetworkCollectionInput(BaseModel):
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class DeletePlannedEventInput(BaseModel):
+    """Delete a plan; the plans after it keep their times and follow nothing"""
+    id: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DeleteProjectInput(BaseModel):
     """Delete a project; its entities stay"""
     id: ID
@@ -3185,11 +3253,21 @@ class DeleteSceneSnapshotInput(BaseModel):
     id: ID = Field(description='The ID of the snapshot to delete')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class DeleteScheduleTemplateInput(BaseModel):
+    """Delete a schedule; plans made from it stay"""
+    id: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DeleteSparseDatasetInput(BaseModel):
     """Input for deleting a sparse dataset by ID"""
     id: ID = Field(description='The ID of the sparse dataset to delete')
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DeleteStockCheckInput(BaseModel):
+    """Delete a stock check: the estimate falls back"""
+    id: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteTableDatasetInput(BaseModel):
@@ -3303,7 +3381,8 @@ class DimensionPartInput(BaseModel):
 class EachOwnInput(BaseModel):
     """Something each of a kind's entities does differently: the column holding each one's own value; RELATES: each one's relations of a type"""
     type: BehaviourType
-    attribute: str | None = Field(default=None, description='The column it marks: PEAKS for FLUORESCES, STAIN for STAINS, KINDS for BINDS and BEARS, DATE for EXPIRES. Omitted: `peaks`, `stain`, `binds`, `bears` or `expires_on`, declared if the kind has none. Not for RELATES')
+    attribute: str | None = Field(default=None, description='The column it marks: PEAKS for FLUORESCES, STAIN for STAINS, KINDS for BINDS and BEARS, DATE for EXPIRES, FLOAT for QUANTIFIED. Omitted: `peaks`, `stain`, `binds`, `bears`, `expires_on` or `amount`, declared if the kind has none. Not for RELATES')
+    unit: str | None = Field(default=None, description='QUANTIFIED: what it is counted in (µl, mg, count), when its column has no unit yet')
     relation: ID | None = Field(default=None, description='RELATES: the relation type each of its entities relates by, to entities of their own')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3397,6 +3476,8 @@ class EntityFilter(BaseModel):
     within_kinds: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('within_kinds', 'withinKinds'), serialization_alias='withinKinds', default=None, description="Only entities of one of these kinds (their ids), or part of one that is, transitively: a cell of a brain slice counts as the slice's, the slice as its mouse's. Empty, any")
     within_entities: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('within_entities', 'withinEntities'), serialization_alias='withinEntities', default=None, description='Only these entities (their ids) or their parts, transitively: a mouse and its slices and their cells. Empty, any')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only entities whose kind is of these categories')
+    descended_from: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('descended_from', 'descendedFrom'), serialization_alias='descendedFrom', default=None, description="Only what was made from these entities (their ids), event after event: the slices of a mouse's brain, the slides they went onto, a pair's grandchildren. Not the entities themselves")
+    ancestors_of: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('ancestors_of', 'ancestorsOf'), serialization_alias='ancestorsOf', default=None, description="Only what these entities (their ids) were made from, event after event: a slide's sections, their brains, the mice. Not the entities themselves")
     part_of: 'PartOfInput | None' = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='Only the parts of this entity, transitively (not the entity itself)')
     in_sample: bool | None = Field(validation_alias=AliasChoices('in_sample', 'inSample'), serialization_alias='inSample', default=None, description='True: only entities part of a SPECIMEN, at any depth; false: only those part of none (with `category: [STRUCTURE]`, the structures nobody said a sample of)')
     project: 'InProjectInput | None' = Field(default=None, description='Only the entities of a project')
@@ -3455,6 +3536,8 @@ class EventFilter(BaseModel):
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     category: tuple[EventCategory, ...] | None = Field(default=None, description='Only events of these categories')
+    setups: tuple[ID, ...] | None = Field(default=None, description='Only events on one of these setups (their ids)')
+    setup_category: str | None = Field(validation_alias=AliasChoices('setup_category', 'setupCategory'), serialization_alias='setupCategory', default=None, description="Only events on a setup of this category: 'vibratome', 'confocal'")
     search: str | None = Field(default=None, description="Search its name and its protocol's (case-insensitive substring)")
     after: datetime | None = Field(default=None, description='Only events that started at or after this')
     before: datetime | None = Field(default=None, description='Only events that started at or before this')
@@ -4272,6 +4355,7 @@ class PartOfInput(BaseModel):
 class ParticipantInput(BaseModel):
     """An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`)"""
     role: str
+    amount: AmountInput | None = Field(default=None, description='(a QUANTIFIED kind) how much it used, in any unit of its dimension: 20 µl of a 1 ml stock')
     entity: ID | None = None
     parameters: Any | None = None
     kind: ID | None = Field(default=None, description="(OUT) a new entity's kind (its id)")
@@ -4279,6 +4363,8 @@ class ParticipantInput(BaseModel):
     name: str | None = None
     part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None)
     reference: str | None = None
+    key: str | None = Field(default=None, description="What `madeFrom` of the other participants names it by; unset, its entity's id. Give one to a new (OUT) participant to name it")
+    made_from: tuple[str, ...] | None = Field(validation_alias=AliasChoices('made_from', 'madeFrom'), serialization_alias='madeFrom', default=None, description='(OUT, THROUGH) the participants of this event it was made from, by key, instead of what its role says: the slices of two brains cut at once, the pups of an occurrence')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PhasorCalibrationInput(BaseModel):
@@ -4348,6 +4434,36 @@ class PinSceneSnapshotInput(BaseModel):
     """Input for pinning or unpinning a lens snapshot for quick access"""
     id: ID = Field(description='The ID of the snapshot to pin or unpin')
     pin: bool = Field(description='True to pin, false to unpin')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PlannedEventFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    id: ID | None = None
+    series: str | None = None
+    and_: 'PlannedEventFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'PlannedEventFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'PlannedEventFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    from_: datetime | None = Field(default=None, description='Only plans still running at or after this time')
+    to: datetime | None = Field(default=None, description='Only plans starting before this time')
+    status: tuple[PlanStatus, ...] | None = Field(default=None, description='Only plans in these states')
+    category: tuple[EventCategory, ...] | None = Field(default=None, description='Only plans of these categories')
+    assignees: tuple[ID, ...] | None = Field(default=None, description='Only plans assigned to these users')
+    setups: tuple[ID, ...] | None = Field(default=None, description='Only plans booked on these setups')
+    projects: tuple[ID, ...] | None = Field(default=None, description='Only plans of these projects')
+    protocols: tuple[ID, ...] | None = Field(default=None, description='Only plans following these protocols')
+    entities: tuple[ID, ...] | None = Field(default=None, description='Only plans involving one of these entities')
+    overdue: bool | None = Field(default=None, description='true: only plans still to do whose time is past; false: the others')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PlannedParticipantInput(BaseModel):
+    """Who or what a plan will involve: an entity that exists, or `count` of a kind still to be made"""
+    role: str = Field(description="Its role in the protocol; a planned measurement's targets: `target`")
+    entity: ID | None = None
+    kind: ID | None = None
+    count: Annotated[int | None, GraphQLDefault('1')] = None
+    'Default: 1'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class Pose3DInput(BaseModel):
@@ -4422,7 +4538,7 @@ class ProtocolFilter(BaseModel):
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     uses: KindCategory | None = Field(default=None, description='Only protocols with a role admitting kinds of this category (REAGENT: those using reagents)')
-    playable_by: ID | None = Field(validation_alias=AliasChoices('playable_by', 'playableBy'), serialization_alias='playableBy', default=None, description='Only protocols this entity can take part in: a declared role (ACTED_ON or APPLIED) admits its kind; the implicit `applied` role counts for REAGENT kinds')
+    playable_by: ID | None = Field(validation_alias=AliasChoices('playable_by', 'playableBy'), serialization_alias='playableBy', default=None, description='Only protocols this entity can take part in: a declared role (IN or THROUGH) admits its kind; the implicit `applied` role counts for REAGENT kinds')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ReadoutMeasureInput(BaseModel):
@@ -4459,9 +4575,11 @@ class RecordEventInput(BaseModel):
     start: datetime | None = Field(default=None, description="When it began; left out, a measurement spans its data's acquisition windows, anything else is unknown")
     end: datetime | None = None
     parameters: Any | None = None
-    participants: tuple[ParticipantInput, ...] | None = Field(default=None, description="Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else ACTED_ON")
+    participants: tuple[ParticipantInput, ...] | None = Field(default=None, description="Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else THROUGH; what it brought out is made from what went through it unless `madeFrom` says otherwise")
     measured: tuple[MeasuredInput, ...] | None = Field(default=None, description='(MEASUREMENT) The data it acquired, and of what')
     note: str | None = None
+    plan: ID | None = Field(default=None, description='The plan it does: linked, set DONE, and the plans after it moved to its time')
+    setup: ID | None = Field(default=None, description="The machine it happened on (a setup). Left out, a measurement takes the one its data's instrument is a revision of; another is refused")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordReadoutExportInput(BaseModel):
@@ -4469,6 +4587,14 @@ class RecordReadoutExportInput(BaseModel):
     readout: ID = Field(description='The readout version it read')
     table: ID = Field(description='The table it wrote')
     rows: int = Field(description='How many members it read')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RecordStockCheckInput(BaseModel):
+    """What someone found of a counted entity: later uses draw from it"""
+    entity: ID
+    amount: AmountInput
+    at: datetime | None = Field(default=None, description='When it was looked at; unset, now')
+    note: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RefreshUploadInput(BaseModel):
@@ -4596,7 +4722,7 @@ class RigStateInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RoleInput(BaseModel):
-    """A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many"""
+    """A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles"""
     key: str
     direction: RoleDirection | None = None
     kinds: tuple[ID, ...] | None = None
@@ -4606,6 +4732,7 @@ class RoleInput(BaseModel):
     'Default: 0'
     max: int | None = None
     parameters: tuple[ParameterInput, ...] | None = None
+    made_from: tuple[str, ...] | None = Field(validation_alias=AliasChoices('made_from', 'madeFrom'), serialization_alias='madeFrom', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RootFilter(BaseModel):
@@ -4736,6 +4863,31 @@ class SceneSnapshotInput(BaseModel):
     name: str | None = Field(default=None, description='The name of the snapshot')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class ScheduleStepInput(BaseModel):
+    """One step of a schedule"""
+    key: str = Field(description="What later steps' `after` names it by")
+    category: Annotated[EventCategory | None, GraphQLDefault('PROCEDURE')] = None
+    'Default: PROCEDURE'
+    protocol: ID | None = None
+    name: str | None = None
+    after: str | None = Field(default=None, description="An earlier step's key; null, the anchor (the start, or the event the entity was made by)")
+    offset_days: Annotated[float | None, GraphQLDefault('0.0')] = Field(validation_alias=AliasChoices('offset_days', 'offsetDays'), serialization_alias='offsetDays', default=None, description='Days after what it follows')
+    'Days after what it follows\nDefault: 0.0'
+    setup: ID | None = None
+    parameters: Any | None = None
+    participants: tuple['ScheduleStepParticipantInput', ...] | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ScheduleStepParticipantInput(BaseModel):
+    """Who or what a step involves: `subject` (the entity the schedule is applied to), or `kind` + `count` still to be made"""
+    role: str
+    subject: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
+    kind: ID | None = None
+    count: Annotated[int | None, GraphQLDefault('1')] = None
+    'Default: 1'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class SegmentationInput(BaseModel):
     """The values at the anchor's coordinates are a segmentation of this kind"""
     kind: SegmentationKind
@@ -4787,6 +4939,13 @@ class SetPartOfInput(BaseModel):
     part_of: ID = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', description='The one thing it is part of from now on')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class SetPlannedEventStatusInput(BaseModel):
+    """Skip or cancel a plan (with why), or open it again. Done is recording its event with `plan`"""
+    id: ID
+    status: PlanStatus
+    reason: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class SetPositionLabelInput(BaseModel):
     """Input for naming the positions a lens pins -- the way a lens is named"""
     lens: ID = Field(description='The lens whose pinned positions to name')
@@ -4807,6 +4966,16 @@ class SettingInput(BaseModel):
     number: float | None = None
     text: str | None = None
     flag: bool | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class SetupFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    and_: 'SetupFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'SetupFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'SetupFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ShapeLabelInput(BaseModel):
@@ -4980,7 +5149,7 @@ class UnderwentInput(BaseModel):
     role: str | None = None
     after: datetime | None = Field(default=None, description='Only events that started at or after this')
     before: datetime | None = Field(default=None, description='Only events that started before this (strictly)')
-    applied: EntityFilter | None = Field(default=None, description='Only events that applied (an APPLIED role) an entity matching this: a lot of a kind carrying Alexa 488')
+    applied: EntityFilter | None = Field(default=None, description='Only events that took in (an IN role) an entity matching this: a lot of a kind carrying Alexa 488')
     inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description='Count what an entity is part of: a cell was injected because its mouse was')
     'Count what an entity is part of: a cell was injected because its mouse was\nDefault: True'
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -5121,6 +5290,7 @@ class UpdateEventInput(BaseModel):
     parameters: Any | None = None
     participants: tuple[ParticipantInput, ...] | None = None
     note: str | None = None
+    setup: ID | None = Field(default=None, description="The machine it happened on; null, none. A measurement's must be its data's")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateFixtureLayerInput(BaseModel):
@@ -5205,6 +5375,21 @@ class UpdateNetworkLayerInput(BaseModel):
     order: int | None = Field(default=None, description='Explicit z-index for back-to-front compositing')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class UpdatePlannedEventInput(BaseModel):
+    """Edit an open plan: what it leaves out stays; moving it moves the plans after it"""
+    id: ID
+    name: str | None = None
+    start: datetime | None = None
+    end: datetime | None = None
+    parameters: Any | None = None
+    setup: ID | None = None
+    assignee: ID | None = None
+    note: str | None = None
+    offset_days: float | None = Field(validation_alias=AliasChoices('offset_days', 'offsetDays'), serialization_alias='offsetDays', default=None)
+    participants: tuple[PlannedParticipantInput, ...] | None = None
+    after_plan: ID | None = Field(validation_alias=AliasChoices('after_plan', 'afterPlan'), serialization_alias='afterPlan', default=None, description='Follow another plan from now on; null, follow nothing')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class UpdatePointLayerInput(BaseModel):
     """Retune a point layer after creation -- above all, switch or republish its colour picker"""
     id: ID
@@ -5269,6 +5454,14 @@ class UpdateSceneInput(BaseModel):
     background_color: tuple[float, ...] | None = Field(validation_alias=AliasChoices('background_color', 'backgroundColor'), serialization_alias='backgroundColor', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class UpdateScheduleTemplateInput(BaseModel):
+    """Edit a schedule; plans made from it stay as they are"""
+    id: ID
+    name: str | None = None
+    description: str | None = None
+    steps: tuple[ScheduleStepInput, ...] | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class UpdateSeriesChartLayerInput(BaseModel):
     """Retune a series: read another value column, or another table lens, against the chart's axis"""
     name: str | None = None
@@ -5286,6 +5479,14 @@ class UpdateSeriesChartLayerInput(BaseModel):
     id: ID
     lens: ID | None = None
     value_column: str | None = Field(validation_alias=AliasChoices('value_column', 'valueColumn'), serialization_alias='valueColumn', default=None)
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class UpdateSetupInput(BaseModel):
+    """Input for renaming or describing a setup. Unset fields stay"""
+    id: ID
+    name: str | None = None
+    category: str | None = None
+    description: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateSparseDatasetInput(BaseModel):
@@ -6892,21 +7093,42 @@ class ParticipantEntity(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
+class ParticipantMadeFromEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    model_config = ConfigDict(frozen=True)
+
+class ParticipantMadeFrom(BaseModel):
+    """An entity in a role of an event"""
+    typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
+    id: ID
+    role: str
+    entity: ParticipantMadeFromEntity
+    model_config = ConfigDict(frozen=True)
+
 class Participant(MikroFetchable, BaseModel):
     """An entity in a role of an event"""
     typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
     id: ID
     role: str
     direction: RoleDirection | None = Field(default=None)
-    'How it took part: ACTED_ON, APPLIED or OUT (brought out by the event)'
+    'How it took part: IN, THROUGH or OUT (made by the event)'
     parameters: Any
     "Its own parameter values (a reagent's volume); empty for a user blind to what was used"
+    amount: float | None = Field(default=None)
+    "(a QUANTIFIED kind) how much it used, in its kind's unit; null, not counted"
     entity: ParticipantEntity
+    made_from: tuple[ParticipantMadeFrom, ...] = Field(alias='madeFrom')
+    "(OUT, THROUGH) the participants of its event it was made from: a slice's brain, a pup's parents"
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for Participant"""
-        document = 'fragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  amount\n  entity {\n    id\n    name\n    __typename\n  }\n  madeFrom {\n    id\n    role\n    entity {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
         name = 'Participant'
         type = 'Participant'
 
@@ -7072,11 +7294,15 @@ class EntityGraphNode(MikroFetchable, BaseModel):
     '(EVENT) When it began'
     end: datetime | None = Field(default=None)
     '(EVENT) When it ended'
+    setup: ID | None = Field(default=None)
+    '(EVENT) The setup it happened on'
+    setup_name: str | None = Field(default=None, alias='setupName')
+    "(EVENT) Its setup's name: the vibratome, the confocal"
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for EntityGraphNode"""
-        document = 'fragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  __typename\n}'
+        document = 'fragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  __typename\n}'
         name = 'EntityGraphNode'
         type = 'EntityGraphNode'
 
@@ -7101,17 +7327,19 @@ class EntityGraphEdge(MikroFetchable, BaseModel):
     "(RELATION) The target's feature it ends at"
     role: str | None = Field(default=None)
     '(PARTICIPATES) The role'
+    source_role: str | None = Field(default=None, alias='sourceRole')
+    "(MADE_FROM) the role of what it was made from; `role` is the made thing's"
     direction: RoleDirection | None = Field(default=None)
     '(PARTICIPATES) How the role takes part'
     verb: InstanceVerb | None = Field(default=None)
     '(MENTIONS) MEASURES or MARKS'
     event: ID | None = Field(default=None)
-    '(RELATION) The event that shows it; (MENTIONS) the measurement that acquired it'
+    '(RELATION) The event that shows it; (MENTIONS) the measurement that acquired it; (MADE_FROM) the event that made it'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for EntityGraphEdge"""
-        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  direction\n  verb\n  event\n  __typename\n}'
+        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  direction\n  verb\n  event\n  __typename\n}'
         name = 'EntityGraphEdge'
         type = 'EntityGraphEdge'
 
@@ -8358,6 +8586,155 @@ class PhasorHistogram(MikroFetchable, BaseModel):
         name = 'PhasorHistogram'
         type = 'PhasorHistogram'
 
+class Setup(MikroFetchable, BaseModel):
+    """Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes"""
+    typename: Literal['Setup'] = Field(alias='__typename', default='Setup', exclude=True)
+    id: ID
+    name: str
+    'What the facility calls it'
+    category: str | None = Field(default=None)
+    "What kind of machine it is: 'vibratome', 'confocal'"
+    description: str | None = Field(default=None)
+    'Free text about it'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Setup"""
+        document = 'fragment Setup on Setup {\n  id\n  name\n  category\n  description\n  __typename\n}'
+        name = 'Setup'
+        type = 'Setup'
+
+class Stock(MikroFetchable, BaseModel):
+    """An estimate, not a count: what a counted entity probably has left"""
+    typename: Literal['Stock'] = Field(alias='__typename', default='Stock', exclude=True)
+    unit: str
+    'What its kind counts in'
+    amount: float | None = Field(default=None)
+    'What it had at `since`: its last check, else its starting amount; null, never said'
+    since: datetime
+    since_check: bool = Field(alias='sinceCheck')
+    "Whether `amount` is a stock check's, not its starting amount"
+    used: float
+    'What the uses since say they took'
+    uses: int
+    'Its uses since, in events'
+    uncounted_uses: int = Field(alias='uncountedUses')
+    'Uses that said no amount: the estimate leaves them out'
+    leftover: float | None = Field(default=None)
+    '`amount` less `used`; null, no amount to start from'
+    probably_empty: bool = Field(alias='probablyEmpty')
+    'Whether the leftover is gone: check it, it may be wrong'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Stock"""
+        document = 'fragment Stock on Stock {\n  unit\n  amount\n  since\n  sinceCheck\n  used\n  uses\n  uncountedUses\n  leftover\n  probablyEmpty\n  __typename\n}'
+        name = 'Stock'
+        type = 'Stock'
+
+class StockCheckEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    model_config = ConfigDict(frozen=True)
+
+class StockCheck(MikroFetchable, BaseModel):
+    """How much of a counted entity someone found there, and when: later uses draw from it"""
+    typename: Literal['StockCheck'] = Field(alias='__typename', default='StockCheck', exclude=True)
+    id: ID
+    amount: float
+    "In its kind's unit"
+    at: datetime
+    note: str | None = Field(default=None)
+    entity: StockCheckEntity
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for StockCheck"""
+        document = 'fragment StockCheck on StockCheck {\n  id\n  amount\n  at\n  note\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        name = 'StockCheck'
+        type = 'StockCheck'
+
+class PlannedParticipantEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    model_config = ConfigDict(frozen=True)
+
+class PlannedParticipantKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class PlannedParticipant(MikroFetchable, BaseModel):
+    """What a plan will involve: an entity, or a count of a kind still to be made"""
+    typename: Literal['PlannedParticipant'] = Field(alias='__typename', default='PlannedParticipant', exclude=True)
+    id: ID
+    role: str
+    count: int
+    entity: PlannedParticipantEntity | None = Field(default=None)
+    'One that exists'
+    kind: PlannedParticipantKind | None = Field(default=None)
+    'Of what still to be made: 4 slices'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for PlannedParticipant"""
+        document = 'fragment PlannedParticipant on PlannedParticipant {\n  id\n  role\n  count\n  entity {\n    id\n    name\n    __typename\n  }\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}'
+        name = 'PlannedParticipant'
+        type = 'PlannedParticipant'
+
+class ScheduleTemplateStepsParticipants(BaseModel):
+    """Who or what a schedule step involves"""
+    typename: Literal['ScheduleStepParticipant'] = Field(alias='__typename', default='ScheduleStepParticipant', exclude=True)
+    role: str
+    subject: bool
+    'The entity the schedule is applied to'
+    kind: ID | None = Field(default=None)
+    'Else a kind still to be made, `count` of it'
+    count: int
+    model_config = ConfigDict(frozen=True)
+
+class ScheduleTemplateSteps(BaseModel):
+    """One step of a schedule: a plan, timed after an earlier step or the anchor"""
+    typename: Literal['ScheduleStep'] = Field(alias='__typename', default='ScheduleStep', exclude=True)
+    key: str
+    category: EventCategory
+    protocol: ID | None = Field(default=None)
+    name: str | None = Field(default=None)
+    after: str | None = Field(default=None)
+    'The step it follows; null, the anchor (the start, or the event the entity was made by)'
+    offset_days: float = Field(alias='offsetDays')
+    setup: ID | None = Field(default=None)
+    parameters: Any
+    participants: tuple[ScheduleTemplateStepsParticipants, ...]
+    model_config = ConfigDict(frozen=True)
+
+class ScheduleTemplate(MikroFetchable, BaseModel):
+    """A reusable experiment timeline: `applySchedule` makes it each entity's chain of plans"""
+    typename: Literal['ScheduleTemplate'] = Field(alias='__typename', default='ScheduleTemplate', exclude=True)
+    id: ID
+    name: str
+    description: str | None = Field(default=None)
+    steps: tuple[ScheduleTemplateSteps, ...]
+    'Its steps, in order'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ScheduleTemplate"""
+        document = 'fragment ScheduleTemplate on ScheduleTemplate {\n  id\n  name\n  description\n  steps {\n    key\n    category\n    protocol\n    name\n    after\n    offsetDays\n    setup\n    parameters\n    participants {\n      role\n      subject\n      kind\n      count\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'ScheduleTemplate'
+        type = 'ScheduleTemplate'
+
 class ReadoutMeasure(MikroFetchable, BaseModel):
     """One measure of a readout (or a kind's default): what it reads, on which feature, and how it makes one value"""
     typename: Literal['ReadoutMeasure'] = Field(alias='__typename', default='ReadoutMeasure', exclude=True)
@@ -9122,6 +9499,8 @@ class ProtocolRoles(BaseModel):
     typename: Literal['ProtocolRole'] = Field(alias='__typename', default='ProtocolRole', exclude=True)
     key: str
     direction: RoleDirection
+    made_from: tuple[str, ...] = Field(alias='madeFrom')
+    '(OUT, THROUGH) the roles it is made from, by key'
     kinds: tuple[ProtocolRolesKinds, ...]
     'The kinds it admits; with `categories` empty, any'
     categories: tuple[KindCategory, ...]
@@ -9162,7 +9541,7 @@ class Protocol(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Protocol"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
         name = 'Protocol'
         type = 'Protocol'
 
@@ -9213,6 +9592,16 @@ class EventProtocolVersion(BaseModel):
     '1 for the protocol as made, then one up per save'
     model_config = ConfigDict(frozen=True)
 
+class EventSetup(BaseModel):
+    """Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes"""
+    typename: Literal['Setup'] = Field(alias='__typename', default='Setup', exclude=True)
+    id: ID
+    name: str
+    'What the facility calls it'
+    category: str | None = Field(default=None)
+    "What kind of machine it is: 'vibratome', 'confocal'"
+    model_config = ConfigDict(frozen=True)
+
 class Event(MikroFetchable, BaseModel):
     """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
     __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
@@ -9235,15 +9624,17 @@ class Event(MikroFetchable, BaseModel):
     'One up per edit: send it with an edit, which is refused if it moved'
     parameters: Any
     'Its parameter values, keyed as the protocol declares them; empty for a user blind to what was used'
+    setup: EventSetup | None = Field(default=None)
+    'The machine it happened on: the vibratome, the confocal'
     participants: tuple[Participant, ...]
-    'Who took part, in which role (never in a measurement); APPLIED roles withheld from a user blind to what was used'
+    'Who took part, in which role (never in a measurement); IN roles withheld from a user blind to what was used'
     measured: tuple[InstanceMention, ...]
     '(MEASUREMENT) The data it acquired, of what and where: its MEASURES mentions'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for Event"""
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  amount\n  entity {\n    id\n    name\n    __typename\n  }\n  madeFrom {\n    id\n    role\n    entity {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  setup {\n    id\n    name\n    category\n    __typename\n  }\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}'
         name = 'Event'
         type = 'Event'
 
@@ -9409,7 +9800,7 @@ class EntityGraph(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for EntityGraph"""
-        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}'
         name = 'EntityGraph'
         type = 'EntityGraph'
 
@@ -9592,6 +9983,89 @@ class AnnotationLens(MikroFetchable, BaseModel):
         document = 'fragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment AnnotationLens on AnnotationLens {\n  descriptors\n  id\n  name\n  kind\n  annotationCollection {\n    id\n    name\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}'
         name = 'AnnotationLens'
         type = 'AnnotationLens'
+
+class PlannedEventProtocol(BaseModel):
+    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
+    __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
+    typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class PlannedEventSetup(BaseModel):
+    """Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes"""
+    typename: Literal['Setup'] = Field(alias='__typename', default='Setup', exclude=True)
+    id: ID
+    name: str
+    'What the facility calls it'
+    model_config = ConfigDict(frozen=True)
+
+class PlannedEventAssignee(BaseModel):
+    """A user account. The sub is the stable subject identifier from the identity provider; creator and assigner fields across the API reference this type."""
+    typename: Literal['User'] = Field(alias='__typename', default='User', exclude=True)
+    id: ID
+    sub: str
+    model_config = ConfigDict(frozen=True)
+
+class PlannedEventEvent(BaseModel):
+    """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
+    __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
+    typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class PlannedEventAfterPlan(BaseModel):
+    """An event still to happen, on the lab calendar. Recording an event with `plan` does it"""
+    typename: Literal['PlannedEvent'] = Field(alias='__typename', default='PlannedEvent', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class PlannedEventAfterEvent(BaseModel):
+    """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
+    __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
+    typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class PlannedEvent(MikroFetchable, BaseModel):
+    """An event still to happen, on the lab calendar. Recording an event with `plan` does it"""
+    typename: Literal['PlannedEvent'] = Field(alias='__typename', default='PlannedEvent', exclude=True)
+    id: ID
+    category: EventCategory
+    status: PlanStatus
+    name: str | None = Field(default=None)
+    start: datetime
+    end: datetime | None = Field(default=None)
+    parameters: Any
+    'Values its event will start from'
+    note: str | None = Field(default=None)
+    reason: str | None = Field(default=None)
+    'Why it was skipped or cancelled'
+    series: ID | None = Field(default=None)
+    'Shared by the plans of one repeat'
+    offset_days: float | None = Field(default=None, alias='offsetDays')
+    'Days after what it follows it starts'
+    overdue: bool
+    'Still to do, and its time is past'
+    protocol: PlannedEventProtocol | None = Field(default=None)
+    setup: PlannedEventSetup | None = Field(default=None)
+    'The machine it is booked on'
+    assignee: PlannedEventAssignee | None = Field(default=None)
+    'Who will do it'
+    event: PlannedEventEvent | None = Field(default=None)
+    'The event that did it'
+    after_plan: PlannedEventAfterPlan | None = Field(default=None, alias='afterPlan')
+    'The plan it follows: it starts `offsetDays` after that one (its event, once done)'
+    after_event: PlannedEventAfterEvent | None = Field(default=None, alias='afterEvent')
+    'The event it follows: it starts `offsetDays` after'
+    participants: tuple[PlannedParticipant, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for PlannedEvent"""
+        document = 'fragment PlannedParticipant on PlannedParticipant {\n  id\n  role\n  count\n  entity {\n    id\n    name\n    __typename\n  }\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment PlannedEvent on PlannedEvent {\n  id\n  category\n  status\n  name\n  start\n  end\n  parameters\n  note\n  reason\n  series\n  offsetDays\n  overdue\n  protocol {\n    id\n    name\n    __typename\n  }\n  setup {\n    id\n    name\n    __typename\n  }\n  assignee {\n    id\n    sub\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  afterPlan {\n    id\n    __typename\n  }\n  afterEvent {\n    id\n    __typename\n  }\n  participants {\n    ...PlannedParticipant\n    __typename\n  }\n  __typename\n}'
+        name = 'PlannedEvent'
+        type = 'PlannedEvent'
 
 class ReadoutPageReadout(BaseModel):
     """One version of a project's readout: its rows (a slot's members) and its measures. Values are read, never stored"""
@@ -12311,7 +12785,7 @@ class CreateProtocolMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class DeleteProtocolMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12337,7 +12811,7 @@ class RecordEventMutation(BaseModel):
 
     class Meta:
         """Meta class for RecordEvent """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation RecordEvent($input: RecordEventInput!) {\n  recordEvent(input: $input) {\n    ...Event\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  amount\n  entity {\n    id\n    name\n    __typename\n  }\n  madeFrom {\n    id\n    role\n    entity {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  setup {\n    id\n    name\n    category\n    __typename\n  }\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation RecordEvent($input: RecordEventInput!) {\n  recordEvent(input: $input) {\n    ...Event\n    __typename\n  }\n}'
 
 class UpdateEventMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12350,7 +12824,7 @@ class UpdateEventMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEvent """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateEvent($input: UpdateEventInput!) {\n  updateEvent(input: $input) {\n    ...Event\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  amount\n  entity {\n    id\n    name\n    __typename\n  }\n  madeFrom {\n    id\n    role\n    entity {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  setup {\n    id\n    name\n    category\n    __typename\n  }\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateEvent($input: UpdateEventInput!) {\n  updateEvent(input: $input) {\n    ...Event\n    __typename\n  }\n}'
 
 class DeleteEventMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12454,7 +12928,7 @@ class UpdateProtocolMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocol($input: UpdateProtocolInput!) {\n  updateProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocol($input: UpdateProtocolInput!) {\n  updateProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class PinProjectMutationPinProject(BaseModel):
     """One piece of work, such as a study: the entities added to it, and everything they are made of"""
@@ -13445,6 +13919,162 @@ class CreatePhasorCalibrationMutation(BaseModel):
     class Meta:
         """Meta class for CreatePhasorCalibration """
         document = 'fragment PhasorCalibration on PhasorCalibration {\n  id\n  axis\n  harmonic\n  phaseOffset\n  modulationFactor\n  reference\n  __typename\n}\n\nmutation CreatePhasorCalibration($input: CreatePhasorCalibrationInput!) {\n  createPhasorCalibration(input: $input) {\n    ...PhasorCalibration\n    __typename\n  }\n}'
+
+class CreateSetupMutation(BaseModel):
+    """No documentation found for this operation."""
+    create_setup: Setup = Field(alias='createSetup')
+    "Make a setup -- a physical setup whose instruments are revisions of each other, e.g. 'Prisma, room 0.12' -- and group instruments in it"
+
+    class Arguments(BaseModel):
+        """Arguments for CreateSetup """
+        input: CreateSetupInput
+
+    class Meta:
+        """Meta class for CreateSetup """
+        document = 'fragment Setup on Setup {\n  id\n  name\n  category\n  description\n  __typename\n}\n\nmutation CreateSetup($input: CreateSetupInput!) {\n  createSetup(input: $input) {\n    ...Setup\n    __typename\n  }\n}'
+
+class UpdateSetupMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_setup: Setup = Field(alias='updateSetup')
+    'Rename or describe a setup'
+
+    class Arguments(BaseModel):
+        """Arguments for UpdateSetup """
+        input: UpdateSetupInput
+
+    class Meta:
+        """Meta class for UpdateSetup """
+        document = 'fragment Setup on Setup {\n  id\n  name\n  category\n  description\n  __typename\n}\n\nmutation UpdateSetup($input: UpdateSetupInput!) {\n  updateSetup(input: $input) {\n    ...Setup\n    __typename\n  }\n}'
+
+class RecordStockCheckMutation(BaseModel):
+    """No documentation found for this operation."""
+    record_stock_check: StockCheck = Field(alias='recordStockCheck')
+    'Record how much of a counted entity is there: its stock estimate starts again from it'
+
+    class Arguments(BaseModel):
+        """Arguments for RecordStockCheck """
+        input: RecordStockCheckInput
+
+    class Meta:
+        """Meta class for RecordStockCheck """
+        document = 'fragment StockCheck on StockCheck {\n  id\n  amount\n  at\n  note\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nmutation RecordStockCheck($input: RecordStockCheckInput!) {\n  recordStockCheck(input: $input) {\n    ...StockCheck\n    __typename\n  }\n}'
+
+class DeleteStockCheckMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_stock_check: ID = Field(alias='deleteStockCheck')
+    'Delete a stock check'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteStockCheck """
+        input: DeleteStockCheckInput
+
+    class Meta:
+        """Meta class for DeleteStockCheck """
+        document = 'mutation DeleteStockCheck($input: DeleteStockCheckInput!) {\n  deleteStockCheck(input: $input)\n}'
+
+class CreatePlannedEventMutation(BaseModel):
+    """No documentation found for this operation."""
+    create_planned_event: tuple[PlannedEvent, ...] = Field(alias='createPlannedEvent')
+    'Plan an event on the lab calendar, or a repeat of them'
+
+    class Arguments(BaseModel):
+        """Arguments for CreatePlannedEvent """
+        input: CreatePlannedEventInput
+
+    class Meta:
+        """Meta class for CreatePlannedEvent """
+        document = 'fragment PlannedParticipant on PlannedParticipant {\n  id\n  role\n  count\n  entity {\n    id\n    name\n    __typename\n  }\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment PlannedEvent on PlannedEvent {\n  id\n  category\n  status\n  name\n  start\n  end\n  parameters\n  note\n  reason\n  series\n  offsetDays\n  overdue\n  protocol {\n    id\n    name\n    __typename\n  }\n  setup {\n    id\n    name\n    __typename\n  }\n  assignee {\n    id\n    sub\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  afterPlan {\n    id\n    __typename\n  }\n  afterEvent {\n    id\n    __typename\n  }\n  participants {\n    ...PlannedParticipant\n    __typename\n  }\n  __typename\n}\n\nmutation CreatePlannedEvent($input: CreatePlannedEventInput!) {\n  createPlannedEvent(input: $input) {\n    ...PlannedEvent\n    __typename\n  }\n}'
+
+class UpdatePlannedEventMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_planned_event: PlannedEvent = Field(alias='updatePlannedEvent')
+    'Edit an open plan; the plans after it move with it'
+
+    class Arguments(BaseModel):
+        """Arguments for UpdatePlannedEvent """
+        input: UpdatePlannedEventInput
+
+    class Meta:
+        """Meta class for UpdatePlannedEvent """
+        document = 'fragment PlannedParticipant on PlannedParticipant {\n  id\n  role\n  count\n  entity {\n    id\n    name\n    __typename\n  }\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment PlannedEvent on PlannedEvent {\n  id\n  category\n  status\n  name\n  start\n  end\n  parameters\n  note\n  reason\n  series\n  offsetDays\n  overdue\n  protocol {\n    id\n    name\n    __typename\n  }\n  setup {\n    id\n    name\n    __typename\n  }\n  assignee {\n    id\n    sub\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  afterPlan {\n    id\n    __typename\n  }\n  afterEvent {\n    id\n    __typename\n  }\n  participants {\n    ...PlannedParticipant\n    __typename\n  }\n  __typename\n}\n\nmutation UpdatePlannedEvent($input: UpdatePlannedEventInput!) {\n  updatePlannedEvent(input: $input) {\n    ...PlannedEvent\n    __typename\n  }\n}'
+
+class SetPlannedEventStatusMutation(BaseModel):
+    """No documentation found for this operation."""
+    set_planned_event_status: PlannedEvent = Field(alias='setPlannedEventStatus')
+    'Skip, cancel or reopen a plan'
+
+    class Arguments(BaseModel):
+        """Arguments for SetPlannedEventStatus """
+        input: SetPlannedEventStatusInput
+
+    class Meta:
+        """Meta class for SetPlannedEventStatus """
+        document = 'fragment PlannedParticipant on PlannedParticipant {\n  id\n  role\n  count\n  entity {\n    id\n    name\n    __typename\n  }\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment PlannedEvent on PlannedEvent {\n  id\n  category\n  status\n  name\n  start\n  end\n  parameters\n  note\n  reason\n  series\n  offsetDays\n  overdue\n  protocol {\n    id\n    name\n    __typename\n  }\n  setup {\n    id\n    name\n    __typename\n  }\n  assignee {\n    id\n    sub\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  afterPlan {\n    id\n    __typename\n  }\n  afterEvent {\n    id\n    __typename\n  }\n  participants {\n    ...PlannedParticipant\n    __typename\n  }\n  __typename\n}\n\nmutation SetPlannedEventStatus($input: SetPlannedEventStatusInput!) {\n  setPlannedEventStatus(input: $input) {\n    ...PlannedEvent\n    __typename\n  }\n}'
+
+class DeletePlannedEventMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_planned_event: ID = Field(alias='deletePlannedEvent')
+    'Delete a plan'
+
+    class Arguments(BaseModel):
+        """Arguments for DeletePlannedEvent """
+        input: DeletePlannedEventInput
+
+    class Meta:
+        """Meta class for DeletePlannedEvent """
+        document = 'mutation DeletePlannedEvent($input: DeletePlannedEventInput!) {\n  deletePlannedEvent(input: $input)\n}'
+
+class CreateScheduleTemplateMutation(BaseModel):
+    """No documentation found for this operation."""
+    create_schedule_template: ScheduleTemplate = Field(alias='createScheduleTemplate')
+    'Make a reusable experiment timeline'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateScheduleTemplate """
+        input: CreateScheduleTemplateInput
+
+    class Meta:
+        """Meta class for CreateScheduleTemplate """
+        document = 'fragment ScheduleTemplate on ScheduleTemplate {\n  id\n  name\n  description\n  steps {\n    key\n    category\n    protocol\n    name\n    after\n    offsetDays\n    setup\n    parameters\n    participants {\n      role\n      subject\n      kind\n      count\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation CreateScheduleTemplate($input: CreateScheduleTemplateInput!) {\n  createScheduleTemplate(input: $input) {\n    ...ScheduleTemplate\n    __typename\n  }\n}'
+
+class UpdateScheduleTemplateMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_schedule_template: ScheduleTemplate = Field(alias='updateScheduleTemplate')
+    'Edit a schedule; plans made from it stay'
+
+    class Arguments(BaseModel):
+        """Arguments for UpdateScheduleTemplate """
+        input: UpdateScheduleTemplateInput
+
+    class Meta:
+        """Meta class for UpdateScheduleTemplate """
+        document = 'fragment ScheduleTemplate on ScheduleTemplate {\n  id\n  name\n  description\n  steps {\n    key\n    category\n    protocol\n    name\n    after\n    offsetDays\n    setup\n    parameters\n    participants {\n      role\n      subject\n      kind\n      count\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateScheduleTemplate($input: UpdateScheduleTemplateInput!) {\n  updateScheduleTemplate(input: $input) {\n    ...ScheduleTemplate\n    __typename\n  }\n}'
+
+class DeleteScheduleTemplateMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_schedule_template: ID = Field(alias='deleteScheduleTemplate')
+    'Delete a schedule; plans made from it stay'
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteScheduleTemplate """
+        input: DeleteScheduleTemplateInput
+
+    class Meta:
+        """Meta class for DeleteScheduleTemplate """
+        document = 'mutation DeleteScheduleTemplate($input: DeleteScheduleTemplateInput!) {\n  deleteScheduleTemplate(input: $input)\n}'
+
+class ApplyScheduleMutation(BaseModel):
+    """No documentation found for this operation."""
+    apply_schedule: tuple[PlannedEvent, ...] = Field(alias='applySchedule')
+    "Plan a schedule's steps for each of these entities"
+
+    class Arguments(BaseModel):
+        """Arguments for ApplySchedule """
+        input: ApplyScheduleInput
+
+    class Meta:
+        """Meta class for ApplySchedule """
+        document = 'fragment PlannedParticipant on PlannedParticipant {\n  id\n  role\n  count\n  entity {\n    id\n    name\n    __typename\n  }\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment PlannedEvent on PlannedEvent {\n  id\n  category\n  status\n  name\n  start\n  end\n  parameters\n  note\n  reason\n  series\n  offsetDays\n  overdue\n  protocol {\n    id\n    name\n    __typename\n  }\n  setup {\n    id\n    name\n    __typename\n  }\n  assignee {\n    id\n    sub\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  afterPlan {\n    id\n    __typename\n  }\n  afterEvent {\n    id\n    __typename\n  }\n  participants {\n    ...PlannedParticipant\n    __typename\n  }\n  __typename\n}\n\nmutation ApplySchedule($input: ApplyScheduleInput!) {\n  applySchedule(input: $input) {\n    ...PlannedEvent\n    __typename\n  }\n}'
 
 class RecordReadoutExportMutationRecordReadoutExportReadout(BaseModel):
     """One version of a project's readout: its rows (a slot's members) and its measures. Values are read, never stored"""
@@ -15751,7 +16381,7 @@ class EntityHistoryQuery(BaseModel):
 
     class Meta:
         """Meta class for EntityHistory """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityHistory($id: ID!, $inherited: Boolean! = true) {\n  entity(id: $id) {\n    history(inherited: $inherited) {\n      role\n      parameters\n      event {\n        ...Event\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  amount\n  entity {\n    id\n    name\n    __typename\n  }\n  madeFrom {\n    id\n    role\n    entity {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  setup {\n    id\n    name\n    category\n    __typename\n  }\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityHistory($id: ID!, $inherited: Boolean! = true) {\n  entity(id: $id) {\n    history(inherited: $inherited) {\n      role\n      parameters\n      event {\n        ...Event\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}'
 
 class EntityScalarsQueryEntity(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -15814,7 +16444,7 @@ class GetProtocolQuery(BaseModel):
 
     class Meta:
         """Meta class for GetProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocol($id: ID!) {\n  protocol(id: $id) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocol($id: ID!) {\n  protocol(id: $id) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class ListProtocolsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15828,7 +16458,7 @@ class ListProtocolsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListProtocols """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class SearchProtocolsQueryOptions(BaseModel):
     """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
@@ -15864,7 +16494,7 @@ class GetEventQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEvent """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery GetEvent($id: ID!) {\n  event(id: $id) {\n    ...Event\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  amount\n  entity {\n    id\n    name\n    __typename\n  }\n  madeFrom {\n    id\n    role\n    entity {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  setup {\n    id\n    name\n    category\n    __typename\n  }\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery GetEvent($id: ID!) {\n  event(id: $id) {\n    ...Event\n    __typename\n  }\n}'
 
 class ListEventsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15878,7 +16508,7 @@ class ListEventsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEvents """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery ListEvents($filters: EventFilter, $pagination: OffsetPaginationInput) {\n  events(filters: $filters, pagination: $pagination) {\n    ...Event\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  amount\n  entity {\n    id\n    name\n    __typename\n  }\n  madeFrom {\n    id\n    role\n    entity {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  setup {\n    id\n    name\n    category\n    __typename\n  }\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery ListEvents($filters: EventFilter, $pagination: OffsetPaginationInput) {\n  events(filters: $filters, pagination: $pagination) {\n    ...Event\n    __typename\n  }\n}'
 
 class GetProjectQuery(BaseModel):
     """No documentation found for this operation."""
@@ -16029,7 +16659,7 @@ class EntityMeasurementsQuery(BaseModel):
 
     class Meta:
         """Meta class for EntityMeasurements """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {\n  entity(id: $id) {\n    measurements(inherited: $inherited, parts: $parts) {\n      ...Event\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  amount\n  entity {\n    id\n    name\n    __typename\n  }\n  madeFrom {\n    id\n    role\n    entity {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  setup {\n    id\n    name\n    category\n    __typename\n  }\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {\n  entity(id: $id) {\n    measurements(inherited: $inherited, parts: $parts) {\n      ...Event\n      __typename\n    }\n    __typename\n  }\n}'
 
 class ChannelLabellingQueryChannelLabellingEntities(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -16290,7 +16920,7 @@ class GetEntityGraphQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntityGraph """
-        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}\n\nquery GetEntityGraph($start: EntityGraphRootInput!, $depth: Int! = 2, $limit: Int! = 300, $fanout: Int! = 50, $include: [EntityGraphEdgeKind!]) {\n  entityGraph(\n    start: $start\n    depth: $depth\n    limit: $limit\n    fanout: $fanout\n    include: $include\n  ) {\n    ...EntityGraph\n    __typename\n  }\n}'
+        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}\n\nquery GetEntityGraph($start: EntityGraphRootInput!, $depth: Int! = 2, $limit: Int! = 300, $fanout: Int! = 50, $include: [EntityGraphEdgeKind!]) {\n  entityGraph(\n    start: $start\n    depth: $depth\n    limit: $limit\n    fanout: $fanout\n    include: $include\n  ) {\n    ...EntityGraph\n    __typename\n  }\n}'
 
 class GetFileQuery(BaseModel):
     """No documentation found for this operation."""
@@ -17474,6 +18104,84 @@ class SearchNetworkCollectionsQuery(BaseModel):
     class Meta:
         """Meta class for SearchNetworkCollections """
         document = 'query SearchNetworkCollections($search: String, $values: [ID!], $limit: Int, $offset: Int = 0) {\n  options: networkCollections(\n    filters: { search: $search, ids: $values }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label\n    __typename\n  }\n}'
+
+class GetStockQueryEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    stock: Stock | None = Field(default=None)
+    '(a QUANTIFIED kind) how much is probably left: its last stock check, else its starting amount, less the uses recorded since; null, it is not counted'
+    stock_checks: tuple[StockCheck, ...] = Field(alias='stockChecks')
+    'Its stock checks, newest first'
+    model_config = ConfigDict(frozen=True)
+
+class GetStockQuery(BaseModel):
+    """No documentation found for this operation."""
+    entity: GetStockQueryEntity
+    'Get an entity by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetStock """
+        id: ID
+
+    class Meta:
+        """Meta class for GetStock """
+        document = 'fragment Stock on Stock {\n  unit\n  amount\n  since\n  sinceCheck\n  used\n  uses\n  uncountedUses\n  leftover\n  probablyEmpty\n  __typename\n}\n\nfragment StockCheck on StockCheck {\n  id\n  amount\n  at\n  note\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nquery GetStock($id: ID!) {\n  entity(id: $id) {\n    id\n    stock {\n      ...Stock\n      __typename\n    }\n    stockChecks {\n      ...StockCheck\n      __typename\n    }\n    __typename\n  }\n}'
+
+class ListSetupsQuery(BaseModel):
+    """No documentation found for this operation."""
+    setups: tuple[Setup, ...]
+    'List setups (instruments grouped as revisions of one physical setup)'
+
+    class Arguments(BaseModel):
+        """Arguments for ListSetups """
+        filters: SetupFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListSetups """
+        document = 'fragment Setup on Setup {\n  id\n  name\n  category\n  description\n  __typename\n}\n\nquery ListSetups($filters: SetupFilter, $pagination: OffsetPaginationInput) {\n  setups(filters: $filters, pagination: $pagination) {\n    ...Setup\n    __typename\n  }\n}'
+
+class GetPlannedEventQuery(BaseModel):
+    """No documentation found for this operation."""
+    planned_event: PlannedEvent = Field(alias='plannedEvent')
+    'Get a plan by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetPlannedEvent """
+        id: ID
+
+    class Meta:
+        """Meta class for GetPlannedEvent """
+        document = 'fragment PlannedParticipant on PlannedParticipant {\n  id\n  role\n  count\n  entity {\n    id\n    name\n    __typename\n  }\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment PlannedEvent on PlannedEvent {\n  id\n  category\n  status\n  name\n  start\n  end\n  parameters\n  note\n  reason\n  series\n  offsetDays\n  overdue\n  protocol {\n    id\n    name\n    __typename\n  }\n  setup {\n    id\n    name\n    __typename\n  }\n  assignee {\n    id\n    sub\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  afterPlan {\n    id\n    __typename\n  }\n  afterEvent {\n    id\n    __typename\n  }\n  participants {\n    ...PlannedParticipant\n    __typename\n  }\n  __typename\n}\n\nquery GetPlannedEvent($id: ID!) {\n  plannedEvent(id: $id) {\n    ...PlannedEvent\n    __typename\n  }\n}'
+
+class ListPlannedEventsQuery(BaseModel):
+    """ The lab calendar, soonest first."""
+    planned_events: tuple[PlannedEvent, ...] = Field(alias='plannedEvents')
+    'The lab calendar: plans, soonest first unless ordered otherwise'
+
+    class Arguments(BaseModel):
+        """Arguments for ListPlannedEvents """
+        filters: PlannedEventFilter | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ListPlannedEvents """
+        document = 'fragment PlannedParticipant on PlannedParticipant {\n  id\n  role\n  count\n  entity {\n    id\n    name\n    __typename\n  }\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment PlannedEvent on PlannedEvent {\n  id\n  category\n  status\n  name\n  start\n  end\n  parameters\n  note\n  reason\n  series\n  offsetDays\n  overdue\n  protocol {\n    id\n    name\n    __typename\n  }\n  setup {\n    id\n    name\n    __typename\n  }\n  assignee {\n    id\n    sub\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  afterPlan {\n    id\n    __typename\n  }\n  afterEvent {\n    id\n    __typename\n  }\n  participants {\n    ...PlannedParticipant\n    __typename\n  }\n  __typename\n}\n\nquery ListPlannedEvents($filters: PlannedEventFilter, $pagination: OffsetPaginationInput) {\n  plannedEvents(filters: $filters, pagination: $pagination) {\n    ...PlannedEvent\n    __typename\n  }\n}'
+
+class ListScheduleTemplatesQuery(BaseModel):
+    """No documentation found for this operation."""
+    schedule_templates: tuple[ScheduleTemplate, ...] = Field(alias='scheduleTemplates')
+    'Reusable experiment timelines'
+
+    class Arguments(BaseModel):
+        """Arguments for ListScheduleTemplates """
+        pass
+
+    class Meta:
+        """Meta class for ListScheduleTemplates """
+        document = 'fragment ScheduleTemplate on ScheduleTemplate {\n  id\n  name\n  description\n  steps {\n    key\n    category\n    protocol\n    name\n    after\n    offsetDays\n    setup\n    parameters\n    participants {\n      role\n      subject\n      kind\n      count\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery ListScheduleTemplates {\n  scheduleTemplates {\n    ...ScheduleTemplate\n    __typename\n  }\n}'
 
 class ReadoutTableQuery(BaseModel):
     """ A project's readout read now, a page at a time: `after` the last entity of the page before, at one `version`."""
@@ -23051,7 +23759,7 @@ Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
+    roles: A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles (required) (list)
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -23084,7 +23792,7 @@ Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
+    roles: A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles (required) (list)
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -23144,7 +23852,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteProtocolMutation, variables, task=task).delete_protocol
 
-    async def arecord_event(self, category: EventCategory | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
+    async def arecord_event(self, category: EventCategory | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, plan: IDCoercible | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
         """RecordEvent 
 
 Record a procedure (its participants and the entities it brought out), a measurement (the data it acquired, and of what) or an occurrence
@@ -23156,9 +23864,11 @@ Args:
     start: When it began; left out, a measurement spans its data's acquisition windows, anything else is unknown
     end: Date with time (isoformat)
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    participants: Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else ACTED_ON
+    participants: Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else THROUGH; what it brought out is made from what went through it unless `madeFrom` says otherwise
     measured: (MEASUREMENT) The data it acquired, and of what
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    plan: The plan it does: linked, set DONE, and the plans after it moved to its time
+    setup: The machine it happened on (a setup). Left out, a measurement takes the one its data's instrument is a revision of; another is refused
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -23184,10 +23894,14 @@ Returns:
             _input['measured'] = measured
         if note is not UNSET:
             _input['note'] = note
+        if plan is not UNSET:
+            _input['plan'] = plan
+        if setup is not UNSET:
+            _input['setup'] = setup
         variables['input'] = _input
         return (await self.aexecute(RecordEventMutation, variables, task=task)).record_event
 
-    def record_event(self, category: EventCategory | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
+    def record_event(self, category: EventCategory | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, plan: IDCoercible | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
         """RecordEvent 
 
 Record a procedure (its participants and the entities it brought out), a measurement (the data it acquired, and of what) or an occurrence
@@ -23199,9 +23913,11 @@ Args:
     start: When it began; left out, a measurement spans its data's acquisition windows, anything else is unknown
     end: Date with time (isoformat)
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    participants: Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else ACTED_ON
+    participants: Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else THROUGH; what it brought out is made from what went through it unless `madeFrom` says otherwise
     measured: (MEASUREMENT) The data it acquired, and of what
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    plan: The plan it does: linked, set DONE, and the plans after it moved to its time
+    setup: The machine it happened on (a setup). Left out, a measurement takes the one its data's instrument is a revision of; another is refused
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -23227,10 +23943,14 @@ Returns:
             _input['measured'] = measured
         if note is not UNSET:
             _input['note'] = note
+        if plan is not UNSET:
+            _input['plan'] = plan
+        if setup is not UNSET:
+            _input['setup'] = setup
         variables['input'] = _input
         return self.execute(RecordEventMutation, variables, task=task).record_event
 
-    async def aupdate_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
+    async def aupdate_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
         """UpdateEvent 
 
 Edit an event in place; its history keeps what it was
@@ -23245,6 +23965,7 @@ Args:
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    setup: The machine it happened on; null, none. A measurement's must be its data's
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -23269,10 +23990,12 @@ Returns:
             _input['participants'] = participants
         if note is not UNSET:
             _input['note'] = note
+        if setup is not UNSET:
+            _input['setup'] = setup
         variables['input'] = _input
         return (await self.aexecute(UpdateEventMutation, variables, task=task)).update_event
 
-    def update_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
+    def update_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
         """UpdateEvent 
 
 Edit an event in place; its history keeps what it was
@@ -23287,6 +24010,7 @@ Args:
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    setup: The machine it happened on; null, none. A measurement's must be its data's
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -23311,6 +24035,8 @@ Returns:
             _input['participants'] = participants
         if note is not UNSET:
             _input['note'] = note
+        if setup is not UNSET:
+            _input['setup'] = setup
         variables['input'] = _input
         return self.execute(UpdateEventMutation, variables, task=task).update_event
 
@@ -23662,7 +24388,7 @@ Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
+    roles: A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles (required) (list)
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -23701,7 +24427,7 @@ Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    roles: A role events fill: what is acted on (ACTED_ON), applied (APPLIED) or comes out (OUT), of which kinds, how many (required) (list)
+    roles: A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles (required) (list)
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -27715,6 +28441,702 @@ Returns:
             _input['axisAnchors'] = axis_anchors
         variables['input'] = _input
         return self.execute(CreatePhasorCalibrationMutation, variables, task=task).create_phasor_calibration
+
+    async def acreate_setup(self, name: str, category: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, instruments: Iterable[IDCoercible] | UnsetType=UNSET, task: TaskLike | None=None) -> Setup:
+        """CreateSetup 
+
+Make a setup -- a physical setup whose instruments are revisions of each other, e.g. 'Prisma, room 0.12' -- and group instruments in it
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    category: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    instruments: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Setup
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if category is not UNSET:
+            _input['category'] = category
+        if description is not UNSET:
+            _input['description'] = description
+        if instruments is not UNSET:
+            _input['instruments'] = instruments
+        variables['input'] = _input
+        return (await self.aexecute(CreateSetupMutation, variables, task=task)).create_setup
+
+    def create_setup(self, name: str, category: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, instruments: Iterable[IDCoercible] | UnsetType=UNSET, task: TaskLike | None=None) -> Setup:
+        """CreateSetup 
+
+Make a setup -- a physical setup whose instruments are revisions of each other, e.g. 'Prisma, room 0.12' -- and group instruments in it
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    category: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    instruments: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Setup
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if category is not UNSET:
+            _input['category'] = category
+        if description is not UNSET:
+            _input['description'] = description
+        if instruments is not UNSET:
+            _input['instruments'] = instruments
+        variables['input'] = _input
+        return self.execute(CreateSetupMutation, variables, task=task).create_setup
+
+    async def aupdate_setup(self, id: IDCoercible, name: str | None | UnsetType=UNSET, category: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Setup:
+        """UpdateSetup 
+
+Rename or describe a setup
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    category: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Setup
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if category is not UNSET:
+            _input['category'] = category
+        if description is not UNSET:
+            _input['description'] = description
+        variables['input'] = _input
+        return (await self.aexecute(UpdateSetupMutation, variables, task=task)).update_setup
+
+    def update_setup(self, id: IDCoercible, name: str | None | UnsetType=UNSET, category: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Setup:
+        """UpdateSetup 
+
+Rename or describe a setup
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    category: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Setup
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if category is not UNSET:
+            _input['category'] = category
+        if description is not UNSET:
+            _input['description'] = description
+        variables['input'] = _input
+        return self.execute(UpdateSetupMutation, variables, task=task).update_setup
+
+    async def arecord_stock_check(self, entity: IDCoercible, amount: AmountInput, at: datetime | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> StockCheck:
+        """RecordStockCheck 
+
+Record how much of a counted entity is there: its stock estimate starts again from it
+
+Args:
+    entity: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    amount: An amount: a number in a unit (required)
+    at: When it was looked at; unset, now
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    StockCheck
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['entity'] = entity
+        _input['amount'] = amount
+        if at is not UNSET:
+            _input['at'] = at
+        if note is not UNSET:
+            _input['note'] = note
+        variables['input'] = _input
+        return (await self.aexecute(RecordStockCheckMutation, variables, task=task)).record_stock_check
+
+    def record_stock_check(self, entity: IDCoercible, amount: AmountInput, at: datetime | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> StockCheck:
+        """RecordStockCheck 
+
+Record how much of a counted entity is there: its stock estimate starts again from it
+
+Args:
+    entity: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    amount: An amount: a number in a unit (required)
+    at: When it was looked at; unset, now
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    StockCheck
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['entity'] = entity
+        _input['amount'] = amount
+        if at is not UNSET:
+            _input['at'] = at
+        if note is not UNSET:
+            _input['note'] = note
+        variables['input'] = _input
+        return self.execute(RecordStockCheckMutation, variables, task=task).record_stock_check
+
+    async def adelete_stock_check(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteStockCheck 
+
+Delete a stock check
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(DeleteStockCheckMutation, variables, task=task)).delete_stock_check
+
+    def delete_stock_check(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteStockCheck 
+
+Delete a stock check
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(DeleteStockCheckMutation, variables, task=task).delete_stock_check
+
+    async def acreate_planned_event(self, category: EventCategory | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, assignee: IDCoercible | None | UnsetType=UNSET, project: IDCoercible | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, participants: Iterable[PlannedParticipantInput] | None | UnsetType=UNSET, after_plan: IDCoercible | None | UnsetType=UNSET, after_event: IDCoercible | None | UnsetType=UNSET, offset_days: float | None | UnsetType=UNSET, every_days: float | None | UnsetType=UNSET, count: int | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[PlannedEvent, ...]:
+        """CreatePlannedEvent 
+
+Plan an event on the lab calendar, or a repeat of them
+
+Args:
+    category: EventCategory (required)
+    protocol: A procedure's: the recipe it will follow
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    start: Date with time (isoformat)
+    end: Date with time (isoformat)
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    setup: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    assignee: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    participants: Who or what a plan will involve: an entity that exists, or `count` of a kind still to be made (required) (list)
+    after_plan: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    after_event: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    offset_days: Days after what it follows: P60 is 60 after the birth
+    every_days: A repeat: days between its plans
+    count: A repeat: how many plans
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[PlannedEvent]
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        if category is not UNSET:
+            _input['category'] = category
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
+        if name is not UNSET:
+            _input['name'] = name
+        if start is not UNSET:
+            _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if setup is not UNSET:
+            _input['setup'] = setup
+        if assignee is not UNSET:
+            _input['assignee'] = assignee
+        if project is not UNSET:
+            _input['project'] = project
+        if note is not UNSET:
+            _input['note'] = note
+        if participants is not UNSET:
+            _input['participants'] = participants
+        if after_plan is not UNSET:
+            _input['afterPlan'] = after_plan
+        if after_event is not UNSET:
+            _input['afterEvent'] = after_event
+        if offset_days is not UNSET:
+            _input['offsetDays'] = offset_days
+        if every_days is not UNSET:
+            _input['everyDays'] = every_days
+        if count is not UNSET:
+            _input['count'] = count
+        variables['input'] = _input
+        return (await self.aexecute(CreatePlannedEventMutation, variables, task=task)).create_planned_event
+
+    def create_planned_event(self, category: EventCategory | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, assignee: IDCoercible | None | UnsetType=UNSET, project: IDCoercible | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, participants: Iterable[PlannedParticipantInput] | None | UnsetType=UNSET, after_plan: IDCoercible | None | UnsetType=UNSET, after_event: IDCoercible | None | UnsetType=UNSET, offset_days: float | None | UnsetType=UNSET, every_days: float | None | UnsetType=UNSET, count: int | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[PlannedEvent, ...]:
+        """CreatePlannedEvent 
+
+Plan an event on the lab calendar, or a repeat of them
+
+Args:
+    category: EventCategory (required)
+    protocol: A procedure's: the recipe it will follow
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    start: Date with time (isoformat)
+    end: Date with time (isoformat)
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    setup: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    assignee: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    participants: Who or what a plan will involve: an entity that exists, or `count` of a kind still to be made (required) (list)
+    after_plan: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    after_event: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    offset_days: Days after what it follows: P60 is 60 after the birth
+    every_days: A repeat: days between its plans
+    count: A repeat: how many plans
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[PlannedEvent]
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        if category is not UNSET:
+            _input['category'] = category
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
+        if name is not UNSET:
+            _input['name'] = name
+        if start is not UNSET:
+            _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if setup is not UNSET:
+            _input['setup'] = setup
+        if assignee is not UNSET:
+            _input['assignee'] = assignee
+        if project is not UNSET:
+            _input['project'] = project
+        if note is not UNSET:
+            _input['note'] = note
+        if participants is not UNSET:
+            _input['participants'] = participants
+        if after_plan is not UNSET:
+            _input['afterPlan'] = after_plan
+        if after_event is not UNSET:
+            _input['afterEvent'] = after_event
+        if offset_days is not UNSET:
+            _input['offsetDays'] = offset_days
+        if every_days is not UNSET:
+            _input['everyDays'] = every_days
+        if count is not UNSET:
+            _input['count'] = count
+        variables['input'] = _input
+        return self.execute(CreatePlannedEventMutation, variables, task=task).create_planned_event
+
+    async def aupdate_planned_event(self, id: IDCoercible, name: str | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, assignee: IDCoercible | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, offset_days: float | None | UnsetType=UNSET, participants: Iterable[PlannedParticipantInput] | None | UnsetType=UNSET, after_plan: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> PlannedEvent:
+        """UpdatePlannedEvent 
+
+Edit an open plan; the plans after it move with it
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    start: Date with time (isoformat)
+    end: Date with time (isoformat)
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    setup: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    assignee: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    offset_days: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
+    participants: Who or what a plan will involve: an entity that exists, or `count` of a kind still to be made (required) (list)
+    after_plan: Follow another plan from now on; null, follow nothing
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    PlannedEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if start is not UNSET:
+            _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if setup is not UNSET:
+            _input['setup'] = setup
+        if assignee is not UNSET:
+            _input['assignee'] = assignee
+        if note is not UNSET:
+            _input['note'] = note
+        if offset_days is not UNSET:
+            _input['offsetDays'] = offset_days
+        if participants is not UNSET:
+            _input['participants'] = participants
+        if after_plan is not UNSET:
+            _input['afterPlan'] = after_plan
+        variables['input'] = _input
+        return (await self.aexecute(UpdatePlannedEventMutation, variables, task=task)).update_planned_event
+
+    def update_planned_event(self, id: IDCoercible, name: str | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, assignee: IDCoercible | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, offset_days: float | None | UnsetType=UNSET, participants: Iterable[PlannedParticipantInput] | None | UnsetType=UNSET, after_plan: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> PlannedEvent:
+        """UpdatePlannedEvent 
+
+Edit an open plan; the plans after it move with it
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    start: Date with time (isoformat)
+    end: Date with time (isoformat)
+    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    setup: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    assignee: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    offset_days: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
+    participants: Who or what a plan will involve: an entity that exists, or `count` of a kind still to be made (required) (list)
+    after_plan: Follow another plan from now on; null, follow nothing
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    PlannedEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if start is not UNSET:
+            _input['start'] = start
+        if end is not UNSET:
+            _input['end'] = end
+        if parameters is not UNSET:
+            _input['parameters'] = parameters
+        if setup is not UNSET:
+            _input['setup'] = setup
+        if assignee is not UNSET:
+            _input['assignee'] = assignee
+        if note is not UNSET:
+            _input['note'] = note
+        if offset_days is not UNSET:
+            _input['offsetDays'] = offset_days
+        if participants is not UNSET:
+            _input['participants'] = participants
+        if after_plan is not UNSET:
+            _input['afterPlan'] = after_plan
+        variables['input'] = _input
+        return self.execute(UpdatePlannedEventMutation, variables, task=task).update_planned_event
+
+    async def aset_planned_event_status(self, id: IDCoercible, status: PlanStatus, reason: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> PlannedEvent:
+        """SetPlannedEventStatus 
+
+Skip, cancel or reopen a plan
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    status: PlanStatus (required)
+    reason: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    PlannedEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        _input['status'] = status
+        if reason is not UNSET:
+            _input['reason'] = reason
+        variables['input'] = _input
+        return (await self.aexecute(SetPlannedEventStatusMutation, variables, task=task)).set_planned_event_status
+
+    def set_planned_event_status(self, id: IDCoercible, status: PlanStatus, reason: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> PlannedEvent:
+        """SetPlannedEventStatus 
+
+Skip, cancel or reopen a plan
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    status: PlanStatus (required)
+    reason: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    PlannedEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        _input['status'] = status
+        if reason is not UNSET:
+            _input['reason'] = reason
+        variables['input'] = _input
+        return self.execute(SetPlannedEventStatusMutation, variables, task=task).set_planned_event_status
+
+    async def adelete_planned_event(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeletePlannedEvent 
+
+Delete a plan
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(DeletePlannedEventMutation, variables, task=task)).delete_planned_event
+
+    def delete_planned_event(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeletePlannedEvent 
+
+Delete a plan
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(DeletePlannedEventMutation, variables, task=task).delete_planned_event
+
+    async def acreate_schedule_template(self, name: str, steps: Iterable[ScheduleStepInput], description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ScheduleTemplate:
+        """CreateScheduleTemplate 
+
+Make a reusable experiment timeline
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    steps: One step of a schedule (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ScheduleTemplate
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        _input['steps'] = steps
+        variables['input'] = _input
+        return (await self.aexecute(CreateScheduleTemplateMutation, variables, task=task)).create_schedule_template
+
+    def create_schedule_template(self, name: str, steps: Iterable[ScheduleStepInput], description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ScheduleTemplate:
+        """CreateScheduleTemplate 
+
+Make a reusable experiment timeline
+
+Args:
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    steps: One step of a schedule (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ScheduleTemplate
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        _input['steps'] = steps
+        variables['input'] = _input
+        return self.execute(CreateScheduleTemplateMutation, variables, task=task).create_schedule_template
+
+    async def aupdate_schedule_template(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, steps: Iterable[ScheduleStepInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ScheduleTemplate:
+        """UpdateScheduleTemplate 
+
+Edit a schedule; plans made from it stay
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    steps: One step of a schedule (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ScheduleTemplate
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if steps is not UNSET:
+            _input['steps'] = steps
+        variables['input'] = _input
+        return (await self.aexecute(UpdateScheduleTemplateMutation, variables, task=task)).update_schedule_template
+
+    def update_schedule_template(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, steps: Iterable[ScheduleStepInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ScheduleTemplate:
+        """UpdateScheduleTemplate 
+
+Edit a schedule; plans made from it stay
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    steps: One step of a schedule (required) (list)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ScheduleTemplate
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if name is not UNSET:
+            _input['name'] = name
+        if description is not UNSET:
+            _input['description'] = description
+        if steps is not UNSET:
+            _input['steps'] = steps
+        variables['input'] = _input
+        return self.execute(UpdateScheduleTemplateMutation, variables, task=task).update_schedule_template
+
+    async def adelete_schedule_template(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteScheduleTemplate 
+
+Delete a schedule; plans made from it stay
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(DeleteScheduleTemplateMutation, variables, task=task)).delete_schedule_template
+
+    def delete_schedule_template(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteScheduleTemplate 
+
+Delete a schedule; plans made from it stay
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(DeleteScheduleTemplateMutation, variables, task=task).delete_schedule_template
+
+    async def aapply_schedule(self, template: IDCoercible, entities: Iterable[IDCoercible], start: datetime | None | UnsetType=UNSET, assignee: IDCoercible | None | UnsetType=UNSET, project: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[PlannedEvent, ...]:
+        """ApplySchedule 
+
+Plan a schedule's steps for each of these entities
+
+Args:
+    template: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    entities: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list) (required)
+    start: Date with time (isoformat)
+    assignee: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[PlannedEvent]
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['template'] = template
+        _input['entities'] = entities
+        if start is not UNSET:
+            _input['start'] = start
+        if assignee is not UNSET:
+            _input['assignee'] = assignee
+        if project is not UNSET:
+            _input['project'] = project
+        variables['input'] = _input
+        return (await self.aexecute(ApplyScheduleMutation, variables, task=task)).apply_schedule
+
+    def apply_schedule(self, template: IDCoercible, entities: Iterable[IDCoercible], start: datetime | None | UnsetType=UNSET, assignee: IDCoercible | None | UnsetType=UNSET, project: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[PlannedEvent, ...]:
+        """ApplySchedule 
+
+Plan a schedule's steps for each of these entities
+
+Args:
+    template: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    entities: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list) (required)
+    start: Date with time (isoformat)
+    assignee: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[PlannedEvent]
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['template'] = template
+        _input['entities'] = entities
+        if start is not UNSET:
+            _input['start'] = start
+        if assignee is not UNSET:
+            _input['assignee'] = assignee
+        if project is not UNSET:
+            _input['project'] = project
+        variables['input'] = _input
+        return self.execute(ApplyScheduleMutation, variables, task=task).apply_schedule
 
     async def arecord_readout_export(self, readout: IDCoercible, table: IDCoercible, rows: int, task: TaskLike | None=None) -> RecordReadoutExportMutationRecordReadoutExport:
         """RecordReadoutExport 
@@ -34440,6 +35862,176 @@ Returns:
             variables['offset'] = offset
         return self.execute(SearchNetworkCollectionsQuery, variables, task=task).options
 
+    async def aget_stock(self, id: IDCoercible, task: TaskLike | None=None) -> GetStockQueryEntity:
+        """GetStock 
+
+Get an entity by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetStockQueryEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetStockQuery, variables, task=task)).entity
+
+    def get_stock(self, id: IDCoercible, task: TaskLike | None=None) -> GetStockQueryEntity:
+        """GetStock 
+
+Get an entity by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetStockQueryEntity
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetStockQuery, variables, task=task).entity
+
+    async def alist_setups(self, filters: SetupFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Setup, ...]:
+        """ListSetups 
+
+List setups (instruments grouped as revisions of one physical setup)
+
+Args:
+    filters (SetupFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Setup]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListSetupsQuery, variables, task=task)).setups
+
+    def list_setups(self, filters: SetupFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Setup, ...]:
+        """ListSetups 
+
+List setups (instruments grouped as revisions of one physical setup)
+
+Args:
+    filters (SetupFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Setup]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListSetupsQuery, variables, task=task).setups
+
+    async def aget_planned_event(self, id: IDCoercible, task: TaskLike | None=None) -> PlannedEvent:
+        """GetPlannedEvent 
+
+Get a plan by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    PlannedEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetPlannedEventQuery, variables, task=task)).planned_event
+
+    def get_planned_event(self, id: IDCoercible, task: TaskLike | None=None) -> PlannedEvent:
+        """GetPlannedEvent 
+
+Get a plan by ID
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    PlannedEvent
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetPlannedEventQuery, variables, task=task).planned_event
+
+    async def alist_planned_events(self, filters: PlannedEventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[PlannedEvent, ...]:
+        """ListPlannedEvents 
+ The lab calendar, soonest first.
+
+Args:
+    filters (PlannedEventFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[PlannedEvent]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(ListPlannedEventsQuery, variables, task=task)).planned_events
+
+    def list_planned_events(self, filters: PlannedEventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[PlannedEvent, ...]:
+        """ListPlannedEvents 
+ The lab calendar, soonest first.
+
+Args:
+    filters (PlannedEventFilter | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[PlannedEvent]
+"""
+        variables: dict[str, builtins.object] = {}
+        if filters is not UNSET:
+            variables['filters'] = filters
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(ListPlannedEventsQuery, variables, task=task).planned_events
+
+    async def alist_schedule_templates(self, task: TaskLike | None=None) -> tuple[ScheduleTemplate, ...]:
+        """ListScheduleTemplates 
+
+Reusable experiment timelines
+
+Args:
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ScheduleTemplate]
+"""
+        variables: dict[str, builtins.object] = {}
+        return (await self.aexecute(ListScheduleTemplatesQuery, variables, task=task)).schedule_templates
+
+    def list_schedule_templates(self, task: TaskLike | None=None) -> tuple[ScheduleTemplate, ...]:
+        """ListScheduleTemplates 
+
+Reusable experiment timelines
+
+Args:
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ScheduleTemplate]
+"""
+        variables: dict[str, builtins.object] = {}
+        return self.execute(ListScheduleTemplatesQuery, variables, task=task).schedule_templates
+
     async def areadout_table(self, project: IDCoercible, version: int | None | UnsetType=UNSET, after: IDCoercible | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> ReadoutPage:
         """ReadoutTable 
  A project's readout read now, a page at a time: `after` the last entity of the page before, at one `version`.
@@ -35257,11 +36849,13 @@ CreateNetworkCollectionInput.model_rebuild()
 CreateNetworkLayerInput.model_rebuild()
 CreateNetworkLensInput.model_rebuild()
 CreatePhasorLayerInput.model_rebuild()
+CreatePlannedEventInput.model_rebuild()
 CreatePointLayerInput.model_rebuild()
 CreateProtocolInput.model_rebuild()
 CreateScalarDatasetsInput.model_rebuild()
 CreateSceneFromCoordinateSystemInput.model_rebuild()
 CreateSceneInput.model_rebuild()
+CreateScheduleTemplateInput.model_rebuild()
 CreateSparseDatasetInput.model_rebuild()
 CreateSparseLensInput.model_rebuild()
 CreateTableDatasetInput.model_rebuild()
@@ -35311,6 +36905,7 @@ OtherSourceElementInput.model_rebuild()
 PartFilter.model_rebuild()
 PhasorTransferInput.model_rebuild()
 PinholeElementInput.model_rebuild()
+PlannedEventFilter.model_rebuild()
 PolarizerElementInput.model_rebuild()
 Pose3DInput.model_rebuild()
 ProjectFilter.model_rebuild()
@@ -35320,6 +36915,8 @@ RegistrationPathInput.model_rebuild()
 SampleElementInput.model_rebuild()
 ScalarDatasetFilter.model_rebuild()
 SceneSnapshotFilter.model_rebuild()
+ScheduleStepInput.model_rebuild()
+SetupFilter.model_rebuild()
 ShutterElementInput.model_rebuild()
 TableDatasetDerivedFromInput.model_rebuild()
 TableDatasetFilter.model_rebuild()

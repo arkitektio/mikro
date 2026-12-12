@@ -16,6 +16,8 @@ fragment EntityGraphNode on EntityGraphNode {
   category
   start
   end
+  setup
+  setupName
 }
 
 fragment EntityGraphEdge on EntityGraphEdge {
@@ -29,6 +31,7 @@ fragment EntityGraphEdge on EntityGraphEdge {
   sourceFeature
   targetFeature
   role
+  sourceRole
   direction
   verb
   event
