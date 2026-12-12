@@ -1,0 +1,21 @@
+query CommentsFor(
+  $identifier: String!
+  $object: ID!
+  $resolved: Boolean
+  $pagination: OffsetPaginationInput
+) {
+  commentsFor(
+    identifier: $identifier
+    object: $object
+    resolved: $resolved
+    pagination: $pagination
+  ) {
+    ...CommentThread
+  }
+}
+
+query MentioningMe($resolved: Boolean, $pagination: OffsetPaginationInput) {
+  mentioningMe(resolved: $resolved, pagination: $pagination) {
+    ...Comment
+  }
+}

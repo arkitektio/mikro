@@ -1,0 +1,21 @@
+fragment Comment on Comment {
+  id
+  identifier
+  object
+  descendants
+  text
+  author
+  mentions
+  parent
+  createdAt
+  editedAt
+  resolvedAt
+  resolvedBy
+}
+
+fragment CommentThread on Comment {
+  ...Comment
+  replies {
+    ...Comment
+  }
+}

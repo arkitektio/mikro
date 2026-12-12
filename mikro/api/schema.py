@@ -676,7 +676,7 @@ class LineageEdgeKind(str, Enum):
     __str__ = str.__str__
 
 class LineageNodeKind(str, Enum):
-    """What a lineage node is: one of the containers, a file, or a shape. A shape is reached only by walking from one -- rooted at it, or from a shape made from it -- never fanned out to from its collection"""
+    """What a lineage node is: one of the containers, a file, or a shape (a thing or a kind only in a delete's preflight). A shape is reached only by walking from one -- rooted at it, or from a shape made from it -- never fanned out to from its collection"""
     DATASET = 'DATASET'
     TABLE_DATASET = 'TABLE_DATASET'
     SPARSE_DATASET = 'SPARSE_DATASET'
@@ -687,6 +687,8 @@ class LineageNodeKind(str, Enum):
     FIXTURE = 'FIXTURE'
     FILE = 'FILE'
     ANNOTATION = 'ANNOTATION'
+    ENTITY = 'ENTITY'
+    ENTITY_KIND = 'ENTITY_KIND'
     __str__ = str.__str__
 
 class MeshShading(str, Enum):
@@ -2441,6 +2443,14 @@ class CreateClassMentionInput(BaseModel):
     'Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)\nDefault: general'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CreateCommentInput(BaseModel):
+    """A comment on an object, or a reply to one on it"""
+    identifier: str = Field(description='The structure of the object: @mikro/entity')
+    object: ID = Field(description="The object's id")
+    descendants: Any = Field(description='The body: paragraphs and quotes of text, links and mentions')
+    parent: ID | None = Field(default=None, description='The comment it answers, on the same object')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class CreateCoordinateAnchorInput(BaseModel):
     """Attach metadata spokes to an array, table or sparse dataset after ingest. Exactly one of `dataset`, `table` and `sparse` names the container; `anchor` carries the coordinates and the spokes. Get-or-create on (container, coordinates): a second call at the same coordinates adds its spokes to the one anchor, and a spoke stated twice is replaced"""
     dataset: ID | None = None
@@ -3053,15 +3063,17 @@ class DeleteCoordinateSystemInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteEntityInput(BaseModel):
-    """Delete by id; `cascade` also takes its parts, mentions, participations and relations"""
+    """Trash by id; `cascade` takes its parts, mentions, participations and relations into the same trash"""
     id: ID
     cascade: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteEntityKindInput(BaseModel):
-    """Delete a kind nothing is of and nothing mentions"""
+    """Trash a kind; `cascade` takes its things (with their parts) and the class mentions of it into the same trash"""
     id: ID
+    cascade: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteEventInput(BaseModel):
@@ -4527,6 +4539,13 @@ class RequestZarrUploadInput(BaseModel):
     version: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class ResolveCommentInput(BaseModel):
+    """Resolve a comment, or reopen it"""
+    id: ID
+    resolved: Annotated[bool | None, GraphQLDefault('True')] = None
+    'Default: True'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class RevertInput(BaseModel):
     """Input for reverting a folder to a previous history revision"""
     id: ID = Field(description='The ID of the folder to revert')
@@ -5006,6 +5025,12 @@ class UpdateChartLayerInput(BaseModel):
     value_max: float | None = Field(validation_alias=AliasChoices('value_max', 'valueMax'), serialization_alias='valueMax', default=None)
     autoscale: bool | None = None
     id: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class UpdateCommentInput(BaseModel):
+    """A new body for one's own comment"""
+    id: ID
+    descendants: Any
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateCoordinateSystemInput(BaseModel):
@@ -6000,6 +6025,38 @@ class WorkflowShare(MikroFetchable, BaseModel):
         document = 'fragment WorkflowShare on WorkflowShare {\n  collaboration\n  dryRun\n  added {\n    identifier\n    object\n    __typename\n  }\n  covered\n  skipped {\n    identifier\n    object\n    wholeIdentifier\n    whole\n    __typename\n  }\n  unknown\n  __typename\n}'
         name = 'WorkflowShare'
         type = 'WorkflowShare'
+
+class Comment(MikroFetchable, BaseModel):
+    """A remark on an object; a thread is the comments on one object, replies under what they answer."""
+    typename: Literal['Comment'] = Field(alias='__typename', default='Comment', exclude=True)
+    id: ID
+    identifier: str | None = Field(default=None)
+    'The structure of the object it is on: @mikro/entity'
+    object: ID
+    'The id of the object it is on'
+    descendants: Any
+    'The body: paragraphs and quotes of text, links and mentions'
+    text: str
+    'The body as plain text'
+    author: str | None = Field(default=None)
+    'The subject of who wrote it'
+    mentions: tuple[str, ...]
+    'The subjects of whom it mentions'
+    parent: ID | None = Field(default=None)
+    'The comment it answers'
+    created_at: datetime = Field(alias='createdAt')
+    edited_at: datetime | None = Field(default=None, alias='editedAt')
+    resolved_at: datetime | None = Field(default=None, alias='resolvedAt')
+    'When it was resolved; null while it is open'
+    resolved_by: str | None = Field(default=None, alias='resolvedBy')
+    'The subject of who resolved it'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Comment"""
+        document = 'fragment Comment on Comment {\n  id\n  identifier\n  object\n  descendants\n  text\n  author\n  mentions\n  parent\n  createdAt\n  editedAt\n  resolvedAt\n  resolvedBy\n  __typename\n}'
+        name = 'Comment'
+        type = 'Comment'
 
 class Axis(MikroFetchable, BaseModel):
     """One named, typed dimension of a coordinate system. Its `order` is its index into the array shape"""
@@ -8743,6 +8800,19 @@ class Atlas(MikroFetchable, BaseModel):
         name = 'Atlas'
         type = 'Atlas'
 
+class CommentThread(Comment, MikroFetchable, BaseModel):
+    """A remark on an object; a thread is the comments on one object, replies under what they answer."""
+    typename: Literal['Comment'] = Field(alias='__typename', default='Comment', exclude=True)
+    replies: tuple[Comment, ...]
+    'The comments answering it, oldest first'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for CommentThread"""
+        document = 'fragment Comment on Comment {\n  id\n  identifier\n  object\n  descendants\n  text\n  author\n  mentions\n  parent\n  createdAt\n  editedAt\n  resolvedAt\n  resolvedBy\n  __typename\n}\n\nfragment CommentThread on Comment {\n  ...Comment\n  replies {\n    ...Comment\n    __typename\n  }\n  __typename\n}'
+        name = 'CommentThread'
+        type = 'Comment'
+
 class CoordinateSystem(CoordinateSystemTrait, MikroFetchable, BaseModel):
     """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
     __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
@@ -11360,6 +11430,58 @@ class ShareWorkflowMutation(BaseModel):
         """Meta class for ShareWorkflow """
         document = 'fragment WorkflowShare on WorkflowShare {\n  collaboration\n  dryRun\n  added {\n    identifier\n    object\n    __typename\n  }\n  covered\n  skipped {\n    identifier\n    object\n    wholeIdentifier\n    whole\n    __typename\n  }\n  unknown\n  __typename\n}\n\nmutation ShareWorkflow($input: ShareWorkflowInput!) {\n  shareWorkflow(input: $input) {\n    ...WorkflowShare\n    __typename\n  }\n}'
 
+class CreateCommentMutation(BaseModel):
+    """No documentation found for this operation."""
+    create_comment: Comment = Field(alias='createComment')
+    'Comment on an object, or answer a comment on it: paragraphs and quotes of text, links, and mentions of people and objects'
+
+    class Arguments(BaseModel):
+        """Arguments for CreateComment """
+        input: CreateCommentInput
+
+    class Meta:
+        """Meta class for CreateComment """
+        document = 'fragment Comment on Comment {\n  id\n  identifier\n  object\n  descendants\n  text\n  author\n  mentions\n  parent\n  createdAt\n  editedAt\n  resolvedAt\n  resolvedBy\n  __typename\n}\n\nmutation CreateComment($input: CreateCommentInput!) {\n  createComment(input: $input) {\n    ...Comment\n    __typename\n  }\n}'
+
+class UpdateCommentMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_comment: Comment = Field(alias='updateComment')
+    "Change a comment's body: its author's (curators and admins: anyone's)"
+
+    class Arguments(BaseModel):
+        """Arguments for UpdateComment """
+        input: UpdateCommentInput
+
+    class Meta:
+        """Meta class for UpdateComment """
+        document = 'fragment Comment on Comment {\n  id\n  identifier\n  object\n  descendants\n  text\n  author\n  mentions\n  parent\n  createdAt\n  editedAt\n  resolvedAt\n  resolvedBy\n  __typename\n}\n\nmutation UpdateComment($input: UpdateCommentInput!) {\n  updateComment(input: $input) {\n    ...Comment\n    __typename\n  }\n}'
+
+class ResolveCommentMutation(BaseModel):
+    """No documentation found for this operation."""
+    resolve_comment: Comment = Field(alias='resolveComment')
+    'Resolve a comment, or reopen it (`resolved: false`)'
+
+    class Arguments(BaseModel):
+        """Arguments for ResolveComment """
+        input: ResolveCommentInput
+
+    class Meta:
+        """Meta class for ResolveComment """
+        document = 'fragment Comment on Comment {\n  id\n  identifier\n  object\n  descendants\n  text\n  author\n  mentions\n  parent\n  createdAt\n  editedAt\n  resolvedAt\n  resolvedBy\n  __typename\n}\n\nmutation ResolveComment($input: ResolveCommentInput!) {\n  resolveComment(input: $input) {\n    ...Comment\n    __typename\n  }\n}'
+
+class DeleteCommentMutation(BaseModel):
+    """No documentation found for this operation."""
+    delete_comment: ID = Field(alias='deleteComment')
+    "Trash a comment with its replies: its author's (curators and admins: anyone's); restorable until purged"
+
+    class Arguments(BaseModel):
+        """Arguments for DeleteComment """
+        id: ID
+
+    class Meta:
+        """Meta class for DeleteComment """
+        document = 'mutation DeleteComment($id: ID!) {\n  deleteComment(id: $id)\n}'
+
 class CreateCoordinateSystemMutation(BaseModel):
     """No documentation found for this operation."""
     create_coordinate_system: CoordinateSystem = Field(alias='createCoordinateSystem')
@@ -11937,7 +12059,7 @@ class EnsureEntityKindMutation(BaseModel):
 class DeleteEntityKindMutation(BaseModel):
     """No documentation found for this operation."""
     delete_entity_kind: ID = Field(alias='deleteEntityKind')
-    'Delete a kind nothing is of and nothing mentions'
+    'Trash a kind; refused while anything is of it or labelled as it unless `cascade`, which takes those along (see `preflightDeleteEntityKind`). Restorable until purged'
 
     class Arguments(BaseModel):
         """Arguments for DeleteEntityKind """
@@ -11976,7 +12098,7 @@ class UpdateEntityMutation(BaseModel):
 class DeleteEntityMutation(BaseModel):
     """No documentation found for this operation."""
     delete_entity: ID = Field(alias='deleteEntity')
-    'Delete an entity; refused while it has parts, mentions, participations or relations unless `cascade`'
+    'Trash a thing; refused while it has parts, mentions, participations or relations unless `cascade`, which takes them along (see `preflightDeleteEntity`). Restorable until purged'
 
     class Arguments(BaseModel):
         """Arguments for DeleteEntity """
@@ -15005,6 +15127,36 @@ class AnnotationColorByOptionsQuery(BaseModel):
     class Meta:
         """Meta class for AnnotationColorByOptions """
         document = 'fragment ColumnOptionJoinStep on ColumnOptionJoinStep {\n  table {\n    id\n    name\n    __typename\n  }\n  column {\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ColorByOption on ColorByOption {\n  table {\n    id\n    name\n    __typename\n  }\n  sparseDataset {\n    id\n    name\n    __typename\n  }\n  axes\n  graphAttribute\n  target\n  column {\n    id\n    name\n    dtype\n    role\n    unit\n    longName\n    description\n    __typename\n  }\n  control\n  joinPath {\n    ...ColumnOptionJoinStep\n    __typename\n  }\n  __typename\n}\n\nquery AnnotationColorByOptions($collection: ID!, $maxJoinDepth: Int! = 1) {\n  annotationCollection(id: $collection) {\n    colorByOptions(maxJoinDepth: $maxJoinDepth) {\n      ...ColorByOption\n      __typename\n    }\n    __typename\n  }\n}'
+
+class CommentsForQuery(BaseModel):
+    """No documentation found for this operation."""
+    comments_for: tuple[CommentThread, ...] = Field(alias='commentsFor')
+    'The threads on an object (an entity, kind, event, protocol, project, dataset, annotation or collection), oldest first: comments answering none, each with its replies. `resolved` keeps open (false) or resolved (true) ones'
+
+    class Arguments(BaseModel):
+        """Arguments for CommentsFor """
+        identifier: str
+        object: ID
+        resolved: bool | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for CommentsFor """
+        document = 'fragment Comment on Comment {\n  id\n  identifier\n  object\n  descendants\n  text\n  author\n  mentions\n  parent\n  createdAt\n  editedAt\n  resolvedAt\n  resolvedBy\n  __typename\n}\n\nfragment CommentThread on Comment {\n  ...Comment\n  replies {\n    ...Comment\n    __typename\n  }\n  __typename\n}\n\nquery CommentsFor($identifier: String!, $object: ID!, $resolved: Boolean, $pagination: OffsetPaginationInput) {\n  commentsFor(\n    identifier: $identifier\n    object: $object\n    resolved: $resolved\n    pagination: $pagination\n  ) {\n    ...CommentThread\n    __typename\n  }\n}'
+
+class MentioningMeQuery(BaseModel):
+    """No documentation found for this operation."""
+    mentioning_me: tuple[Comment, ...] = Field(alias='mentioningMe')
+    'The comments mentioning the caller, newest first'
+
+    class Arguments(BaseModel):
+        """Arguments for MentioningMe """
+        resolved: bool | None = Field(default=None)
+        pagination: OffsetPaginationInput | None = Field(default=None)
+
+    class Meta:
+        """Meta class for MentioningMe """
+        document = 'fragment Comment on Comment {\n  id\n  identifier\n  object\n  descendants\n  text\n  author\n  mentions\n  parent\n  createdAt\n  editedAt\n  resolvedAt\n  resolvedBy\n  __typename\n}\n\nquery MentioningMe($resolved: Boolean, $pagination: OffsetPaginationInput) {\n  mentioningMe(resolved: $resolved, pagination: $pagination) {\n    ...Comment\n    __typename\n  }\n}'
 
 class GetCoordinateGraphQueryCoordinateGraphTransformationsBase(BaseModel):
     """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
@@ -20309,6 +20461,170 @@ Returns:
         variables['input'] = _input
         return self.execute(ShareWorkflowMutation, variables, task=task).share_workflow
 
+    async def acreate_comment(self, identifier: str, object: IDCoercible, descendants: Any, parent: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Comment:
+        """CreateComment 
+
+Comment on an object, or answer a comment on it: paragraphs and quotes of text, links, and mentions of people and objects
+
+Args:
+    identifier: The structure of the object: @mikro/entity
+    object: The object's id
+    descendants: The body: paragraphs and quotes of text, links and mentions
+    parent: The comment it answers, on the same object
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Comment
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['identifier'] = identifier
+        _input['object'] = object
+        _input['descendants'] = descendants
+        if parent is not UNSET:
+            _input['parent'] = parent
+        variables['input'] = _input
+        return (await self.aexecute(CreateCommentMutation, variables, task=task)).create_comment
+
+    def create_comment(self, identifier: str, object: IDCoercible, descendants: Any, parent: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Comment:
+        """CreateComment 
+
+Comment on an object, or answer a comment on it: paragraphs and quotes of text, links, and mentions of people and objects
+
+Args:
+    identifier: The structure of the object: @mikro/entity
+    object: The object's id
+    descendants: The body: paragraphs and quotes of text, links and mentions
+    parent: The comment it answers, on the same object
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Comment
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['identifier'] = identifier
+        _input['object'] = object
+        _input['descendants'] = descendants
+        if parent is not UNSET:
+            _input['parent'] = parent
+        variables['input'] = _input
+        return self.execute(CreateCommentMutation, variables, task=task).create_comment
+
+    async def aupdate_comment(self, id: IDCoercible, descendants: Any, task: TaskLike | None=None) -> Comment:
+        """UpdateComment 
+
+Change a comment's body: its author's (curators and admins: anyone's)
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    descendants: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf). (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Comment
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        _input['descendants'] = descendants
+        variables['input'] = _input
+        return (await self.aexecute(UpdateCommentMutation, variables, task=task)).update_comment
+
+    def update_comment(self, id: IDCoercible, descendants: Any, task: TaskLike | None=None) -> Comment:
+        """UpdateComment 
+
+Change a comment's body: its author's (curators and admins: anyone's)
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    descendants: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf). (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Comment
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        _input['descendants'] = descendants
+        variables['input'] = _input
+        return self.execute(UpdateCommentMutation, variables, task=task).update_comment
+
+    async def aresolve_comment(self, id: IDCoercible, resolved: bool | UnsetType=UNSET, task: TaskLike | None=None) -> Comment:
+        """ResolveComment 
+
+Resolve a comment, or reopen it (`resolved: false`)
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    resolved: The `Boolean` scalar type represents `true` or `false`. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Comment
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if resolved is not UNSET:
+            _input['resolved'] = resolved
+        variables['input'] = _input
+        return (await self.aexecute(ResolveCommentMutation, variables, task=task)).resolve_comment
+
+    def resolve_comment(self, id: IDCoercible, resolved: bool | UnsetType=UNSET, task: TaskLike | None=None) -> Comment:
+        """ResolveComment 
+
+Resolve a comment, or reopen it (`resolved: false`)
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    resolved: The `Boolean` scalar type represents `true` or `false`. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Comment
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if resolved is not UNSET:
+            _input['resolved'] = resolved
+        variables['input'] = _input
+        return self.execute(ResolveCommentMutation, variables, task=task).resolve_comment
+
+    async def adelete_comment(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteComment 
+
+Trash a comment with its replies: its author's (curators and admins: anyone's); restorable until purged
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(DeleteCommentMutation, variables, task=task)).delete_comment
+
+    def delete_comment(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteComment 
+
+Trash a comment with its replies: its author's (curators and admins: anyone's); restorable until purged
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(DeleteCommentMutation, variables, task=task).delete_comment
+
     async def acreate_coordinate_system(self, name: str, axes: Iterable[PhysicalAxisInput], epoch: datetime | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, registrations: Iterable[RegistrationPathInput] | UnsetType=UNSET, task: TaskLike | None=None) -> CoordinateSystem:
         """CreateCoordinateSystem 
 
@@ -22135,13 +22451,14 @@ Returns:
         variables['input'] = _input
         return self.execute(EnsureEntityKindMutation, variables, task=task).ensure_entity_kind
 
-    async def adelete_entity_kind(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+    async def adelete_entity_kind(self, id: IDCoercible, cascade: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ID:
         """DeleteEntityKind 
 
-Delete a kind nothing is of and nothing mentions
+Trash a kind; refused while anything is of it or labelled as it unless `cascade`, which takes those along (see `preflightDeleteEntityKind`). Restorable until purged
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    cascade: The `Boolean` scalar type represents `true` or `false`. (required)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -22150,16 +22467,19 @@ Returns:
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
         _input['id'] = id
+        if cascade is not UNSET:
+            _input['cascade'] = cascade
         variables['input'] = _input
         return (await self.aexecute(DeleteEntityKindMutation, variables, task=task)).delete_entity_kind
 
-    def delete_entity_kind(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+    def delete_entity_kind(self, id: IDCoercible, cascade: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ID:
         """DeleteEntityKind 
 
-Delete a kind nothing is of and nothing mentions
+Trash a kind; refused while anything is of it or labelled as it unless `cascade`, which takes those along (see `preflightDeleteEntityKind`). Restorable until purged
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    cascade: The `Boolean` scalar type represents `true` or `false`. (required)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -22168,6 +22488,8 @@ Returns:
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
         _input['id'] = id
+        if cascade is not UNSET:
+            _input['cascade'] = cascade
         variables['input'] = _input
         return self.execute(DeleteEntityKindMutation, variables, task=task).delete_entity_kind
 
@@ -22316,7 +22638,7 @@ Returns:
     async def adelete_entity(self, id: IDCoercible, cascade: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ID:
         """DeleteEntity 
 
-Delete an entity; refused while it has parts, mentions, participations or relations unless `cascade`
+Trash a thing; refused while it has parts, mentions, participations or relations unless `cascade`, which takes them along (see `preflightDeleteEntity`). Restorable until purged
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
@@ -22337,7 +22659,7 @@ Returns:
     def delete_entity(self, id: IDCoercible, cascade: bool | UnsetType=UNSET, task: TaskLike | None=None) -> ID:
         """DeleteEntity 
 
-Delete an entity; refused while it has parts, mentions, participations or relations unless `cascade`
+Trash a thing; refused while it has parts, mentions, participations or relations unless `cascade`, which takes them along (see `preflightDeleteEntity`). Restorable until purged
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
@@ -30354,6 +30676,94 @@ Returns:
         if max_join_depth is not UNSET:
             variables['maxJoinDepth'] = max_join_depth
         return self.execute(AnnotationColorByOptionsQuery, variables, task=task).annotation_collection
+
+    async def acomments_for(self, identifier: str, object: IDCoercible, resolved: bool | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[CommentThread, ...]:
+        """CommentsFor 
+
+The threads on an object (an entity, kind, event, protocol, project, dataset, annotation or collection), oldest first: comments answering none, each with its replies. `resolved` keeps open (false) or resolved (true) ones
+
+Args:
+    identifier (str): No description
+    object (ID): No description
+    resolved (bool | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[CommentThread]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['identifier'] = identifier
+        variables['object'] = object
+        if resolved is not UNSET:
+            variables['resolved'] = resolved
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(CommentsForQuery, variables, task=task)).comments_for
+
+    def comments_for(self, identifier: str, object: IDCoercible, resolved: bool | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[CommentThread, ...]:
+        """CommentsFor 
+
+The threads on an object (an entity, kind, event, protocol, project, dataset, annotation or collection), oldest first: comments answering none, each with its replies. `resolved` keeps open (false) or resolved (true) ones
+
+Args:
+    identifier (str): No description
+    object (ID): No description
+    resolved (bool | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[CommentThread]
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['identifier'] = identifier
+        variables['object'] = object
+        if resolved is not UNSET:
+            variables['resolved'] = resolved
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(CommentsForQuery, variables, task=task).comments_for
+
+    async def amentioning_me(self, resolved: bool | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Comment, ...]:
+        """MentioningMe 
+
+The comments mentioning the caller, newest first
+
+Args:
+    resolved (bool | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Comment]
+"""
+        variables: dict[str, builtins.object] = {}
+        if resolved is not UNSET:
+            variables['resolved'] = resolved
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return (await self.aexecute(MentioningMeQuery, variables, task=task)).mentioning_me
+
+    def mentioning_me(self, resolved: bool | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Comment, ...]:
+        """MentioningMe 
+
+The comments mentioning the caller, newest first
+
+Args:
+    resolved (bool | None, optional): No description. 
+    pagination (OffsetPaginationInput | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[Comment]
+"""
+        variables: dict[str, builtins.object] = {}
+        if resolved is not UNSET:
+            variables['resolved'] = resolved
+        if pagination is not UNSET:
+            variables['pagination'] = pagination
+        return self.execute(MentioningMeQuery, variables, task=task).mentioning_me
 
     async def aget_coordinate_graph(self, coordinate_system: IDCoercible, max_depth: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> GetCoordinateGraphQueryCoordinateGraph:
         """GetCoordinateGraph 

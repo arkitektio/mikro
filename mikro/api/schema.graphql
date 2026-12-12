@@ -4165,6 +4165,45 @@ input ColumnSummaryInput {
 }
 
 """
+A remark on an object; a thread is the comments on one object, replies under what they answer.
+"""
+type Comment {
+  id: ID!
+
+  """The body: paragraphs and quotes of text, links and mentions"""
+  descendants: JSON!
+
+  """The body as plain text"""
+  text: String!
+  createdAt: DateTime!
+  editedAt: DateTime
+
+  """When it was resolved; null while it is open"""
+  resolvedAt: DateTime
+
+  """The structure of the object it is on: @mikro/entity"""
+  identifier: String
+
+  """The id of the object it is on"""
+  object: ID!
+
+  """The subject of who wrote it"""
+  author: String
+
+  """The subject of who resolved it"""
+  resolvedBy: String
+
+  """The comment it answers"""
+  parent: ID
+
+  """The subjects of whom it mentions"""
+  mentions: [String!]!
+
+  """The comments answering it, oldest first"""
+  replies: [Comment!]!
+}
+
+"""
 A discrete coordinate an annotation is pinned to, e.g. a timepoint or a channel
 """
 type Coordinate {
@@ -4764,6 +4803,21 @@ input CreateClassMentionInput {
   Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
   """
   feature: String! = "general"
+}
+
+"""A comment on an object, or a reply to one on it"""
+input CreateCommentInput {
+  """The structure of the object: @mikro/entity"""
+  identifier: String!
+
+  """The object's id"""
+  object: ID!
+
+  """The body: paragraphs and quotes of text, links and mentions"""
+  descendants: JSON!
+
+  """The comment it answers, on the same object"""
+  parent: ID = null
 }
 
 """
@@ -5986,16 +6040,19 @@ input DeleteDerivedInput {
 }
 
 """
-Delete by id; `cascade` also takes its parts, mentions, participations and relations
+Trash by id; `cascade` takes its parts, mentions, participations and relations into the same trash
 """
 input DeleteEntityInput {
   id: ID!
   cascade: Boolean! = false
 }
 
-"""Delete a kind nothing is of and nothing mentions"""
+"""
+Trash a kind; `cascade` takes its things (with their parts) and the class mentions of it into the same trash
+"""
 input DeleteEntityKindInput {
   id: ID!
+  cascade: Boolean! = false
 }
 
 """
@@ -12135,7 +12192,7 @@ type LineageNode {
 }
 
 """
-What a lineage node is: one of the containers, a file, or a shape. A shape is reached only by walking from one -- rooted at it, or from a shape made from it -- never fanned out to from its collection
+What a lineage node is: one of the containers, a file, or a shape (a thing or a kind only in a delete's preflight). A shape is reached only by walking from one -- rooted at it, or from a shape made from it -- never fanned out to from its collection
 """
 enum LineageNodeKind {
   DATASET
@@ -12148,6 +12205,8 @@ enum LineageNodeKind {
   FIXTURE
   FILE
   ANNOTATION
+  ENTITY
+  ENTITY_KIND
 }
 
 """A lineage node, named"""
@@ -13643,6 +13702,22 @@ input MrStateInput {
 
 type Mutation {
   """
+  Comment on an object, or answer a comment on it: paragraphs and quotes of text, links, and mentions of people and objects
+  """
+  createComment(input: CreateCommentInput!): Comment! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_annotator", "mikro_editor", "mikro_curator"])
+
+  """Change a comment's body: its author's (curators and admins: anyone's)"""
+  updateComment(input: UpdateCommentInput!): Comment! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_annotator", "mikro_editor", "mikro_curator"])
+
+  """Resolve a comment, or reopen it (`resolved: false`)"""
+  resolveComment(input: ResolveCommentInput!): Comment! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_annotator", "mikro_editor", "mikro_curator"])
+
+  """
+  Trash a comment with its replies: its author's (curators and admins: anyone's); restorable until purged
+  """
+  deleteComment(id: ID!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_annotator", "mikro_editor", "mikro_curator"])
+
+  """
   Put an object in a collaboration (lok's, by its key), with what it needs to be seen: a scene brings the data its layers draw. The first thing put in makes mikro's row of the collaboration
   """
   addToCollaboration(input: CollaborationObjectInput!): Collaboration! @auth(required_scopes: ["mikro_share"], any_role_of: ["mikro_editor"])
@@ -14184,7 +14259,9 @@ type Mutation {
   """
   deleteKindRelations(input: DeleteKindRelationsInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_admin"])
 
-  """Delete a kind nothing is of and nothing mentions"""
+  """
+  Trash a kind; refused while anything is of it or labelled as it unless `cascade`, which takes those along (see `preflightDeleteEntityKind`). Restorable until purged
+  """
   deleteEntityKind(input: DeleteEntityKindInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """Create an entity; with a `reference`, return the one holding it"""
@@ -14199,7 +14276,7 @@ type Mutation {
   setPartOf(input: SetPartOfInput!): Entity! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Delete an entity; refused while it has parts, mentions, participations or relations unless `cascade`
+  Trash a thing; refused while it has parts, mentions, participations or relations unless `cascade`, which takes them along (see `preflightDeleteEntity`). Restorable until purged
   """
   deleteEntity(input: DeleteEntityInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
@@ -14335,6 +14412,14 @@ type Mutation {
   Lift the blinding for some users, or for everyone; each lifting is recorded. Its owner only
   """
   unblindProject(input: ProjectBlindInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Bring back everything one trashing took; refused while a live row took one of its keys, or what it points at is in another trash
+  """
+  restoreTrash(id: ID!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
+  """Admins: delete a trashing for good, before the trash empties itself"""
+  purgeTrash(id: ID!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_admin"])
 
   """
   Archive a project: read-only and out of lists until unarchived. Curators, admins and (unless this mikro says otherwise) its owner
@@ -17539,6 +17624,14 @@ type Query {
   previewScene(input: CreateSceneFromCoordinateSystemInput!): Scene! @auth(required_scopes: ["mikro_read"])
 
   """
+  The threads on an object (an entity, kind, event, protocol, project, dataset, annotation or collection), oldest first: comments answering none, each with its replies. `resolved` keeps open (false) or resolved (true) ones
+  """
+  commentsFor(identifier: String!, object: ID!, resolved: Boolean = null, pagination: OffsetPaginationInput = null): [Comment!]! @auth(required_scopes: ["mikro_read"])
+
+  """The comments mentioning the caller, newest first"""
+  mentioningMe(resolved: Boolean = null, pagination: OffsetPaginationInput = null): [Comment!]! @auth(required_scopes: ["mikro_read"])
+
+  """
   List the organization's collaborations: what a guest granted one sees of it (a guest: the collaborations granted to them)
   """
   collaborations(pagination: OffsetPaginationInput = null): [Collaboration!]! @auth(required_scopes: ["mikro_read"])
@@ -17740,6 +17833,11 @@ type Query {
 
   """Get a single transformation by ID"""
   transformation(id: ID!): Transformation! @auth(required_scopes: ["mikro_read"])
+
+  """
+  What the organization trashed (things and kinds, with what went along), newest first
+  """
+  trashes: [Trash!]! @auth(required_scopes: ["mikro_read"])
 
   """
   List mesh collections (immutable Parquet-backed mesh sets, each in a coordinate system of its own)
@@ -18059,6 +18157,16 @@ type Query {
   What deleting this annotation (the shapes refined, converted, split or merged from it count) would cost, without deleting it: everything made from it (a plain delete is refused over it; `cascade: true` takes it along), what stops the delete, and what else goes with it
   """
   preflightDeleteAnnotation(id: ID!): DeletePreflight! @auth(required_scopes: ["mikro_read"])
+
+  """
+  What deleting this thing would take into the trash, without deleting it: its parts (transitively, nearest first), the mentions, participations, relations and placements of any of them, and what stops it. A plain delete is refused while it would take a part, mention, participation or relation along
+  """
+  preflightDeleteEntity(id: ID!): DeletePreflight! @auth(required_scopes: ["mikro_read"])
+
+  """
+  What deleting this kind would take into the trash, without deleting it: its things with their parts, the class mentions of it, its behaviours and identifiers, and what stops it (a kind that names it, an atlas of it). A plain delete is refused while anything is of it or labelled as it
+  """
+  preflightDeleteEntityKind(id: ID!): DeletePreflight! @auth(required_scopes: ["mikro_read"])
 
   """
   What `deleteDerived` would delete: everything made from this object, transitively, nearest first, with what would stop it and what else cascades. The object itself stays, so it is neither listed nor checked; `needsCascade` says whether anything was made from it at all
@@ -18668,6 +18776,12 @@ input RequestZarrUploadInput {
 A piece of data living in a coordinate system. Data belongs to a space; the space belongs to nobody
 """
 union Resident = ArrayDataset | DataArray | ArrayLens | TableLens | SparseLens | MeshLens | NetworkLens | AnnotationLens | FixtureLens | MeshCollection | NetworkCollection | Fixture | TableDataset | AnnotationCollection | SparseDataset | ScalarDataset
+
+"""Resolve a comment, or reopen it"""
+input ResolveCommentInput {
+  id: ID!
+  resolved: Boolean! = true
+}
 
 """Input for reverting a folder to a previous history revision"""
 input RevertInput {
@@ -22466,6 +22580,32 @@ type TranslationTransformation implements Transformation @key(fields: "id", reso
   translation: [Float!]!
 }
 
+"""Rows trashed together: restorable as one until purged."""
+type Trash {
+  id: ID!
+
+  """Who trashed it."""
+  user: User
+
+  """The app it was trashed with."""
+  client: Client
+
+  """The task it was trashed under, if any."""
+  task: Task
+
+  """The id of the row that was trashed."""
+  rootId: ID!
+
+  """How many rows of each model went with it: {'entity.Entity': 3}."""
+  contents: JSON!
+
+  """When it was trashed."""
+  createdAt: DateTime!
+
+  """The model of the row that was trashed, as `app.Model`."""
+  rootModel: String!
+}
+
 """Unarchive a project: writable and listed again"""
 input UnarchiveProjectInput {
   id: ID!
@@ -22734,6 +22874,12 @@ input UpdateChartLayerInput {
   valueMax: Float = null
   autoscale: Boolean = null
   id: ID!
+}
+
+"""A new body for one's own comment"""
+input UpdateCommentInput {
+  id: ID!
+  descendants: JSON!
 }
 
 """

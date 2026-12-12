@@ -1,0 +1,21 @@
+mutation CreateComment($input: CreateCommentInput!) {
+  createComment(input: $input) {
+    ...Comment
+  }
+}
+
+mutation UpdateComment($input: UpdateCommentInput!) {
+  updateComment(input: $input) {
+    ...Comment
+  }
+}
+
+mutation ResolveComment($input: ResolveCommentInput!) {
+  resolveComment(input: $input) {
+    ...Comment
+  }
+}
+
+mutation DeleteComment($id: ID!) {
+  deleteComment(id: $id)
+}
