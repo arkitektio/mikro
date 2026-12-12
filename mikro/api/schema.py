@@ -516,6 +516,28 @@ class ElementKind(str, Enum):
     CUSTOM = 'CUSTOM'
     __str__ = str.__str__
 
+class EntityGraphEdgeKind(str, Enum):
+    """What an entity graph edge says: PART_OF (part to whole), RELATION (source to target), PARTICIPATES (entity to event), MENTIONS (entity to the data about it)"""
+    PART_OF = 'PART_OF'
+    RELATION = 'RELATION'
+    PARTICIPATES = 'PARTICIPATES'
+    MENTIONS = 'MENTIONS'
+    __str__ = str.__str__
+
+class EntityGraphNodeKind(str, Enum):
+    """What an entity graph node is: a thing, an event, or data (walk on with `lineage`)"""
+    ENTITY = 'ENTITY'
+    EVENT = 'EVENT'
+    DATA = 'DATA'
+    __str__ = str.__str__
+
+class EntityGraphRootKind(str, Enum):
+    """What an entity graph starts from"""
+    ENTITY = 'ENTITY'
+    EVENT = 'EVENT'
+    PROJECT = 'PROJECT'
+    __str__ = str.__str__
+
 class EventCategory(str, Enum):
     """What an event is: a PROCEDURE (a protocol done), a MEASUREMENT (data acquired), an OCCURRENCE (it happened)"""
     PROCEDURE = 'PROCEDURE'
@@ -3381,6 +3403,12 @@ class EntityFilter(BaseModel):
     underwent: 'UnderwentInput | None' = Field(default=None, description='Only entities that underwent a protocol')
     measured_in: ID | None = Field(validation_alias=AliasChoices('measured_in', 'measuredIn'), serialization_alias='measuredIn', default=None, description='Only entities measured by data of this array dataset (any of its anchors)')
     marked_in: ID | None = Field(validation_alias=AliasChoices('marked_in', 'markedIn'), serialization_alias='markedIn', default=None, description='Only entities marked by a shape of this annotation collection')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EntityGraphRootInput(BaseModel):
+    """What an entity graph starts from"""
+    kind: EntityGraphRootKind
+    id: ID = Field(description='Its ID; a project starts from its members')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EntityKindFilter(BaseModel):
@@ -7009,6 +7037,84 @@ class Archive(MikroFetchable, BaseModel):
         name = 'Archive'
         type = 'Archive'
 
+class EntityGraphNodeEntityKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    label: str
+    category: KindCategory
+    model_config = ConfigDict(frozen=True)
+
+class EntityGraphNode(MikroFetchable, BaseModel):
+    """One entity, event or piece of data in an entity graph"""
+    typename: Literal['EntityGraphNode'] = Field(alias='__typename', default='EntityGraphNode', exclude=True)
+    key: ID
+    "`entity:<id>`, `event:<id>`, or a data node's `lineage` key (`dataset:<id>`): what edges name"
+    kind: EntityGraphNodeKind
+    id: ID
+    name: str
+    "Its name; a coded entity's code"
+    depth: int
+    'Hops from the nearest root'
+    has_more: bool = Field(alias='hasMore')
+    'Whether a neighbour of it is left out (by depth, `fanout` or `limit`): root a walk here to continue. Never for data: walk on with `lineage`'
+    lineage_kind: LineageNodeKind | None = Field(default=None, alias='lineageKind')
+    '(DATA) Its kind, as `lineage(start:)` takes it'
+    entity_kind: EntityGraphNodeEntityKind | None = Field(default=None, alias='entityKind')
+    '(ENTITY) Its kind'
+    coded: bool
+    '(ENTITY) Shown by its code: you are blind to a project it is in'
+    category: EventCategory | None = Field(default=None)
+    '(EVENT) What happened'
+    start: datetime | None = Field(default=None)
+    '(EVENT) When it began'
+    end: datetime | None = Field(default=None)
+    '(EVENT) When it ended'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for EntityGraphNode"""
+        document = 'fragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  __typename\n}'
+        name = 'EntityGraphNode'
+        type = 'EntityGraphNode'
+
+class EntityGraphEdge(MikroFetchable, BaseModel):
+    """One link in an entity graph"""
+    typename: Literal['EntityGraphEdge'] = Field(alias='__typename', default='EntityGraphEdge', exclude=True)
+    key: ID
+    kind: EntityGraphEdgeKind
+    source: ID
+    "A node key: the part, the relation's source, the participant, the entity mentioned"
+    target: ID
+    "A node key: the whole, the relation's target, the event, the data"
+    label: str | None = Field(default=None)
+    '(RELATION) How the source relates'
+    inverse_label: str | None = Field(default=None, alias='inverseLabel')
+    '(RELATION) How the target reads it; null when it reads the same both ways'
+    relation_type: ID | None = Field(default=None, alias='relationType')
+    '(RELATION) Its type'
+    source_feature: str | None = Field(default=None, alias='sourceFeature')
+    "(RELATION) The source's feature it starts at; (MENTIONS) the feature mentioned"
+    target_feature: str | None = Field(default=None, alias='targetFeature')
+    "(RELATION) The target's feature it ends at"
+    role: str | None = Field(default=None)
+    '(PARTICIPATES) The role'
+    direction: RoleDirection | None = Field(default=None)
+    '(PARTICIPATES) How the role takes part'
+    verb: InstanceVerb | None = Field(default=None)
+    '(MENTIONS) MEASURES or MARKS'
+    event: ID | None = Field(default=None)
+    '(RELATION) The event that shows it; (MENTIONS) the measurement that acquired it'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for EntityGraphEdge"""
+        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  direction\n  verb\n  event\n  __typename\n}'
+        name = 'EntityGraphEdge'
+        type = 'EntityGraphEdge'
+
 class FolderParent(BaseModel):
     """A folder is a collection of the things mikro stores. It mimics a folder in a file system and is the top-level container for organising data."""
     __identifier__: ClassVar[Literal['@mikro/folder']] = '@mikro/folder'
@@ -9288,6 +9394,24 @@ class ArchivedProject(Project, MikroFetchable, BaseModel):
         document = 'fragment Archive on Archive {\n  id\n  reason\n  contents\n  createdAt\n  unarchivedAt\n  user {\n    sub\n    __typename\n  }\n  __typename\n}\n\nfragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}\n\nfragment ArchivedProject on Project {\n  ...Project\n  archive {\n    ...Archive\n    __typename\n  }\n  __typename\n}'
         name = 'ArchivedProject'
         type = 'Project'
+
+class EntityGraph(MikroFetchable, BaseModel):
+    """Entities, events and the data about them, around a start: `entityGraph`"""
+    typename: Literal['EntityGraph'] = Field(alias='__typename', default='EntityGraph', exclude=True)
+    roots: tuple[ID, ...]
+    "The start's node keys: a project's members"
+    truncated: bool
+    'Whether the walk stopped at `limit`'
+    nodes: tuple[EntityGraphNode, ...]
+    edges: tuple[EntityGraphEdge, ...]
+    'Every edge between two of `nodes`'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for EntityGraph"""
+        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}'
+        name = 'EntityGraph'
+        type = 'EntityGraph'
 
 class TableLensTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
     """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
@@ -16150,6 +16274,23 @@ class SubjectsQuery(BaseModel):
     class Meta:
         """Meta class for Subjects """
         document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Subject on Subject {\n  mention {\n    ...InstanceMention\n    __typename\n  }\n  depth\n  via {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nquery Subjects($start: LineageRootInput!, $up: Int! = 4) {\n  subjects(start: $start, up: $up) {\n    ...Subject\n    __typename\n  }\n}'
+
+class GetEntityGraphQuery(BaseModel):
+    """ The entities, events and data around an entity, an event or a project's members, `depth` hops."""
+    entity_graph: EntityGraph = Field(alias='entityGraph')
+    "The entities, events and data around an entity, an event or a project's members, `depth` hops: what each is part of and its parts, its relations, the events it took part in, the data mentioning it. Data ends the walk: its key is `lineage`'s, which walks on. Blinding holds: coded names, hidden events and withheld roles left out"
+
+    class Arguments(BaseModel):
+        """Arguments for GetEntityGraph """
+        start: EntityGraphRootInput
+        depth: Annotated[int | None, GraphQLDefault('2')] = Field(default=None)
+        limit: Annotated[int | None, GraphQLDefault('300')] = Field(default=None)
+        fanout: Annotated[int | None, GraphQLDefault('50')] = Field(default=None)
+        include: list[EntityGraphEdgeKind] | None = Field(default=None)
+
+    class Meta:
+        """Meta class for GetEntityGraph """
+        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}\n\nquery GetEntityGraph($start: EntityGraphRootInput!, $depth: Int! = 2, $limit: Int! = 300, $fanout: Int! = 50, $include: [EntityGraphEdgeKind!]) {\n  entityGraph(\n    start: $start\n    depth: $depth\n    limit: $limit\n    fanout: $fanout\n    include: $include\n  ) {\n    ...EntityGraph\n    __typename\n  }\n}'
 
 class GetFileQuery(BaseModel):
     """No documentation found for this operation."""
@@ -32618,6 +32759,60 @@ Returns:
         if up is not UNSET:
             variables['up'] = up
         return self.execute(SubjectsQuery, variables, task=task).subjects
+
+    async def aget_entity_graph(self, start: EntityGraphRootInput, depth: int | UnsetType=UNSET, limit: int | UnsetType=UNSET, fanout: int | UnsetType=UNSET, include: list[EntityGraphEdgeKind] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityGraph:
+        """GetEntityGraph 
+ The entities, events and data around an entity, an event or a project's members, `depth` hops.
+
+Args:
+    start (EntityGraphRootInput): No description
+    depth (int, optional): No description. Defaults to 2
+    limit (int, optional): No description. Defaults to 300
+    fanout (int, optional): No description. Defaults to 50
+    include (list[EntityGraphEdgeKind] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityGraph
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['start'] = start
+        if depth is not UNSET:
+            variables['depth'] = depth
+        if limit is not UNSET:
+            variables['limit'] = limit
+        if fanout is not UNSET:
+            variables['fanout'] = fanout
+        if include is not UNSET:
+            variables['include'] = include
+        return (await self.aexecute(GetEntityGraphQuery, variables, task=task)).entity_graph
+
+    def get_entity_graph(self, start: EntityGraphRootInput, depth: int | UnsetType=UNSET, limit: int | UnsetType=UNSET, fanout: int | UnsetType=UNSET, include: list[EntityGraphEdgeKind] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityGraph:
+        """GetEntityGraph 
+ The entities, events and data around an entity, an event or a project's members, `depth` hops.
+
+Args:
+    start (EntityGraphRootInput): No description
+    depth (int, optional): No description. Defaults to 2
+    limit (int, optional): No description. Defaults to 300
+    fanout (int, optional): No description. Defaults to 50
+    include (list[EntityGraphEdgeKind] | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    EntityGraph
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['start'] = start
+        if depth is not UNSET:
+            variables['depth'] = depth
+        if limit is not UNSET:
+            variables['limit'] = limit
+        if fanout is not UNSET:
+            variables['fanout'] = fanout
+        if include is not UNSET:
+            variables['include'] = include
+        return self.execute(GetEntityGraphQuery, variables, task=task).entity_graph
 
     async def aget_file(self, id: IDCoercible, task: TaskLike | None=None) -> File:
         """GetFile 

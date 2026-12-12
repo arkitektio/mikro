@@ -1,0 +1,47 @@
+fragment EntityGraphNode on EntityGraphNode {
+  key
+  kind
+  id
+  name
+  depth
+  hasMore
+  lineageKind
+  entityKind {
+    id
+    key
+    label
+    category
+  }
+  coded
+  category
+  start
+  end
+}
+
+fragment EntityGraphEdge on EntityGraphEdge {
+  key
+  kind
+  source
+  target
+  label
+  inverseLabel
+  relationType
+  sourceFeature
+  targetFeature
+  role
+  direction
+  verb
+  event
+}
+
+# The entities, events and data around a start; data nodes carry `lineage`'s keys.
+fragment EntityGraph on EntityGraph {
+  roots
+  truncated
+  nodes {
+    ...EntityGraphNode
+  }
+  edges {
+    ...EntityGraphEdge
+  }
+}

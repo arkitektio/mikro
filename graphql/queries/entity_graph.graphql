@@ -1,0 +1,12 @@
+# The entities, events and data around an entity, an event or a project's members, `depth` hops.
+query GetEntityGraph(
+  $start: EntityGraphRootInput!
+  $depth: Int! = 2
+  $limit: Int! = 300
+  $fanout: Int! = 50
+  $include: [EntityGraphEdgeKind!]
+) {
+  entityGraph(start: $start, depth: $depth, limit: $limit, fanout: $fanout, include: $include) {
+    ...EntityGraph
+  }
+}
