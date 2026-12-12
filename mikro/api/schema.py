@@ -2493,7 +2493,6 @@ class CreateEntityInput(BaseModel):
     part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='The one thing it is part of')
     frame: ID | None = Field(default=None, description='Its own coordinate system, if it has one')
     reference: str | None = Field(default=None, description="Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's")
-    description: str | None = None
     attributes: Any | None = Field(default=None, description="Its values of what its kind declares: `{genotype: 'KO'}`")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -5062,10 +5061,9 @@ class UpdateDistributionChartLayerInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateEntityInput(BaseModel):
-    """Rename or redescribe an entity, set its frame or attributes (its expiry, what it bears of its own: the columns its kind marks). What it is part of is said once, with `setPartOf`"""
+    """Rename an entity, set its frame or attributes (its expiry, what it bears of its own: the columns its kind marks). What it is part of is said once, with `setPartOf`"""
     id: ID
     name: str | None = None
-    description: str | None = None
     frame: ID | None = None
     attributes: Any | None = Field(default=None, description='Values to set, merged into what it has; a null removes one')
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -10269,8 +10267,6 @@ class Entity(MikroFetchable, BaseModel):
     id: ID
     name: str
     'Its name; its code (S-07) for a user blind to a project it is in'
-    description: str | None = Field(default=None)
-    'Withheld while blind'
     reference: str | None = Field(default=None)
     'Withheld while blind'
     kind: EntityKind
@@ -10289,7 +10285,7 @@ class Entity(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Entity"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
         name = 'Entity'
         type = 'Entity'
 
@@ -12080,7 +12076,7 @@ class CreateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation CreateEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class UpdateEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12093,7 +12089,7 @@ class UpdateEntityMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation UpdateEntity($input: UpdateEntityInput!) {\n  updateEntity(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class DeleteEntityMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12408,7 +12404,7 @@ class SetPartOfMutation(BaseModel):
 
     class Meta:
         """Meta class for SetPartOf """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation SetPartOf($input: SetPartOfInput!) {\n  setPartOf(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation SetPartOf($input: SetPartOfInput!) {\n  setPartOf(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
 
 class ArchiveProjectMutation(BaseModel):
     """No documentation found for this operation."""
@@ -15562,7 +15558,7 @@ class GetEntityQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntity """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery GetEntity($id: ID!) {\n  entity(id: $id) {\n    ...Entity\n    __typename\n  }\n}'
 
 class ListEntitiesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15576,7 +15572,7 @@ class ListEntitiesQuery(BaseModel):
 
     class Meta:
         """Meta class for ListEntities """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nquery ListEntities($filters: EntityFilter, $pagination: OffsetPaginationInput) {\n  entities(filters: $filters, pagination: $pagination) {\n    ...Entity\n    __typename\n  }\n}'
 
 class SearchEntitiesQueryOptions(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -21017,7 +21013,7 @@ Returns:
         variables['input'] = _input
         return self.execute(MoveClassMentionMutation, variables, task=task).move_class_mention
 
-    async def acreate_curated_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> CuratedEntity:
+    async def acreate_curated_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> CuratedEntity:
         """CreateCuratedEntity 
 
 Create an entity; with a `reference`, return the one holding it
@@ -21030,7 +21026,6 @@ Args:
     part_of: The one thing it is part of
     frame: Its own coordinate system, if it has one
     reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
-    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -21052,14 +21047,12 @@ Returns:
             _input['frame'] = frame
         if reference is not UNSET:
             _input['reference'] = reference
-        if description is not UNSET:
-            _input['description'] = description
         if attributes is not UNSET:
             _input['attributes'] = attributes
         variables['input'] = _input
         return (await self.aexecute(CreateCuratedEntityMutation, variables, task=task)).create_entity
 
-    def create_curated_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> CuratedEntity:
+    def create_curated_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> CuratedEntity:
         """CreateCuratedEntity 
 
 Create an entity; with a `reference`, return the one holding it
@@ -21072,7 +21065,6 @@ Args:
     part_of: The one thing it is part of
     frame: Its own coordinate system, if it has one
     reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
-    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -21094,8 +21086,6 @@ Returns:
             _input['frame'] = frame
         if reference is not UNSET:
             _input['reference'] = reference
-        if description is not UNSET:
-            _input['description'] = description
         if attributes is not UNSET:
             _input['attributes'] = attributes
         variables['input'] = _input
@@ -22493,7 +22483,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteEntityKindMutation, variables, task=task).delete_entity_kind
 
-    async def acreate_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    async def acreate_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """CreateEntity 
  With `reference`, get-or-create: the same reference names the same entity.
 
@@ -22505,7 +22495,6 @@ Args:
     part_of: The one thing it is part of
     frame: Its own coordinate system, if it has one
     reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
-    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -22527,14 +22516,12 @@ Returns:
             _input['frame'] = frame
         if reference is not UNSET:
             _input['reference'] = reference
-        if description is not UNSET:
-            _input['description'] = description
         if attributes is not UNSET:
             _input['attributes'] = attributes
         variables['input'] = _input
         return (await self.aexecute(CreateEntityMutation, variables, task=task)).create_entity
 
-    def create_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    def create_entity(self, name: str, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """CreateEntity 
  With `reference`, get-or-create: the same reference names the same entity.
 
@@ -22546,7 +22533,6 @@ Args:
     part_of: The one thing it is part of
     frame: Its own coordinate system, if it has one
     reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
-    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -22568,14 +22554,12 @@ Returns:
             _input['frame'] = frame
         if reference is not UNSET:
             _input['reference'] = reference
-        if description is not UNSET:
-            _input['description'] = description
         if attributes is not UNSET:
             _input['attributes'] = attributes
         variables['input'] = _input
         return self.execute(CreateEntityMutation, variables, task=task).create_entity
 
-    async def aupdate_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    async def aupdate_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """UpdateEntity 
 
 Rename or redescribe an entity, or set its frame
@@ -22583,7 +22567,6 @@ Rename or redescribe an entity, or set its frame
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     frame: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     attributes: Values to set, merged into what it has; a null removes one
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -22596,8 +22579,6 @@ Returns:
         _input['id'] = id
         if name is not UNSET:
             _input['name'] = name
-        if description is not UNSET:
-            _input['description'] = description
         if frame is not UNSET:
             _input['frame'] = frame
         if attributes is not UNSET:
@@ -22605,7 +22586,7 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(UpdateEntityMutation, variables, task=task)).update_entity
 
-    def update_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
+    def update_entity(self, id: IDCoercible, name: str | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
         """UpdateEntity 
 
 Rename or redescribe an entity, or set its frame
@@ -22613,7 +22594,6 @@ Rename or redescribe an entity, or set its frame
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     frame: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     attributes: Values to set, merged into what it has; a null removes one
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -22626,8 +22606,6 @@ Returns:
         _input['id'] = id
         if name is not UNSET:
             _input['name'] = name
-        if description is not UNSET:
-            _input['description'] = description
         if frame is not UNSET:
             _input['frame'] = frame
         if attributes is not UNSET:

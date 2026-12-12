@@ -67,7 +67,6 @@ fragment Entity on Entity {
   descriptors
   id
   name
-  description
   reference
   kind {
     ...EntityKind

@@ -4889,7 +4889,6 @@ input CreateEntityInput {
   Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
   """
   reference: String = null
-  description: String = null
 
   """Its values of what its kind declares: `{genotype: 'KO'}`"""
   attributes: JSON = null
@@ -7167,9 +7166,6 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
 
   """Its name; its code (S-07) for a user blind to a project it is in"""
   name: String!
-
-  """Withheld while blind"""
-  description: String
 
   """Withheld while blind"""
   reference: String
@@ -22913,12 +22909,11 @@ input UpdateDistributionChartLayerInput {
 }
 
 """
-Rename or redescribe an entity, set its frame or attributes (its expiry, what it bears of its own: the columns its kind marks). What it is part of is said once, with `setPartOf`
+Rename an entity, set its frame or attributes (its expiry, what it bears of its own: the columns its kind marks). What it is part of is said once, with `setPartOf`
 """
 input UpdateEntityInput {
   id: ID!
   name: String = null
-  description: String = null
   frame: ID = null
 
   """Values to set, merged into what it has; a null removes one"""
