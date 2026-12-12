@@ -7292,6 +7292,15 @@ class EntityGraphNodeMore(BaseModel):
     count: int
     model_config = ConfigDict(frozen=True)
 
+class EntityGraphNodeEntityKindSymbol(BaseModel):
+    """What a kind or a protocol is drawn as: a LOGO blok"""
+    typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
+    hash: str
+    '`sha256:` of what it draws: keep a drawing under it'
+    source: str
+    'The blok in BSX'
+    model_config = ConfigDict(frozen=True)
+
 class EntityGraphNodeEntityKind(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
@@ -7300,6 +7309,27 @@ class EntityGraphNodeEntityKind(BaseModel):
     key: str
     label: str
     category: KindCategory
+    symbol: EntityGraphNodeEntityKindSymbol | None = Field(default=None)
+    'What it is drawn as; null: drawn by its name or category'
+    model_config = ConfigDict(frozen=True)
+
+class EntityGraphNodeProtocolSymbol(BaseModel):
+    """What a kind or a protocol is drawn as: a LOGO blok"""
+    typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
+    hash: str
+    '`sha256:` of what it draws: keep a drawing under it'
+    source: str
+    'The blok in BSX'
+    model_config = ConfigDict(frozen=True)
+
+class EntityGraphNodeProtocol(BaseModel):
+    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
+    __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
+    typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
+    id: ID
+    name: str
+    symbol: EntityGraphNodeProtocolSymbol | None = Field(default=None)
+    'What it is drawn as, as a kind is; null: drawn by its name'
     model_config = ConfigDict(frozen=True)
 
 class EntityGraphNode(MikroFetchable, BaseModel):
@@ -7333,11 +7363,13 @@ class EntityGraphNode(MikroFetchable, BaseModel):
     '(EVENT) The setup it happened on'
     setup_name: str | None = Field(default=None, alias='setupName')
     "(EVENT) Its setup's name: the vibratome, the confocal"
+    protocol: EntityGraphNodeProtocol | None = Field(default=None)
+    '(EVENT) The protocol it followed: its name, its symbol'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for EntityGraphNode"""
-        document = 'fragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  more {\n    kind\n    count\n    __typename\n  }\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  __typename\n}'
+        document = 'fragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  more {\n    kind\n    count\n    __typename\n  }\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  protocol {\n    id\n    name\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
         name = 'EntityGraphNode'
         type = 'EntityGraphNode'
 
@@ -9527,6 +9559,8 @@ class ProtocolSymbol(BaseModel):
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     hash: str
     '`sha256:` of what it draws: keep a drawing under it'
+    source: str
+    'The blok in BSX'
     model_config = ConfigDict(frozen=True)
 
 class ProtocolRolesKinds(BaseModel):
@@ -9587,7 +9621,7 @@ class Protocol(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Protocol"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    source\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
         name = 'Protocol'
         type = 'Protocol'
 
@@ -9846,7 +9880,7 @@ class EntityGraph(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for EntityGraph"""
-        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  entity\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  more {\n    kind\n    count\n    __typename\n  }\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  entity\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  more {\n    kind\n    count\n    __typename\n  }\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  protocol {\n    id\n    name\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}'
         name = 'EntityGraph'
         type = 'EntityGraph'
 
@@ -12831,7 +12865,7 @@ class CreateProtocolMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    source\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class DeleteProtocolMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12974,7 +13008,7 @@ class UpdateProtocolMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocol($input: UpdateProtocolInput!) {\n  updateProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    source\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocol($input: UpdateProtocolInput!) {\n  updateProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class PinProjectMutationPinProject(BaseModel):
     """One piece of work, such as a study: the entities added to it, and everything they are made of"""
@@ -16490,7 +16524,7 @@ class GetProtocolQuery(BaseModel):
 
     class Meta:
         """Meta class for GetProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocol($id: ID!) {\n  protocol(id: $id) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    source\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocol($id: ID!) {\n  protocol(id: $id) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class ListProtocolsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -16504,7 +16538,7 @@ class ListProtocolsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListProtocols """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    source\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class SearchProtocolsQueryOptions(BaseModel):
     """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
@@ -16970,7 +17004,7 @@ class GetEntityGraphQuery(BaseModel):
 
     class Meta:
         """Meta class for GetEntityGraph """
-        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  entity\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  more {\n    kind\n    count\n    __typename\n  }\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}\n\nquery GetEntityGraph($start: EntityGraphRootInput!, $depth: Int! = 2, $limit: Int! = 300, $fanout: Int! = 50, $include: [EntityGraphEdgeKind!], $lineage: EntityGraphLineage! = BOTH, $partners: EntityGraphPartnerFilter, $events: EntityGraphEventFilter) {\n  entityGraph(\n    start: $start\n    depth: $depth\n    limit: $limit\n    fanout: $fanout\n    include: $include\n    lineage: $lineage\n    partners: $partners\n    events: $events\n  ) {\n    ...EntityGraph\n    __typename\n  }\n}'
+        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  entity\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  more {\n    kind\n    count\n    __typename\n  }\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  protocol {\n    id\n    name\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}\n\nquery GetEntityGraph($start: EntityGraphRootInput!, $depth: Int! = 2, $limit: Int! = 300, $fanout: Int! = 50, $include: [EntityGraphEdgeKind!], $lineage: EntityGraphLineage! = BOTH, $partners: EntityGraphPartnerFilter, $events: EntityGraphEventFilter) {\n  entityGraph(\n    start: $start\n    depth: $depth\n    limit: $limit\n    fanout: $fanout\n    include: $include\n    lineage: $lineage\n    partners: $partners\n    events: $events\n  ) {\n    ...EntityGraph\n    __typename\n  }\n}'
 
 class UnfoldEntityGraphQuery(BaseModel):
     """ Walk on from nodes a client shows; `exclude` what it already draws."""
@@ -16991,7 +17025,7 @@ class UnfoldEntityGraphQuery(BaseModel):
 
     class Meta:
         """Meta class for UnfoldEntityGraph """
-        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  entity\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  more {\n    kind\n    count\n    __typename\n  }\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}\n\nquery UnfoldEntityGraph($keys: [ID!]!, $exclude: [ID!], $depth: Int! = 1, $limit: Int! = 300, $fanout: Int! = 50, $include: [EntityGraphEdgeKind!], $lineage: EntityGraphLineage! = BOTH, $partners: EntityGraphPartnerFilter, $events: EntityGraphEventFilter) {\n  entityGraphUnfold(\n    keys: $keys\n    exclude: $exclude\n    depth: $depth\n    limit: $limit\n    fanout: $fanout\n    include: $include\n    lineage: $lineage\n    partners: $partners\n    events: $events\n  ) {\n    ...EntityGraph\n    __typename\n  }\n}'
+        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  entity\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  more {\n    kind\n    count\n    __typename\n  }\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  protocol {\n    id\n    name\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}\n\nquery UnfoldEntityGraph($keys: [ID!]!, $exclude: [ID!], $depth: Int! = 1, $limit: Int! = 300, $fanout: Int! = 50, $include: [EntityGraphEdgeKind!], $lineage: EntityGraphLineage! = BOTH, $partners: EntityGraphPartnerFilter, $events: EntityGraphEventFilter) {\n  entityGraphUnfold(\n    keys: $keys\n    exclude: $exclude\n    depth: $depth\n    limit: $limit\n    fanout: $fanout\n    include: $include\n    lineage: $lineage\n    partners: $partners\n    events: $events\n  ) {\n    ...EntityGraph\n    __typename\n  }\n}'
 
 class GetFileQuery(BaseModel):
     """No documentation found for this operation."""

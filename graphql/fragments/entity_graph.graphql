@@ -15,6 +15,10 @@ fragment EntityGraphNode on EntityGraphNode {
     key
     label
     category
+    symbol {
+      hash
+      source
+    }
   }
   coded
   category
@@ -22,6 +26,15 @@ fragment EntityGraphNode on EntityGraphNode {
   end
   setup
   setupName
+  # (EVENT) the protocol it followed, drawn by its symbol
+  protocol {
+    id
+    name
+    symbol {
+      hash
+      source
+    }
+  }
 }
 
 fragment EntityGraphEdge on EntityGraphEdge {

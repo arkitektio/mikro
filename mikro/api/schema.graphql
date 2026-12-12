@@ -7695,6 +7695,9 @@ type EntityGraphNode {
 
   """(EVENT) Its setup's name: the vibratome, the confocal"""
   setupName: String
+
+  """(EVENT) The protocol it followed: its name, its symbol"""
+  protocol: Protocol
 }
 
 """

@@ -163,6 +163,7 @@ fragment Protocol on Protocol {
   name
   symbol {
     hash
+    source
   }
   description
   document
