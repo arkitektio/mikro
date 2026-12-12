@@ -2861,6 +2861,7 @@ class CreateProtocolInput(BaseModel):
     roles: tuple['RoleInput', ...] | None = None
     parameters: tuple['ParameterInput', ...] | None = None
     action: str | None = None
+    symbol: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateRgbLayerInput(BaseModel):
@@ -5469,6 +5470,7 @@ class UpdateProtocolInput(BaseModel):
     parameters: tuple[ParameterInput, ...] | None = None
     action: str | None = None
     change: str | None = None
+    symbol: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateSceneInput(BaseModel):
@@ -6344,7 +6346,7 @@ class KindFeatureLinkables(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class KindFeatureSymbol(BaseModel):
-    """What a kind is drawn as: a LOGO blok"""
+    """What a kind or a protocol is drawn as: a LOGO blok"""
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     source: str
     'The blok in BSX'
@@ -9352,7 +9354,7 @@ class CoordinateSystem(CoordinateSystemTrait, MikroFetchable, BaseModel):
         type = 'CoordinateSystem'
 
 class KindShapeSymbol(BaseModel):
-    """What a kind is drawn as: a LOGO blok"""
+    """What a kind or a protocol is drawn as: a LOGO blok"""
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     source: str
     'The blok in BSX'
@@ -9426,7 +9428,7 @@ class EntityKindBears(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntityKindSymbol(BaseModel):
-    """What a kind is drawn as: a LOGO blok"""
+    """What a kind or a protocol is drawn as: a LOGO blok"""
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     hash: str
     '`sha256:` of what it draws: keep a drawing under it'
@@ -9520,6 +9522,13 @@ class EntityKind(MikroFetchable, BaseModel):
         name = 'EntityKind'
         type = 'EntityKind'
 
+class ProtocolSymbol(BaseModel):
+    """What a kind or a protocol is drawn as: a LOGO blok"""
+    typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
+    hash: str
+    '`sha256:` of what it draws: keep a drawing under it'
+    model_config = ConfigDict(frozen=True)
+
 class ProtocolRolesKinds(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
@@ -9562,6 +9571,8 @@ class Protocol(MikroFetchable, BaseModel):
     "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
     id: ID
     name: str
+    symbol: ProtocolSymbol | None = Field(default=None)
+    'What it is drawn as, as a kind is; null: drawn by its name'
     description: str | None = Field(default=None)
     document: Any | None = Field(default=None)
     'The written procedure: a rich-text document (Plate nodes); `description` holds its text'
@@ -9576,7 +9587,7 @@ class Protocol(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Protocol"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
         name = 'Protocol'
         type = 'Protocol'
 
@@ -12820,7 +12831,7 @@ class CreateProtocolMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class DeleteProtocolMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12963,7 +12974,7 @@ class UpdateProtocolMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocol($input: UpdateProtocolInput!) {\n  updateProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocol($input: UpdateProtocolInput!) {\n  updateProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class PinProjectMutationPinProject(BaseModel):
     """One piece of work, such as a study: the entities added to it, and everything they are made of"""
@@ -16479,7 +16490,7 @@ class GetProtocolQuery(BaseModel):
 
     class Meta:
         """Meta class for GetProtocol """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocol($id: ID!) {\n  protocol(id: $id) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocol($id: ID!) {\n  protocol(id: $id) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class ListProtocolsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -16493,7 +16504,7 @@ class ListProtocolsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListProtocols """
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'
+        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'
 
 class SearchProtocolsQueryOptions(BaseModel):
     """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
@@ -23810,7 +23821,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteClassMentionMutation, variables, task=task).delete_class_mention
 
-    async def acreate_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    async def acreate_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """CreateProtocol 
 
 Create a protocol, or a new version of one
@@ -23822,6 +23833,7 @@ Args:
     roles: A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles (required) (list)
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    symbol: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -23840,10 +23852,12 @@ Returns:
             _input['parameters'] = parameters
         if action is not UNSET:
             _input['action'] = action
+        if symbol is not UNSET:
+            _input['symbol'] = symbol
         variables['input'] = _input
         return (await self.aexecute(CreateProtocolMutation, variables, task=task)).create_protocol
 
-    def create_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    def create_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """CreateProtocol 
 
 Create a protocol, or a new version of one
@@ -23855,6 +23869,7 @@ Args:
     roles: A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles (required) (list)
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    symbol: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -23873,6 +23888,8 @@ Returns:
             _input['parameters'] = parameters
         if action is not UNSET:
             _input['action'] = action
+        if symbol is not UNSET:
+            _input['symbol'] = symbol
         variables['input'] = _input
         return self.execute(CreateProtocolMutation, variables, task=task).create_protocol
 
@@ -24444,7 +24461,7 @@ Returns:
         variables['input'] = _input
         return self.execute(UpdateEntityKindMutation, variables, task=task).update_entity_kind
 
-    async def aupdate_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    async def aupdate_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """UpdateProtocol 
 
 Edit a protocol; the save is its next version, and recorded events keep theirs
@@ -24458,6 +24475,7 @@ Args:
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    symbol: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -24480,10 +24498,12 @@ Returns:
             _input['action'] = action
         if change is not UNSET:
             _input['change'] = change
+        if symbol is not UNSET:
+            _input['symbol'] = symbol
         variables['input'] = _input
         return (await self.aexecute(UpdateProtocolMutation, variables, task=task)).update_protocol
 
-    def update_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    def update_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """UpdateProtocol 
 
 Edit a protocol; the save is its next version, and recorded events keep theirs
@@ -24497,6 +24517,7 @@ Args:
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    symbol: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -24519,6 +24540,8 @@ Returns:
             _input['action'] = action
         if change is not UNSET:
             _input['change'] = change
+        if symbol is not UNSET:
+            _input['symbol'] = symbol
         variables['input'] = _input
         return self.execute(UpdateProtocolMutation, variables, task=task).update_protocol
 

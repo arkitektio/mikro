@@ -161,6 +161,9 @@ fragment Protocol on Protocol {
   descriptors
   id
   name
+  symbol {
+    hash
+  }
   description
   document
   action

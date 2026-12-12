@@ -5382,6 +5382,7 @@ input CreateProtocolInput {
   roles: [RoleInput!] = null
   parameters: [ParameterInput!] = null
   action: String = null
+  symbol: String = null
 }
 
 """
@@ -10953,7 +10954,7 @@ enum KindSource {
   ANTIBODY_REGISTRY
 }
 
-"""What a kind is drawn as: a LOGO blok"""
+"""What a kind or a protocol is drawn as: a LOGO blok"""
 type KindSymbol {
   """The blok in BSX"""
   source: String!
@@ -17976,6 +17977,9 @@ type Protocol @key(fields: "id", resolvable: true) @identified(by: "@mikro/proto
   """Its events (procedures and measurements), every version followed"""
   events(filters: EventFilter, ordering: [EventOrder!]! = [], pagination: OffsetPaginationInput): [Event!]!
 
+  """What it is drawn as, as a kind is; null: drawn by its name"""
+  symbol: KindSymbol
+
   """The roles its events fill"""
   roles: [ProtocolRole!]!
 
@@ -24056,6 +24060,7 @@ input UpdateProtocolInput {
   parameters: [ParameterInput!] = null
   action: String = null
   change: String = null
+  symbol: String = null
 }
 
 """Relabel a relation type or change what it may point to (curators)"""
