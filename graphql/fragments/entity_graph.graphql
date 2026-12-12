@@ -5,6 +5,10 @@ fragment EntityGraphNode on EntityGraphNode {
   name
   depth
   hasMore
+  more {
+    kind
+    count
+  }
   lineageKind
   entityKind {
     id
@@ -32,6 +36,7 @@ fragment EntityGraphEdge on EntityGraphEdge {
   targetFeature
   role
   sourceRole
+  entity
   direction
   verb
   event

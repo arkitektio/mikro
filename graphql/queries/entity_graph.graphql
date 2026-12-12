@@ -1,12 +1,52 @@
 # The entities, events and data around an entity, an event or a project's members, `depth` hops.
+# `lineage` DOWN follows its lifetime on; `partners` / `events` narrow whom and through which events.
 query GetEntityGraph(
   $start: EntityGraphRootInput!
   $depth: Int! = 2
   $limit: Int! = 300
   $fanout: Int! = 50
   $include: [EntityGraphEdgeKind!]
+  $lineage: EntityGraphLineage! = BOTH
+  $partners: EntityGraphPartnerFilter
+  $events: EntityGraphEventFilter
 ) {
-  entityGraph(start: $start, depth: $depth, limit: $limit, fanout: $fanout, include: $include) {
+  entityGraph(
+    start: $start
+    depth: $depth
+    limit: $limit
+    fanout: $fanout
+    include: $include
+    lineage: $lineage
+    partners: $partners
+    events: $events
+  ) {
+    ...EntityGraph
+  }
+}
+
+# Walk on from nodes a client shows; `exclude` what it already draws.
+query UnfoldEntityGraph(
+  $keys: [ID!]!
+  $exclude: [ID!]
+  $depth: Int! = 1
+  $limit: Int! = 300
+  $fanout: Int! = 50
+  $include: [EntityGraphEdgeKind!]
+  $lineage: EntityGraphLineage! = BOTH
+  $partners: EntityGraphPartnerFilter
+  $events: EntityGraphEventFilter
+) {
+  entityGraphUnfold(
+    keys: $keys
+    exclude: $exclude
+    depth: $depth
+    limit: $limit
+    fanout: $fanout
+    include: $include
+    lineage: $lineage
+    partners: $partners
+    events: $events
+  ) {
     ...EntityGraph
   }
 }

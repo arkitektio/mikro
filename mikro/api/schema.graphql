@@ -7536,11 +7536,13 @@ input EntityFilter {
 Entities, events and the data about them, around a start: `entityGraph`
 """
 type EntityGraph {
-  """The start's node keys: a project's members"""
+  """The start's node keys: a project's members, the nodes unfolded"""
   roots: [ID!]!
   nodes: [EntityGraphNode!]!
 
-  """Every edge between two of `nodes`"""
+  """
+  Every edge between two of `nodes`; an unfold's may end at a node it was told to `exclude`
+  """
   edges: [EntityGraphEdge!]!
 
   """Whether the walk stopped at `limit`"""
@@ -7553,11 +7555,13 @@ type EntityGraphEdge {
   kind: EntityGraphEdgeKind!
 
   """
-  A node key: the part, the relation's source, the participant, the entity mentioned
+  A node key: the part, the relation's source, the participant, the entity mentioned, the earlier event
   """
   source: ID!
 
-  """A node key: the whole, the relation's target, the event, the data"""
+  """
+  A node key: the whole, the relation's target, the event, the data, the next event
+  """
   target: ID!
 
   """(RELATION) How the source relates"""
@@ -7597,10 +7601,13 @@ type EntityGraphEdge {
   (MADE_FROM) the role of what it was made from; `role` is the made thing's
   """
   sourceRole: String
+
+  """(CONTINUES) The entity whose life it is"""
+  entity: ID
 }
 
 """
-What an entity graph edge says: PART_OF (part to whole), RELATION (source to target), PARTICIPATES (entity to event), MENTIONS (entity to the data about it), MADE_FROM (what an event made to what it was made from: a slice to its brain, a pup to its parents). Leave PARTICIPATES out for things alone, made from things, without their events
+What an entity graph edge says: PART_OF (part to whole), RELATION (source to target), PARTICIPATES (entity to event), MENTIONS (entity to the data about it), MADE_FROM (what an event made to what it was made from: a slice to its brain, a pup to its parents), CONTINUES (one event of an entity's life to its next; only when asked for in `include`)
 """
 enum EntityGraphEdgeKind {
   PART_OF
@@ -7608,6 +7615,37 @@ enum EntityGraphEdgeKind {
   PARTICIPATES
   MENTIONS
   MADE_FROM
+  CONTINUES
+}
+
+"""
+Which events a walk goes through: participations, MADE_FROM and mentions of other events are left out
+"""
+input EntityGraphEventFilter {
+  categories: [EventCategory!] = null
+
+  """
+  Only events from then on (an event without a start, by when it was recorded)
+  """
+  from: DateTime = null
+
+  """Only events before then"""
+  to: DateTime = null
+}
+
+"""
+Which way PART_OF and MADE_FROM are followed: DOWN (its parts, what was made from it: its lifetime on), UP (what it is part of and made from), BOTH
+"""
+enum EntityGraphLineage {
+  UP
+  DOWN
+  BOTH
+}
+
+"""How many neighbours of one edge kind a node has that are not drawn"""
+type EntityGraphMore {
+  kind: EntityGraphEdgeKind!
+  count: Int!
 }
 
 """One entity, event or piece of data in an entity graph"""
@@ -7626,9 +7664,12 @@ type EntityGraphNode {
   depth: Int!
 
   """
-  Whether a neighbour of it is left out (by depth, `fanout` or `limit`): root a walk here to continue. Never for data: walk on with `lineage`
+  Whether a neighbour of it is left out (by depth, `fanout` or `limit`): unfold it to continue. Never for data: walk on with `lineage`
   """
   hasMore: Boolean!
+
+  """(has more) how many of each edge kind are left out: `+12 PARTICIPATES`"""
+  more: [EntityGraphMore!]!
 
   """(DATA) Its kind, as `lineage(start:)` takes it"""
   lineageKind: LineageNodeKind
@@ -7662,6 +7703,23 @@ enum EntityGraphNodeKind {
   ENTITY
   EVENT
   DATA
+}
+
+"""
+Which partners a walk reaches: the participants an event leads to, and the other end of a MADE_FROM. Every set field must hold
+"""
+input EntityGraphPartnerFilter {
+  """Only in these roles: `primary`, `slice`"""
+  roles: [String!] = null
+
+  """Only so: THROUGH and OUT leave out the reagents put in"""
+  directions: [RoleDirection!] = null
+
+  """Only entities of kinds of these categories"""
+  categories: [KindCategory!] = null
+
+  """Only entities of these kinds"""
+  kinds: [ID!] = null
 }
 
 """What an entity graph starts from"""
@@ -18600,9 +18658,14 @@ type Query {
   subjects(start: LineageRootInput!, up: Int! = 4): [Subject!]! @auth(required_scopes: ["mikro_read"])
 
   """
-  The entities, events and data around an entity, an event or a project's members, `depth` hops: what each is part of and its parts, its relations, the events it took part in, the data mentioning it. Data ends the walk: its key is `lineage`'s, which walks on. Blinding holds: coded names, hidden events and withheld roles left out
+  Walk on from nodes of an entity graph a client shows (`keys`), with their own filters: the nodes in `exclude` (what it already draws) are not sent again nor take a place in `fanout`, but edges to them are
   """
-  entityGraph(start: EntityGraphRootInput!, depth: Int! = 2, limit: Int! = 300, fanout: Int! = 50, include: [EntityGraphEdgeKind!] = null): EntityGraph! @auth(required_scopes: ["mikro_read"])
+  entityGraphUnfold(keys: [ID!]!, exclude: [ID!] = null, depth: Int! = 1, limit: Int! = 300, fanout: Int! = 50, include: [EntityGraphEdgeKind!] = null, lineage: EntityGraphLineage! = BOTH, partners: EntityGraphPartnerFilter = null, events: EntityGraphEventFilter = null): EntityGraph! @auth(required_scopes: ["mikro_read"])
+
+  """
+  The entities, events and data around an entity, an event or a project's members, `depth` hops: what each is part of and its parts, its relations, the events it took part in, what it was made from and into, the data mentioning it. `lineage` walks only down (its lifetime on) or up; `partners` and `events` narrow whom and through which events; CONTINUES (in `include`) chains each entity's events in time. Data ends the walk: its key is `lineage`'s, which walks on. Blinding holds: coded names, hidden events and withheld roles left out
+  """
+  entityGraph(start: EntityGraphRootInput!, depth: Int! = 2, limit: Int! = 300, fanout: Int! = 50, include: [EntityGraphEdgeKind!] = null, lineage: EntityGraphLineage! = BOTH, partners: EntityGraphPartnerFilter = null, events: EntityGraphEventFilter = null): EntityGraph! @auth(required_scopes: ["mikro_read"])
 
   """
   What a step of a lineage path (`derivedLineage`, `RootFilter.derived`) can ask anywhere in the organization: the apps any of its data was made with and the actions its tasks ran, most first. Where a root is at hand, its own lineage says it more narrowly
