@@ -5291,6 +5291,7 @@ class UpdateEventInput(BaseModel):
     participants: tuple[ParticipantInput, ...] | None = None
     note: str | None = None
     setup: ID | None = Field(default=None, description="The machine it happened on; null, none. A measurement's must be its data's")
+    plan: ID | None = Field(default=None, description='The plan it did, linked afterwards: an uploaded measurement that was planned')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateFixtureLayerInput(BaseModel):
@@ -10055,7 +10056,7 @@ class PlannedEvent(MikroFetchable, BaseModel):
     event: PlannedEventEvent | None = Field(default=None)
     'The event that did it'
     after_plan: PlannedEventAfterPlan | None = Field(default=None, alias='afterPlan')
-    'The plan it follows: it starts `offsetDays` after that one (its event, once done)'
+    'The plan it follows: it starts `offsetDays` after that one (its event, once done); null for a user blind to its protocol'
     after_event: PlannedEventAfterEvent | None = Field(default=None, alias='afterEvent')
     'The event it follows: it starts `offsetDays` after'
     participants: tuple[PlannedParticipant, ...]
@@ -23950,7 +23951,7 @@ Returns:
         variables['input'] = _input
         return self.execute(RecordEventMutation, variables, task=task).record_event
 
-    async def aupdate_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
+    async def aupdate_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, plan: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
         """UpdateEvent 
 
 Edit an event in place; its history keeps what it was
@@ -23966,6 +23967,7 @@ Args:
     participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     setup: The machine it happened on; null, none. A measurement's must be its data's
+    plan: The plan it did, linked afterwards: an uploaded measurement that was planned
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -23992,10 +23994,12 @@ Returns:
             _input['note'] = note
         if setup is not UNSET:
             _input['setup'] = setup
+        if plan is not UNSET:
+            _input['plan'] = plan
         variables['input'] = _input
         return (await self.aexecute(UpdateEventMutation, variables, task=task)).update_event
 
-    def update_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
+    def update_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, setup: IDCoercible | None | UnsetType=UNSET, plan: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
         """UpdateEvent 
 
 Edit an event in place; its history keeps what it was
@@ -24011,6 +24015,7 @@ Args:
     participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     setup: The machine it happened on; null, none. A measurement's must be its data's
+    plan: The plan it did, linked afterwards: an uploaded measurement that was planned
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -24037,6 +24042,8 @@ Returns:
             _input['note'] = note
         if setup is not UNSET:
             _input['setup'] = setup
+        if plan is not UNSET:
+            _input['plan'] = plan
         variables['input'] = _input
         return self.execute(UpdateEventMutation, variables, task=task).update_event
 

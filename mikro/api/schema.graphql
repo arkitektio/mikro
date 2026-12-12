@@ -17167,11 +17167,6 @@ type PlannedEvent @key(fields: "id", resolvable: true) {
   """The event that did it"""
   event: Event
 
-  """
-  The plan it follows: it starts `offsetDays` after that one (its event, once done)
-  """
-  afterPlan: PlannedEvent
-
   """The event it follows: it starts `offsetDays` after"""
   afterEvent: Event
 
@@ -17179,6 +17174,11 @@ type PlannedEvent @key(fields: "id", resolvable: true) {
   series: ID
   participants: [PlannedParticipant!]!
   createdAt: DateTime!
+
+  """
+  The plan it follows: it starts `offsetDays` after that one (its event, once done); null for a user blind to its protocol
+  """
+  afterPlan: PlannedEvent
 
   """Days after what it follows it starts"""
   offsetDays: Float
@@ -23652,6 +23652,11 @@ input UpdateEventInput {
   The machine it happened on; null, none. A measurement's must be its data's
   """
   setup: ID
+
+  """
+  The plan it did, linked afterwards: an uploaded measurement that was planned
+  """
+  plan: ID = null
 }
 
 """
