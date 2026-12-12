@@ -192,6 +192,7 @@ fragment Protocol on Protocol {
 fragment Participant on Participant {
   id
   role
+  direction
   parameters
   entity {
     id
@@ -199,10 +200,12 @@ fragment Participant on Participant {
   }
 }
 
-# Edited in place; `revision` goes with an edit.
-fragment ProtocolEvent on ProtocolEvent {
+# A procedure (participants), a measurement (`measured`: of what and where) or an occurrence. Edited in place; `revision` goes with an edit.
+fragment Event on Event {
   descriptors
   id
+  category
+  name
   protocol {
     id
     name
@@ -219,6 +222,9 @@ fragment ProtocolEvent on ProtocolEvent {
   participants {
     ...Participant
   }
+  measured {
+    ...InstanceMention
+  }
 }
 
 fragment Project on Project {
@@ -226,25 +232,6 @@ fragment Project on Project {
   id
   name
   description
-}
-
-# One time data was acquired; `measured` says of what and where.
-fragment MeasurementEvent on MeasurementEvent {
-  descriptors
-  id
-  name
-  start
-  end
-  note
-  parameters
-  revision
-  protocol {
-    id
-    name
-  }
-  measured {
-    ...InstanceMention
-  }
 }
 
 # A value measured from data: the child of a MEASURED derivation edge, and where it was measured.
@@ -344,5 +331,25 @@ fragment ProjectDesign on Project {
       key
     }
     attributes
+  }
+}
+
+# Who archived a project, when and why; kept after unarchiving.
+fragment Archive on Archive {
+  id
+  reason
+  contents
+  createdAt
+  unarchivedAt
+  user {
+    sub
+  }
+}
+
+# A project with its archive: only what archive_project / unarchive_project return.
+fragment ArchivedProject on Project {
+  ...Project
+  archive {
+    ...Archive
   }
 }

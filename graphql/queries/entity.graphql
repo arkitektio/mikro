@@ -42,14 +42,14 @@ query SearchEntities($search: String, $values: [ID!], $requires: [DescriptorCons
   }
 }
 
-# Its protocol events, current versions only; `inherited` adds those of what it is part of.
+# Its participations in procedures and occurrences; `inherited` adds those of what it is part of.
 query EntityHistory($id: ID!, $inherited: Boolean! = true) {
   entity(id: $id) {
     history(inherited: $inherited) {
       role
       parameters
       event {
-        ...ProtocolEvent
+        ...Event
       }
     }
   }
@@ -98,15 +98,15 @@ query SearchProtocols($search: String, $values: [ID!], $requires: [DescriptorCon
   }
 }
 
-query GetProtocolEvent($id: ID!) {
-  protocolEvent(id: $id) {
-    ...ProtocolEvent
+query GetEvent($id: ID!) {
+  event(id: $id) {
+    ...Event
   }
 }
 
-query ListProtocolEvents($filters: ProtocolEventFilter, $pagination: OffsetPaginationInput) {
-  protocolEvents(filters: $filters, pagination: $pagination) {
-    ...ProtocolEvent
+query ListEvents($filters: EventFilter, $pagination: OffsetPaginationInput) {
+  events(filters: $filters, pagination: $pagination) {
+    ...Event
   }
 }
 
@@ -164,22 +164,10 @@ query MeasuredFrom($starts: [LineageRootInput!]!, $viaDerived: Boolean! = true) 
   }
 }
 
-query GetMeasurementEvent($id: ID!) {
-  measurementEvent(id: $id) {
-    ...MeasurementEvent
-  }
-}
-
-query ListMeasurementEvents($filters: MeasurementEventFilter, $pagination: OffsetPaginationInput) {
-  measurementEvents(filters: $filters, pagination: $pagination) {
-    ...MeasurementEvent
-  }
-}
-
 query EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {
   entity(id: $id) {
     measurements(inherited: $inherited, parts: $parts) {
-      ...MeasurementEvent
+      ...Event
     }
   }
 }

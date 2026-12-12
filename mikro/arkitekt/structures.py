@@ -22,16 +22,15 @@ from mikro.api.schema import (
     CoordinateSystem,
     Entity,
     EntityKind,
+    Event,
     File,
     Folder,
-    MeasurementEvent,
     MeshCollection,
     MeshLens,
     NetworkCollection,
     NetworkLens,
     Project,
     Protocol,
-    ProtocolEvent,
     ScalarDataset,
     Scene,
     SceneSnapshot,
@@ -308,18 +307,11 @@ async def expand_project(id: str, mikro: Mikro) -> Project:
     return await mikro.aget_project(id)
 
 
-# A measurement is reached from its data or its entities, like an event.
-@structure("@mikro/measurementevent", describe=descriptors_of)
-async def expand_measurement_event(id: str, mikro: Mikro) -> MeasurementEvent:
-    """A measurement, by id."""
-    return await mikro.aget_measurement_event(id)
-
-
-# An event has no search query: it is reached from its protocol or its entities.
-@structure("@mikro/protocolevent", describe=descriptors_of)
-async def expand_protocol_event(id: str, mikro: Mikro) -> ProtocolEvent:
-    """A protocol event, by id."""
-    return await mikro.aget_protocol_event(id)
+# An event has no search query: it is reached from its protocol, its entities or its data.
+@structure("@mikro/event", describe=descriptors_of)
+async def expand_event(id: str, mikro: Mikro) -> Event:
+    """An event (a procedure, a measurement or an occurrence), by id."""
+    return await mikro.aget_event(id)
 
 
 @structure(

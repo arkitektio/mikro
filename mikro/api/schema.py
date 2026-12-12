@@ -1,5 +1,4 @@
 import builtins
-from collections.abc import AsyncIterator, Iterable, Iterator
 from datetime import date, datetime
 from enum import Enum
 from kanne.scalars import Angle, Capacitance, Duration, ElectricCharge, ElectricCurrent, ElectricPotential, ElectricalResistance, Frequency, GenericQuantity, Length, MagneticFluxDensity, Power, Temperature, Unit
@@ -8,41 +7,39 @@ from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, Coordinate
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from rath.task import TaskLike
-from typing import Annotated, Any, ClassVar, Literal
+from typing import Annotated, Any, AsyncIterator, ClassVar, Iterable, Iterator, Literal
 
 class Deprecated:
     """Marks a field as deprecated, carrying the GraphQL deprecation reason."""
 
-    def __init__(self, reason: str | None=None) -> None:
+    def __init__(self, reason=None):
         self.reason = reason
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return 'Deprecated(' + repr(self.reason) + ')'
 
 class GraphQLDefault:
     """Records a GraphQL field schema default value. The client omits the field so the server applies its own default; this preserves the value for introspection."""
 
-    def __init__(self, value: object) -> None:
+    def __init__(self, value):
         self.value = value
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return 'GraphQLDefault(' + repr(self.value) + ')'
 
 class UnsetType:
     """Sentinel for arguments the caller did not provide. Such fields are omitted on serialization so the GraphQL server applies its own default."""
-    _instance: 'UnsetType | None' = None
+    _instance = None
 
-    def __new__(cls) -> 'UnsetType':
-        instance = cls._instance
-        if instance is None:
-            instance = super().__new__(cls)
-            cls._instance = instance
-        return instance
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return 'UNSET'
 
-    def __bool__(self) -> bool:
+    def __bool__(self):
         return False
 UNSET = UnsetType()
 
@@ -517,6 +514,13 @@ class ElementKind(str, Enum):
     SAMPLE = 'SAMPLE'
     OTHER = 'OTHER'
     CUSTOM = 'CUSTOM'
+    __str__ = str.__str__
+
+class EventCategory(str, Enum):
+    """What an event is: a PROCEDURE (a protocol done), a MEASUREMENT (data acquired), an OCCURRENCE (it happened)"""
+    PROCEDURE = 'PROCEDURE'
+    MEASUREMENT = 'MEASUREMENT'
+    OCCURRENCE = 'OCCURRENCE'
     __str__ = str.__str__
 
 class FileLinkContainerKind(str, Enum):
@@ -1005,7 +1009,7 @@ class AffineTransformInput(BaseModel):
     kind: Literal['AFFINE'] = Field(default='AFFINE')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1017,7 +1021,7 @@ class AnnotationCollectionDerivedFromInput(BaseModel):
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
     labels: tuple['ShapeLabelInput', ...] | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1028,7 +1032,7 @@ class AnnotationCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1039,7 +1043,7 @@ class AnnotationCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1050,7 +1054,7 @@ class AnnotationDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1069,7 +1073,7 @@ class ApertureElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1094,7 +1098,7 @@ class BeamSplitterElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1103,7 +1107,7 @@ class ByDimensionTransformInput(BaseModel):
     kind: Literal['BY_DIMENSION'] = Field(default='BY_DIMENSION')
     parts: tuple['DimensionPartInput', ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1124,7 +1128,7 @@ class CCDElementInput(BaseModel):
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None)
     resolution: tuple[int, ...] | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1140,7 +1144,7 @@ class ColumnColorByInput(BaseModel):
     join_path: Annotated[tuple['JoinStepInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('join_path', 'joinPath'), serialization_alias='joinPath', default=None)
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1151,7 +1155,7 @@ class CoordinateSystemDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     coordinate_system: ID = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1176,7 +1180,7 @@ class CustomElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1187,7 +1191,7 @@ class DatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1198,7 +1202,7 @@ class DatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1209,7 +1213,7 @@ class DatasetIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     dataset: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1229,7 +1233,7 @@ class DetectorElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nepd_w_per_sqrt_hz: float | None = Field(validation_alias=AliasChoices('nepd_w_per_sqrt_hz', 'nepdWPerSqrtHz'), serialization_alias='nepdWPerSqrtHz', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1253,7 +1257,7 @@ class FilterElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1268,7 +1272,7 @@ class GraphColorByInput(GraphColorByInputTrait, BaseModel):
     target: Annotated[GraphTarget | None, GraphQLDefault('NODE')] = None
     'Default: NODE'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1276,7 +1280,7 @@ class IdentityTransformInput(BaseModel):
     """The fields an IDENTITY member of TransformInput reads -- only the discriminator, the map having no parameters. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['IDENTITY'] = Field(default='IDENTITY')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1297,7 +1301,7 @@ class LampElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1323,7 +1327,7 @@ class LaserElementInput(BaseModel):
     has_pockels_cell: bool | None = Field(validation_alias=AliasChoices('has_pockels_cell', 'hasPockelsCell'), serialization_alias='hasPockelsCell', default=None)
     has_q_switch: bool | None = Field(validation_alias=AliasChoices('has_q_switch', 'hasQSwitch'), serialization_alias='hasQSwitch', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1334,7 +1338,7 @@ class LensDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     lens: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1356,7 +1360,7 @@ class LensElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1366,7 +1370,7 @@ class MapAxisTransformInput(BaseModel):
     input_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('input_axes', 'inputAxes'), serialization_alias='inputAxes')
     output_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('output_axes', 'outputAxes'), serialization_alias='outputAxes')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1377,7 +1381,7 @@ class MeshCollectionDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1388,7 +1392,7 @@ class MeshCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1399,7 +1403,7 @@ class MeshCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1411,7 +1415,7 @@ class MeshObjectDerivedFromInput(BaseModel):
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
     mesh_object: int = Field(validation_alias=AliasChoices('mesh_object', 'meshObject'), serialization_alias='meshObject')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1435,7 +1439,7 @@ class MirrorElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1446,7 +1450,7 @@ class NetworkCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1455,7 +1459,7 @@ class NetworkCollectionNodesIdentifiesInput(BaseModel):
     kind: Literal['NETWORK_COLLECTION_NODES'] = Field(default='NETWORK_COLLECTION_NODES')
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1482,7 +1486,7 @@ class ObjectiveElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1502,7 +1506,7 @@ class OtherElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1523,7 +1527,7 @@ class OtherSourceElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1542,7 +1546,7 @@ class PinholeElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1562,7 +1566,7 @@ class PolarizerElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     extinction_ratio: float | None = Field(validation_alias=AliasChoices('extinction_ratio', 'extinctionRatio'), serialization_alias='extinctionRatio', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1571,7 +1575,7 @@ class RotationTransformInput(BaseModel):
     kind: Literal['ROTATION'] = Field(default='ROTATION')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1591,7 +1595,7 @@ class SampleElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1600,7 +1604,7 @@ class ScaleTransformInput(BaseModel):
     kind: Literal['SCALE'] = Field(default='SCALE')
     scale: tuple[float, ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1620,7 +1624,7 @@ class ShutterElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     shutter_type: str | None = Field(validation_alias=AliasChoices('shutter_type', 'shutterType'), serialization_alias='shutterType', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1633,7 +1637,7 @@ class SparseColorByInput(SparseColorByInputTrait, BaseModel):
     label: str | None = None
     lens: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1644,7 +1648,7 @@ class TableDatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1655,7 +1659,7 @@ class TableDatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1664,7 +1668,7 @@ class TableIdentifiesInput(BaseModel):
     kind: Literal['TABLE'] = Field(default='TABLE')
     table: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1673,7 +1677,7 @@ class TranslationTransformInput(BaseModel):
     kind: Literal['TRANSLATION'] = Field(default='TRANSLATION')
     translation: tuple[float, ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1682,7 +1686,7 @@ class UnmappableTransformInput(BaseModel):
     kind: Literal['UNMAPPABLE'] = Field(default='UNMAPPABLE')
     reason: str | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1703,7 +1707,7 @@ class WaveplateElementInput(BaseModel):
     retardance: float | None = None
     design_wavelength: Length | None = Field(validation_alias=AliasChoices('design_wavelength', 'designWavelength'), serialization_alias='designWavelength', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1854,6 +1858,12 @@ class AnnotationSpecInput(BaseModel):
     derived_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
     traced_on: ID | None = Field(validation_alias=AliasChoices('traced_on', 'tracedOn'), serialization_alias='tracedOn', default=None)
     index: int | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ArchiveProjectInput(BaseModel):
+    """Archive a project: read-only and out of lists until unarchived"""
+    id: ID
+    reason: str | None = Field(default=None, description='Why: the work ended, the project moved, ...')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ArrayDatasetFilter(BaseModel):
@@ -3042,6 +3052,11 @@ class DeleteEntityKindInput(BaseModel):
     id: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class DeleteEventInput(BaseModel):
+    """Delete an event, its participations and the mentions filing data under it; its history keeps it"""
+    id: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DeleteFixtureInput(BaseModel):
     """Input for deleting a fixture by ID"""
     id: ID = Field(description='The ID of the fixture to delete')
@@ -3069,11 +3084,6 @@ class DeleteLensInput(BaseModel):
     id: ID = Field(description='The ID of the lens to delete')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteMeasurementInput(BaseModel):
-    """Delete a measurement and the mentions filing data under it; its history keeps it"""
-    id: ID
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
 class DeleteMentionInput(BaseModel):
     """Delete a mention by id"""
     id: ID
@@ -3095,11 +3105,6 @@ class DeleteNetworkCollectionInput(BaseModel):
 
 class DeleteProjectInput(BaseModel):
     """Delete a project; its entities stay"""
-    id: ID
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class DeleteProtocolEventInput(BaseModel):
-    """Delete an event; its history keeps it"""
     id: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3384,6 +3389,28 @@ class EulerInput(BaseModel):
     rx: float | None = None
     ry: float | None = None
     rz: float | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EventFilter(BaseModel):
+    """No documentation"""
+    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
+    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
+    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
+    owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
+    id: ID | None = None
+    and_: 'EventFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
+    or_: 'EventFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
+    not_: 'EventFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
+    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
+    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    category: tuple[EventCategory, ...] | None = Field(default=None, description='Only events of these categories')
+    search: str | None = Field(default=None, description="Search its name and its protocol's (case-insensitive substring)")
+    after: datetime | None = Field(default=None, description='Only events that started at or after this')
+    before: datetime | None = Field(default=None, description='Only events that started at or before this')
+    protocol: ID | None = Field(default=None, description='Only events of this protocol, whichever version they followed')
+    protocol_version: ID | None = Field(validation_alias=AliasChoices('protocol_version', 'protocolVersion'), serialization_alias='protocolVersion', default=None, description='Only events that followed this version (a `ProtocolVersion` id)')
+    entity: ID | None = Field(default=None, description='Only events this entity took part in, and measurements of it or anything it is made of')
+    project: ID | None = Field(default=None, description="Only events of a project's entities, their parts, and what its members are part of; and measurements of its entities and their parts")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EventRuleInput(BaseModel):
@@ -3915,26 +3942,6 @@ class MeasuredRootFilter(BaseModel):
     channel: ChannelInput | None = Field(default=None, description="Only data with a channel known to show `shows` and/or detect `fluorophore`, as `measuredArrayDatasets`' `channel` reads it. A file is judged by the series converted out of it, like `about`")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MeasurementEventFilter(BaseModel):
-    """No documentation"""
-    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
-    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
-    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
-    owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
-    id: ID | None = None
-    and_: 'MeasurementEventFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
-    or_: 'MeasurementEventFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
-    not_: 'MeasurementEventFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
-    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
-    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
-    search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
-    after: datetime | None = Field(default=None, description='Only measurements that started at or after this')
-    before: datetime | None = Field(default=None, description='Only measurements that started at or before this')
-    protocol: ID | None = Field(default=None, description='Only measurements following this protocol, whichever version')
-    entity: ID | None = Field(default=None, description='Only current measurements of this entity or anything it is made of')
-    project: ID | None = Field(default=None, description="Only current measurements of a project's entities and their parts")
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
 class MentionLabelsInput(BaseModel):
     """A whole mask's labels in one call"""
     segmentation: ID = Field(description="The anchor carrying the mask's Segmentation spoke")
@@ -4273,6 +4280,7 @@ class ProjectFilter(BaseModel):
     not_: 'ProjectFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    archived: bool | None = Field(default=None, description='Archived projects (true) or active ones (false). Lists leave archived ones out unless asked')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     entity: ID | None = Field(default=None, description='Only projects holding this entity: as a member, or through what it is part of')
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -4301,26 +4309,6 @@ class ProjectSlotInput(BaseModel):
     'Default: 0'
     max: int | None = None
     include: EventRuleInput | None = None
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class ProtocolEventFilter(BaseModel):
-    """No documentation"""
-    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
-    created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
-    created_after: datetime | None = Field(validation_alias=AliasChoices('created_after', 'createdAfter'), serialization_alias='createdAfter', default=None, description='Filter for items created after this datetime')
-    owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
-    id: ID | None = None
-    and_: 'ProtocolEventFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
-    or_: 'ProtocolEventFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
-    not_: 'ProtocolEventFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
-    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
-    requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
-    after: datetime | None = Field(default=None, description='Only events that started at or after this')
-    before: datetime | None = Field(default=None, description='Only events that started at or before this')
-    protocol: ID | None = Field(default=None, description='Only events of this protocol, whichever version they followed')
-    protocol_version: ID | None = Field(validation_alias=AliasChoices('protocol_version', 'protocolVersion'), serialization_alias='protocolVersion', default=None, description='Only events that followed this version (a `ProtocolVersion` id)')
-    entity: ID | None = Field(default=None, description='Only events this entity took part in')
-    project: ID | None = Field(default=None, description="Only events of a project's entities, their parts, and what its members are part of")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ProtocolFilter(BaseModel):
@@ -4366,24 +4354,17 @@ class ReadoutRangeInput(BaseModel):
     max: float | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RecordMeasurementInput(BaseModel):
-    """One time data was acquired"""
-    start: datetime | None = Field(default=None, description="When it began (default: its data's acquisition window; else unknown)")
-    end: datetime | None = None
-    name: str | None = Field(default=None, description="What it was: Head CT, Confocal (default: its protocol's name)")
-    protocol: ID | None = Field(default=None, description='The recipe it followed; `parameters` are checked against it')
-    parameters: Any | None = None
-    note: str | None = None
-    measured: tuple[MeasuredInput, ...] | None = None
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class RecordProtocolEventInput(BaseModel):
-    """One time a protocol was done"""
-    protocol: ID
-    start: datetime | None = Field(default=None, description='When it began; left out, unknown')
+class RecordEventInput(BaseModel):
+    """One thing that happened: a procedure (`protocol`, `participants`), a measurement (`measured`), or an occurrence (`name`, `participants`)"""
+    category: Annotated[EventCategory | None, GraphQLDefault('PROCEDURE')] = Field(default=None, description='PROCEDURE (default), MEASUREMENT or OCCURRENCE')
+    'PROCEDURE (default), MEASUREMENT or OCCURRENCE\nDefault: PROCEDURE'
+    protocol: ID | None = Field(default=None, description='The recipe it followed: required for a procedure, refused for an occurrence; `parameters` are checked against it')
+    name: str | None = Field(default=None, description="What it was: Head CT, Death (required for an occurrence; else its protocol's name)")
+    start: datetime | None = Field(default=None, description="When it began; left out, a measurement spans its data's acquisition windows, anything else is unknown")
     end: datetime | None = None
     parameters: Any | None = None
-    participants: tuple[ParticipantInput, ...] | None = None
+    participants: tuple[ParticipantInput, ...] | None = Field(default=None, description="Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else ACTED_ON")
+    measured: tuple[MeasuredInput, ...] | None = Field(default=None, description='(MEASUREMENT) The data it acquired, and of what')
     note: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -4870,6 +4851,11 @@ class TransformationFilter(BaseModel):
     output: ID | None = Field(default=None, description='Filter by the coordinate system this transformation maps to')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class UnarchiveProjectInput(BaseModel):
+    """Unarchive a project: writable and listed again"""
+    id: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class UnderwentInput(BaseModel):
     """Entities that underwent a protocol (any version of it)"""
     protocol: ID | None = Field(default=None, description='The protocol, any version; omitted, any event')
@@ -5001,6 +4987,19 @@ class UpdateEntityKindInput(BaseModel):
     symbol: str | None = Field(default=None, description='What it is drawn as: a LOGO blok in BSX (`<Blok kind="agent" context="logo">`); null clears')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class UpdateEventInput(BaseModel):
+    """Edit an event: what it leaves out stays, null clears; `participants` replaces the list; a measurement's data stays filed under it"""
+    id: ID
+    revision: int | None = Field(default=None, description='The revision you read: refused if someone edited it since')
+    start: datetime | None = None
+    end: datetime | None = None
+    name: str | None = None
+    protocol: ID | None = Field(default=None, description='(MEASUREMENT) another recipe, followed as it is today; null, none')
+    parameters: Any | None = None
+    participants: tuple[ParticipantInput, ...] | None = None
+    note: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class UpdateFixtureLayerInput(BaseModel):
     """Retune how a fixture layer is drawn. A patch: an omitted field keeps its value, and an explicit `null` for `materialColor` returns to the model's own materials. The model and the scene are not editable"""
     id: ID = Field(description='The ID of the fixture layer to update')
@@ -5044,18 +5043,6 @@ class UpdateLabelLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class UpdateMeasurementInput(BaseModel):
-    """Edit a measurement: what it leaves out stays, null clears; its data stays filed under it"""
-    id: ID
-    revision: int | None = Field(default=None, description='The revision you read: refused if someone edited it since')
-    start: datetime | None = None
-    end: datetime | None = None
-    name: str | None = None
-    protocol: ID | None = Field(default=None, description='Another recipe, followed as it is today; null, none')
-    parameters: Any | None = None
-    note: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateMeshLayerInput(BaseModel):
@@ -5138,17 +5125,6 @@ class UpdateProjectInput(BaseModel):
     id: ID
     name: str | None = None
     description: str | None = None
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class UpdateProtocolEventInput(BaseModel):
-    """Edit an event: what it leaves out stays, null clears; `participants` replaces the list"""
-    id: ID
-    revision: int | None = Field(default=None, description='The revision you read: refused if someone edited it since')
-    start: datetime | None = None
-    end: datetime | None = None
-    parameters: Any | None = None
-    participants: tuple[ParticipantInput, ...] | None = None
-    note: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateProtocolInput(BaseModel):
@@ -6438,9 +6414,9 @@ class InstanceMentionScalar(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class InstanceMentionMeasurement(BaseModel):
-    """One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Edited in place: `versions` keeps what it was"""
-    __identifier__: ClassVar[Literal['@mikro/measurementevent']] = '@mikro/measurementevent'
-    typename: Literal['MeasurementEvent'] = Field(alias='__typename', default='MeasurementEvent', exclude=True)
+    """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
+    __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
+    typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
     id: ID
     start: datetime | None = Field(default=None)
     'When it began; null when no one knows'
@@ -6529,6 +6505,8 @@ class Participant(MikroFetchable, BaseModel):
     typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
     id: ID
     role: str
+    direction: RoleDirection | None = Field(default=None)
+    'How it took part: ACTED_ON, APPLIED or OUT (brought out by the event)'
     parameters: Any
     "Its own parameter values (a reagent's volume); empty for a user blind to what was used"
     entity: ParticipantEntity
@@ -6536,7 +6514,7 @@ class Participant(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Participant"""
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}'
         name = 'Participant'
         type = 'Participant'
 
@@ -6638,6 +6616,34 @@ class EventRule(MikroFetchable, BaseModel):
         document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind {\n    id\n    key\n    label\n    __typename\n  }\n  withEntity\n  after\n  before\n  __typename\n}'
         name = 'EventRule'
         type = 'EventRule'
+
+class ArchiveUser(BaseModel):
+    """A user account. The sub is the stable subject identifier from the identity provider; creator and assigner fields across the API reference this type."""
+    typename: Literal['User'] = Field(alias='__typename', default='User', exclude=True)
+    sub: str
+    model_config = ConfigDict(frozen=True)
+
+class Archive(MikroFetchable, BaseModel):
+    """Rows archived together: read-only until unarchived."""
+    typename: Literal['Archive'] = Field(alias='__typename', default='Archive', exclude=True)
+    id: ID
+    reason: str
+    'Why it was archived.'
+    contents: Any
+    "How many rows of each model went with it: {'app.Model': 3}."
+    created_at: datetime = Field(alias='createdAt')
+    'When it was archived.'
+    unarchived_at: datetime | None = Field(default=None, alias='unarchivedAt')
+    'When it was unarchived; null while it holds.'
+    user: ArchiveUser | None = Field(default=None)
+    'Who archived it.'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Archive"""
+        document = 'fragment Archive on Archive {\n  id\n  reason\n  contents\n  createdAt\n  unarchivedAt\n  user {\n    sub\n    __typename\n  }\n  __typename\n}'
+        name = 'Archive'
+        type = 'Archive'
 
 class FolderParent(BaseModel):
     """A folder is a collection of the things mikro stores. It mimics a folder in a file system and is the top-level container for organising data."""
@@ -8649,7 +8655,7 @@ class Subject(MikroFetchable, BaseModel):
         name = 'Subject'
         type = 'Subject'
 
-class MeasurementEventProtocol(BaseModel):
+class EventProtocol(BaseModel):
     """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
     typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
@@ -8657,42 +8663,7 @@ class MeasurementEventProtocol(BaseModel):
     name: str
     model_config = ConfigDict(frozen=True)
 
-class MeasurementEvent(MikroFetchable, BaseModel):
-    """One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Edited in place: `versions` keeps what it was"""
-    __identifier__: ClassVar[Literal['@mikro/measurementevent']] = '@mikro/measurementevent'
-    typename: Literal['MeasurementEvent'] = Field(alias='__typename', default='MeasurementEvent', exclude=True)
-    descriptors: Any
-    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
-    id: ID
-    name: str | None = Field(default=None)
-    start: datetime | None = Field(default=None)
-    'When it began; null when no one knows'
-    end: datetime | None = Field(default=None)
-    note: str | None = Field(default=None)
-    parameters: Any
-    'Its parameter values, keyed as its protocol declares them'
-    revision: int
-    'One up per edit: send it with an edit, which is refused if it moved'
-    protocol: MeasurementEventProtocol | None = Field(default=None)
-    measured: tuple[InstanceMention, ...]
-    'The data it acquired, of what and where: its MEASURES mentions'
-    model_config = ConfigDict(frozen=True)
-
-    class Meta:
-        """Meta class for MeasurementEvent"""
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}'
-        name = 'MeasurementEvent'
-        type = 'MeasurementEvent'
-
-class ProtocolEventProtocol(BaseModel):
-    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
-    __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
-    typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
-    id: ID
-    name: str
-    model_config = ConfigDict(frozen=True)
-
-class ProtocolEventProtocolVersion(BaseModel):
+class EventProtocolVersion(BaseModel):
     """A protocol as it read after one save: what an event that pinned it followed"""
     typename: Literal['ProtocolVersion'] = Field(alias='__typename', default='ProtocolVersion', exclude=True)
     id: ID
@@ -8701,15 +8672,19 @@ class ProtocolEventProtocolVersion(BaseModel):
     '1 for the protocol as made, then one up per save'
     model_config = ConfigDict(frozen=True)
 
-class ProtocolEvent(MikroFetchable, BaseModel):
-    """One time a protocol was done. Edited in place: `versions` and `participantChanges` keep what it was"""
-    __identifier__: ClassVar[Literal['@mikro/protocolevent']] = '@mikro/protocolevent'
-    typename: Literal['ProtocolEvent'] = Field(alias='__typename', default='ProtocolEvent', exclude=True)
+class Event(MikroFetchable, BaseModel):
+    """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
+    __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
+    typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
     descriptors: Any
     "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
     id: ID
-    protocol: ProtocolEventProtocol
-    protocol_version: ProtocolEventProtocolVersion = Field(alias='protocolVersion')
+    category: EventCategory
+    name: str | None = Field(default=None)
+    "What it was: Head CT, Death; null, its protocol's name"
+    protocol: EventProtocol | None = Field(default=None)
+    'The recipe it followed: a procedure always has one, an occurrence never'
+    protocol_version: EventProtocolVersion | None = Field(default=None, alias='protocolVersion')
     'The version of its protocol it followed, pinned when it was recorded'
     start: datetime | None = Field(default=None)
     'When it began; null when no one knows'
@@ -8720,14 +8695,16 @@ class ProtocolEvent(MikroFetchable, BaseModel):
     parameters: Any
     'Its parameter values, keyed as the protocol declares them; empty for a user blind to what was used'
     participants: tuple[Participant, ...]
-    'Who took part, in which role; APPLIED roles withheld from a user blind to what was used'
+    'Who took part, in which role (never in a measurement); APPLIED roles withheld from a user blind to what was used'
+    measured: tuple[InstanceMention, ...]
+    '(MEASUREMENT) The data it acquired, of what and where: its MEASURES mentions'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ProtocolEvent"""
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}'
-        name = 'ProtocolEvent'
-        type = 'ProtocolEvent'
+        """Meta class for Event"""
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}'
+        name = 'Event'
+        type = 'Event'
 
 class ProjectDesignLayoutKinds(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
@@ -8861,6 +8838,20 @@ class ProjectDesign(MikroFetchable, BaseModel):
         """Meta class for ProjectDesign"""
         document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind {\n    id\n    key\n    label\n    __typename\n  }\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}'
         name = 'ProjectDesign'
+        type = 'Project'
+
+class ArchivedProject(Project, MikroFetchable, BaseModel):
+    """One piece of work, such as a study: the entities added to it, and everything they are made of"""
+    __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
+    typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)
+    archive: Archive | None = Field(default=None)
+    'The archiving holding it: who archived it, when and why. Null while it is active'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ArchivedProject"""
+        document = 'fragment Archive on Archive {\n  id\n  reason\n  contents\n  createdAt\n  unarchivedAt\n  user {\n    sub\n    __typename\n  }\n  __typename\n}\n\nfragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}\n\nfragment ArchivedProject on Project {\n  ...Project\n  archive {\n    ...Archive\n    __typename\n  }\n  __typename\n}'
+        name = 'ArchivedProject'
         type = 'Project'
 
 class TableLensTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
@@ -11661,44 +11652,44 @@ class DeleteProtocolMutation(BaseModel):
         """Meta class for DeleteProtocol """
         document = 'mutation DeleteProtocol($input: DeleteProtocolInput!) {\n  deleteProtocol(input: $input)\n}'
 
-class RecordProtocolEventMutation(BaseModel):
+class RecordEventMutation(BaseModel):
     """No documentation found for this operation."""
-    record_protocol_event: ProtocolEvent = Field(alias='recordProtocolEvent')
-    'Record one time a protocol was done, its participants, and the entities it brought out'
+    record_event: Event = Field(alias='recordEvent')
+    'Record a procedure (its participants and the entities it brought out), a measurement (the data it acquired, and of what) or an occurrence'
 
     class Arguments(BaseModel):
-        """Arguments for RecordProtocolEvent """
-        input: RecordProtocolEventInput
+        """Arguments for RecordEvent """
+        input: RecordEventInput
 
     class Meta:
-        """Meta class for RecordProtocolEvent """
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nmutation RecordProtocolEvent($input: RecordProtocolEventInput!) {\n  recordProtocolEvent(input: $input) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+        """Meta class for RecordEvent """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation RecordEvent($input: RecordEventInput!) {\n  recordEvent(input: $input) {\n    ...Event\n    __typename\n  }\n}'
 
-class UpdateProtocolEventMutation(BaseModel):
+class UpdateEventMutation(BaseModel):
     """No documentation found for this operation."""
-    update_protocol_event: ProtocolEvent = Field(alias='updateProtocolEvent')
+    update_event: Event = Field(alias='updateEvent')
     'Edit an event in place; its history keeps what it was'
 
     class Arguments(BaseModel):
-        """Arguments for UpdateProtocolEvent """
-        input: UpdateProtocolEventInput
+        """Arguments for UpdateEvent """
+        input: UpdateEventInput
 
     class Meta:
-        """Meta class for UpdateProtocolEvent """
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateProtocolEvent($input: UpdateProtocolEventInput!) {\n  updateProtocolEvent(input: $input) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+        """Meta class for UpdateEvent """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateEvent($input: UpdateEventInput!) {\n  updateEvent(input: $input) {\n    ...Event\n    __typename\n  }\n}'
 
-class DeleteProtocolEventMutation(BaseModel):
+class DeleteEventMutation(BaseModel):
     """No documentation found for this operation."""
-    delete_protocol_event: ID = Field(alias='deleteProtocolEvent')
-    'Delete an event and its participations; its history keeps them'
+    delete_event: ID = Field(alias='deleteEvent')
+    'Delete an event, its participations and the mentions filing data under it; its history keeps them'
 
     class Arguments(BaseModel):
-        """Arguments for DeleteProtocolEvent """
-        input: DeleteProtocolEventInput
+        """Arguments for DeleteEvent """
+        input: DeleteEventInput
 
     class Meta:
-        """Meta class for DeleteProtocolEvent """
-        document = 'mutation DeleteProtocolEvent($input: DeleteProtocolEventInput!) {\n  deleteProtocolEvent(input: $input)\n}'
+        """Meta class for DeleteEvent """
+        document = 'mutation DeleteEvent($input: DeleteEventInput!) {\n  deleteEvent(input: $input)\n}'
 
 class CreateProjectMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11777,45 +11768,6 @@ class UpdateEntityKindMutation(BaseModel):
     class Meta:
         """Meta class for UpdateEntityKind """
         document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateEntityKind($input: UpdateEntityKindInput!) {\n  updateEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'
-
-class RecordMeasurementMutation(BaseModel):
-    """No documentation found for this operation."""
-    record_measurement: MeasurementEvent = Field(alias='recordMeasurement')
-    'Record one time data was acquired, and of what and where each piece of it was taken'
-
-    class Arguments(BaseModel):
-        """Arguments for RecordMeasurement """
-        input: RecordMeasurementInput
-
-    class Meta:
-        """Meta class for RecordMeasurement """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation RecordMeasurement($input: RecordMeasurementInput!) {\n  recordMeasurement(input: $input) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
-
-class UpdateMeasurementMutation(BaseModel):
-    """No documentation found for this operation."""
-    update_measurement: MeasurementEvent = Field(alias='updateMeasurement')
-    'Edit a measurement in place; its history keeps what it was'
-
-    class Arguments(BaseModel):
-        """Arguments for UpdateMeasurement """
-        input: UpdateMeasurementInput
-
-    class Meta:
-        """Meta class for UpdateMeasurement """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateMeasurement($input: UpdateMeasurementInput!) {\n  updateMeasurement(input: $input) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
-
-class DeleteMeasurementMutation(BaseModel):
-    """No documentation found for this operation."""
-    delete_measurement: ID = Field(alias='deleteMeasurement')
-    'Delete a measurement and the mentions filing data under it'
-
-    class Arguments(BaseModel):
-        """Arguments for DeleteMeasurement """
-        input: DeleteMeasurementInput
-
-    class Meta:
-        """Meta class for DeleteMeasurement """
-        document = 'mutation DeleteMeasurement($input: DeleteMeasurementInput!) {\n  deleteMeasurement(input: $input)\n}'
 
 class UpdateProtocolMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11903,6 +11855,32 @@ class SetPartOfMutation(BaseModel):
     class Meta:
         """Meta class for SetPartOf """
         document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  description\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}\n\nmutation SetPartOf($input: SetPartOfInput!) {\n  setPartOf(input: $input) {\n    ...Entity\n    __typename\n  }\n}'
+
+class ArchiveProjectMutation(BaseModel):
+    """No documentation found for this operation."""
+    archive_project: ArchivedProject = Field(alias='archiveProject')
+    'Archive a project: read-only and out of lists until unarchived. Curators, admins and (unless this mikro says otherwise) its owner'
+
+    class Arguments(BaseModel):
+        """Arguments for ArchiveProject """
+        input: ArchiveProjectInput
+
+    class Meta:
+        """Meta class for ArchiveProject """
+        document = 'fragment Archive on Archive {\n  id\n  reason\n  contents\n  createdAt\n  unarchivedAt\n  user {\n    sub\n    __typename\n  }\n  __typename\n}\n\nfragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}\n\nfragment ArchivedProject on Project {\n  ...Project\n  archive {\n    ...Archive\n    __typename\n  }\n  __typename\n}\n\nmutation ArchiveProject($input: ArchiveProjectInput!) {\n  archiveProject(input: $input) {\n    ...ArchivedProject\n    __typename\n  }\n}'
+
+class UnarchiveProjectMutation(BaseModel):
+    """No documentation found for this operation."""
+    unarchive_project: ArchivedProject = Field(alias='unarchiveProject')
+    'Unarchive a project: writable and listed again; the archive keeps who did it'
+
+    class Arguments(BaseModel):
+        """Arguments for UnarchiveProject """
+        input: UnarchiveProjectInput
+
+    class Meta:
+        """Meta class for UnarchiveProject """
+        document = 'fragment Archive on Archive {\n  id\n  reason\n  contents\n  createdAt\n  unarchivedAt\n  user {\n    sub\n    __typename\n  }\n  __typename\n}\n\nfragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}\n\nfragment ArchivedProject on Project {\n  ...Project\n  archive {\n    ...Archive\n    __typename\n  }\n  __typename\n}\n\nmutation UnarchiveProject($input: UnarchiveProjectInput!) {\n  unarchiveProject(input: $input) {\n    ...ArchivedProject\n    __typename\n  }\n}'
 
 class FromFileLikeMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14977,7 +14955,7 @@ class EntityHistoryQueryEntityHistory(BaseModel):
     role: str
     parameters: Any
     "Its own parameter values (a reagent's volume); empty for a user blind to what was used"
-    event: ProtocolEvent
+    event: Event
     model_config = ConfigDict(frozen=True)
 
 class EntityHistoryQueryEntity(BaseModel):
@@ -14985,11 +14963,11 @@ class EntityHistoryQueryEntity(BaseModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     history: tuple[EntityHistoryQueryEntityHistory, ...]
-    'Its protocol events in time order, current versions only; `inherited` adds those of what it is part of'
+    'Its participations in procedures and occurrences, in time order; `inherited` adds those of what it is part of'
     model_config = ConfigDict(frozen=True)
 
 class EntityHistoryQuery(BaseModel):
-    """ Its protocol events, current versions only; `inherited` adds those of what it is part of."""
+    """ Its participations in procedures and occurrences; `inherited` adds those of what it is part of."""
     entity: EntityHistoryQueryEntity
     'Get an entity by ID'
 
@@ -15000,7 +14978,7 @@ class EntityHistoryQuery(BaseModel):
 
     class Meta:
         """Meta class for EntityHistory """
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery EntityHistory($id: ID!, $inherited: Boolean! = true) {\n  entity(id: $id) {\n    history(inherited: $inherited) {\n      role\n      parameters\n      event {\n        ...ProtocolEvent\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityHistory($id: ID!, $inherited: Boolean! = true) {\n  entity(id: $id) {\n    history(inherited: $inherited) {\n      role\n      parameters\n      event {\n        ...Event\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}'
 
 class EntityScalarsQueryEntity(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -15102,32 +15080,32 @@ class SearchProtocolsQuery(BaseModel):
         """Meta class for SearchProtocols """
         document = 'query SearchProtocols($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!]) {\n  options: protocols(\n    filters: { search: $search, ids: $values, requires: $requires }\n    pagination: { limit: 10 }\n  ) {\n    value: id\n    label: name\n    __typename\n  }\n}'
 
-class GetProtocolEventQuery(BaseModel):
+class GetEventQuery(BaseModel):
     """No documentation found for this operation."""
-    protocol_event: ProtocolEvent = Field(alias='protocolEvent')
-    'Get a protocol event by ID'
+    event: Event
+    'Get an event by ID'
 
     class Arguments(BaseModel):
-        """Arguments for GetProtocolEvent """
+        """Arguments for GetEvent """
         id: ID
 
     class Meta:
-        """Meta class for GetProtocolEvent """
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery GetProtocolEvent($id: ID!) {\n  protocolEvent(id: $id) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+        """Meta class for GetEvent """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery GetEvent($id: ID!) {\n  event(id: $id) {\n    ...Event\n    __typename\n  }\n}'
 
-class ListProtocolEventsQuery(BaseModel):
+class ListEventsQuery(BaseModel):
     """No documentation found for this operation."""
-    protocol_events: tuple[ProtocolEvent, ...] = Field(alias='protocolEvents')
-    'List protocol events'
+    events: tuple[Event, ...]
+    'List events: procedures done, measurements taken, and what happened on its own'
 
     class Arguments(BaseModel):
-        """Arguments for ListProtocolEvents """
-        filters: ProtocolEventFilter | None = Field(default=None)
+        """Arguments for ListEvents """
+        filters: EventFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
-        """Meta class for ListProtocolEvents """
-        document = 'fragment Participant on Participant {\n  id\n  role\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ProtocolEvent on ProtocolEvent {\n  descriptors\n  id\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  __typename\n}\n\nquery ListProtocolEvents($filters: ProtocolEventFilter, $pagination: OffsetPaginationInput) {\n  protocolEvents(filters: $filters, pagination: $pagination) {\n    ...ProtocolEvent\n    __typename\n  }\n}'
+        """Meta class for ListEvents """
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery ListEvents($filters: EventFilter, $pagination: OffsetPaginationInput) {\n  events(filters: $filters, pagination: $pagination) {\n    ...Event\n    __typename\n  }\n}'
 
 class GetProjectQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15145,7 +15123,7 @@ class GetProjectQuery(BaseModel):
 class ListProjectsQuery(BaseModel):
     """No documentation found for this operation."""
     projects: tuple[Project, ...]
-    'List projects: pieces of work and the entities they cover'
+    'List projects: pieces of work and the entities they cover. Archived ones only with the `archived` filter'
 
     class Arguments(BaseModel):
         """Arguments for ListProjects """
@@ -15167,7 +15145,7 @@ class SearchProjectsQueryOptions(BaseModel):
 class SearchProjectsQuery(BaseModel):
     """No documentation found for this operation."""
     options: tuple[SearchProjectsQueryOptions, ...]
-    'List projects: pieces of work and the entities they cover'
+    'List projects: pieces of work and the entities they cover. Archived ones only with the `archived` filter'
 
     class Arguments(BaseModel):
         """Arguments for SearchProjects """
@@ -15257,38 +15235,11 @@ class MeasuredFromQuery(BaseModel):
         """Meta class for MeasuredFrom """
         document = 'fragment MeasuredNode on MeasuredNode {\n  key\n  kind\n  id\n  name\n  root\n  source {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nquery MeasuredFrom($starts: [LineageRootInput!]!, $viaDerived: Boolean! = true) {\n  measured(starts: $starts, viaDerived: $viaDerived) {\n    ...MeasuredNode\n    __typename\n  }\n}'
 
-class GetMeasurementEventQuery(BaseModel):
-    """No documentation found for this operation."""
-    measurement_event: MeasurementEvent = Field(alias='measurementEvent')
-    'Get a measurement by ID'
-
-    class Arguments(BaseModel):
-        """Arguments for GetMeasurementEvent """
-        id: ID
-
-    class Meta:
-        """Meta class for GetMeasurementEvent """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery GetMeasurementEvent($id: ID!) {\n  measurementEvent(id: $id) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
-
-class ListMeasurementEventsQuery(BaseModel):
-    """No documentation found for this operation."""
-    measurement_events: tuple[MeasurementEvent, ...] = Field(alias='measurementEvents')
-    'List measurements: each time data was acquired, of what and where'
-
-    class Arguments(BaseModel):
-        """Arguments for ListMeasurementEvents """
-        filters: MeasurementEventFilter | None = Field(default=None)
-        pagination: OffsetPaginationInput | None = Field(default=None)
-
-    class Meta:
-        """Meta class for ListMeasurementEvents """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery ListMeasurementEvents($filters: MeasurementEventFilter, $pagination: OffsetPaginationInput) {\n  measurementEvents(filters: $filters, pagination: $pagination) {\n    ...MeasurementEvent\n    __typename\n  }\n}'
-
 class EntityMeasurementsQueryEntity(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
-    measurements: tuple[MeasurementEvent, ...]
+    measurements: tuple[Event, ...]
     'Its measurements in time order, current records only; `inherited` adds those of what it is part of, `parts` those of what it is made of'
     model_config = ConfigDict(frozen=True)
 
@@ -15305,7 +15256,7 @@ class EntityMeasurementsQuery(BaseModel):
 
     class Meta:
         """Meta class for EntityMeasurements """
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment MeasurementEvent on MeasurementEvent {\n  descriptors\n  id\n  name\n  start\n  end\n  note\n  parameters\n  revision\n  protocol {\n    id\n    name\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {\n  entity(id: $id) {\n    measurements(inherited: $inherited, parts: $parts) {\n      ...MeasurementEvent\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}\n\nquery EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {\n  entity(id: $id) {\n    measurements(inherited: $inherited, parts: $parts) {\n      ...Event\n      __typename\n    }\n    __typename\n  }\n}'
 
 class ChannelLabellingQueryChannelLabellingEntities(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -21979,26 +21930,34 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteProtocolMutation, variables, task=task).delete_protocol
 
-    async def arecord_protocol_event(self, protocol: IDCoercible, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
-        """RecordProtocolEvent 
+    async def arecord_event(self, category: EventCategory | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
+        """RecordEvent 
 
-Record one time a protocol was done, its participants, and the entities it brought out
+Record a procedure (its participants and the entities it brought out), a measurement (the data it acquired, and of what) or an occurrence
 
 Args:
-    protocol: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    start: When it began; left out, unknown
+    category: PROCEDURE (default), MEASUREMENT or OCCURRENCE
+    protocol: The recipe it followed: required for a procedure, refused for an occurrence; `parameters` are checked against it
+    name: What it was: Head CT, Death (required for an occurrence; else its protocol's name)
+    start: When it began; left out, a measurement spans its data's acquisition windows, anything else is unknown
     end: Date with time (isoformat)
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
+    participants: Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else ACTED_ON
+    measured: (MEASUREMENT) The data it acquired, and of what
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
-    ProtocolEvent
+    Event
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
-        _input['protocol'] = protocol
+        if category is not UNSET:
+            _input['category'] = category
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
+        if name is not UNSET:
+            _input['name'] = name
         if start is not UNSET:
             _input['start'] = start
         if end is not UNSET:
@@ -22007,31 +21966,41 @@ Returns:
             _input['parameters'] = parameters
         if participants is not UNSET:
             _input['participants'] = participants
+        if measured is not UNSET:
+            _input['measured'] = measured
         if note is not UNSET:
             _input['note'] = note
         variables['input'] = _input
-        return (await self.aexecute(RecordProtocolEventMutation, variables, task=task)).record_protocol_event
+        return (await self.aexecute(RecordEventMutation, variables, task=task)).record_event
 
-    def record_protocol_event(self, protocol: IDCoercible, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
-        """RecordProtocolEvent 
+    def record_event(self, category: EventCategory | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
+        """RecordEvent 
 
-Record one time a protocol was done, its participants, and the entities it brought out
+Record a procedure (its participants and the entities it brought out), a measurement (the data it acquired, and of what) or an occurrence
 
 Args:
-    protocol: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    start: When it began; left out, unknown
+    category: PROCEDURE (default), MEASUREMENT or OCCURRENCE
+    protocol: The recipe it followed: required for a procedure, refused for an occurrence; `parameters` are checked against it
+    name: What it was: Head CT, Death (required for an occurrence; else its protocol's name)
+    start: When it began; left out, a measurement spans its data's acquisition windows, anything else is unknown
     end: Date with time (isoformat)
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
+    participants: Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else ACTED_ON
+    measured: (MEASUREMENT) The data it acquired, and of what
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
-    ProtocolEvent
+    Event
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
-        _input['protocol'] = protocol
+        if category is not UNSET:
+            _input['category'] = category
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
+        if name is not UNSET:
+            _input['name'] = name
         if start is not UNSET:
             _input['start'] = start
         if end is not UNSET:
@@ -22040,13 +22009,15 @@ Returns:
             _input['parameters'] = parameters
         if participants is not UNSET:
             _input['participants'] = participants
+        if measured is not UNSET:
+            _input['measured'] = measured
         if note is not UNSET:
             _input['note'] = note
         variables['input'] = _input
-        return self.execute(RecordProtocolEventMutation, variables, task=task).record_protocol_event
+        return self.execute(RecordEventMutation, variables, task=task).record_event
 
-    async def aupdate_protocol_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
-        """UpdateProtocolEvent 
+    async def aupdate_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
+        """UpdateEvent 
 
 Edit an event in place; its history keeps what it was
 
@@ -22055,13 +22026,15 @@ Args:
     revision: The revision you read: refused if someone edited it since
     start: Date with time (isoformat)
     end: Date with time (isoformat)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    protocol: (MEASUREMENT) another recipe, followed as it is today; null, none
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
-    ProtocolEvent
+    Event
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
@@ -22072,6 +22045,10 @@ Returns:
             _input['start'] = start
         if end is not UNSET:
             _input['end'] = end
+        if name is not UNSET:
+            _input['name'] = name
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
         if parameters is not UNSET:
             _input['parameters'] = parameters
         if participants is not UNSET:
@@ -22079,10 +22056,10 @@ Returns:
         if note is not UNSET:
             _input['note'] = note
         variables['input'] = _input
-        return (await self.aexecute(UpdateProtocolEventMutation, variables, task=task)).update_protocol_event
+        return (await self.aexecute(UpdateEventMutation, variables, task=task)).update_event
 
-    def update_protocol_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ProtocolEvent:
-        """UpdateProtocolEvent 
+    def update_event(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, participants: Iterable[ParticipantInput] | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Event:
+        """UpdateEvent 
 
 Edit an event in place; its history keeps what it was
 
@@ -22091,13 +22068,15 @@ Args:
     revision: The revision you read: refused if someone edited it since
     start: Date with time (isoformat)
     end: Date with time (isoformat)
+    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    protocol: (MEASUREMENT) another recipe, followed as it is today; null, none
     parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
     participants: An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) (required) (list)
     note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
-    ProtocolEvent
+    Event
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
@@ -22108,6 +22087,10 @@ Returns:
             _input['start'] = start
         if end is not UNSET:
             _input['end'] = end
+        if name is not UNSET:
+            _input['name'] = name
+        if protocol is not UNSET:
+            _input['protocol'] = protocol
         if parameters is not UNSET:
             _input['parameters'] = parameters
         if participants is not UNSET:
@@ -22115,12 +22098,12 @@ Returns:
         if note is not UNSET:
             _input['note'] = note
         variables['input'] = _input
-        return self.execute(UpdateProtocolEventMutation, variables, task=task).update_protocol_event
+        return self.execute(UpdateEventMutation, variables, task=task).update_event
 
-    async def adelete_protocol_event(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
-        """DeleteProtocolEvent 
+    async def adelete_event(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteEvent 
 
-Delete an event and its participations; its history keeps them
+Delete an event, its participations and the mentions filing data under it; its history keeps them
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
@@ -22133,12 +22116,12 @@ Returns:
         _input: dict[str, builtins.object] = {}
         _input['id'] = id
         variables['input'] = _input
-        return (await self.aexecute(DeleteProtocolEventMutation, variables, task=task)).delete_protocol_event
+        return (await self.aexecute(DeleteEventMutation, variables, task=task)).delete_event
 
-    def delete_protocol_event(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
-        """DeleteProtocolEvent 
+    def delete_event(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """DeleteEvent 
 
-Delete an event and its participations; its history keeps them
+Delete an event, its participations and the mentions filing data under it; its history keeps them
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
@@ -22151,7 +22134,7 @@ Returns:
         _input: dict[str, builtins.object] = {}
         _input['id'] = id
         variables['input'] = _input
-        return self.execute(DeleteProtocolEventMutation, variables, task=task).delete_protocol_event
+        return self.execute(DeleteEventMutation, variables, task=task).delete_event
 
     async def acreate_project(self, name: str, description: str | None | UnsetType=UNSET, entities: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Project:
         """CreateProject 
@@ -22454,194 +22437,6 @@ Returns:
             _input['symbol'] = symbol
         variables['input'] = _input
         return self.execute(UpdateEntityKindMutation, variables, task=task).update_entity_kind
-
-    async def arecord_measurement(self, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
-        """RecordMeasurement 
-
-Record one time data was acquired, and of what and where each piece of it was taken
-
-Args:
-    start: When it began (default: its data's acquisition window; else unknown)
-    end: Date with time (isoformat)
-    name: What it was: Head CT, Confocal (default: its protocol's name)
-    protocol: The recipe it followed; `parameters` are checked against it
-    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    measured: One piece of acquired data, and of what (required) (list)
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    MeasurementEvent
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        if start is not UNSET:
-            _input['start'] = start
-        if end is not UNSET:
-            _input['end'] = end
-        if name is not UNSET:
-            _input['name'] = name
-        if protocol is not UNSET:
-            _input['protocol'] = protocol
-        if parameters is not UNSET:
-            _input['parameters'] = parameters
-        if note is not UNSET:
-            _input['note'] = note
-        if measured is not UNSET:
-            _input['measured'] = measured
-        variables['input'] = _input
-        return (await self.aexecute(RecordMeasurementMutation, variables, task=task)).record_measurement
-
-    def record_measurement(self, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, measured: Iterable[MeasuredInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
-        """RecordMeasurement 
-
-Record one time data was acquired, and of what and where each piece of it was taken
-
-Args:
-    start: When it began (default: its data's acquisition window; else unknown)
-    end: Date with time (isoformat)
-    name: What it was: Head CT, Confocal (default: its protocol's name)
-    protocol: The recipe it followed; `parameters` are checked against it
-    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    measured: One piece of acquired data, and of what (required) (list)
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    MeasurementEvent
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        if start is not UNSET:
-            _input['start'] = start
-        if end is not UNSET:
-            _input['end'] = end
-        if name is not UNSET:
-            _input['name'] = name
-        if protocol is not UNSET:
-            _input['protocol'] = protocol
-        if parameters is not UNSET:
-            _input['parameters'] = parameters
-        if note is not UNSET:
-            _input['note'] = note
-        if measured is not UNSET:
-            _input['measured'] = measured
-        variables['input'] = _input
-        return self.execute(RecordMeasurementMutation, variables, task=task).record_measurement
-
-    async def aupdate_measurement(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
-        """UpdateMeasurement 
-
-Edit a measurement in place; its history keeps what it was
-
-Args:
-    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    revision: The revision you read: refused if someone edited it since
-    start: Date with time (isoformat)
-    end: Date with time (isoformat)
-    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    protocol: Another recipe, followed as it is today; null, none
-    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    MeasurementEvent
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        _input['id'] = id
-        if revision is not UNSET:
-            _input['revision'] = revision
-        if start is not UNSET:
-            _input['start'] = start
-        if end is not UNSET:
-            _input['end'] = end
-        if name is not UNSET:
-            _input['name'] = name
-        if protocol is not UNSET:
-            _input['protocol'] = protocol
-        if parameters is not UNSET:
-            _input['parameters'] = parameters
-        if note is not UNSET:
-            _input['note'] = note
-        variables['input'] = _input
-        return (await self.aexecute(UpdateMeasurementMutation, variables, task=task)).update_measurement
-
-    def update_measurement(self, id: IDCoercible, revision: int | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, protocol: IDCoercible | None | UnsetType=UNSET, parameters: Any | None | UnsetType=UNSET, note: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeasurementEvent:
-        """UpdateMeasurement 
-
-Edit a measurement in place; its history keeps what it was
-
-Args:
-    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    revision: The revision you read: refused if someone edited it since
-    start: Date with time (isoformat)
-    end: Date with time (isoformat)
-    name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    protocol: Another recipe, followed as it is today; null, none
-    parameters: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
-    note: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    MeasurementEvent
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        _input['id'] = id
-        if revision is not UNSET:
-            _input['revision'] = revision
-        if start is not UNSET:
-            _input['start'] = start
-        if end is not UNSET:
-            _input['end'] = end
-        if name is not UNSET:
-            _input['name'] = name
-        if protocol is not UNSET:
-            _input['protocol'] = protocol
-        if parameters is not UNSET:
-            _input['parameters'] = parameters
-        if note is not UNSET:
-            _input['note'] = note
-        variables['input'] = _input
-        return self.execute(UpdateMeasurementMutation, variables, task=task).update_measurement
-
-    async def adelete_measurement(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
-        """DeleteMeasurement 
-
-Delete a measurement and the mentions filing data under it
-
-Args:
-    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    ID
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        _input['id'] = id
-        variables['input'] = _input
-        return (await self.aexecute(DeleteMeasurementMutation, variables, task=task)).delete_measurement
-
-    def delete_measurement(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
-        """DeleteMeasurement 
-
-Delete a measurement and the mentions filing data under it
-
-Args:
-    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    ID
-"""
-        variables: dict[str, builtins.object] = {}
-        _input: dict[str, builtins.object] = {}
-        _input['id'] = id
-        variables['input'] = _input
-        return self.execute(DeleteMeasurementMutation, variables, task=task).delete_measurement
 
     async def aupdate_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """UpdateProtocol 
@@ -22974,6 +22769,84 @@ Returns:
         _input['partOf'] = part_of
         variables['input'] = _input
         return self.execute(SetPartOfMutation, variables, task=task).set_part_of
+
+    async def aarchive_project(self, id: IDCoercible, reason: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArchivedProject:
+        """ArchiveProject 
+
+Archive a project: read-only and out of lists until unarchived. Curators, admins and (unless this mikro says otherwise) its owner
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    reason: Why: the work ended, the project moved, ...
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ArchivedProject
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if reason is not UNSET:
+            _input['reason'] = reason
+        variables['input'] = _input
+        return (await self.aexecute(ArchiveProjectMutation, variables, task=task)).archive_project
+
+    def archive_project(self, id: IDCoercible, reason: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArchivedProject:
+        """ArchiveProject 
+
+Archive a project: read-only and out of lists until unarchived. Curators, admins and (unless this mikro says otherwise) its owner
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    reason: Why: the work ended, the project moved, ...
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ArchivedProject
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        if reason is not UNSET:
+            _input['reason'] = reason
+        variables['input'] = _input
+        return self.execute(ArchiveProjectMutation, variables, task=task).archive_project
+
+    async def aunarchive_project(self, id: IDCoercible, task: TaskLike | None=None) -> ArchivedProject:
+        """UnarchiveProject 
+
+Unarchive a project: writable and listed again; the archive keeps who did it
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ArchivedProject
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return (await self.aexecute(UnarchiveProjectMutation, variables, task=task)).unarchive_project
+
+    def unarchive_project(self, id: IDCoercible, task: TaskLike | None=None) -> ArchivedProject:
+        """UnarchiveProject 
+
+Unarchive a project: writable and listed again; the archive keeps who did it
+
+Args:
+    id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ArchivedProject
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['id'] = id
+        variables['input'] = _input
+        return self.execute(UnarchiveProjectMutation, variables, task=task).unarchive_project
 
     async def afrom_file_like(self, file: ImageFileCoercible, file_name: str, folder: IDCoercible | None | UnsetType=UNSET, export_of: Iterable[ExportOfInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> File:
         """FromFileLike 
@@ -30471,7 +30344,7 @@ Returns:
 
     async def aentity_history(self, id: IDCoercible, inherited: bool | UnsetType=UNSET, task: TaskLike | None=None) -> EntityHistoryQueryEntity:
         """EntityHistory 
- Its protocol events, current versions only; `inherited` adds those of what it is part of.
+ Its participations in procedures and occurrences; `inherited` adds those of what it is part of.
 
 Args:
     id (ID): No description
@@ -30489,7 +30362,7 @@ Returns:
 
     def entity_history(self, id: IDCoercible, inherited: bool | UnsetType=UNSET, task: TaskLike | None=None) -> EntityHistoryQueryEntity:
         """EntityHistory 
- Its protocol events, current versions only; `inherited` adds those of what it is part of.
+ Its participations in procedures and occurrences; `inherited` adds those of what it is part of.
 
 Args:
     id (ID): No description
@@ -30739,77 +30612,77 @@ Returns:
             variables['requires'] = requires
         return self.execute(SearchProtocolsQuery, variables, task=task).options
 
-    async def aget_protocol_event(self, id: IDCoercible, task: TaskLike | None=None) -> ProtocolEvent:
-        """GetProtocolEvent 
+    async def aget_event(self, id: IDCoercible, task: TaskLike | None=None) -> Event:
+        """GetEvent 
 
-Get a protocol event by ID
-
-Args:
-    id (ID): No description
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    ProtocolEvent
-"""
-        variables: dict[str, builtins.object] = {}
-        variables['id'] = id
-        return (await self.aexecute(GetProtocolEventQuery, variables, task=task)).protocol_event
-
-    def get_protocol_event(self, id: IDCoercible, task: TaskLike | None=None) -> ProtocolEvent:
-        """GetProtocolEvent 
-
-Get a protocol event by ID
+Get an event by ID
 
 Args:
     id (ID): No description
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
-    ProtocolEvent
+    Event
 """
         variables: dict[str, builtins.object] = {}
         variables['id'] = id
-        return self.execute(GetProtocolEventQuery, variables, task=task).protocol_event
+        return (await self.aexecute(GetEventQuery, variables, task=task)).event
 
-    async def alist_protocol_events(self, filters: ProtocolEventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ProtocolEvent, ...]:
-        """ListProtocolEvents 
+    def get_event(self, id: IDCoercible, task: TaskLike | None=None) -> Event:
+        """GetEvent 
 
-List protocol events
+Get an event by ID
 
 Args:
-    filters (ProtocolEventFilter | None, optional): No description. 
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Event
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetEventQuery, variables, task=task).event
+
+    async def alist_events(self, filters: EventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Event, ...]:
+        """ListEvents 
+
+List events: procedures done, measurements taken, and what happened on its own
+
+Args:
+    filters (EventFilter | None, optional): No description. 
     pagination (OffsetPaginationInput | None, optional): No description. 
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
-    list[ProtocolEvent]
+    list[Event]
 """
         variables: dict[str, builtins.object] = {}
         if filters is not UNSET:
             variables['filters'] = filters
         if pagination is not UNSET:
             variables['pagination'] = pagination
-        return (await self.aexecute(ListProtocolEventsQuery, variables, task=task)).protocol_events
+        return (await self.aexecute(ListEventsQuery, variables, task=task)).events
 
-    def list_protocol_events(self, filters: ProtocolEventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ProtocolEvent, ...]:
-        """ListProtocolEvents 
+    def list_events(self, filters: EventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Event, ...]:
+        """ListEvents 
 
-List protocol events
+List events: procedures done, measurements taken, and what happened on its own
 
 Args:
-    filters (ProtocolEventFilter | None, optional): No description. 
+    filters (EventFilter | None, optional): No description. 
     pagination (OffsetPaginationInput | None, optional): No description. 
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
-    list[ProtocolEvent]
+    list[Event]
 """
         variables: dict[str, builtins.object] = {}
         if filters is not UNSET:
             variables['filters'] = filters
         if pagination is not UNSET:
             variables['pagination'] = pagination
-        return self.execute(ListProtocolEventsQuery, variables, task=task).protocol_events
+        return self.execute(ListEventsQuery, variables, task=task).events
 
     async def aget_project(self, id: IDCoercible, task: TaskLike | None=None) -> Project:
         """GetProject 
@@ -30846,7 +30719,7 @@ Returns:
     async def alist_projects(self, filters: ProjectFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Project, ...]:
         """ListProjects 
 
-List projects: pieces of work and the entities they cover
+List projects: pieces of work and the entities they cover. Archived ones only with the `archived` filter
 
 Args:
     filters (ProjectFilter | None, optional): No description. 
@@ -30866,7 +30739,7 @@ Returns:
     def list_projects(self, filters: ProjectFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Project, ...]:
         """ListProjects 
 
-List projects: pieces of work and the entities they cover
+List projects: pieces of work and the entities they cover. Archived ones only with the `archived` filter
 
 Args:
     filters (ProjectFilter | None, optional): No description. 
@@ -30886,7 +30759,7 @@ Returns:
     async def asearch_projects(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchProjectsQueryOptions, ...]:
         """SearchProjects 
 
-List projects: pieces of work and the entities they cover
+List projects: pieces of work and the entities they cover. Archived ones only with the `archived` filter
 
 Args:
     search (str | None, optional): No description. 
@@ -30909,7 +30782,7 @@ Returns:
     def search_projects(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, requires: list[DescriptorConstraintInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchProjectsQueryOptions, ...]:
         """SearchProjects 
 
-List projects: pieces of work and the entities they cover
+List projects: pieces of work and the entities they cover. Archived ones only with the `archived` filter
 
 Args:
     search (str | None, optional): No description. 
@@ -31064,78 +30937,6 @@ Returns:
         if via_derived is not UNSET:
             variables['viaDerived'] = via_derived
         return self.execute(MeasuredFromQuery, variables, task=task).measured
-
-    async def aget_measurement_event(self, id: IDCoercible, task: TaskLike | None=None) -> MeasurementEvent:
-        """GetMeasurementEvent 
-
-Get a measurement by ID
-
-Args:
-    id (ID): No description
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    MeasurementEvent
-"""
-        variables: dict[str, builtins.object] = {}
-        variables['id'] = id
-        return (await self.aexecute(GetMeasurementEventQuery, variables, task=task)).measurement_event
-
-    def get_measurement_event(self, id: IDCoercible, task: TaskLike | None=None) -> MeasurementEvent:
-        """GetMeasurementEvent 
-
-Get a measurement by ID
-
-Args:
-    id (ID): No description
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    MeasurementEvent
-"""
-        variables: dict[str, builtins.object] = {}
-        variables['id'] = id
-        return self.execute(GetMeasurementEventQuery, variables, task=task).measurement_event
-
-    async def alist_measurement_events(self, filters: MeasurementEventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[MeasurementEvent, ...]:
-        """ListMeasurementEvents 
-
-List measurements: each time data was acquired, of what and where
-
-Args:
-    filters (MeasurementEventFilter | None, optional): No description. 
-    pagination (OffsetPaginationInput | None, optional): No description. 
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[MeasurementEvent]
-"""
-        variables: dict[str, builtins.object] = {}
-        if filters is not UNSET:
-            variables['filters'] = filters
-        if pagination is not UNSET:
-            variables['pagination'] = pagination
-        return (await self.aexecute(ListMeasurementEventsQuery, variables, task=task)).measurement_events
-
-    def list_measurement_events(self, filters: MeasurementEventFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[MeasurementEvent, ...]:
-        """ListMeasurementEvents 
-
-List measurements: each time data was acquired, of what and where
-
-Args:
-    filters (MeasurementEventFilter | None, optional): No description. 
-    pagination (OffsetPaginationInput | None, optional): No description. 
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[MeasurementEvent]
-"""
-        variables: dict[str, builtins.object] = {}
-        if filters is not UNSET:
-            variables['filters'] = filters
-        if pagination is not UNSET:
-            variables['pagination'] = pagination
-        return self.execute(ListMeasurementEventsQuery, variables, task=task).measurement_events
 
     async def aentity_measurements(self, id: IDCoercible, inherited: bool | UnsetType=UNSET, parts: bool | UnsetType=UNSET, task: TaskLike | None=None) -> EntityMeasurementsQueryEntity:
         """EntityMeasurements 
@@ -33932,6 +33733,7 @@ ElementStateInput.model_rebuild()
 EnsureEntityKindInput.model_rebuild()
 EntityFilter.model_rebuild()
 EntityKindFilter.model_rebuild()
+EventFilter.model_rebuild()
 EventRuleInput.model_rebuild()
 FilterElementInput.model_rebuild()
 FixtureFilter.model_rebuild()
@@ -33949,7 +33751,6 @@ LensFilter.model_rebuild()
 LightPortInput.model_rebuild()
 MeasuredArrayDatasetFilter.model_rebuild()
 MeasuredInput.model_rebuild()
-MeasurementEventFilter.model_rebuild()
 MeshCollectionDerivedFromInput.model_rebuild()
 MeshCollectionFilter.model_rebuild()
 MeshObjectDerivedFromInput.model_rebuild()
@@ -33965,7 +33766,6 @@ PinholeElementInput.model_rebuild()
 PolarizerElementInput.model_rebuild()
 Pose3DInput.model_rebuild()
 ProjectFilter.model_rebuild()
-ProtocolEventFilter.model_rebuild()
 ProtocolFilter.model_rebuild()
 ReadoutMeasureInput.model_rebuild()
 RegistrationPathInput.model_rebuild()

@@ -68,20 +68,20 @@ mutation DeleteProtocol($input: DeleteProtocolInput!) {
   deleteProtocol(input: $input)
 }
 
-mutation RecordProtocolEvent($input: RecordProtocolEventInput!) {
-  recordProtocolEvent(input: $input) {
-    ...ProtocolEvent
+mutation RecordEvent($input: RecordEventInput!) {
+  recordEvent(input: $input) {
+    ...Event
   }
 }
 
-mutation UpdateProtocolEvent($input: UpdateProtocolEventInput!) {
-  updateProtocolEvent(input: $input) {
-    ...ProtocolEvent
+mutation UpdateEvent($input: UpdateEventInput!) {
+  updateEvent(input: $input) {
+    ...Event
   }
 }
 
-mutation DeleteProtocolEvent($input: DeleteProtocolEventInput!) {
-  deleteProtocolEvent(input: $input)
+mutation DeleteEvent($input: DeleteEventInput!) {
+  deleteEvent(input: $input)
 }
 
 mutation CreateProject($input: CreateProjectInput!) {
@@ -116,22 +116,6 @@ mutation UpdateEntityKind($input: UpdateEntityKindInput!) {
   updateEntityKind(input: $input) {
     ...EntityKind
   }
-}
-
-mutation RecordMeasurement($input: RecordMeasurementInput!) {
-  recordMeasurement(input: $input) {
-    ...MeasurementEvent
-  }
-}
-
-mutation UpdateMeasurement($input: UpdateMeasurementInput!) {
-  updateMeasurement(input: $input) {
-    ...MeasurementEvent
-  }
-}
-
-mutation DeleteMeasurement($input: DeleteMeasurementInput!) {
-  deleteMeasurement(input: $input)
 }
 
 mutation UpdateProtocol($input: UpdateProtocolInput!) {
@@ -169,5 +153,17 @@ mutation UnblindProject($input: ProjectBlindInput!) {
 mutation SetPartOf($input: SetPartOfInput!) {
   setPartOf(input: $input) {
     ...Entity
+  }
+}
+
+mutation ArchiveProject($input: ArchiveProjectInput!) {
+  archiveProject(input: $input) {
+    ...ArchivedProject
+  }
+}
+
+mutation UnarchiveProject($input: UnarchiveProjectInput!) {
+  unarchiveProject(input: $input) {
+    ...ArchivedProject
   }
 }

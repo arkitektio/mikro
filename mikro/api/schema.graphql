@@ -1364,6 +1364,43 @@ input ApertureElementInput @unionElementOf(union: "OpticalElementInput", discrim
   assetPose: Pose3DInput = null
 }
 
+"""Rows archived together: read-only until unarchived."""
+type Archive {
+  id: ID!
+
+  """Who archived it."""
+  user: User
+
+  """The app it was archived with."""
+  client: Client
+
+  """Why it was archived."""
+  reason: String!
+
+  """How many rows of each model went with it: {'app.Model': 3}."""
+  contents: JSON!
+
+  """When it was archived."""
+  createdAt: DateTime!
+
+  """When it was unarchived; null while it holds."""
+  unarchivedAt: DateTime
+
+  """Who unarchived it."""
+  unarchivedBy: User
+
+  """The app it was unarchived with."""
+  unarchivedClient: Client
+}
+
+"""Archive a project: read-only and out of lists until unarchived"""
+input ArchiveProjectInput {
+  id: ID!
+
+  """Why: the work ended, the project moved, ..."""
+  reason: String = null
+}
+
 """
 Relations a kind's entities keep of a type the kind no longer relates by
 """
@@ -2592,6 +2629,17 @@ type BigFileStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/b
   bucket: String!
   key: String!
 
+  """The tier this store should be in"""
+  tier: StorageTier!
+
+  """
+  The tier its bytes are in now; differs from `tier` while a move is pending
+  """
+  placedTier: StorageTier!
+
+  """Until when a thawed copy of archived bytes is readable"""
+  thawedUntil: DateTime
+
   """
   The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this
   """
@@ -3606,6 +3654,8 @@ An OAuth client (application) that can act against the API, e.g. the app a chang
 type Client @key(fields: "id", resolvable: true) {
   id: ID!
   clientId: String!
+
+  """Its name; its client id when it was given none"""
   name: String!
 
   """
@@ -5948,6 +5998,13 @@ input DeleteEntityKindInput {
   id: ID!
 }
 
+"""
+Delete an event, its participations and the mentions filing data under it; its history keeps it
+"""
+input DeleteEventInput {
+  id: ID!
+}
+
 """Input for deleting a file by ID"""
 input DeleteFileInput {
   """The ID of the file to delete"""
@@ -6020,13 +6077,6 @@ input DeleteLensInput {
   id: ID!
 }
 
-"""
-Delete a measurement and the mentions filing data under it; its history keeps it
-"""
-input DeleteMeasurementInput {
-  id: ID!
-}
-
 """Delete a mention by id"""
 input DeleteMentionInput {
   id: ID!
@@ -6094,11 +6144,6 @@ type DeletePreflight {
 
 """Delete a project; its entities stay"""
 input DeleteProjectInput {
-  id: ID!
-}
-
-"""Delete an event; its history keeps it"""
-input DeleteProtocolEventInput {
   id: ID!
 }
 
@@ -7121,19 +7166,14 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
   features: [EntityFeature!]!
 
   """
-  Its protocol events in time order, current versions only; `inherited` adds those of what it is part of
+  Its participations in procedures and occurrences, in time order; `inherited` adds those of what it is part of
   """
   history(inherited: Boolean! = true): [Participant!]!
 
   """
   Its measurements in time order, current records only; `inherited` adds those of what it is part of, `parts` those of what it is made of
   """
-  measurements(inherited: Boolean! = true, parts: Boolean! = false): [MeasurementEvent!]!
-
-  """
-  Days from the latest event of this protocol (any version) it or what it is part of underwent, to `at` (default now). Null if none
-  """
-  daysSince(protocol: ID!, at: DateTime = null): Float
+  measurements(inherited: Boolean! = true, parts: Boolean! = false): [Event!]!
 
   """
   Scalars about it: measuring it, or computed one hop from data that measures or marks it
@@ -7492,6 +7532,137 @@ input EulerInput {
 }
 
 """
+One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was
+"""
+type Event @key(fields: "id", resolvable: true) @identified(by: "@mikro/event") {
+  id: ID!
+  category: EventCategory!
+
+  """What it was: Head CT, Death; null, its protocol's name"""
+  name: String
+
+  """
+  The recipe it followed: a procedure always has one, an occurrence never
+  """
+  protocol: Protocol
+
+  """When it began; null when no one knows"""
+  start: DateTime
+  end: DateTime
+  note: String
+
+  """One up per edit: send it with an edit, which is refused if it moved"""
+  revision: Int!
+  createdAt: DateTime!
+  creator: User
+  createdThrough: Task
+
+  """
+  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
+  """
+  descriptors: JSON!
+
+  """The version of its protocol it followed, pinned when it was recorded"""
+  protocolVersion: ProtocolVersion
+
+  """
+  Every version, oldest first: who saved what, when; parameters empty for a user blind to what was used
+  """
+  versions: [EventVersion!]!
+
+  """
+  Each participant added, changed or taken off, oldest first; withheld roles left out for a user blind to them
+  """
+  participantChanges: [ParticipantChange!]!
+
+  """
+  Who took part, in which role (never in a measurement); APPLIED roles withheld from a user blind to what was used
+  """
+  participants: [Participant!]!
+
+  """
+  (MEASUREMENT) The data it acquired, of what and where: its MEASURES mentions
+  """
+  measured: [InstanceMention!]!
+
+  """
+  Its parameter values, keyed as the protocol declares them; empty for a user blind to what was used
+  """
+  parameters: JSON!
+
+  """
+  Whether you see it without what was used: you are blind to its protocol in a project
+  """
+  withheld: Boolean!
+}
+
+"""
+What an event is: a PROCEDURE (a protocol done), a MEASUREMENT (data acquired), an OCCURRENCE (it happened)
+"""
+enum EventCategory {
+  PROCEDURE
+  MEASUREMENT
+  OCCURRENCE
+}
+
+input EventFilter {
+  """Filter by list of IDs"""
+  ids: [ID!]
+
+  """Filter for items created before this datetime"""
+  createdBefore: DateTime
+
+  """Filter for items created after this datetime"""
+  createdAfter: DateTime
+
+  """Filter by the creator's subject ID"""
+  owner: ID
+  id: ID
+  AND: EventFilter
+  OR: EventFilter
+  NOT: EventFilter
+  DISTINCT: Boolean
+
+  """
+  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
+  """
+  requires: [DescriptorConstraintInput!]
+
+  """Only events of these categories"""
+  category: [EventCategory!]
+
+  """Search its name and its protocol's (case-insensitive substring)"""
+  search: String
+
+  """Only events that started at or after this"""
+  after: DateTime
+
+  """Only events that started at or before this"""
+  before: DateTime
+
+  """Only events of this protocol, whichever version they followed"""
+  protocol: ID
+
+  """Only events that followed this version (a `ProtocolVersion` id)"""
+  protocolVersion: ID
+
+  """
+  Only events this entity took part in, and measurements of it or anything it is made of
+  """
+  entity: ID
+
+  """
+  Only events of a project's entities, their parts, and what its members are part of; and measurements of its entities and their parts
+  """
+  project: ID
+}
+
+input EventOrder @oneOf {
+  start: Ordering
+  createdAt: Ordering
+}
+
+"""
 Whom a rule picks: who took part in a protocol's events (in a role, with a value, alongside a kind or an entity, in a time window), and who holds `has`
 """
 type EventRule {
@@ -7639,6 +7810,17 @@ type FabriksStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/f
   path: String!
   bucket: String!
   key: String!
+
+  """The tier this store should be in"""
+  tier: StorageTier!
+
+  """
+  The tier its bytes are in now; differs from `tier` while a move is pending
+  """
+  placedTier: StorageTier!
+
+  """Until when a thawed copy of archived bytes is readable"""
+  thawedUntil: DateTime
 
   """
   The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this
@@ -9402,6 +9584,10 @@ enum HistoryKind {
   CREATE
   UPDATE
   DELETE
+  TRASH
+  RESTORE
+  ARCHIVE
+  UNARCHIVE
 }
 
 """
@@ -9784,17 +9970,12 @@ type InstanceMention @key(fields: "id", resolvable: true) {
   """
   (MEASURES) The measurement that acquired the data; null when never recorded
   """
-  measurement: MeasurementEvent
+  measurement: Event
 
   """
   When the measured data was taken: its measurement, else the anchor's acquisition window, else its dataset's start
   """
   acquiredAt: DateTime
-
-  """
-  Days from the latest event of this protocol its entity (or what it is part of) underwent, to when this data was taken. Null if either is unknown
-  """
-  daysSince(protocol: ID!): Float
 }
 
 input InstanceMentionFilter {
@@ -10324,6 +10505,17 @@ type KonnektionStore @key(fields: "id", resolvable: true) @identified(by: "@mikr
   bucket: String!
   key: String!
 
+  """The tier this store should be in"""
+  tier: StorageTier!
+
+  """
+  The tier its bytes are in now; differs from `tier` while a move is pending
+  """
+  placedTier: StorageTier!
+
+  """Until when a thawed copy of archived bytes is readable"""
+  thawedUntil: DateTime
+
   """
   The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this
   """
@@ -10406,6 +10598,17 @@ type KulisseStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/k
   path: String!
   bucket: String!
   key: String!
+
+  """The tier this store should be in"""
+  tier: StorageTier!
+
+  """
+  The tier its bytes are in now; differs from `tier` while a move is pending
+  """
+  placedTier: StorageTier!
+
+  """Until when a thawed copy of archived bytes is readable"""
+  thawedUntil: DateTime
 
   """
   The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this
@@ -12425,90 +12628,6 @@ input MeasuredRootFilter {
   channel: ChannelInput = null
 }
 
-"""
-One time data was acquired: when, following which protocol. Its MEASURES mentions say of what and where. Edited in place: `versions` keeps what it was
-"""
-type MeasurementEvent @key(fields: "id", resolvable: true) @identified(by: "@mikro/measurementevent") {
-  id: ID!
-  name: String
-  protocol: Protocol
-
-  """When it began; null when no one knows"""
-  start: DateTime
-  end: DateTime
-  note: String
-
-  """One up per edit: send it with an edit, which is refused if it moved"""
-  revision: Int!
-  createdAt: DateTime!
-  creator: User
-  createdThrough: Task
-
-  """
-  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
-  """
-  descriptors: JSON!
-
-  """The version of its protocol it followed, pinned when it was recorded"""
-  protocolVersion: ProtocolVersion
-
-  """Its parameter values, keyed as its protocol declares them"""
-  parameters: JSON!
-
-  """The data it acquired, of what and where: its MEASURES mentions"""
-  measured: [InstanceMention!]!
-
-  """Every version, oldest first: who saved what, when"""
-  versions: [EventVersion!]!
-}
-
-input MeasurementEventFilter {
-  """Filter by list of IDs"""
-  ids: [ID!]
-
-  """Filter for items created before this datetime"""
-  createdBefore: DateTime
-
-  """Filter for items created after this datetime"""
-  createdAfter: DateTime
-
-  """Filter by the creator's subject ID"""
-  owner: ID
-  id: ID
-  AND: MeasurementEventFilter
-  OR: MeasurementEventFilter
-  NOT: MeasurementEventFilter
-  DISTINCT: Boolean
-
-  """
-  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
-  """
-  requires: [DescriptorConstraintInput!]
-
-  """Search by name (case-insensitive substring)"""
-  search: String
-
-  """Only measurements that started at or after this"""
-  after: DateTime
-
-  """Only measurements that started at or before this"""
-  before: DateTime
-
-  """Only measurements following this protocol, whichever version"""
-  protocol: ID
-
-  """Only current measurements of this entity or anything it is made of"""
-  entity: ID
-
-  """Only current measurements of a project's entities and their parts"""
-  project: ID
-}
-
-input MeasurementEventOrder @oneOf {
-  start: Ordering
-  createdAt: Ordering
-}
-
 """Temporary S3 credentials for reading a media object."""
 type MediaAccessGrant {
   status: String!
@@ -12528,6 +12647,17 @@ type MediaStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/med
   path: String!
   bucket: String!
   key: String!
+
+  """The tier this store should be in"""
+  tier: StorageTier!
+
+  """
+  The tier its bytes are in now; differs from `tier` while a move is pending
+  """
+  placedTier: StorageTier!
+
+  """Until when a thawed copy of archived bytes is readable"""
+  thawedUntil: DateTime
 
   """
   The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this
@@ -14002,31 +14132,22 @@ type Mutation {
   deleteProtocol(input: DeleteProtocolInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
-  Record one time a protocol was done, its participants, and the entities it brought out
+  Record a procedure (its participants and the entities it brought out), a measurement (the data it acquired, and of what) or an occurrence
   """
-  recordProtocolEvent(input: RecordProtocolEventInput!): ProtocolEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  recordEvent(input: RecordEventInput!): Event! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """Edit an event in place; its history keeps what it was"""
-  updateProtocolEvent(input: UpdateProtocolEventInput!): ProtocolEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  updateEvent(input: UpdateEventInput!): Event! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
-  """Delete an event and its participations; its history keeps them"""
-  deleteProtocolEvent(input: DeleteProtocolEventInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+  """
+  Delete an event, its participations and the mentions filing data under it; its history keeps them
+  """
+  deleteEvent(input: DeleteEventInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
   Edit a protocol; the save is its next version, and recorded events keep theirs
   """
   updateProtocol(input: UpdateProtocolInput!): Protocol! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
-
-  """
-  Record one time data was acquired, and of what and where each piece of it was taken
-  """
-  recordMeasurement(input: RecordMeasurementInput!): MeasurementEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
-
-  """Edit a measurement in place; its history keeps what it was"""
-  updateMeasurement(input: UpdateMeasurementInput!): MeasurementEvent! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
-
-  """Delete a measurement and the mentions filing data under it"""
-  deleteMeasurement(input: DeleteMeasurementInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """Create a project, with the entities it starts with"""
   createProject(input: CreateProjectInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -14067,6 +14188,16 @@ type Mutation {
   Lift the blinding for some users, or for everyone; each lifting is recorded. Its owner only
   """
   unblindProject(input: ProjectBlindInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Archive a project: read-only and out of lists until unarchived. Curators, admins and (unless this mikro says otherwise) its owner
+  """
+  archiveProject(input: ArchiveProjectInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor", "mikro_curator"])
+
+  """
+  Unarchive a project: writable and listed again; the archive keeps who did it
+  """
+  unarchiveProject(input: UnarchiveProjectInput!): Project! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor", "mikro_curator"])
 
   """Delete a project; its entities stay"""
   deleteProject(input: DeleteProjectInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
@@ -15575,6 +15706,17 @@ type ParquetStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/p
   bucket: String!
   key: String!
 
+  """The tier this store should be in"""
+  tier: StorageTier!
+
+  """
+  The tier its bytes are in now; differs from `tier` while a move is pending
+  """
+  placedTier: StorageTier!
+
+  """Until when a thawed copy of archived bytes is readable"""
+  thawedUntil: DateTime
+
   """
   The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this
   """
@@ -15734,9 +15876,12 @@ input PartOrder @oneOf {
 """An entity in a role of an event"""
 type Participant @key(fields: "id", resolvable: true) {
   id: ID!
-  event: ProtocolEvent!
+  event: Event!
   entity: Entity!
   role: String!
+
+  """How it took part: ACTED_ON, APPLIED or OUT (brought out by the event)"""
+  direction: RoleDirection
 
   """
   Its own parameter values (a reagent's volume); empty for a user blind to what was used
@@ -16215,11 +16360,11 @@ type Placement @key(fields: "id", resolvable: true) @identified(by: "@mikro/plac
   """Said when it was taken out: used up, thrown away"""
   removalNote: String
 
-  """The protocol event that put it there, if it was part of one"""
-  event: ProtocolEvent
+  """The event that put it there, if it was part of one"""
+  event: Event
 
-  """The protocol event that took it out or moved it on, if any"""
-  removalEvent: ProtocolEvent
+  """The event that took it out or moved it on, if any"""
+  removalEvent: Event
   creatorClient: Client
   createdThrough: Task
 
@@ -16759,6 +16904,11 @@ type Project @key(fields: "id", resolvable: true) @identified(by: "@mikro/projec
   creator: User
 
   """
+  The archiving holding it: who archived it, when and why. Null while it is active
+  """
+  archive: Archive
+
+  """
   Its members, as added; `entities(filters: {project})` lists them with their parts
   """
   entities(filters: EntityFilter, ordering: [EntityOrder!]! = [], pagination: OffsetPaginationInput): [Entity!]!
@@ -16892,6 +17042,11 @@ input ProjectFilter {
   Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
   """
   requires: [DescriptorConstraintInput!]
+
+  """
+  Archived projects (true) or active ones (false). Lists leave archived ones out unless asked
+  """
+  archived: Boolean
 
   """Search by name (case-insensitive substring)"""
   search: String
@@ -17040,8 +17195,8 @@ type Protocol @key(fields: "id", resolvable: true) @identified(by: "@mikro/proto
   """
   descriptors: JSON!
 
-  """Its events, every version followed"""
-  events(filters: ProtocolEventFilter, ordering: [ProtocolEventOrder!]! = [], pagination: OffsetPaginationInput): [ProtocolEvent!]!
+  """Its events (procedures and measurements), every version followed"""
+  events(filters: EventFilter, ordering: [EventOrder!]! = [], pagination: OffsetPaginationInput): [Event!]!
 
   """The roles its events fill"""
   roles: [ProtocolRole!]!
@@ -17057,107 +17212,6 @@ type Protocol @key(fields: "id", resolvable: true) @identified(by: "@mikro/proto
 
   """Its current version: what an event recorded now follows"""
   version: ProtocolVersion!
-}
-
-"""
-One time a protocol was done. Edited in place: `versions` and `participantChanges` keep what it was
-"""
-type ProtocolEvent @key(fields: "id", resolvable: true) @identified(by: "@mikro/protocolevent") {
-  id: ID!
-  protocol: Protocol!
-
-  """When it began; null when no one knows"""
-  start: DateTime
-  end: DateTime
-  note: String
-
-  """One up per edit: send it with an edit, which is refused if it moved"""
-  revision: Int!
-  createdAt: DateTime!
-  creator: User
-  createdThrough: Task
-
-  """
-  This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none
-  """
-  descriptors: JSON!
-
-  """The version of its protocol it followed, pinned when it was recorded"""
-  protocolVersion: ProtocolVersion!
-
-  """
-  Every version, oldest first: who saved what, when; parameters empty for a user blind to what was used
-  """
-  versions: [EventVersion!]!
-
-  """
-  Each participant added, changed or taken off, oldest first; withheld roles left out for a user blind to them
-  """
-  participantChanges: [ParticipantChange!]!
-
-  """
-  Who took part, in which role; APPLIED roles withheld from a user blind to what was used
-  """
-  participants: [Participant!]!
-
-  """
-  Its parameter values, keyed as the protocol declares them; empty for a user blind to what was used
-  """
-  parameters: JSON!
-
-  """
-  Whether you see it without what was used: you are blind to its protocol in a project
-  """
-  withheld: Boolean!
-}
-
-input ProtocolEventFilter {
-  """Filter by list of IDs"""
-  ids: [ID!]
-
-  """Filter for items created before this datetime"""
-  createdBefore: DateTime
-
-  """Filter for items created after this datetime"""
-  createdAfter: DateTime
-
-  """Filter by the creator's subject ID"""
-  owner: ID
-  id: ID
-  AND: ProtocolEventFilter
-  OR: ProtocolEventFilter
-  NOT: ProtocolEventFilter
-  DISTINCT: Boolean
-
-  """
-  Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored
-  """
-  requires: [DescriptorConstraintInput!]
-
-  """Only events that started at or after this"""
-  after: DateTime
-
-  """Only events that started at or before this"""
-  before: DateTime
-
-  """Only events of this protocol, whichever version they followed"""
-  protocol: ID
-
-  """Only events that followed this version (a `ProtocolVersion` id)"""
-  protocolVersion: ID
-
-  """Only events this entity took part in"""
-  entity: ID
-
-  """
-  Only events of a project's entities, their parts, and what its members are part of
-  """
-  project: ID
-}
-
-input ProtocolEventOrder @oneOf {
-  start: Ordering
-  createdAt: Ordering
 }
 
 input ProtocolFilter {
@@ -17453,19 +17507,17 @@ type Query {
   """Get a protocol by ID"""
   protocol(id: ID!): Protocol! @auth(required_scopes: ["mikro_read"])
 
-  """List protocol events"""
-  protocolEvents(filters: ProtocolEventFilter, ordering: [ProtocolEventOrder!]! = [], pagination: OffsetPaginationInput): [ProtocolEvent!]! @auth(required_scopes: ["mikro_read"])
+  """
+  List events: procedures done, measurements taken, and what happened on its own
+  """
+  events(filters: EventFilter, ordering: [EventOrder!]! = [], pagination: OffsetPaginationInput): [Event!]! @auth(required_scopes: ["mikro_read"])
 
-  """Get a protocol event by ID"""
-  protocolEvent(id: ID!): ProtocolEvent! @auth(required_scopes: ["mikro_read"])
+  """Get an event by ID"""
+  event(id: ID!): Event! @auth(required_scopes: ["mikro_read"])
 
-  """List measurements: each time data was acquired, of what and where"""
-  measurementEvents(filters: MeasurementEventFilter, ordering: [MeasurementEventOrder!]! = [], pagination: OffsetPaginationInput): [MeasurementEvent!]! @auth(required_scopes: ["mikro_read"])
-
-  """Get a measurement by ID"""
-  measurementEvent(id: ID!): MeasurementEvent! @auth(required_scopes: ["mikro_read"])
-
-  """List projects: pieces of work and the entities they cover"""
+  """
+  List projects: pieces of work and the entities they cover. Archived ones only with the `archived` filter
+  """
   projects(filters: ProjectFilter, ordering: [ProjectOrder!]! = [], pagination: OffsetPaginationInput): [Project!]! @auth(required_scopes: ["mikro_read"])
 
   """Get a project by ID"""
@@ -18151,31 +18203,37 @@ enum ReadoutWithin {
   INSIDE
 }
 
-"""One time data was acquired"""
-input RecordMeasurementInput {
-  """When it began (default: its data's acquisition window; else unknown)"""
-  start: DateTime = null
-  end: DateTime
+"""
+One thing that happened: a procedure (`protocol`, `participants`), a measurement (`measured`), or an occurrence (`name`, `participants`)
+"""
+input RecordEventInput {
+  """PROCEDURE (default), MEASUREMENT or OCCURRENCE"""
+  category: EventCategory! = PROCEDURE
 
-  """What it was: Head CT, Confocal (default: its protocol's name)"""
+  """
+  The recipe it followed: required for a procedure, refused for an occurrence; `parameters` are checked against it
+  """
+  protocol: ID = null
+
+  """
+  What it was: Head CT, Death (required for an occurrence; else its protocol's name)
+  """
   name: String = null
 
-  """The recipe it followed; `parameters` are checked against it"""
-  protocol: ID = null
-  parameters: JSON = null
-  note: String = null
-  measured: [MeasuredInput!] = null
-}
-
-"""One time a protocol was done"""
-input RecordProtocolEventInput {
-  protocol: ID!
-
-  """When it began; left out, unknown"""
+  """
+  When it began; left out, a measurement spans its data's acquisition windows, anything else is unknown
+  """
   start: DateTime = null
-  end: DateTime = null
+  end: DateTime
   parameters: JSON = null
+
+  """
+  Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else ACTED_ON
+  """
   participants: [ParticipantInput!] = null
+
+  """(MEASUREMENT) The data it acquired, and of what"""
+  measured: [MeasuredInput!] = null
   note: String = null
 }
 
@@ -18237,8 +18295,8 @@ type Relation @key(fields: "id", resolvable: true) {
   """The target's feature it ends at; null, the whole thing"""
   targetFeature: String
 
-  """The protocol event that shows it; null, it is asserted"""
-  event: ProtocolEvent
+  """The event that shows it; null, it is asserted"""
+  event: Event
   createdAt: DateTime!
   creator: User
 }
@@ -19943,7 +20001,7 @@ type ShownKind {
   path: [EntityKind!]!
 
   """The events that put it there, oldest first"""
-  events: [ProtocolEvent!]!
+  events: [Event!]!
 
   """A stored LABELS says so too (redundant when DERIVED)"""
   asserted: Boolean!
@@ -20632,6 +20690,17 @@ type SparseStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/sp
   bucket: String!
   key: String!
 
+  """The tier this store should be in"""
+  tier: StorageTier!
+
+  """
+  The tier its bytes are in now; differs from `tier` while a move is pending
+  """
+  placedTier: StorageTier!
+
+  """Until when a thawed copy of archived bytes is readable"""
+  thawedUntil: DateTime
+
   """
   The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this
   """
@@ -20879,6 +20948,14 @@ input StorageOrder @oneOf {
   name: Ordering
   createdAt: Ordering
   id: Ordering
+}
+
+"""How hot a store's bytes are kept."""
+enum StorageTier {
+  HOT
+  COOL
+  ARCHIVE
+  AUTO
 }
 
 """
@@ -22216,6 +22293,11 @@ type TranslationTransformation implements Transformation @key(fields: "id", reso
   translation: [Float!]!
 }
 
+"""Unarchive a project: writable and listed again"""
+input UnarchiveProjectInput {
+  id: ID!
+}
+
 """Entities that underwent a protocol (any version of it)"""
 input UnderwentInput {
   """The protocol, any version; omitted, any event"""
@@ -22561,6 +22643,25 @@ input UpdateEntityKindInput {
 }
 
 """
+Edit an event: what it leaves out stays, null clears; `participants` replaces the list; a measurement's data stays filed under it
+"""
+input UpdateEventInput {
+  id: ID!
+
+  """The revision you read: refused if someone edited it since"""
+  revision: Int = null
+  start: DateTime
+  end: DateTime
+  name: String
+
+  """(MEASUREMENT) another recipe, followed as it is today; null, none"""
+  protocol: ID
+  parameters: JSON
+  participants: [ParticipantInput!]
+  note: String
+}
+
+"""
 Input for renaming a file. The name is the whole of what is editable: the bytes are the store's, and a different file is a new upload
 """
 input UpdateFileInput {
@@ -22671,24 +22772,6 @@ input UpdateLayerInput {
   visible: Boolean = null
   order: Int = null
   renderGraph: LayerRenderGraphInput = null
-}
-
-"""
-Edit a measurement: what it leaves out stays, null clears; its data stays filed under it
-"""
-input UpdateMeasurementInput {
-  id: ID!
-
-  """The revision you read: refused if someone edited it since"""
-  revision: Int = null
-  start: DateTime
-  end: DateTime
-  name: String
-
-  """Another recipe, followed as it is today; null, none"""
-  protocol: ID
-  parameters: JSON
-  note: String
 }
 
 """
@@ -22879,21 +22962,6 @@ input UpdateProjectInput {
   id: ID!
   name: String = null
   description: String = null
-}
-
-"""
-Edit an event: what it leaves out stays, null clears; `participants` replaces the list
-"""
-input UpdateProtocolEventInput {
-  id: ID!
-
-  """The revision you read: refused if someone edited it since"""
-  revision: Int = null
-  start: DateTime
-  end: DateTime
-  parameters: JSON
-  participants: [ParticipantInput!]
-  note: String
 }
 
 """
@@ -23488,6 +23556,17 @@ type ZarrStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/zarr
   bucket: String!
   key: String!
 
+  """The tier this store should be in"""
+  tier: StorageTier!
+
+  """
+  The tier its bytes are in now; differs from `tier` while a move is pending
+  """
+  placedTier: StorageTier!
+
+  """Until when a thawed copy of archived bytes is readable"""
+  thawedUntil: DateTime
+
   """
   The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this
   """
@@ -23542,7 +23621,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MeasurementEvent | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ProtocolEvent | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!
