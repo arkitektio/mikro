@@ -21,6 +21,8 @@ dependencies = [
     "kanne>=2.7.0",
     # The service and structures are declared with arkitekt-spec (5.0: a service reads its scopes off its client; 6.1: `fits` is a reserved search variable).
     "arkitekt-spec>=14",
+    # Rich text (comments, protocol documents): Markdown or nodes in, KursivLike on the wire.
+    "kursiv>=1",
 ]
 
 [project.optional-dependencies]

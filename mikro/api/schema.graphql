@@ -4191,7 +4191,7 @@ type Comment {
   id: ID!
 
   """The body: paragraphs and quotes of text, links and mentions"""
-  descendants: JSON!
+  descendants: KursivLike!
 
   """The body as plain text"""
   text: String!
@@ -4859,7 +4859,7 @@ input CreateCommentInput {
   object: ID!
 
   """The body: paragraphs and quotes of text, links and mentions"""
-  descendants: JSON!
+  descendants: KursivLike!
 
   """The comment it answers, on the same object"""
   parent: ID = null
@@ -5378,7 +5378,7 @@ input CreateProjectInput {
 input CreateProtocolInput {
   name: String!
   description: String = null
-  document: JSON = null
+  document: KursivLike = null
   roles: [RoleInput!] = null
   parameters: [ParameterInput!] = null
   action: String = null
@@ -11179,6 +11179,11 @@ type KulisseUploadGrant {
   uploadFileName: String!
   uploadContentType: String
 }
+
+"""
+Rich text: a list of Plate nodes (paragraphs of text, links, mentions). A client may write it as Markdown (kursiv)
+"""
+scalar KursivLike
 
 """One mask value and the kind it classifies"""
 input LabelClassInput {
@@ -17967,7 +17972,7 @@ type Protocol @key(fields: "id", resolvable: true) @identified(by: "@mikro/proto
   """
   The written procedure: a rich-text document (Plate nodes); `description` holds its text
   """
-  document: JSON
+  document: KursivLike
   action: String
   createdAt: DateTime!
   creator: User
@@ -18088,7 +18093,7 @@ type ProtocolVersion {
   task: Task
   name: String!
   description: String
-  document: JSON
+  document: KursivLike
   action: String
   roles: [ProtocolRole!]!
   parameters: [Parameter!]!
@@ -23619,7 +23624,7 @@ input UpdateChartLayerInput {
 """A new body for one's own comment"""
 input UpdateCommentInput {
   id: ID!
-  descendants: JSON!
+  descendants: KursivLike!
 }
 
 """
@@ -24058,7 +24063,7 @@ input UpdateProtocolInput {
   id: ID!
   name: String = null
   description: String = null
-  document: JSON = null
+  document: KursivLike = null
   roles: [RoleInput!] = null
   parameters: [ParameterInput!] = null
   action: String = null

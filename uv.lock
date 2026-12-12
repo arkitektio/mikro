@@ -1235,6 +1235,19 @@ wheels = [
 ]
 
 [[package]]
+name = "kursiv"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "markdown-it-py" },
+    { name = "pydantic" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/f3/cf/e96f817fc951db709a45d603629404502163ec3b95411bbd839a0d985d29/kursiv-1.0.0.tar.gz", hash = "sha256:00005f3898c0e972633351a53358f599f99638ac8849d5df425ce3b3e244cb19", size = 9555, upload-time = "2026-12-12T21:17:59.491Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1e/69/48428ac42ee877aac1263290e708eed8c47af871e74be225381d5c6229a2/kursiv-1.0.0-py3-none-any.whl", hash = "sha256:cc1646d5fc1cba1ca122880fd631c1f676d231ac31edf7ee676065ca162e7530", size = 9998, upload-time = "2026-12-12T21:17:58.858Z" },
+]
+
+[[package]]
 name = "lazy-loader"
 version = "0.5"
 source = { registry = "https://pypi.org/simple" }
@@ -1367,6 +1380,7 @@ dependencies = [
     { name = "dask" },
     { name = "fakts" },
     { name = "kanne" },
+    { name = "kursiv" },
     { name = "numcodecs" },
     { name = "numpy", marker = "python_full_version >= '3.12' and python_full_version < '4'" },
     { name = "obstore" },
@@ -1449,6 +1463,7 @@ requires-dist = [
     { name = "kanne", specifier = ">=2.7.0" },
     { name = "konnektion", marker = "extra == 'complete'", specifier = ">=1.2" },
     { name = "konnektion", marker = "extra == 'network'", specifier = ">=1.2" },
+    { name = "kursiv", specifier = ">=1" },
     { name = "numcodecs", specifier = ">=0.16.1" },
     { name = "numpy", marker = "python_full_version >= '3.12' and python_full_version < '4'", specifier = ">=1.26" },
     { name = "obstore", specifier = ">=0.11.0" },

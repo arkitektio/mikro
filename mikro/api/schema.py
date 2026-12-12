@@ -2,6 +2,7 @@ import builtins
 from datetime import date, datetime
 from enum import Enum
 from kanne.scalars import Angle, Capacitance, Duration, ElectricCharge, ElectricCurrent, ElectricPotential, ElectricalResistance, Frequency, GenericQuantity, Length, MagneticFluxDensity, Power, Temperature, Unit
+from kursiv import Descendants, DescendantsCoercible
 from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, ByteCount, ByteCountCoercible, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, ParquetCoercible, ParquetLike, RGBAColor, SporadikCoercible, SporadikLike, ThreeDVector
 from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, CoordinateAnchorInputTrait, CoordinateSystemTrait, CreateADatasetTrait, CreateSparseDatasetTrait, CreateTableDatasetTrait, DataArrayTrait, DatasetTrait, FileTrait, GraphColorByInputTrait, GridTrait, HasDownloadAccessor, HasMediaDownloadAccessor, HasParquestStoreTrait, HasParquetStoreAccesor, HasZarrStoreAccessor, Lensable, MeshCollectionTrait, MikroFetchable, NetworkCollectionTrait, RGBAColorInputTrait, SceneTrait, SparseAxisInputTrait, SparseColorByInputTrait, SparseDatasetTrait, TableDatasetLensTrait, TransformationTrait, ValueHistogramInputTrait
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
@@ -2502,7 +2503,7 @@ class CreateCommentInput(BaseModel):
     """A comment on an object, or a reply to one on it"""
     identifier: str = Field(description='The structure of the object: @mikro/entity')
     object: ID = Field(description="The object's id")
-    descendants: Any = Field(description='The body: paragraphs and quotes of text, links and mentions')
+    descendants: Descendants = Field(description='The body: paragraphs and quotes of text, links and mentions')
     parent: ID | None = Field(default=None, description='The comment it answers, on the same object')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2857,7 +2858,7 @@ class CreateProtocolInput(BaseModel):
     """A procedure; change it later with `updateProtocol`"""
     name: str
     description: str | None = None
-    document: Any | None = None
+    document: Descendants | None = None
     roles: tuple['RoleInput', ...] | None = None
     parameters: tuple['ParameterInput', ...] | None = None
     action: str | None = None
@@ -5250,7 +5251,7 @@ class UpdateChartLayerInput(BaseModel):
 class UpdateCommentInput(BaseModel):
     """A new body for one's own comment"""
     id: ID
-    descendants: Any
+    descendants: Descendants
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateCoordinateSystemInput(BaseModel):
@@ -5465,7 +5466,7 @@ class UpdateProtocolInput(BaseModel):
     id: ID
     name: str | None = None
     description: str | None = None
-    document: Any | None = None
+    document: Descendants | None = None
     roles: tuple[RoleInput, ...] | None = None
     parameters: tuple[ParameterInput, ...] | None = None
     action: str | None = None
@@ -6287,7 +6288,7 @@ class Comment(MikroFetchable, BaseModel):
     'The structure of the object it is on: @mikro/entity'
     object: ID
     'The id of the object it is on'
-    descendants: Any
+    descendants: Descendants
     'The body: paragraphs and quotes of text, links and mentions'
     text: str
     'The body as plain text'
@@ -9608,7 +9609,7 @@ class Protocol(MikroFetchable, BaseModel):
     symbol: ProtocolSymbol | None = Field(default=None)
     'What it is drawn as, as a kind is; null: drawn by its name'
     description: str | None = Field(default=None)
-    document: Any | None = Field(default=None)
+    document: Descendants | None = Field(default=None)
     'The written procedure: a rich-text document (Plate nodes); `description` holds its text'
     action: str | None = Field(default=None)
     roles: tuple[ProtocolRoles, ...]
@@ -21411,7 +21412,7 @@ Returns:
         variables['input'] = _input
         return self.execute(ShareWorkflowMutation, variables, task=task).share_workflow
 
-    async def acreate_comment(self, identifier: str, object: IDCoercible, descendants: Any, parent: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Comment:
+    async def acreate_comment(self, identifier: str, object: IDCoercible, descendants: DescendantsCoercible, parent: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Comment:
         """CreateComment 
 
 Comment on an object, or answer a comment on it: paragraphs and quotes of text, links, and mentions of people and objects
@@ -21436,7 +21437,7 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(CreateCommentMutation, variables, task=task)).create_comment
 
-    def create_comment(self, identifier: str, object: IDCoercible, descendants: Any, parent: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Comment:
+    def create_comment(self, identifier: str, object: IDCoercible, descendants: DescendantsCoercible, parent: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Comment:
         """CreateComment 
 
 Comment on an object, or answer a comment on it: paragraphs and quotes of text, links, and mentions of people and objects
@@ -21461,14 +21462,14 @@ Returns:
         variables['input'] = _input
         return self.execute(CreateCommentMutation, variables, task=task).create_comment
 
-    async def aupdate_comment(self, id: IDCoercible, descendants: Any, task: TaskLike | None=None) -> Comment:
+    async def aupdate_comment(self, id: IDCoercible, descendants: DescendantsCoercible, task: TaskLike | None=None) -> Comment:
         """UpdateComment 
 
 Change a comment's body: its author's (curators and admins: anyone's)
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    descendants: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf). (required)
+    descendants: Rich text: a list of Plate nodes (paragraphs of text, links, mentions). A client may write it as Markdown (kursiv) (required)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -21481,14 +21482,14 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(UpdateCommentMutation, variables, task=task)).update_comment
 
-    def update_comment(self, id: IDCoercible, descendants: Any, task: TaskLike | None=None) -> Comment:
+    def update_comment(self, id: IDCoercible, descendants: DescendantsCoercible, task: TaskLike | None=None) -> Comment:
         """UpdateComment 
 
 Change a comment's body: its author's (curators and admins: anyone's)
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    descendants: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf). (required)
+    descendants: Rich text: a list of Plate nodes (paragraphs of text, links, mentions). A client may write it as Markdown (kursiv) (required)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -23855,7 +23856,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteClassMentionMutation, variables, task=task).delete_class_mention
 
-    async def acreate_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    async def acreate_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """CreateProtocol 
 
 Create a protocol, or a new version of one
@@ -23863,7 +23864,7 @@ Create a protocol, or a new version of one
 Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    document: Rich text: a list of Plate nodes (paragraphs of text, links, mentions). A client may write it as Markdown (kursiv)
     roles: A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles (required) (list)
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -23891,7 +23892,7 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(CreateProtocolMutation, variables, task=task)).create_protocol
 
-    def create_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    def create_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """CreateProtocol 
 
 Create a protocol, or a new version of one
@@ -23899,7 +23900,7 @@ Create a protocol, or a new version of one
 Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    document: Rich text: a list of Plate nodes (paragraphs of text, links, mentions). A client may write it as Markdown (kursiv)
     roles: A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles (required) (list)
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -24495,7 +24496,7 @@ Returns:
         variables['input'] = _input
         return self.execute(UpdateEntityKindMutation, variables, task=task).update_entity_kind
 
-    async def aupdate_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    async def aupdate_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """UpdateProtocol 
 
 Edit a protocol; the save is its next version, and recorded events keep theirs
@@ -24504,7 +24505,7 @@ Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    document: Rich text: a list of Plate nodes (paragraphs of text, links, mentions). A client may write it as Markdown (kursiv)
     roles: A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles (required) (list)
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -24537,7 +24538,7 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(UpdateProtocolMutation, variables, task=task)).update_protocol
 
-    def update_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: Any | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    def update_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """UpdateProtocol 
 
 Edit a protocol; the save is its next version, and recorded events keep theirs
@@ -24546,7 +24547,7 @@ Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
-    document: The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+    document: Rich text: a list of Plate nodes (paragraphs of text, links, mentions). A client may write it as Markdown (kursiv)
     roles: A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles (required) (list)
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.

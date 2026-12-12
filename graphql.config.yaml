@@ -73,6 +73,7 @@ projects:
               FabriksLike: mikro.scalars.FabriksCoercible
               KonnektionLike: mikro.scalars.KonnektionCoercible
               SporadikLike: mikro.scalars.SporadikCoercible
+              KursivLike: kursiv.DescendantsCoercible
               ID: rath.scalars.IDCoercible
             coercible_inputs:
               AxisInput: mikro.scalars.AxisName
@@ -108,6 +109,7 @@ projects:
           Angle: kanne.scalars.Angle
           ID: rath.scalars.ID
           ByteCount: mikro.scalars.ByteCount
+          KursivLike: kursiv.Descendants
           # A count that may pass 2^31: a plain int (Python's is unbounded).
           RowCount: int
           # A calendar day (an entity's expiry): ISO `YYYY-MM-DD`.

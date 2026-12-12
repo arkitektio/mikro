@@ -50,6 +50,7 @@
                 "Angle": "kanne.scalars.Angle",
                 "ID": "rath.scalars.ID",
                 "ByteCount": "mikro.scalars.ByteCount",
+                "KursivLike": "kursiv.Descendants",
                 "RowCount": "int",
                 "Date": "datetime.date"
             },
@@ -276,6 +277,7 @@
                         "FabriksLike": "mikro.scalars.FabriksCoercible",
                         "KonnektionLike": "mikro.scalars.KonnektionCoercible",
                         "SporadikLike": "mikro.scalars.SporadikCoercible",
+                        "KursivLike": "kursiv.DescendantsCoercible",
                         "ID": "rath.scalars.IDCoercible"
                     },
                     "coercible_inputs": {
