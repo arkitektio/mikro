@@ -1727,6 +1727,11 @@ input ArrayDatasetFilter {
   hasAxisTypes: [AxisType!]
 
   """
+  Filter to datasets whose axes match every one of these: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}] for at least two spatial axes of 512 or more pixels, [{type: TIME, count: {exact: 0}}] for none in time. Read off the intrinsic system and the full-resolution shape
+  """
+  axes: [AxisConstraintInput!]
+
+  """
   Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level
   """
   multiscale: Boolean
@@ -2358,6 +2363,27 @@ Input type for an axis anchor, which pins one axis to one discrete position
 input AxisAnchorInput {
   axis: String!
   value: Int!
+}
+
+"""
+An axis a dataset must have (of its intrinsic system): its type or name, how many positions it has, and how many such axes
+"""
+input AxisConstraintInput {
+  """Its type: SPACE, TIME, CHANNEL..."""
+  type: AxisType = null
+
+  """Its name, ignoring case: 'z', 'c'"""
+  name: String = null
+
+  """
+  How many positions it has at full resolution: {gte: 512} for at least 512 pixels, {gt: 1} for more than one plane
+  """
+  size: IntRangeInput = null
+
+  """
+  How many of its axes match; left out, at least one. {gte: 3} for three such, {exact: 0} for none
+  """
+  count: IntRangeInput = null
 }
 
 """
@@ -7287,6 +7313,11 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
   """
   expiresOn: Date
 
+  """
+  When it, or a part of it, was last measured (the measurement's start); null when never
+  """
+  lastMeasured: DateTime
+
   """The attributes you are blind to: kept from you by a project it is in"""
   withheldAttributes: [String!]!
 
@@ -7456,6 +7487,21 @@ input EntityFilter {
   True: only entities stored somewhere now. False: only those nobody has put away
   """
   stored: Boolean
+
+  """
+  True: only entities measured, themselves or a part of them (a mouse whose slice was imaged). False: only those never measured
+  """
+  measured: Boolean
+
+  """
+  Only entities measured (themselves or a part) by a measurement that started at or after this; with `measuredBefore`, inside both
+  """
+  measuredAfter: DateTime
+
+  """
+  Only entities measured (themselves or a part) by a measurement that started at or before this
+  """
+  measuredBefore: DateTime
 
   """Only the subjects a project's group sorted in"""
   inGroup: InGroupInput
@@ -7772,6 +7818,9 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
   """
   measurable: Boolean!
 
+  """How many entities of it there are (trashed ones not counted)"""
+  entityCount: Int!
+
   """Whether you pinned it to your home"""
   pinned: Boolean!
 
@@ -7917,6 +7966,11 @@ input EntityOrder @oneOf {
 
   """When it expires: its own day, else its kind's"""
   expiresOn: Ordering
+
+  """
+  By when it, or a part of it, was last measured; never measured last either way
+  """
+  lastMeasured: Ordering
 
   """By the name of what it is part of"""
   partOf: Ordering
@@ -10633,6 +10687,15 @@ input IntFilterLookup {
   iRegex: String
 }
 
+"""A range of whole numbers: every bound given holds"""
+input IntRangeInput {
+  exact: Int = null
+  gt: Int = null
+  gte: Int = null
+  lt: Int = null
+  lte: Int = null
+}
+
 """
 A single-channel lens through one colormap -- or one solid tint -- with contrast limits and gamma, optionally projected over z. Which channel is drawn is the lens' selection, not a field here. The fluorescence workhorse, and the layer a renderer can take straight to a single-channel texture and a LUT without walking a tree. Its settings are fields rather than a render graph because there is nothing here to composite: the graph form of this was a blend node with a single child, and additively blending one thing is that thing. Anything that *would* need the tree -- a second channel, an authored transfer curve, per-channel opacity -- is an ImageLayer. A tint is not among them: it names the hue one ramp ends at, which is what `colormap` does, so it is a field here rather than a reason to author a graph.
 """
@@ -12945,6 +13008,11 @@ input MeasuredArrayDatasetFilter {
   hasAxisTypes: [AxisType!]
 
   """
+  Filter to datasets whose axes match every one of these: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}] for at least two spatial axes of 512 or more pixels, [{type: TIME, count: {exact: 0}}] for none in time. Read off the intrinsic system and the full-resolution shape
+  """
+  axes: [AxisConstraintInput!]
+
+  """
   Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level
   """
   multiscale: Boolean
@@ -13139,6 +13207,11 @@ input MeasuredRootFilter {
   Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out
   """
   spec: [ArrayDatasetSpec!] = null
+
+  """
+  Only array data whose axes match every one of these, as `ArrayDatasetFilter.axes` reads them: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}]. A file is judged by the series converted out of it, as for `spec`; kinds that are not array data drop out
+  """
+  axes: [AxisConstraintInput!] = null
 
   """
   Only data measuring an entity matching this, as `measuredArrayDatasets`' `about` reads it. A file is judged by the series converted out of it, and matches only when one series meets this with `spec` and the acquisition window; kinds that are not array data drop out
@@ -19604,6 +19677,11 @@ input RootFilter {
   Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out
   """
   spec: [ArrayDatasetSpec!] = null
+
+  """
+  Only array data whose axes match every one of these, as `ArrayDatasetFilter.axes` reads them: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}]. A file is judged by the series converted out of it, as for `spec`; kinds that are not array data drop out
+  """
+  axes: [AxisConstraintInput!] = null
 }
 
 """

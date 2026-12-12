@@ -1966,6 +1966,7 @@ class ArrayDatasetFilter(BaseModel):
     folders: tuple[ID, ...] | None = Field(default=None, description='Filter by a list of folder IDs')
     spec: tuple[ArrayDatasetSpec, ...] | None = Field(default=None, description='Filter to datasets satisfying every one of these specs, e.g. [VOLUME, TIMESERIES] for 3D timelapses. Materialized at creation from the axes of the intrinsic coordinate system and the level-0 shape; an axis counts only when it has more than one position, so a stack of one plane is an IMAGE and a single frame is not a TIMESERIES (use `hasAxisTypes` to ask whether an axis is declared at all). A dataset carries one spatial spec (by how many such SPACE axes it has) plus a modifier per non-spatial axis type it has more than one position along (TIMESERIES, MULTICHANNEL, SPECTRAL, FLIM, DISPLACEMENT_FIELD, COORDINATE_FIELD, INDEXED), and TRACE when it is a curve along one measured axis -- `[TRACE]` finds what a chart can draw whole. Two spatial specs together match nothing')
     has_axis_types: tuple[AxisType, ...] | None = Field(validation_alias=AliasChoices('has_axis_types', 'hasAxisTypes'), serialization_alias='hasAxisTypes', default=None, description='Filter to datasets whose intrinsic coordinate system carries every one of these axis types, e.g. [TIME, CHANNEL]. The raw form of `spec`: it asks whether an axis is declared at all, where a spec counts it only when it has more than one position')
+    axes: tuple['AxisConstraintInput', ...] | None = Field(default=None, description='Filter to datasets whose axes match every one of these: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}] for at least two spatial axes of 512 or more pixels, [{type: TIME, count: {exact: 0}}] for none in time. Read off the intrinsic system and the full-resolution shape')
     multiscale: bool | None = Field(default=None, description='Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level')
     has_physical_space: bool | None = Field(validation_alias=AliasChoices('has_physical_space', 'hasPhysicalSpace'), serialization_alias='hasPhysicalSpace', default=None, description="Filter by whether the dataset has an edge into a space with real units. False finds the data that is still only pixels, with no pixel size or stage pose recorded. Unrelated to a phasor histogram's `calibrated`, which is about reference correction")
     scene: ID | None = Field(default=None, description="Filter to datasets rendered in this scene, through their lenses' layers. What is actually staged there -- for what merely could be, use `placeableIn`")
@@ -2044,6 +2045,14 @@ class AxisAnchorInput(BaseModel):
     """Input type for an axis anchor, which pins one axis to one discrete position"""
     axis: str
     value: int
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class AxisConstraintInput(BaseModel):
+    """An axis a dataset must have (of its intrinsic system): its type or name, how many positions it has, and how many such axes"""
+    type: AxisType | None = Field(default=None, description='Its type: SPACE, TIME, CHANNEL...')
+    name: str | None = Field(default=None, description="Its name, ignoring case: 'z', 'c'")
+    size: 'IntRangeInput | None' = Field(default=None, description='How many positions it has at full resolution: {gte: 512} for at least 512 pixels, {gt: 1} for more than one plane')
+    count: 'IntRangeInput | None' = Field(default=None, description='How many of its axes match; left out, at least one. {gte: 3} for three such, {exact: 0} for none')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AxisInput(AxisInputTrait, BaseModel):
@@ -3475,6 +3484,9 @@ class EntityFilter(BaseModel):
     admitted_by: AdmittedByInput | None = Field(validation_alias=AliasChoices('admitted_by', 'admittedBy'), serialization_alias='admittedBy', default=None, description='Only entities a role admitting this can take: what recording an event offers for it')
     stored_in: 'StoredInInput | None' = Field(validation_alias=AliasChoices('stored_in', 'storedIn'), serialization_alias='storedIn', default=None, description='Only entities in this storage now; with `deep`, also those in the storages below it')
     stored: bool | None = Field(default=None, description='True: only entities stored somewhere now. False: only those nobody has put away')
+    measured: bool | None = Field(default=None, description='True: only entities measured, themselves or a part of them (a mouse whose slice was imaged). False: only those never measured')
+    measured_after: datetime | None = Field(validation_alias=AliasChoices('measured_after', 'measuredAfter'), serialization_alias='measuredAfter', default=None, description='Only entities measured (themselves or a part) by a measurement that started at or after this; with `measuredBefore`, inside both')
+    measured_before: datetime | None = Field(validation_alias=AliasChoices('measured_before', 'measuredBefore'), serialization_alias='measuredBefore', default=None, description='Only entities measured (themselves or a part) by a measurement that started at or before this')
     in_group: 'InGroupInput | None' = Field(validation_alias=AliasChoices('in_group', 'inGroup'), serialization_alias='inGroup', default=None, description="Only the subjects a project's group sorted in")
     has: tuple['HasAttributeInput', ...] | None = Field(default=None, description='Only entities holding each of these attribute values')
     expires_before: date | None = Field(validation_alias=AliasChoices('expires_before', 'expiresBefore'), serialization_alias='expiresBefore', default=None, description='Only entities expiring on or before this date (their kind EXPIRES, on one day or each its own): the lots to use up or reorder')
@@ -3829,6 +3841,15 @@ class IntFilterLookup(BaseModel):
     i_regex: str | None = Field(validation_alias=AliasChoices('i_regex', 'iRegex'), serialization_alias='iRegex', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class IntRangeInput(BaseModel):
+    """A range of whole numbers: every bound given holds"""
+    exact: int | None = None
+    gt: int | None = None
+    gte: int | None = None
+    lt: int | None = None
+    lte: int | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class JoinStepInput(BaseModel):
     """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     table: ID
@@ -4080,6 +4101,7 @@ class MeasuredArrayDatasetFilter(BaseModel):
     folders: tuple[ID, ...] | None = Field(default=None, description='Filter by a list of folder IDs')
     spec: tuple[ArrayDatasetSpec, ...] | None = Field(default=None, description='Filter to datasets satisfying every one of these specs, e.g. [VOLUME, TIMESERIES] for 3D timelapses. Materialized at creation from the axes of the intrinsic coordinate system and the level-0 shape; an axis counts only when it has more than one position, so a stack of one plane is an IMAGE and a single frame is not a TIMESERIES (use `hasAxisTypes` to ask whether an axis is declared at all). A dataset carries one spatial spec (by how many such SPACE axes it has) plus a modifier per non-spatial axis type it has more than one position along (TIMESERIES, MULTICHANNEL, SPECTRAL, FLIM, DISPLACEMENT_FIELD, COORDINATE_FIELD, INDEXED), and TRACE when it is a curve along one measured axis -- `[TRACE]` finds what a chart can draw whole. Two spatial specs together match nothing')
     has_axis_types: tuple[AxisType, ...] | None = Field(validation_alias=AliasChoices('has_axis_types', 'hasAxisTypes'), serialization_alias='hasAxisTypes', default=None, description='Filter to datasets whose intrinsic coordinate system carries every one of these axis types, e.g. [TIME, CHANNEL]. The raw form of `spec`: it asks whether an axis is declared at all, where a spec counts it only when it has more than one position')
+    axes: tuple[AxisConstraintInput, ...] | None = Field(default=None, description='Filter to datasets whose axes match every one of these: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}] for at least two spatial axes of 512 or more pixels, [{type: TIME, count: {exact: 0}}] for none in time. Read off the intrinsic system and the full-resolution shape')
     multiscale: bool | None = Field(default=None, description='Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level')
     has_physical_space: bool | None = Field(validation_alias=AliasChoices('has_physical_space', 'hasPhysicalSpace'), serialization_alias='hasPhysicalSpace', default=None, description="Filter by whether the dataset has an edge into a space with real units. False finds the data that is still only pixels, with no pixel size or stage pose recorded. Unrelated to a phasor histogram's `calibrated`, which is about reference correction")
     scene: ID | None = Field(default=None, description="Filter to datasets rendered in this scene, through their lenses' layers. What is actually staged there -- for what merely could be, use `placeableIn`")
@@ -4128,6 +4150,7 @@ class MeasuredRootFilter(BaseModel):
     app: str | None = Field(default=None, description="Only what was made with this app (its identifier, e.g. 'openuc'): through one of its clients, by a task or not, as the creation's provenance record names it -- the app `lineage` names on a node")
     derived: tuple[LineageStepInput, ...] | None = Field(default=None, description='Only roots something was made from along these steps, in order: what `derivedLineage` would find from the root, walked 8 hops deep. Each root is walked until its first match, so a selective path over many roots costs a walk per root')
     spec: tuple[ArrayDatasetSpec, ...] | None = Field(default=None, description='Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out')
+    axes: tuple[AxisConstraintInput, ...] | None = Field(default=None, description='Only array data whose axes match every one of these, as `ArrayDatasetFilter.axes` reads them: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}]. A file is judged by the series converted out of it, as for `spec`; kinds that are not array data drop out')
     about: EntityFilter | None = Field(default=None, description="Only data measuring an entity matching this, as `measuredArrayDatasets`' `about` reads it. A file is judged by the series converted out of it, and matches only when one series meets this with `spec` and the acquisition window; kinds that are not array data drop out")
     channel: ChannelInput | None = Field(default=None, description="Only data with a channel known to show `shows` and/or detect `fluorophore`, as `measuredArrayDatasets`' `channel` reads it. A file is judged by the series converted out of it, like `about`")
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -4772,6 +4795,7 @@ class RootFilter(BaseModel):
     app: str | None = Field(default=None, description="Only what was made with this app (its identifier, e.g. 'openuc'): through one of its clients, by a task or not, as the creation's provenance record names it -- the app `lineage` names on a node")
     derived: tuple[LineageStepInput, ...] | None = Field(default=None, description='Only roots something was made from along these steps, in order: what `derivedLineage` would find from the root, walked 8 hops deep. Each root is walked until its first match, so a selective path over many roots costs a walk per root')
     spec: tuple[ArrayDatasetSpec, ...] | None = Field(default=None, description='Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out')
+    axes: tuple[AxisConstraintInput, ...] | None = Field(default=None, description='Only array data whose axes match every one of these, as `ArrayDatasetFilter.axes` reads them: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}]. A file is judged by the series converted out of it, as for `spec`; kinds that are not array data drop out')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RuleConditionInput(BaseModel):
@@ -37031,6 +37055,7 @@ ApertureElementInput.model_rebuild()
 ArrayDatasetFilter.model_rebuild()
 AtlasFilter.model_rebuild()
 AtlasStructureFilter.model_rebuild()
+AxisConstraintInput.model_rebuild()
 BeamSplitterElementInput.model_rebuild()
 BehaviourInputEach.model_rebuild()
 BehaviourInputFluoresces.model_rebuild()
