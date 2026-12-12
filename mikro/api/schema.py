@@ -874,6 +874,12 @@ class RoleDirection(str, Enum):
     OUT = 'OUT'
     __str__ = str.__str__
 
+class RuleMode(str, Enum):
+    """Whether a curator's declaration suggests or rules"""
+    SUGGESTION = 'SUGGESTION'
+    RULE = 'RULE'
+    __str__ = str.__str__
+
 class ScaleMethod(str, Enum):
     """How a pyramid level's voxels were computed from the level above it. Stated, never derived -- nothing about two arrays says whether one was averaged or picked out of the other -- and it matters because over an array of object ids only NEAREST and MODE are allowed: every other method returns numbers that were not in the input, and an invented id is an object that does not exist."""
     NEAREST = 'NEAREST'
@@ -3432,10 +3438,23 @@ class EventRuleInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 ExportOfInput = Annotated[AnnotationCollectionExportOfInput | DatasetExportOfInput | MeshCollectionExportOfInput | TableDatasetExportOfInput, Field(discriminator='kind')]
 
+class FeatureConditionInput(BaseModel):
+    """One condition: the thing underwent the protocol (any version), or is part of one that did, in an event applying one of the kinds"""
+    protocol: ID | None = Field(default=None, description='The protocol; left out, any procedure')
+    applied_kinds: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('applied_kinds', 'appliedKinds'), serialization_alias='appliedKinds', default=None, description='Reagent kinds the event applied, any of them (anti-AnkG, anti-βIV-spectrin); left out, any')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class FeatureLinkableInput(BaseModel):
     """What may be a feature: a structure identifier and, for one of mikro's own, what its descriptors must say"""
     identifier: str = Field(description="`@mikro/annotation`, `@mikro/masklabel`, `@mikro/arraydataset`, or another service's (`@elektro/trace`)")
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description="What its descriptors must say, as a port's `requires`: `@mikro/annotation_kind` IN [POINT]. Only mikro's own structures take any")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class FeatureWhenInput(BaseModel):
+    """When a feature is offered: its conditions, OR'd, as a suggestion or a rule"""
+    conditions: tuple[FeatureConditionInput, ...]
+    mode: Annotated[RuleMode | None, GraphQLDefault('SUGGESTION')] = Field(default=None, description='SUGGESTION: offered first where it holds. RULE: offered only there, and marking it elsewhere is refused')
+    'SUGGESTION: offered first where it holds. RULE: offered only there, and marking it elsewhere is refused\nDefault: SUGGESTION'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FieldInput(BaseModel):
@@ -3678,6 +3697,7 @@ class KindFeatureInput(BaseModel):
     'ONE: at most one place is it per entity\nDefault: MANY'
     linkables: tuple[FeatureLinkableInput, ...] | None = Field(default=None, description='What may be it; none takes anything')
     symbol: str | None = Field(default=None, description='What it is drawn as: a logo blok in BSX (`<Blok context="logo">`), as a kind\'s symbol. Left out, it has none')
+    when: FeatureWhenInput | None = Field(default=None, description='Where it is offered (the AIS: on things immunostained for AnkG); left out, everywhere')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class KindIdentifierInput(BaseModel):
@@ -4692,6 +4712,14 @@ class SetDefaultDisplayInput(BaseModel):
     white_balance: tuple[float, ...] | None = Field(validation_alias=AliasChoices('white_balance', 'whiteBalance'), serialization_alias='whiteBalance', default=None)
     lens: ID | None = Field(default=None, description='The single-channel array lens whose channel to set it for')
     layer: ID | None = Field(default=None, description="An intensity layer whose look to make the default of its lens' channel")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class SetKindContainsInput(BaseModel):
+    """What a kind's things may hold, and whether that suggests or rules"""
+    kind: ID
+    contains: tuple[ID, ...] = Field(description='Structure kinds; walked through them, so a Hippocampus listed here brings what it holds')
+    mode: Annotated[RuleMode | None, GraphQLDefault('SUGGESTION')] = Field(default=None, description='SUGGESTION: their features are offered first. RULE: nothing else may be part of its things')
+    'SUGGESTION: their features are offered first. RULE: nothing else may be part of its things\nDefault: SUGGESTION'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetKindFeaturesInput(BaseModel):
@@ -6014,6 +6042,40 @@ class KindFeatureSymbol(BaseModel):
     'The blok in BSX'
     model_config = ConfigDict(frozen=True)
 
+class KindFeatureWhenConditionsProtocol(BaseModel):
+    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
+    __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
+    typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class KindFeatureWhenConditionsAppliedKinds(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    label: str
+    model_config = ConfigDict(frozen=True)
+
+class KindFeatureWhenConditions(BaseModel):
+    """One condition: the thing underwent the protocol (any version), or is part of one that did, in an event applying one of the kinds"""
+    typename: Literal['FeatureCondition'] = Field(alias='__typename', default='FeatureCondition', exclude=True)
+    protocol: KindFeatureWhenConditionsProtocol | None = Field(default=None)
+    'The protocol; null, any procedure'
+    applied_kinds: tuple[KindFeatureWhenConditionsAppliedKinds, ...] = Field(alias='appliedKinds')
+    'Reagent kinds the event applied, any of them; empty, any'
+    model_config = ConfigDict(frozen=True)
+
+class KindFeatureWhen(BaseModel):
+    """When a feature is offered: its conditions, OR'd"""
+    typename: Literal['FeatureWhen'] = Field(alias='__typename', default='FeatureWhen', exclude=True)
+    mode: RuleMode
+    'SUGGESTION: offered first where it holds. RULE: only there, and refused elsewhere'
+    conditions: tuple[KindFeatureWhenConditions, ...]
+    model_config = ConfigDict(frozen=True)
+
 class KindFeature(MikroFetchable, BaseModel):
     """A named part of a kind a link points at: `general` (the whole thing), `soma`, `ais.start`"""
     typename: Literal['KindFeature'] = Field(alias='__typename', default='KindFeature', exclude=True)
@@ -6028,11 +6090,13 @@ class KindFeature(MikroFetchable, BaseModel):
     'What may be it; empty takes anything. Data about the feature needs none of these'
     symbol: KindFeatureSymbol | None = Field(default=None)
     'What it is drawn as; null: drawn by its name'
+    when: KindFeatureWhen | None = Field(default=None)
+    'Where it is offered: its conditions, as a suggestion or a rule; null, everywhere'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for KindFeature"""
-        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  when {\n    mode\n    conditions {\n      protocol {\n        id\n        name\n        __typename\n      }\n      appliedKinds {\n        id\n        key\n        label\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
         name = 'KindFeature'
         type = 'KindFeature'
 
@@ -8722,6 +8786,15 @@ class KindShapeBehaviours(BaseModel):
     type: BehaviourType
     model_config = ConfigDict(frozen=True)
 
+class KindShapeContains(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    label: str
+    model_config = ConfigDict(frozen=True)
+
 class KindShape(MikroFetchable, BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
@@ -8738,11 +8811,15 @@ class KindShape(MikroFetchable, BaseModel):
     "Its default measures: what a project's readout of it starts from"
     behaviours: tuple[KindShapeBehaviours, ...]
     'What it does: fluoresces, stains, binds a kind, bears a kind (channel labelling walks these); expires, carries (fields of its entities)'
+    contains: tuple[KindShapeContains, ...]
+    'The structure kinds its things may hold, as declared (walked through them when offering features)'
+    contains_mode: RuleMode = Field(alias='containsMode')
+    'SUGGESTION: what it contains is offered first. RULE: nothing else may be part of its things'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for KindShape"""
-        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  when {\n    mode\n    conditions {\n      protocol {\n        id\n        name\n        __typename\n      }\n      appliedKinds {\n        id\n        key\n        label\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  contains {\n    id\n    key\n    label\n    __typename\n  }\n  containsMode\n  __typename\n}'
         name = 'KindShape'
         type = 'EntityKind'
 
@@ -11359,7 +11436,7 @@ class SetKindFeaturesMutation(BaseModel):
 
     class Meta:
         """Meta class for SetKindFeatures """
-        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  __typename\n}\n\nmutation SetKindFeatures($input: SetKindFeaturesInput!) {\n  setKindFeatures(input: $input) {\n    ...KindShape\n    __typename\n  }\n}'
+        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  when {\n    mode\n    conditions {\n      protocol {\n        id\n        name\n        __typename\n      }\n      appliedKinds {\n        id\n        key\n        label\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  contains {\n    id\n    key\n    label\n    __typename\n  }\n  containsMode\n  __typename\n}\n\nmutation SetKindFeatures($input: SetKindFeaturesInput!) {\n  setKindFeatures(input: $input) {\n    ...KindShape\n    __typename\n  }\n}'
 
 class MoveInstanceMentionMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11399,6 +11476,19 @@ class CreateCuratedEntityMutation(BaseModel):
     class Meta:
         """Meta class for CreateCuratedEntity """
         document = 'fragment CuratedEntity on Entity {\n  id\n  name\n  kind {\n    id\n    key\n    __typename\n  }\n  partOf {\n    id\n    name\n    kind {\n      id\n      key\n      __typename\n    }\n    __typename\n  }\n  projects {\n    id\n    __typename\n  }\n  relations {\n    id\n    type {\n      id\n      label\n      __typename\n    }\n    source {\n      id\n      __typename\n    }\n    target {\n      id\n      __typename\n    }\n    sourceFeature\n    targetFeature\n    __typename\n  }\n  history(inherited: false) {\n    id\n    __typename\n  }\n  attributes\n  __typename\n}\n\nmutation CreateCuratedEntity($input: CreateEntityInput!) {\n  createEntity(input: $input) {\n    ...CuratedEntity\n    __typename\n  }\n}'
+
+class SetKindContainsMutation(BaseModel):
+    """No documentation found for this operation."""
+    set_kind_contains: KindShape = Field(alias='setKindContains')
+    "Declare which structure kinds a kind's things may hold (curators), as a suggestion (offered first) or a rule (nothing else may be part of them)"
+
+    class Arguments(BaseModel):
+        """Arguments for SetKindContains """
+        input: SetKindContainsInput
+
+    class Meta:
+        """Meta class for SetKindContains """
+        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  when {\n    mode\n    conditions {\n      protocol {\n        id\n        name\n        __typename\n      }\n      appliedKinds {\n        id\n        key\n        label\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  contains {\n    id\n    key\n    label\n    __typename\n  }\n  containsMode\n  __typename\n}\n\nmutation SetKindContains($input: SetKindContainsInput!) {\n  setKindContains(input: $input) {\n    ...KindShape\n    __typename\n  }\n}'
 
 class RequestBigfileUploadMutation(BaseModel):
     """No documentation found for this operation."""
@@ -15056,7 +15146,7 @@ class KindShapeQuery(BaseModel):
 
     class Meta:
         """Meta class for KindShape """
-        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  __typename\n}\n\nquery KindShape($id: ID!) {\n  entityKind(id: $id) {\n    ...KindShape\n    __typename\n  }\n}'
+        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  when {\n    mode\n    conditions {\n      protocol {\n        id\n        name\n        __typename\n      }\n      appliedKinds {\n        id\n        key\n        label\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  contains {\n    id\n    key\n    label\n    __typename\n  }\n  containsMode\n  __typename\n}\n\nquery KindShape($id: ID!) {\n  entityKind(id: $id) {\n    ...KindShape\n    __typename\n  }\n}'
 
 class KindShapesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15070,7 +15160,7 @@ class KindShapesQuery(BaseModel):
 
     class Meta:
         """Meta class for KindShapes """
-        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  __typename\n}\n\nquery KindShapes($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...KindShape\n    __typename\n  }\n}'
+        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  when {\n    mode\n    conditions {\n      protocol {\n        id\n        name\n        __typename\n      }\n      appliedKinds {\n        id\n        key\n        label\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  contains {\n    id\n    key\n    label\n    __typename\n  }\n  containsMode\n  __typename\n}\n\nquery KindShapes($filters: EntityKindFilter, $pagination: OffsetPaginationInput) {\n  entityKinds(filters: $filters, pagination: $pagination) {\n    ...KindShape\n    __typename\n  }\n}'
 
 class CuratedEntitiesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -20694,6 +20784,52 @@ Returns:
             _input['attributes'] = attributes
         variables['input'] = _input
         return self.execute(CreateCuratedEntityMutation, variables, task=task).create_entity
+
+    async def aset_kind_contains(self, kind: IDCoercible, contains: Iterable[IDCoercible], mode: RuleMode | UnsetType=UNSET, task: TaskLike | None=None) -> KindShape:
+        """SetKindContains 
+
+Declare which structure kinds a kind's things may hold (curators), as a suggestion (offered first) or a rule (nothing else may be part of them)
+
+Args:
+    kind: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    contains: Structure kinds; walked through them, so a Hippocampus listed here brings what it holds
+    mode: SUGGESTION: their features are offered first. RULE: nothing else may be part of its things
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    KindShape
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['kind'] = kind
+        _input['contains'] = contains
+        if mode is not UNSET:
+            _input['mode'] = mode
+        variables['input'] = _input
+        return (await self.aexecute(SetKindContainsMutation, variables, task=task)).set_kind_contains
+
+    def set_kind_contains(self, kind: IDCoercible, contains: Iterable[IDCoercible], mode: RuleMode | UnsetType=UNSET, task: TaskLike | None=None) -> KindShape:
+        """SetKindContains 
+
+Declare which structure kinds a kind's things may hold (curators), as a suggestion (offered first) or a rule (nothing else may be part of them)
+
+Args:
+    kind: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    contains: Structure kinds; walked through them, so a Hippocampus listed here brings what it holds
+    mode: SUGGESTION: their features are offered first. RULE: nothing else may be part of its things
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    KindShape
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['kind'] = kind
+        _input['contains'] = contains
+        if mode is not UNSET:
+            _input['mode'] = mode
+        variables['input'] = _input
+        return self.execute(SetKindContainsMutation, variables, task=task).set_kind_contains
 
     async def arequest_bigfile_upload(self, original_file_name: str, file_size: ByteCountCoercible, content_type: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> BigFileUploadGrant:
         """RequestBigfileUpload 

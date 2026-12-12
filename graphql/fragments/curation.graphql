@@ -15,6 +15,20 @@ fragment KindFeature on KindFeature {
   symbol {
     source
   }
+  when {
+    mode
+    conditions {
+      protocol {
+        id
+        name
+      }
+      appliedKinds {
+        id
+        key
+        label
+      }
+    }
+  }
 }
 
 fragment KindShape on EntityKind {
@@ -36,6 +50,12 @@ fragment KindShape on EntityKind {
     id
     type
   }
+  contains {
+    id
+    key
+    label
+  }
+  containsMode
 }
 
 # A thing as curation sees it: what it is part of, and what would keep it from folding.

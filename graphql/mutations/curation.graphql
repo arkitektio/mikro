@@ -21,3 +21,9 @@ mutation CreateCuratedEntity($input: CreateEntityInput!) {
     ...CuratedEntity
   }
 }
+
+mutation SetKindContains($input: SetKindContainsInput!) {
+  setKindContains(input: $input) {
+    ...KindShape
+  }
+}

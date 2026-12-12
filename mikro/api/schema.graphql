@@ -7375,6 +7375,16 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
   """Whether you pinned it to your home"""
   pinned: Boolean!
 
+  """
+  The structure kinds its things may hold, as declared (walked through them when offering features)
+  """
+  contains: [EntityKind!]!
+
+  """
+  SUGGESTION: what it contains is offered first. RULE: nothing else may be part of its things
+  """
+  containsMode: RuleMode!
+
   """What it is drawn as; null: drawn by its name or category"""
   symbol: KindSymbol
 
@@ -7873,6 +7883,30 @@ enum FeatureCardinality {
 }
 
 """
+One condition: the thing underwent the protocol (any version), or is part of one that did, in an event applying one of the kinds
+"""
+type FeatureCondition {
+  """The protocol; null, any procedure"""
+  protocol: Protocol
+
+  """Reagent kinds the event applied, any of them; empty, any"""
+  appliedKinds: [EntityKind!]!
+}
+
+"""
+One condition: the thing underwent the protocol (any version), or is part of one that did, in an event applying one of the kinds
+"""
+input FeatureConditionInput {
+  """The protocol; left out, any procedure"""
+  protocol: ID = null
+
+  """
+  Reagent kinds the event applied, any of them (anti-AnkG, anti-βIV-spectrin); left out, any
+  """
+  appliedKinds: [ID!] = null
+}
+
+"""
 What may be a feature: a structure (`@mikro/annotation`), and what its descriptors must say
 """
 type FeatureLinkable {
@@ -7921,6 +7955,27 @@ type FeatureRequirement {
   key: String!
   operator: DescriptorOperator!
   value: JSON
+}
+
+"""When a feature is offered: its conditions, OR'd"""
+type FeatureWhen {
+  """
+  SUGGESTION: offered first where it holds. RULE: only there, and refused elsewhere
+  """
+  mode: RuleMode!
+  conditions: [FeatureCondition!]!
+}
+
+"""
+When a feature is offered: its conditions, OR'd, as a suggestion or a rule
+"""
+input FeatureWhenInput {
+  conditions: [FeatureConditionInput!]!
+
+  """
+  SUGGESTION: offered first where it holds. RULE: offered only there, and marking it elsewhere is refused
+  """
+  mode: RuleMode! = SUGGESTION
 }
 
 """
@@ -10388,6 +10443,14 @@ type KindFeature {
   """What it is drawn as; null: drawn by its name"""
   symbol: KindSymbol
 
+  """
+  Where it is offered: its conditions, as a suggestion or a rule; null, everywhere
+  """
+  when: FeatureWhen
+
+  """In `kindFeatures(markableIn:)`: its `when` holds for the sample there"""
+  suggested: Boolean!
+
   """The kind declaring it"""
   kind: EntityKind
 
@@ -10436,6 +10499,11 @@ input KindFeatureInput {
   What it is drawn as: a logo blok in BSX (`<Blok context="logo">`), as a kind's symbol. Left out, it has none
   """
   symbol: String = null
+
+  """
+  Where it is offered (the AIS: on things immunostained for AnkG); left out, everywhere
+  """
+  when: FeatureWhenInput = null
 }
 
 """A kind's entry in a public database"""
@@ -12365,6 +12433,9 @@ type MarkingOption {
 
   """How many shapes and mask labels mark this feature of it"""
   marks: Int!
+
+  """The feature's `when` holds for the thing: offered first"""
+  suggested: Boolean!
 }
 
 input MeasuredArrayDatasetFilter {
@@ -14073,6 +14144,11 @@ type Mutation {
   Add one feature to a kind (curators): a new part to link to, taking what it says may link to it
   """
   addKindFeature(input: AddKindFeatureInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
+
+  """
+  Declare which structure kinds a kind's things may hold (curators), as a suggestion (offered first) or a rule (nothing else may be part of them)
+  """
+  setKindContains(input: SetKindContainsInput!): EntityKind! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
 
   """
   Declare a kind's features (curators): the parts links name, what may be each, and how many
@@ -18944,6 +19020,12 @@ input RuleConditionInput {
   equals: JSON!
 }
 
+"""Whether a curator's declaration suggests or rules"""
+enum RuleMode {
+  SUGGESTION
+  RULE
+}
+
 """The sample"""
 type SampleElement implements OpticalElement {
   id: ID!
@@ -19905,6 +19987,21 @@ Input for putting an instrument in a setup, moving it, or taking it out
 input SetInstrumentSetupInput {
   instrument: ID!
   setup: ID = null
+}
+
+"""What a kind's things may hold, and whether that suggests or rules"""
+input SetKindContainsInput {
+  kind: ID!
+
+  """
+  Structure kinds; walked through them, so a Hippocampus listed here brings what it holds
+  """
+  contains: [ID!]!
+
+  """
+  SUGGESTION: their features are offered first. RULE: nothing else may be part of its things
+  """
+  mode: RuleMode! = SUGGESTION
 }
 
 """
