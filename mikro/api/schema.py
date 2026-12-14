@@ -1,5 +1,4 @@
 import builtins
-from collections.abc import AsyncIterator, Iterable, Iterator
 from datetime import date, datetime
 from enum import Enum
 from kanne.scalars import Angle, Capacitance, Duration, ElectricCharge, ElectricCurrent, ElectricPotential, ElectricalResistance, Frequency, GenericQuantity, Length, MagneticFluxDensity, Power, Temperature, Unit
@@ -9,41 +8,39 @@ from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, Coordinate
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from rath.task import TaskLike
-from typing import Annotated, Any, ClassVar, Literal
+from typing import Annotated, Any, AsyncIterator, ClassVar, Iterable, Iterator, Literal
 
 class Deprecated:
     """Marks a field as deprecated, carrying the GraphQL deprecation reason."""
 
-    def __init__(self, reason: str | None=None) -> None:
+    def __init__(self, reason=None):
         self.reason = reason
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return 'Deprecated(' + repr(self.reason) + ')'
 
 class GraphQLDefault:
     """Records a GraphQL field schema default value. The client omits the field so the server applies its own default; this preserves the value for introspection."""
 
-    def __init__(self, value: object) -> None:
+    def __init__(self, value):
         self.value = value
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return 'GraphQLDefault(' + repr(self.value) + ')'
 
 class UnsetType:
     """Sentinel for arguments the caller did not provide. Such fields are omitted on serialization so the GraphQL server applies its own default."""
-    _instance: 'UnsetType | None' = None
+    _instance = None
 
-    def __new__(cls) -> 'UnsetType':
-        instance = cls._instance
-        if instance is None:
-            instance = super().__new__(cls)
-            cls._instance = instance
-        return instance
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
 
-    def __repr__(self) -> str:
+    def __repr__(self):
         return 'UNSET'
 
-    def __bool__(self) -> bool:
+    def __bool__(self):
         return False
 UNSET = UnsetType()
 
@@ -393,7 +390,7 @@ class ColumnControl(str, Enum):
     MEASURE = 'MEASURE'
     'The values are measured and ordered, so they take a colormap over their range and a `min`/`max` bound. Roles COORDINATE and ATTRIBUTE.'
     CATEGORICAL = 'CATEGORICAL'
-    'The values name things rather than measuring them, so they take an explicit value-to-colour map and a `values` set. A colormap or a bound over them would impose an order they do not have. Roles ID, TRACK_ID, LABEL and COLOR.'
+    'The values name things rather than measuring them, so they take an explicit value-to-colour map and a `values` set. A colormap or a bound over them would impose an order they do not have. Roles ID, TRACK_ID, LABEL, COLOR and PARENT.'
     __str__ = str.__str__
 
 class ColumnRole(str, Enum):
@@ -412,6 +409,8 @@ class ColumnRole(str, Enum):
     'A per-row text label.'
     COLOR = 'COLOR'
     'A per-row color, or a value a layer colors the rows by.'
+    PARENT = 'PARENT'
+    "The row's parent, named by the table's row key (its ID column, else its one INDEX coordinate column) and of the same type; null for a root. Makes the table a tree (an atlas's structures, a lineage). The server never reads it: callers walk it."
     __str__ = str.__str__
 
 class CreatableTransformKind(str, Enum):
@@ -1001,6 +1000,8 @@ class TableDatasetSpec(str, Enum):
     'Declares a TIME coordinate column: each row sits at an instant.'
     TRACKED = 'TRACKED'
     'Declares a TRACK_ID column: rows group into trajectories. With POINTS_2D or more, what a track layer draws.'
+    HIERARCHICAL = 'HIERARCHICAL'
+    "Declares a PARENT column: the rows form a tree over the table's row key."
     GROUPED = 'GROUPED'
     'Declares a GROUP_ID column: rows group into connected objects that are not trajectories -- the nodes of one arbor, the points of one cluster.'
     KEYED = 'KEYED'
@@ -1084,7 +1085,7 @@ class AffineTransformInput(BaseModel):
     kind: Literal['AFFINE'] = Field(default='AFFINE')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1096,7 +1097,7 @@ class AnnotationCollectionDerivedFromInput(BaseModel):
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
     labels: tuple['ShapeLabelInput', ...] | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1107,7 +1108,7 @@ class AnnotationCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1118,7 +1119,7 @@ class AnnotationCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1129,7 +1130,7 @@ class AnnotationDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1148,7 +1149,7 @@ class ApertureElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1173,7 +1174,7 @@ class BeamSplitterElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1182,7 +1183,7 @@ class ByDimensionTransformInput(BaseModel):
     kind: Literal['BY_DIMENSION'] = Field(default='BY_DIMENSION')
     parts: tuple['DimensionPartInput', ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1203,7 +1204,7 @@ class CCDElementInput(BaseModel):
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None)
     resolution: tuple[int, ...] | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1219,7 +1220,7 @@ class ColumnColorByInput(BaseModel):
     join_path: Annotated[tuple['JoinStepInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('join_path', 'joinPath'), serialization_alias='joinPath', default=None)
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1230,7 +1231,7 @@ class CoordinateSystemDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     coordinate_system: ID = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1255,7 +1256,7 @@ class CustomElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1266,7 +1267,7 @@ class DatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1277,7 +1278,7 @@ class DatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1288,7 +1289,7 @@ class DatasetIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     dataset: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1308,7 +1309,7 @@ class DetectorElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nepd_w_per_sqrt_hz: float | None = Field(validation_alias=AliasChoices('nepd_w_per_sqrt_hz', 'nepdWPerSqrtHz'), serialization_alias='nepdWPerSqrtHz', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1332,7 +1333,7 @@ class FilterElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1347,7 +1348,7 @@ class GraphColorByInput(GraphColorByInputTrait, BaseModel):
     target: Annotated[GraphTarget | None, GraphQLDefault('NODE')] = None
     'Default: NODE'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1355,7 +1356,7 @@ class IdentityTransformInput(BaseModel):
     """The fields an IDENTITY member of TransformInput reads -- only the discriminator, the map having no parameters. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['IDENTITY'] = Field(default='IDENTITY')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1376,7 +1377,7 @@ class LampElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1402,7 +1403,7 @@ class LaserElementInput(BaseModel):
     has_pockels_cell: bool | None = Field(validation_alias=AliasChoices('has_pockels_cell', 'hasPockelsCell'), serialization_alias='hasPockelsCell', default=None)
     has_q_switch: bool | None = Field(validation_alias=AliasChoices('has_q_switch', 'hasQSwitch'), serialization_alias='hasQSwitch', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1413,7 +1414,7 @@ class LensDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     lens: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1435,7 +1436,7 @@ class LensElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1445,7 +1446,7 @@ class MapAxisTransformInput(BaseModel):
     input_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('input_axes', 'inputAxes'), serialization_alias='inputAxes')
     output_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('output_axes', 'outputAxes'), serialization_alias='outputAxes')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1456,7 +1457,7 @@ class MeshCollectionDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1467,7 +1468,7 @@ class MeshCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1478,7 +1479,7 @@ class MeshCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1490,7 +1491,7 @@ class MeshObjectDerivedFromInput(BaseModel):
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
     mesh_object: int = Field(validation_alias=AliasChoices('mesh_object', 'meshObject'), serialization_alias='meshObject')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1514,7 +1515,7 @@ class MirrorElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1525,7 +1526,7 @@ class NetworkCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1534,7 +1535,7 @@ class NetworkCollectionNodesIdentifiesInput(BaseModel):
     kind: Literal['NETWORK_COLLECTION_NODES'] = Field(default='NETWORK_COLLECTION_NODES')
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1561,7 +1562,7 @@ class ObjectiveElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1581,7 +1582,7 @@ class OtherElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1602,7 +1603,7 @@ class OtherSourceElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1621,7 +1622,7 @@ class PinholeElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1641,7 +1642,7 @@ class PolarizerElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     extinction_ratio: float | None = Field(validation_alias=AliasChoices('extinction_ratio', 'extinctionRatio'), serialization_alias='extinctionRatio', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1650,7 +1651,7 @@ class RotationTransformInput(BaseModel):
     kind: Literal['ROTATION'] = Field(default='ROTATION')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1670,7 +1671,7 @@ class SampleElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1679,7 +1680,7 @@ class ScaleTransformInput(BaseModel):
     kind: Literal['SCALE'] = Field(default='SCALE')
     scale: tuple[float, ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1699,7 +1700,7 @@ class ShutterElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     shutter_type: str | None = Field(validation_alias=AliasChoices('shutter_type', 'shutterType'), serialization_alias='shutterType', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1712,7 +1713,7 @@ class SparseColorByInput(SparseColorByInputTrait, BaseModel):
     label: str | None = None
     lens: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1723,7 +1724,7 @@ class TableDatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1734,7 +1735,7 @@ class TableDatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1743,7 +1744,7 @@ class TableIdentifiesInput(BaseModel):
     kind: Literal['TABLE'] = Field(default='TABLE')
     table: ID
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1752,7 +1753,7 @@ class TranslationTransformInput(BaseModel):
     kind: Literal['TRANSLATION'] = Field(default='TRANSLATION')
     translation: tuple[float, ...]
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1761,7 +1762,7 @@ class UnmappableTransformInput(BaseModel):
     kind: Literal['UNMAPPABLE'] = Field(default='UNMAPPABLE')
     reason: str | None = None
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1782,7 +1783,7 @@ class WaveplateElementInput(BaseModel):
     retardance: float | None = None
     design_wavelength: Length | None = Field(validation_alias=AliasChoices('design_wavelength', 'designWavelength'), serialization_alias='designWavelength', default=None)
 
-    def model_post_init(self, context: object, /) -> None:
+    def model_post_init(self, context):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2021,32 +2022,6 @@ class AtlasFilter(BaseModel):
     species: ID | None = Field(default=None, description='Only atlases of this species (an entity kind)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class AtlasStructureFilter(BaseModel):
-    """No documentation"""
-    ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
-    id: ID | None = None
-    and_: 'AtlasStructureFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
-    or_: 'AtlasStructureFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
-    not_: 'AtlasStructureFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
-    distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
-    atlas: ID | None = Field(default=None, description='Only structures of this atlas')
-    search: str | None = Field(default=None, description='Search acronym and name (case-insensitive substring)')
-    indices: tuple[int, ...] | None = Field(default=None, description='Only these structure indices')
-    roots: bool | None = Field(default=None, description='Only roots (true) or only non-roots (false)')
-    parent: ID | None = Field(default=None, description='Only the direct children of this structure')
-    below: 'BelowInput | None' = Field(default=None, description='Only the structures below this one, transitively (not itself)')
-    claimed_by: ID | None = Field(validation_alias=AliasChoices('claimed_by', 'claimedBy'), serialization_alias='claimedBy', default=None, description='Only the structures this dataset is claimed within')
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class AtlasStructureInput(BaseModel):
-    """One structure: its index in annotation volumes, and its parent's"""
-    index: int
-    acronym: str
-    name: str
-    color: str | None = Field(default=None, description='#rrggbb')
-    parent: int | None = Field(default=None, description="The parent's index; none for a root")
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
 class AttributeConditionInput(BaseModel):
     """An attribute the picked entities hold: this value"""
     attribute: str
@@ -2134,13 +2109,6 @@ class BehaviourInputIdentifiable(BaseModel):
     identifiable: 'IdentifiableInput' = Field(description='Each one is a person (a specimen kind, before its first entity): the server names it by this template')
     model_config = ConfigDict(frozen=True, extra='forbid')
 BehaviourInput = BehaviourInputFluoresces | BehaviourInputStains | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputStorable | BehaviourInputOrderable | BehaviourInputEach | BehaviourInputIdentifiable
-
-class BelowInput(BaseModel):
-    """A structure and how deep below it"""
-    structure: ID
-    depth: Annotated[int | None, GraphQLDefault('32')] = None
-    'Default: 32'
-    model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BindSetupFrameInput(BaseModel):
     """Make a space a setup's own frame: its stage, its bore"""
@@ -2255,7 +2223,9 @@ class ChoiceInput(BaseModel):
 class ClaimAtlasStructureInput(BaseModel):
     """State that a dataset lies within a structure, before any pixel alignment. Re-claiming replaces the dataset's claim in that atlas"""
     dataset: ID
-    structure: ID
+    atlas: ID
+    index: int = Field(description="The structure: a row of the atlas's structure table")
+    name: str | None = Field(default=None, description='What to call the claim edge (the acronym); default the index')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ClassMentionFilter(BaseModel):
@@ -2494,12 +2464,10 @@ class CreateArrayDatasetInput(CreateADatasetTrait, BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateAtlasInput(BaseModel):
-    """An atlas over a shared frame, with its structures. With a `reference`, returns the atlas already holding it"""
+    """An atlas over a shared frame; its structures are the rows of its structure table. With a `reference`, returns the atlas already holding it"""
     name: str
     frame: ID = Field(description='The shared coordinate system its volumes are registered into')
-    structure_table: ID | None = Field(validation_alias=AliasChoices('structure_table', 'structureTable'), serialization_alias='structureTable', default=None, description='A table dataset whose one coordinate is an INDEX column: the structure index. None: a template (MNI152), no structures')
-    structures: Annotated[tuple[AtlasStructureInput, ...] | None, GraphQLDefault('[]')] = None
-    'Default: []'
+    structure_table: ID | None = Field(validation_alias=AliasChoices('structure_table', 'structureTable'), serialization_alias='structureTable', default=None, description='A table dataset whose one coordinate is an INDEX column: the structure index. A PARENT column makes it a tree. None: a template (MNI152), no structures')
     version: str | None = None
     description: str | None = None
     source: str | None = None
@@ -3094,6 +3062,7 @@ class CreateTransformationInput(BaseModel):
     validity: PlacementValidity | None = None
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     selector: 'SelectorInput | None' = None
+    region: 'RegionInput | None' = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateVolumeLayerInput(BaseModel):
@@ -3187,7 +3156,7 @@ class DeleteArrayDatasetInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteAtlasInput(BaseModel):
-    """Delete an atlas and its structures. Its frame, structure table and datasets stay"""
+    """Delete an atlas. Its frame, structure table and datasets stay"""
     id: ID
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3972,6 +3941,7 @@ class LabelRenderInput(BaseModel):
     selected: tuple[int, ...] | None = Field(default=None, description='The ids singled out for emphasis. An empty list means nothing is selected, which is not the same as everything')
     selection_color: tuple[int, ...] | None = Field(validation_alias=AliasChoices('selection_color', 'selectionColor'), serialization_alias='selectionColor', default=None, description='The RGBA the selected ids take, overriding their hashed color: four components, each 0..255. Pass `null` to go back to the hashed colour; omit to leave it alone')
     show_unselected: bool | None = Field(validation_alias=AliasChoices('show_unselected', 'showUnselected'), serialization_alias='showUnselected', default=None, description='Whether ids outside the selection still render. False isolates the selection (default true)')
+    select_descendants: bool | None = Field(validation_alias=AliasChoices('select_descendants', 'selectDescendants'), serialization_alias='selectDescendants', default=None, description="Whether each selected id also selects everything below it in the keyed table's PARENT column (default false)")
     color_bys: tuple[LabelColorByInput, ...] | None = Field(validation_alias=AliasChoices('color_bys', 'colorBys'), serialization_alias='colorBys', default=None, description="The colourings this layer offers, in the order a picker should show them -- area through a continuous colormap, cell type through a qualitative one -- instead of hashing each id to a colour. Each names a table reachable from the layer's lens by a FIELD edge (author it with `createTableDataset(keyedBy:)`) and a column that table declares, because a colorBy naming an unrelated table is not a preference to hold onto until the edge shows up, it is a join nothing can execute. Which entry is drawn is `activeColorBy`; publishing a picker is not the same as choosing within it. Replaces the published picker wholesale -- its order is the display order, so there is nothing to merge on. Pass `[]` to remove every colouring and fall back to the hash")
     active_color_by: int | None = Field(validation_alias=AliasChoices('active_color_by', 'activeColorBy'), serialization_alias='activeColorBy', default=None, description='Which entry of `colorBys` is drawn, as an index into it. Null hashes each id to a colour -- what having no colouring has always meant. Re-checked against the picker being written, never the stored one: if a new `colorBys` no longer holds the entry that was active, the layer falls back to the hash -- name `activeColorBy` in the same call to point at another entry instead')
     filter_bys: tuple[LabelFilterByInput, ...] | None = Field(validation_alias=AliasChoices('filter_bys', 'filterBys'), serialization_alias='filterBys', default=None, description="The filters this layer offers, in the order a picker should show them -- 'large cells', 'not debris' -- each keeping or dropping objects by a column of a table this mask's FIELD edge keys into. Which half of the rule applies follows from the column's declared role: `min`/`max` bounds over a measure column, an explicit `values` set over a categorical one. Two entries may share a column, because two ranges over one measure are two different rules. Which of them are actually applied is `activeFilterBys`. Replaces the published filters wholesale, as `colorBys` does; pass `[]` to remove every rule and draw all objects")
@@ -4707,6 +4677,13 @@ class RecordStockCheckInput(BaseModel):
 class RefreshUploadInput(BaseModel):
     """No documentation"""
     store_id: str = Field(validation_alias=AliasChoices('store_id', 'storeId'), serialization_alias='storeId')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RegionInput(BaseModel):
+    """A boundary in a coordinate system: an area annotation, or one label of a label mask"""
+    annotation: ID | None = None
+    mask: ID | None = None
+    label: int | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RegistrationPathInput(BaseModel):
@@ -5938,33 +5915,6 @@ class LensPlacement(MikroFetchable, BaseModel):
         document = 'fragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
         name = 'LensPlacement'
         type = 'LensPlacement'
-
-class AtlasStructureParent(BaseModel):
-    """One structure of an atlas: an index of its annotation volumes, a node of its tree"""
-    __identifier__: ClassVar[Literal['@mikro/atlasstructure']] = '@mikro/atlasstructure'
-    typename: Literal['AtlasStructure'] = Field(alias='__typename', default='AtlasStructure', exclude=True)
-    id: ID
-    index: int
-    model_config = ConfigDict(frozen=True)
-
-class AtlasStructure(MikroFetchable, BaseModel):
-    """One structure of an atlas: an index of its annotation volumes, a node of its tree"""
-    __identifier__: ClassVar[Literal['@mikro/atlasstructure']] = '@mikro/atlasstructure'
-    typename: Literal['AtlasStructure'] = Field(alias='__typename', default='AtlasStructure', exclude=True)
-    id: ID
-    index: int
-    acronym: str
-    name: str
-    color: str | None = Field(default=None)
-    parent: AtlasStructureParent | None = Field(default=None)
-    'The structure this is part of'
-    model_config = ConfigDict(frozen=True)
-
-    class Meta:
-        """Meta class for AtlasStructure"""
-        document = 'fragment AtlasStructure on AtlasStructure {\n  id\n  index\n  acronym\n  name\n  color\n  parent {\n    id\n    index\n    __typename\n  }\n  __typename\n}'
-        name = 'AtlasStructure'
-        type = 'AtlasStructure'
 
 class AtlasVolumeDataset(DatasetTrait, BaseModel):
     """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
@@ -9447,57 +9397,6 @@ class AnimationWaypoint(MikroFetchable, BaseModel):
         name = 'AnimationWaypoint'
         type = 'AnimationWaypoint'
 
-class AtlasSpecies(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
-    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
-    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
-    id: ID
-    key: str
-    model_config = ConfigDict(frozen=True)
-
-class AtlasFrame(CoordinateSystemTrait, BaseModel):
-    """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
-    __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
-    typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)
-    id: ID
-    name: str
-    model_config = ConfigDict(frozen=True)
-
-class AtlasStructureTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
-    __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
-    typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
-    id: ID
-    name: str
-    model_config = ConfigDict(frozen=True)
-
-class Atlas(MikroFetchable, BaseModel):
-    """An atlas: a shared frame, the volumes registered into it, and the structures its annotation volumes index"""
-    __identifier__: ClassVar[Literal['@mikro/atlas']] = '@mikro/atlas'
-    typename: Literal['Atlas'] = Field(alias='__typename', default='Atlas', exclude=True)
-    descriptors: Any
-    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
-    id: ID
-    name: str
-    version: str | None = Field(default=None)
-    description: str | None = Field(default=None)
-    source: str | None = Field(default=None)
-    reference: str | None = Field(default=None)
-    species: AtlasSpecies | None = Field(default=None)
-    'The kind of specimen it maps (Mouse)'
-    frame: AtlasFrame
-    'The shared space samples align to'
-    structure_table: AtlasStructureTable | None = Field(default=None, alias='structureTable')
-    'One row per structure; its INDEX axis is the structure space'
-    volumes: tuple[AtlasVolume, ...]
-    model_config = ConfigDict(frozen=True)
-
-    class Meta:
-        """Meta class for Atlas"""
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}'
-        name = 'Atlas'
-        type = 'Atlas'
-
 class CommentThread(Comment, MikroFetchable, BaseModel):
     """A remark on an object; a thread is the comments on one object, replies under what they answer."""
     typename: Literal['Comment'] = Field(alias='__typename', default='Comment', exclude=True)
@@ -10951,6 +10850,26 @@ class Scene(SceneTrait, MikroFetchable, BaseModel):
         name = 'Scene'
         type = 'Scene'
 
+class TransformationSelector(BaseModel):
+    """Where along one axis a transformation applies"""
+    typename: Literal['Selector'] = Field(alias='__typename', default='Selector', exclude=True)
+    axis: str
+    'The axis of the input system this edge is scoped to'
+    index: int
+    'The position along that axis at which this map holds'
+    model_config = ConfigDict(frozen=True)
+
+class TransformationRegion(BaseModel):
+    """The boundary an edge holds inside"""
+    typename: Literal['EdgeRegion'] = Field(alias='__typename', default='EdgeRegion', exclude=True)
+    annotation: ID | None = Field(default=None)
+    'The area annotation bounding the edge'
+    mask: ID | None = Field(default=None)
+    'The label mask bounding the edge'
+    label: int | None = Field(default=None)
+    'With `mask`: the label whose pixels the edge holds on'
+    model_config = ConfigDict(frozen=True)
+
 class TransformationSteps(BaseModel):
     """One step of a SEQUENCE transformation: a kind and its parameters, in the axis order of the sequence's input. A step is not an edge -- it has no endpoints, no id and no history of its own -- so it is read here and refined nowhere: the sequence is the ingest's statement of a crop or a pyramid level, derived from the data's own shapes"""
     typename: Literal['TransformationStep'] = Field(alias='__typename', default='TransformationStep', exclude=True)
@@ -10975,6 +10894,12 @@ class TransformationBase(BaseModel):
     "How many times this edge has been written, counting the row that created it -- so a new edge reads 1. Only comparison is meaningful: this and the edge's `id` together are the cache key for anything derived from the edge, and a change means refetch. It counts the same provenance rows `provenanceEntries` lists, so the audit trail and the token cannot disagree; a rename moves it too, which errs towards refetching something that did not change rather than trusting something that did"
     frame_relation: FrameRelation | None = Field(default=None, alias='frameRelation')
     "Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes"
+    validity: PlacementValidity
+    "How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world"
+    selector: TransformationSelector | None = Field(default=None)
+    'Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at`'
+    region: TransformationRegion | None = Field(default=None)
+    'Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within`'
     input: CoordinateSystem
     'The system this edge maps from'
     output: CoordinateSystem
@@ -10991,6 +10916,12 @@ class TransformationCatch(TransformationBase):
     "How many times this edge has been written, counting the row that created it -- so a new edge reads 1. Only comparison is meaningful: this and the edge's `id` together are the cache key for anything derived from the edge, and a change means refetch. It counts the same provenance rows `provenanceEntries` lists, so the audit trail and the token cannot disagree; a rename moves it too, which errs towards refetching something that did not change rather than trusting something that did"
     frame_relation: FrameRelation | None = Field(default=None, alias='frameRelation')
     "Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes"
+    validity: PlacementValidity
+    "How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world"
+    selector: TransformationSelector | None = Field(default=None)
+    'Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at`'
+    region: TransformationRegion | None = Field(default=None)
+    'Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within`'
     input: CoordinateSystem
     'The system this edge maps from'
     output: CoordinateSystem
@@ -11289,7 +11220,7 @@ class Fixture(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for Fixture"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FixtureLens on FixtureLens {\n  descriptors\n  id\n  name\n  kind\n  fixture {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}\n\nfragment KulisseStore on KulisseStore {\n  id\n  key\n  bucket\n  path\n  sizeBytes\n  ref\n  bounds\n  nodes\n  joints\n  warnings\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment Fixture on Fixture {\n  descriptors\n  id\n  name\n  label\n  bounds\n  createdAt\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KulisseStore\n    __typename\n  }\n  fullLens {\n    ...FixtureLens\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FixtureLens on FixtureLens {\n  descriptors\n  id\n  name\n  kind\n  fixture {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}\n\nfragment KulisseStore on KulisseStore {\n  id\n  key\n  bucket\n  path\n  sizeBytes\n  ref\n  bounds\n  nodes\n  joints\n  warnings\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment Fixture on Fixture {\n  descriptors\n  id\n  name\n  label\n  bounds\n  createdAt\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KulisseStore\n    __typename\n  }\n  fullLens {\n    ...FixtureLens\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
         name = 'Fixture'
         type = 'Fixture'
 
@@ -11372,7 +11303,7 @@ class MeshCollection(MeshCollectionTrait, MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for MeshCollection"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FabriksStore on FabriksStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment MeshCollection on MeshCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...FabriksStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FabriksStore on FabriksStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment MeshCollection on MeshCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...FabriksStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
         name = 'MeshCollection'
         type = 'MeshCollection'
 
@@ -11455,7 +11386,7 @@ class NetworkCollection(NetworkCollectionTrait, MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for NetworkCollection"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment KonnektionStore on KonnektionStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  attributes\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment NetworkCollection on NetworkCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KonnektionStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment KonnektionStore on KonnektionStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  attributes\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment NetworkCollection on NetworkCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KonnektionStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
         name = 'NetworkCollection'
         type = 'NetworkCollection'
 
@@ -11527,7 +11458,7 @@ class ScaleRoute(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for ScaleRoute"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment ScaleRoute on VoxelSize {\n  canonical\n  problem\n  system {\n    ...CoordinateSystem\n    __typename\n  }\n  route {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment ScaleRoute on VoxelSize {\n  canonical\n  problem\n  system {\n    ...CoordinateSystem\n    __typename\n  }\n  route {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
         name = 'ScaleRoute'
         type = 'VoxelSize'
 
@@ -11669,9 +11600,52 @@ class TableDataset(HasParquestStoreTrait, TableDatasetLensTrait, MikroFetchable,
 
     class Meta:
         """Meta class for TableDataset"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}'
         name = 'TableDataset'
         type = 'TableDataset'
+
+class AtlasSpecies(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class AtlasFrame(CoordinateSystemTrait, BaseModel):
+    """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
+    __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
+    typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class Atlas(MikroFetchable, BaseModel):
+    """An atlas: a shared frame, the volumes registered into it, and the structure table its annotation volumes key"""
+    __identifier__: ClassVar[Literal['@mikro/atlas']] = '@mikro/atlas'
+    typename: Literal['Atlas'] = Field(alias='__typename', default='Atlas', exclude=True)
+    descriptors: Any
+    "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
+    id: ID
+    name: str
+    version: str | None = Field(default=None)
+    description: str | None = Field(default=None)
+    source: str | None = Field(default=None)
+    reference: str | None = Field(default=None)
+    species: AtlasSpecies | None = Field(default=None)
+    'The kind of specimen it maps (Mouse)'
+    frame: AtlasFrame
+    'The shared space samples align to'
+    structure_table: TableDataset | None = Field(default=None, alias='structureTable')
+    'One row per structure; its INDEX axis is the structure space, its PARENT column the tree'
+    volumes: tuple[AtlasVolume, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Atlas"""
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    ...TableDataset\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}'
+        name = 'Atlas'
+        type = 'Atlas'
 
 class CreateCoordinateAnchorMutation(BaseModel):
     """ Attach spokes after ingest. An anchor already at these coordinates is reused, and a
@@ -11833,7 +11807,7 @@ class DeleteArrayDatasetMutation(BaseModel):
 class CreateAtlasMutation(BaseModel):
     """ With `reference`, get-or-create: the same reference names the same atlas."""
     create_atlas: Atlas = Field(alias='createAtlas')
-    'Create an atlas with its structures; with a `reference`, return the one holding it'
+    'Create an atlas over a structure table; with a `reference`, return the one holding it'
 
     class Arguments(BaseModel):
         """Arguments for CreateAtlas """
@@ -11841,7 +11815,7 @@ class CreateAtlasMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateAtlas """
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAtlas($input: CreateAtlasInput!) {\n  createAtlas(input: $input) {\n    ...Atlas\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    ...TableDataset\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAtlas($input: CreateAtlasInput!) {\n  createAtlas(input: $input) {\n    ...Atlas\n    __typename\n  }\n}'
 
 class UpdateAtlasMutation(BaseModel):
     """No documentation found for this operation."""
@@ -11854,12 +11828,12 @@ class UpdateAtlasMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateAtlas """
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateAtlas($input: UpdateAtlasInput!) {\n  updateAtlas(input: $input) {\n    ...Atlas\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    ...TableDataset\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateAtlas($input: UpdateAtlasInput!) {\n  updateAtlas(input: $input) {\n    ...Atlas\n    __typename\n  }\n}'
 
 class DeleteAtlasMutation(BaseModel):
     """No documentation found for this operation."""
     delete_atlas: ID = Field(alias='deleteAtlas')
-    'Delete an atlas and its structures'
+    'Delete an atlas'
 
     class Arguments(BaseModel):
         """Arguments for DeleteAtlas """
@@ -11951,7 +11925,7 @@ class ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll(ClaimAtlasStruc
 class ClaimAtlasStructureMutation(BaseModel):
     """ Region tier: a CONSTANT key from the dataset's space into the structure space."""
     claim_atlas_structure: Annotated[ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation, Field(discriminator='typename')] | ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll = Field(alias='claimAtlasStructure')
-    'Claim a dataset lies within an atlas structure: a CONSTANT key from its space into the structure space'
+    'Claim a dataset lies within an atlas structure (a row of its table): a CONSTANT key from its space into the structure space'
 
     class Arguments(BaseModel):
         """Arguments for ClaimAtlasStructure """
@@ -11959,7 +11933,7 @@ class ClaimAtlasStructureMutation(BaseModel):
 
     class Meta:
         """Meta class for ClaimAtlasStructure """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nmutation ClaimAtlasStructure($input: ClaimAtlasStructureInput!) {\n  claimAtlasStructure(input: $input) {\n    ...Transformation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nmutation ClaimAtlasStructure($input: ClaimAtlasStructureInput!) {\n  claimAtlasStructure(input: $input) {\n    ...Transformation\n    __typename\n  }\n}'
 
 class CreateChartMutation(BaseModel):
     """ A chart adopts a world with exactly one metric, unit-carrying axis -- an existing
@@ -13326,7 +13300,7 @@ class CreateFixtureMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateFixture """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FixtureLens on FixtureLens {\n  descriptors\n  id\n  name\n  kind\n  fixture {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}\n\nfragment KulisseStore on KulisseStore {\n  id\n  key\n  bucket\n  path\n  sizeBytes\n  ref\n  bounds\n  nodes\n  joints\n  warnings\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment Fixture on Fixture {\n  descriptors\n  id\n  name\n  label\n  bounds\n  createdAt\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KulisseStore\n    __typename\n  }\n  fullLens {\n    ...FixtureLens\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateFixture($input: CreateFixtureInput!) {\n  createFixture(input: $input) {\n    ...Fixture\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FixtureLens on FixtureLens {\n  descriptors\n  id\n  name\n  kind\n  fixture {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}\n\nfragment KulisseStore on KulisseStore {\n  id\n  key\n  bucket\n  path\n  sizeBytes\n  ref\n  bounds\n  nodes\n  joints\n  warnings\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment Fixture on Fixture {\n  descriptors\n  id\n  name\n  label\n  bounds\n  createdAt\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KulisseStore\n    __typename\n  }\n  fullLens {\n    ...FixtureLens\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateFixture($input: CreateFixtureInput!) {\n  createFixture(input: $input) {\n    ...Fixture\n    __typename\n  }\n}'
 
 class DeleteFixtureMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14111,7 +14085,7 @@ class CreateMeshCollectionMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateMeshCollection """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FabriksStore on FabriksStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment MeshCollection on MeshCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...FabriksStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateMeshCollection($input: CreateMeshCollectionInput!) {\n  createMeshCollection(input: $input) {\n    ...MeshCollection\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FabriksStore on FabriksStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment MeshCollection on MeshCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...FabriksStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateMeshCollection($input: CreateMeshCollectionInput!) {\n  createMeshCollection(input: $input) {\n    ...MeshCollection\n    __typename\n  }\n}'
 
 class DeleteMeshCollectionMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14137,7 +14111,7 @@ class CreateNetworkCollectionMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateNetworkCollection """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment KonnektionStore on KonnektionStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  attributes\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment NetworkCollection on NetworkCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KonnektionStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateNetworkCollection($input: CreateNetworkCollectionInput!) {\n  createNetworkCollection(input: $input) {\n    ...NetworkCollection\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment KonnektionStore on KonnektionStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  attributes\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment NetworkCollection on NetworkCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KonnektionStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateNetworkCollection($input: CreateNetworkCollectionInput!) {\n  createNetworkCollection(input: $input) {\n    ...NetworkCollection\n    __typename\n  }\n}'
 
 class DeleteNetworkCollectionMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14666,7 +14640,7 @@ class CreateTableDatasetMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateTableDataset """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nmutation CreateTableDataset($input: CreateTableDatasetInput!) {\n  createTableDataset(input: $input) {\n    ...TableDataset\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nmutation CreateTableDataset($input: CreateTableDatasetInput!) {\n  createTableDataset(input: $input) {\n    ...TableDataset\n    __typename\n  }\n}'
 
 class UpdateTableDatasetMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14679,7 +14653,7 @@ class UpdateTableDatasetMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateTableDataset """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nmutation UpdateTableDataset($input: UpdateTableDatasetInput!) {\n  updateTableDataset(input: $input) {\n    ...TableDataset\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nmutation UpdateTableDataset($input: UpdateTableDatasetInput!) {\n  updateTableDataset(input: $input) {\n    ...TableDataset\n    __typename\n  }\n}'
 
 class DeleteTableDatasetMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14758,7 +14732,7 @@ class CreateTransformationMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateTransformation """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nmutation CreateTransformation($input: CreateTransformationInput!) {\n  createTransformation(input: $input) {\n    ...Transformation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nmutation CreateTransformation($input: CreateTransformationInput!) {\n  createTransformation(input: $input) {\n    ...Transformation\n    __typename\n  }\n}'
 
 class UpdateTransformationMutationUpdateTransformationBase(BaseModel):
     """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
@@ -14824,7 +14798,7 @@ class UpdateTransformationMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateTransformation """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nmutation UpdateTransformation($input: UpdateTransformationInput!) {\n  updateTransformation(input: $input) {\n    ...Transformation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nmutation UpdateTransformation($input: UpdateTransformationInput!) {\n  updateTransformation(input: $input) {\n    ...Transformation\n    __typename\n  }\n}'
 
 class DeleteTransformationMutation(BaseModel):
     """No documentation found for this operation."""
@@ -15374,12 +15348,12 @@ class GetAtlasQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAtlas """
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery GetAtlas($id: ID!) {\n  atlas(id: $id) {\n    ...Atlas\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    ...TableDataset\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery GetAtlas($id: ID!) {\n  atlas(id: $id) {\n    ...Atlas\n    __typename\n  }\n}'
 
 class ListAtlasesQuery(BaseModel):
     """No documentation found for this operation."""
     atlases: tuple[Atlas, ...]
-    'List atlases: shared frames with their volumes and structure trees'
+    'List atlases: shared frames with their volumes and structure tables'
 
     class Arguments(BaseModel):
         """Arguments for ListAtlases """
@@ -15388,10 +15362,10 @@ class ListAtlasesQuery(BaseModel):
 
     class Meta:
         """Meta class for ListAtlases """
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery ListAtlases($filters: AtlasFilter, $pagination: OffsetPaginationInput) {\n  atlases(filters: $filters, pagination: $pagination) {\n    ...Atlas\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    ...TableDataset\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery ListAtlases($filters: AtlasFilter, $pagination: OffsetPaginationInput) {\n  atlases(filters: $filters, pagination: $pagination) {\n    ...Atlas\n    __typename\n  }\n}'
 
 class SearchAtlasesQueryOptions(BaseModel):
-    """An atlas: a shared frame, the volumes registered into it, and the structures its annotation volumes index"""
+    """An atlas: a shared frame, the volumes registered into it, and the structure table its annotation volumes key"""
     __identifier__: ClassVar[Literal['@mikro/atlas']] = '@mikro/atlas'
     typename: Literal['Atlas'] = Field(alias='__typename', default='Atlas', exclude=True)
     value: ID
@@ -15401,7 +15375,7 @@ class SearchAtlasesQueryOptions(BaseModel):
 class SearchAtlasesQuery(BaseModel):
     """No documentation found for this operation."""
     options: tuple[SearchAtlasesQueryOptions, ...]
-    'List atlases: shared frames with their volumes and structure trees'
+    'List atlases: shared frames with their volumes and structure tables'
 
     class Arguments(BaseModel):
         """Arguments for SearchAtlases """
@@ -15412,56 +15386,7 @@ class SearchAtlasesQuery(BaseModel):
         """Meta class for SearchAtlases """
         document = 'query SearchAtlases($search: String, $values: [ID!]) {\n  options: atlases(\n    filters: { search: $search, ids: $values }\n    pagination: { limit: 10 }\n  ) {\n    value: id\n    label: name\n    __typename\n  }\n}'
 
-class GetAtlasStructureQuery(BaseModel):
-    """No documentation found for this operation."""
-    atlas_structure: AtlasStructure = Field(alias='atlasStructure')
-    'Get an atlas structure by ID'
-
-    class Arguments(BaseModel):
-        """Arguments for GetAtlasStructure """
-        id: ID
-
-    class Meta:
-        """Meta class for GetAtlasStructure """
-        document = 'fragment AtlasStructure on AtlasStructure {\n  id\n  index\n  acronym\n  name\n  color\n  parent {\n    id\n    index\n    __typename\n  }\n  __typename\n}\n\nquery GetAtlasStructure($id: ID!) {\n  atlasStructure(id: $id) {\n    ...AtlasStructure\n    __typename\n  }\n}'
-
-class ListAtlasStructuresQuery(BaseModel):
-    """No documentation found for this operation."""
-    atlas_structures: tuple[AtlasStructure, ...] = Field(alias='atlasStructures')
-    'List atlas structures'
-
-    class Arguments(BaseModel):
-        """Arguments for ListAtlasStructures """
-        filters: AtlasStructureFilter | None = Field(default=None)
-        pagination: OffsetPaginationInput | None = Field(default=None)
-
-    class Meta:
-        """Meta class for ListAtlasStructures """
-        document = 'fragment AtlasStructure on AtlasStructure {\n  id\n  index\n  acronym\n  name\n  color\n  parent {\n    id\n    index\n    __typename\n  }\n  __typename\n}\n\nquery ListAtlasStructures($filters: AtlasStructureFilter, $pagination: OffsetPaginationInput) {\n  atlasStructures(filters: $filters, pagination: $pagination) {\n    ...AtlasStructure\n    __typename\n  }\n}'
-
-class SearchAtlasStructuresQueryOptions(BaseModel):
-    """One structure of an atlas: an index of its annotation volumes, a node of its tree"""
-    __identifier__: ClassVar[Literal['@mikro/atlasstructure']] = '@mikro/atlasstructure'
-    typename: Literal['AtlasStructure'] = Field(alias='__typename', default='AtlasStructure', exclude=True)
-    value: ID
-    label: str
-    model_config = ConfigDict(frozen=True)
-
-class SearchAtlasStructuresQuery(BaseModel):
-    """No documentation found for this operation."""
-    options: tuple[SearchAtlasStructuresQueryOptions, ...]
-    'List atlas structures'
-
-    class Arguments(BaseModel):
-        """Arguments for SearchAtlasStructures """
-        search: str | None = Field(default=None)
-        values: list[ID] | None = Field(default=None)
-
-    class Meta:
-        """Meta class for SearchAtlasStructures """
-        document = 'query SearchAtlasStructures($search: String, $values: [ID!]) {\n  options: atlasStructures(\n    filters: { search: $search, ids: $values }\n    pagination: { limit: 10 }\n  ) {\n    value: id\n    label: acronym\n    __typename\n  }\n}'
-
-class AtlasStructureClaimsQueryAtlasStructureClaimedDatasets(DatasetTrait, BaseModel):
+class AtlasClaimedDatasetsQueryAtlasClaimedDatasets(DatasetTrait, BaseModel):
     """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
     __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
     typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
@@ -15469,29 +15394,51 @@ class AtlasStructureClaimsQueryAtlasStructureClaimedDatasets(DatasetTrait, BaseM
     name: str
     model_config = ConfigDict(frozen=True)
 
-class AtlasStructureClaimsQueryAtlasStructure(BaseModel):
-    """One structure of an atlas: an index of its annotation volumes, a node of its tree"""
-    __identifier__: ClassVar[Literal['@mikro/atlasstructure']] = '@mikro/atlasstructure'
-    typename: Literal['AtlasStructure'] = Field(alias='__typename', default='AtlasStructure', exclude=True)
+class AtlasClaimedDatasetsQueryAtlas(BaseModel):
+    """An atlas: a shared frame, the volumes registered into it, and the structure table its annotation volumes key"""
+    __identifier__: ClassVar[Literal['@mikro/atlas']] = '@mikro/atlas'
+    typename: Literal['Atlas'] = Field(alias='__typename', default='Atlas', exclude=True)
     id: ID
-    claimed_datasets: tuple[AtlasStructureClaimsQueryAtlasStructureClaimedDatasets, ...] = Field(alias='claimedDatasets')
-    'Datasets claimed within it; `below` counts claims on its descendants, `coarser` claims on its ancestors'
+    claimed_datasets: tuple[AtlasClaimedDatasetsQueryAtlasClaimedDatasets, ...] = Field(alias='claimedDatasets')
+    'Datasets claimed within any of these structure indices. For one structure or below, pass its subtree'
     model_config = ConfigDict(frozen=True)
 
-class AtlasStructureClaimsQuery(BaseModel):
-    """ Datasets claimed within a structure, or below it."""
-    atlas_structure: AtlasStructureClaimsQueryAtlasStructure = Field(alias='atlasStructure')
-    'Get an atlas structure by ID'
+class AtlasClaimedDatasetsQuery(BaseModel):
+    """ Datasets claimed within any of these indices: pass a subtree for "or below"."""
+    atlas: AtlasClaimedDatasetsQueryAtlas
+    'Get an atlas by ID'
 
     class Arguments(BaseModel):
-        """Arguments for AtlasStructureClaims """
+        """Arguments for AtlasClaimedDatasets """
         id: ID
-        below: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None)
-        coarser: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None)
+        indices: list[int]
 
     class Meta:
-        """Meta class for AtlasStructureClaims """
-        document = 'query AtlasStructureClaims($id: ID!, $below: Boolean! = true, $coarser: Boolean! = false) {\n  atlasStructure(id: $id) {\n    id\n    claimedDatasets(below: $below, coarser: $coarser) {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n}'
+        """Meta class for AtlasClaimedDatasets """
+        document = 'query AtlasClaimedDatasets($id: ID!, $indices: [Int!]!) {\n  atlas(id: $id) {\n    id\n    claimedDatasets(indices: $indices) {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n}'
+
+class AtlasClaimsQueryAtlas(BaseModel):
+    """An atlas: a shared frame, the volumes registered into it, and the structure table its annotation volumes key"""
+    __identifier__: ClassVar[Literal['@mikro/atlas']] = '@mikro/atlas'
+    typename: Literal['Atlas'] = Field(alias='__typename', default='Atlas', exclude=True)
+    id: ID
+    claims: tuple[int, ...]
+    'The structure indices a dataset is claimed within'
+    model_config = ConfigDict(frozen=True)
+
+class AtlasClaimsQuery(BaseModel):
+    """ The structure indices a dataset is claimed within."""
+    atlas: AtlasClaimsQueryAtlas
+    'Get an atlas by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for AtlasClaims """
+        id: ID
+        dataset: ID
+
+    class Meta:
+        """Meta class for AtlasClaims """
+        document = 'query AtlasClaims($id: ID!, $dataset: ID!) {\n  atlas(id: $id) {\n    id\n    claims(dataset: $dataset)\n    __typename\n  }\n}'
 
 class SuggestedAtlasesQuery(BaseModel):
     """ The species' atlases for what a dataset measures (or an entity), the one already used first."""
@@ -15505,7 +15452,7 @@ class SuggestedAtlasesQuery(BaseModel):
 
     class Meta:
         """Meta class for SuggestedAtlases """
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    id\n    name\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery SuggestedAtlases($dataset: ID, $entity: ID) {\n  suggestedAtlases(dataset: $dataset, entity: $entity) {\n    ...Atlas\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    ...TableDataset\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}\n\nquery SuggestedAtlases($dataset: ID, $entity: ID) {\n  suggestedAtlases(dataset: $dataset, entity: $entity) {\n    ...Atlas\n    __typename\n  }\n}'
 
 class AttributePlansQueryAttributePlansEdgeInput(CoordinateSystemTrait, BaseModel):
     """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
@@ -16281,7 +16228,7 @@ class GetCoordinateGraphQuery(BaseModel):
 
     class Meta:
         """Meta class for GetCoordinateGraph """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nquery GetCoordinateGraph($coordinateSystem: ID!, $maxDepth: Int) {\n  coordinateGraph(coordinateSystem: $coordinateSystem, maxDepth: $maxDepth) {\n    root {\n      ...CoordinateSystem\n      __typename\n    }\n    systems {\n      ...CoordinateSystem\n      __typename\n    }\n    transformations {\n      ...Transformation\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nquery GetCoordinateGraph($coordinateSystem: ID!, $maxDepth: Int) {\n  coordinateGraph(coordinateSystem: $coordinateSystem, maxDepth: $maxDepth) {\n    root {\n      ...CoordinateSystem\n      __typename\n    }\n    systems {\n      ...CoordinateSystem\n      __typename\n    }\n    transformations {\n      ...Transformation\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetCoordinateSystemQuery(BaseModel):
     """No documentation found for this operation."""
@@ -17347,7 +17294,7 @@ class GetFixtureQuery(BaseModel):
 
     class Meta:
         """Meta class for GetFixture """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FixtureLens on FixtureLens {\n  descriptors\n  id\n  name\n  kind\n  fixture {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}\n\nfragment KulisseStore on KulisseStore {\n  id\n  key\n  bucket\n  path\n  sizeBytes\n  ref\n  bounds\n  nodes\n  joints\n  warnings\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment Fixture on Fixture {\n  descriptors\n  id\n  name\n  label\n  bounds\n  createdAt\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KulisseStore\n    __typename\n  }\n  fullLens {\n    ...FixtureLens\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetFixture($id: ID!) {\n  fixture(id: $id) {\n    ...Fixture\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FixtureLens on FixtureLens {\n  descriptors\n  id\n  name\n  kind\n  fixture {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}\n\nfragment KulisseStore on KulisseStore {\n  id\n  key\n  bucket\n  path\n  sizeBytes\n  ref\n  bounds\n  nodes\n  joints\n  warnings\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment Fixture on Fixture {\n  descriptors\n  id\n  name\n  label\n  bounds\n  createdAt\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KulisseStore\n    __typename\n  }\n  fullLens {\n    ...FixtureLens\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetFixture($id: ID!) {\n  fixture(id: $id) {\n    ...Fixture\n    __typename\n  }\n}'
 
 class GetFixturesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -17361,7 +17308,7 @@ class GetFixturesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetFixtures """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FixtureLens on FixtureLens {\n  descriptors\n  id\n  name\n  kind\n  fixture {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}\n\nfragment KulisseStore on KulisseStore {\n  id\n  key\n  bucket\n  path\n  sizeBytes\n  ref\n  bounds\n  nodes\n  joints\n  warnings\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment Fixture on Fixture {\n  descriptors\n  id\n  name\n  label\n  bounds\n  createdAt\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KulisseStore\n    __typename\n  }\n  fullLens {\n    ...FixtureLens\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetFixtures($filters: FixtureFilter, $pagination: OffsetPaginationInput) {\n  fixtures(filters: $filters, pagination: $pagination) {\n    ...Fixture\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FixtureLens on FixtureLens {\n  descriptors\n  id\n  name\n  kind\n  fixture {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}\n\nfragment KulisseStore on KulisseStore {\n  id\n  key\n  bucket\n  path\n  sizeBytes\n  ref\n  bounds\n  nodes\n  joints\n  warnings\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment Fixture on Fixture {\n  descriptors\n  id\n  name\n  label\n  bounds\n  createdAt\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KulisseStore\n    __typename\n  }\n  fullLens {\n    ...FixtureLens\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetFixtures($filters: FixtureFilter, $pagination: OffsetPaginationInput) {\n  fixtures(filters: $filters, pagination: $pagination) {\n    ...Fixture\n    __typename\n  }\n}'
 
 class SearchFixturesQueryOptions(BaseModel):
     """A piece of hardware around the sample -- a coverslip, a dish, a holder -- stored as one binary glTF. Ask its `store` for an `accessGrant` and load the file whole; its space's axes carry the units its vertices are in"""
@@ -18387,7 +18334,7 @@ class GetMeshCollectionQuery(BaseModel):
 
     class Meta:
         """Meta class for GetMeshCollection """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FabriksStore on FabriksStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment MeshCollection on MeshCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...FabriksStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetMeshCollection($id: ID!) {\n  meshCollection(id: $id) {\n    ...MeshCollection\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FabriksStore on FabriksStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment MeshCollection on MeshCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...FabriksStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetMeshCollection($id: ID!) {\n  meshCollection(id: $id) {\n    ...MeshCollection\n    __typename\n  }\n}'
 
 class GetMeshCollectionsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -18401,7 +18348,7 @@ class GetMeshCollectionsQuery(BaseModel):
 
     class Meta:
         """Meta class for GetMeshCollections """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FabriksStore on FabriksStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment MeshCollection on MeshCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...FabriksStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetMeshCollections($filters: MeshCollectionFilter, $pagination: OffsetPaginationInput) {\n  meshCollections(filters: $filters, pagination: $pagination) {\n    ...MeshCollection\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FabriksStore on FabriksStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment MeshCollection on MeshCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...FabriksStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetMeshCollections($filters: MeshCollectionFilter, $pagination: OffsetPaginationInput) {\n  meshCollections(filters: $filters, pagination: $pagination) {\n    ...MeshCollection\n    __typename\n  }\n}'
 
 class SearchMeshCollectionsQueryOptions(MeshCollectionTrait, BaseModel):
     """An immutable collection of meshes, stored as one fabriks prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating meshes through GraphQL"""
@@ -18439,7 +18386,7 @@ class GetNetworkCollectionQuery(BaseModel):
 
     class Meta:
         """Meta class for GetNetworkCollection """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment KonnektionStore on KonnektionStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  attributes\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment NetworkCollection on NetworkCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KonnektionStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetNetworkCollection($id: ID!) {\n  networkCollection(id: $id) {\n    ...NetworkCollection\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment KonnektionStore on KonnektionStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  attributes\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment NetworkCollection on NetworkCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KonnektionStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetNetworkCollection($id: ID!) {\n  networkCollection(id: $id) {\n    ...NetworkCollection\n    __typename\n  }\n}'
 
 class GetNetworkCollectionsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -18453,7 +18400,7 @@ class GetNetworkCollectionsQuery(BaseModel):
 
     class Meta:
         """Meta class for GetNetworkCollections """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment KonnektionStore on KonnektionStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  attributes\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment NetworkCollection on NetworkCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KonnektionStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetNetworkCollections($filters: NetworkCollectionFilter, $pagination: OffsetPaginationInput) {\n  networkCollections(filters: $filters, pagination: $pagination) {\n    ...NetworkCollection\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment KonnektionStore on KonnektionStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  attributes\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment NetworkCollection on NetworkCollection {\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KonnektionStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetNetworkCollections($filters: NetworkCollectionFilter, $pagination: OffsetPaginationInput) {\n  networkCollections(filters: $filters, pagination: $pagination) {\n    ...NetworkCollection\n    __typename\n  }\n}'
 
 class SearchNetworkCollectionsQueryOptions(NetworkCollectionTrait, BaseModel):
     """An immutable collection of networks, stored as one konnektion prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating nodes through GraphQL"""
@@ -18661,7 +18608,7 @@ class GetScaleRoutesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetScaleRoutes """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment ScaleRoute on VoxelSize {\n  canonical\n  problem\n  system {\n    ...CoordinateSystem\n    __typename\n  }\n  route {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetScaleRoutes($system: ID!) {\n  coordinateSystem(id: $system) {\n    id\n    voxelSizes {\n      ...ScaleRoute\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment ScaleRoute on VoxelSize {\n  canonical\n  problem\n  system {\n    ...CoordinateSystem\n    __typename\n  }\n  route {\n    ...Transformation\n    __typename\n  }\n  __typename\n}\n\nquery GetScaleRoutes($system: ID!) {\n  coordinateSystem(id: $system) {\n    id\n    voxelSizes {\n      ...ScaleRoute\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetFieldArrayQueryCoordinateSystemArrayDatasetInlineFragment(ArrayDataset, BaseModel):
     __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
@@ -18881,7 +18828,7 @@ class GetTableDatasetQuery(BaseModel):
 
     class Meta:
         """Meta class for GetTableDataset """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nquery GetTableDataset($id: ID!) {\n  tableDataset(id: $id) {\n    ...TableDataset\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nquery GetTableDataset($id: ID!) {\n  tableDataset(id: $id) {\n    ...TableDataset\n    __typename\n  }\n}'
 
 class GetTableDatasetsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -18895,7 +18842,7 @@ class GetTableDatasetsQuery(BaseModel):
 
     class Meta:
         """Meta class for GetTableDatasets """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nquery GetTableDatasets($filters: TableDatasetFilter, $pagination: OffsetPaginationInput) {\n  tableDatasets(filters: $filters, pagination: $pagination) {\n    ...TableDataset\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nquery GetTableDatasets($filters: TableDatasetFilter, $pagination: OffsetPaginationInput) {\n  tableDatasets(filters: $filters, pagination: $pagination) {\n    ...TableDataset\n    __typename\n  }\n}'
 
 class GetTransformationQueryTransformationBase(BaseModel):
     """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
@@ -18961,7 +18908,7 @@ class GetTransformationQuery(BaseModel):
 
     class Meta:
         """Meta class for GetTransformation """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nquery GetTransformation($id: ID!) {\n  transformation(id: $id) {\n    ...Transformation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nquery GetTransformation($id: ID!) {\n  transformation(id: $id) {\n    ...Transformation\n    __typename\n  }\n}'
 
 class GetTransformationsQueryTransformationsBase(BaseModel):
     """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
@@ -19028,7 +18975,7 @@ class GetTransformationsQuery(BaseModel):
 
     class Meta:
         """Meta class for GetTransformations """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nquery GetTransformations($filters: TransformationFilter, $pagination: OffsetPaginationInput) {\n  transformations(filters: $filters, pagination: $pagination) {\n    ...Transformation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nquery GetTransformations($filters: TransformationFilter, $pagination: OffsetPaginationInput) {\n  transformations(filters: $filters, pagination: $pagination) {\n    ...Transformation\n    __typename\n  }\n}'
 
 class WatchFilesSubscriptionFiles(BaseModel):
     """No documentation"""
@@ -19771,15 +19718,14 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteArrayDatasetMutation, variables, task=task).delete_array_dataset
 
-    async def acreate_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible | None | UnsetType=UNSET, structures: Iterable[AtlasStructureInput] | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+    async def acreate_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
         """CreateAtlas 
  With `reference`, get-or-create: the same reference names the same atlas.
 
 Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
     frame: The shared coordinate system its volumes are registered into
-    structure_table: A table dataset whose one coordinate is an INDEX column: the structure index. None: a template (MNI152), no structures
-    structures: One structure: its index in annotation volumes, and its parent's (required) (list) (required)
+    structure_table: A table dataset whose one coordinate is an INDEX column: the structure index. A PARENT column makes it a tree. None: a template (MNI152), no structures
     version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -19796,8 +19742,6 @@ Returns:
         _input['frame'] = frame
         if structure_table is not UNSET:
             _input['structureTable'] = structure_table
-        if structures is not UNSET:
-            _input['structures'] = structures
         if version is not UNSET:
             _input['version'] = version
         if description is not UNSET:
@@ -19811,15 +19755,14 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(CreateAtlasMutation, variables, task=task)).create_atlas
 
-    def create_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible | None | UnsetType=UNSET, structures: Iterable[AtlasStructureInput] | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+    def create_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
         """CreateAtlas 
  With `reference`, get-or-create: the same reference names the same atlas.
 
 Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
     frame: The shared coordinate system its volumes are registered into
-    structure_table: A table dataset whose one coordinate is an INDEX column: the structure index. None: a template (MNI152), no structures
-    structures: One structure: its index in annotation volumes, and its parent's (required) (list) (required)
+    structure_table: A table dataset whose one coordinate is an INDEX column: the structure index. A PARENT column makes it a tree. None: a template (MNI152), no structures
     version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -19836,8 +19779,6 @@ Returns:
         _input['frame'] = frame
         if structure_table is not UNSET:
             _input['structureTable'] = structure_table
-        if structures is not UNSET:
-            _input['structures'] = structures
         if version is not UNSET:
             _input['version'] = version
         if description is not UNSET:
@@ -19920,7 +19861,7 @@ Returns:
     async def adelete_atlas(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
         """DeleteAtlas 
 
-Delete an atlas and its structures
+Delete an atlas
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
@@ -19938,7 +19879,7 @@ Returns:
     def delete_atlas(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
         """DeleteAtlas 
 
-Delete an atlas and its structures
+Delete an atlas
 
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
@@ -20039,13 +19980,15 @@ Returns:
         variables['input'] = _input
         return self.execute(RemoveAtlasVolumeMutation, variables, task=task).remove_atlas_volume
 
-    async def aclaim_atlas_structure(self, dataset: IDCoercible, structure: IDCoercible, task: TaskLike | None=None) -> Annotated[ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation, Field(discriminator='typename')] | ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll:
+    async def aclaim_atlas_structure(self, dataset: IDCoercible, atlas: IDCoercible, index: int, name: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotated[ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation, Field(discriminator='typename')] | ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll:
         """ClaimAtlasStructure 
  Region tier: a CONSTANT key from the dataset's space into the structure space.
 
 Args:
     dataset: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    structure: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    atlas: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    index: The structure: a row of the atlas's structure table
+    name: What to call the claim edge (the acronym); default the index
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20054,17 +19997,22 @@ Returns:
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
         _input['dataset'] = dataset
-        _input['structure'] = structure
+        _input['atlas'] = atlas
+        _input['index'] = index
+        if name is not UNSET:
+            _input['name'] = name
         variables['input'] = _input
         return (await self.aexecute(ClaimAtlasStructureMutation, variables, task=task)).claim_atlas_structure
 
-    def claim_atlas_structure(self, dataset: IDCoercible, structure: IDCoercible, task: TaskLike | None=None) -> Annotated[ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation, Field(discriminator='typename')] | ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll:
+    def claim_atlas_structure(self, dataset: IDCoercible, atlas: IDCoercible, index: int, name: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotated[ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation, Field(discriminator='typename')] | ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll:
         """ClaimAtlasStructure 
  Region tier: a CONSTANT key from the dataset's space into the structure space.
 
 Args:
     dataset: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
-    structure: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    atlas: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    index: The structure: a row of the atlas's structure table
+    name: What to call the claim edge (the acronym); default the index
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20073,7 +20021,10 @@ Returns:
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
         _input['dataset'] = dataset
-        _input['structure'] = structure
+        _input['atlas'] = atlas
+        _input['index'] = index
+        if name is not UNSET:
+            _input['name'] = name
         variables['input'] = _input
         return self.execute(ClaimAtlasStructureMutation, variables, task=task).claim_atlas_structure
 
@@ -30801,7 +30752,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteTableDatasetMutation, variables, task=task).delete_table_dataset
 
-    async def acreate_transformation(self, input: IDCoercible, output: IDCoercible, transform: TransformInput, name: str | None | UnsetType=UNSET, validity: PlacementValidity | None | UnsetType=UNSET, value_relation: ValueRelation | None | UnsetType=UNSET, selector: SelectorInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotated[CreateTransformationMutationCreateTransformationBaseAffineTransformation | CreateTransformationMutationCreateTransformationBaseByDimensionTransformation | CreateTransformationMutationCreateTransformationBaseIdentityTransformation | CreateTransformationMutationCreateTransformationBaseMapAxisTransformation | CreateTransformationMutationCreateTransformationBaseRotationTransformation | CreateTransformationMutationCreateTransformationBaseScaleTransformation | CreateTransformationMutationCreateTransformationBaseSequenceTransformation | CreateTransformationMutationCreateTransformationBaseTranslationTransformation | CreateTransformationMutationCreateTransformationBaseUnmappableTransformation, Field(discriminator='typename')] | CreateTransformationMutationCreateTransformationBaseCatchAll:
+    async def acreate_transformation(self, input: IDCoercible, output: IDCoercible, transform: TransformInput, name: str | None | UnsetType=UNSET, validity: PlacementValidity | None | UnsetType=UNSET, value_relation: ValueRelation | None | UnsetType=UNSET, selector: SelectorInput | None | UnsetType=UNSET, region: RegionInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotated[CreateTransformationMutationCreateTransformationBaseAffineTransformation | CreateTransformationMutationCreateTransformationBaseByDimensionTransformation | CreateTransformationMutationCreateTransformationBaseIdentityTransformation | CreateTransformationMutationCreateTransformationBaseMapAxisTransformation | CreateTransformationMutationCreateTransformationBaseRotationTransformation | CreateTransformationMutationCreateTransformationBaseScaleTransformation | CreateTransformationMutationCreateTransformationBaseSequenceTransformation | CreateTransformationMutationCreateTransformationBaseTranslationTransformation | CreateTransformationMutationCreateTransformationBaseUnmappableTransformation, Field(discriminator='typename')] | CreateTransformationMutationCreateTransformationBaseCatchAll:
         """CreateTransformation 
 
 Create one edge of the coordinate graph, mapping an input coordinate system to an output one. This is where registration lives
@@ -30814,6 +30765,7 @@ Args:
     validity: PlacementValidity
     value_relation: ValueRelation
     selector: Where along one axis a transformation applies: the map holds at that index and makes no claim elsewhere
+    region: A boundary in a coordinate system: an area annotation, or one label of a label mask
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -30832,10 +30784,12 @@ Returns:
             _input['valueRelation'] = value_relation
         if selector is not UNSET:
             _input['selector'] = selector
+        if region is not UNSET:
+            _input['region'] = region
         variables['input'] = _input
         return (await self.aexecute(CreateTransformationMutation, variables, task=task)).create_transformation
 
-    def create_transformation(self, input: IDCoercible, output: IDCoercible, transform: TransformInput, name: str | None | UnsetType=UNSET, validity: PlacementValidity | None | UnsetType=UNSET, value_relation: ValueRelation | None | UnsetType=UNSET, selector: SelectorInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotated[CreateTransformationMutationCreateTransformationBaseAffineTransformation | CreateTransformationMutationCreateTransformationBaseByDimensionTransformation | CreateTransformationMutationCreateTransformationBaseIdentityTransformation | CreateTransformationMutationCreateTransformationBaseMapAxisTransformation | CreateTransformationMutationCreateTransformationBaseRotationTransformation | CreateTransformationMutationCreateTransformationBaseScaleTransformation | CreateTransformationMutationCreateTransformationBaseSequenceTransformation | CreateTransformationMutationCreateTransformationBaseTranslationTransformation | CreateTransformationMutationCreateTransformationBaseUnmappableTransformation, Field(discriminator='typename')] | CreateTransformationMutationCreateTransformationBaseCatchAll:
+    def create_transformation(self, input: IDCoercible, output: IDCoercible, transform: TransformInput, name: str | None | UnsetType=UNSET, validity: PlacementValidity | None | UnsetType=UNSET, value_relation: ValueRelation | None | UnsetType=UNSET, selector: SelectorInput | None | UnsetType=UNSET, region: RegionInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotated[CreateTransformationMutationCreateTransformationBaseAffineTransformation | CreateTransformationMutationCreateTransformationBaseByDimensionTransformation | CreateTransformationMutationCreateTransformationBaseIdentityTransformation | CreateTransformationMutationCreateTransformationBaseMapAxisTransformation | CreateTransformationMutationCreateTransformationBaseRotationTransformation | CreateTransformationMutationCreateTransformationBaseScaleTransformation | CreateTransformationMutationCreateTransformationBaseSequenceTransformation | CreateTransformationMutationCreateTransformationBaseTranslationTransformation | CreateTransformationMutationCreateTransformationBaseUnmappableTransformation, Field(discriminator='typename')] | CreateTransformationMutationCreateTransformationBaseCatchAll:
         """CreateTransformation 
 
 Create one edge of the coordinate graph, mapping an input coordinate system to an output one. This is where registration lives
@@ -30848,6 +30802,7 @@ Args:
     validity: PlacementValidity
     value_relation: ValueRelation
     selector: Where along one axis a transformation applies: the map holds at that index and makes no claim elsewhere
+    region: A boundary in a coordinate system: an area annotation, or one label of a label mask
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -30866,6 +30821,8 @@ Returns:
             _input['valueRelation'] = value_relation
         if selector is not UNSET:
             _input['selector'] = selector
+        if region is not UNSET:
+            _input['region'] = region
         variables['input'] = _input
         return self.execute(CreateTransformationMutation, variables, task=task).create_transformation
 
@@ -31880,7 +31837,7 @@ Returns:
     async def alist_atlases(self, filters: AtlasFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Atlas, ...]:
         """ListAtlases 
 
-List atlases: shared frames with their volumes and structure trees
+List atlases: shared frames with their volumes and structure tables
 
 Args:
     filters (AtlasFilter | None, optional): No description. 
@@ -31900,7 +31857,7 @@ Returns:
     def list_atlases(self, filters: AtlasFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Atlas, ...]:
         """ListAtlases 
 
-List atlases: shared frames with their volumes and structure trees
+List atlases: shared frames with their volumes and structure tables
 
 Args:
     filters (AtlasFilter | None, optional): No description. 
@@ -31920,7 +31877,7 @@ Returns:
     async def asearch_atlases(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchAtlasesQueryOptions, ...]:
         """SearchAtlases 
 
-List atlases: shared frames with their volumes and structure trees
+List atlases: shared frames with their volumes and structure tables
 
 Args:
     search (str | None, optional): No description. 
@@ -31940,7 +31897,7 @@ Returns:
     def search_atlases(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchAtlasesQueryOptions, ...]:
         """SearchAtlases 
 
-List atlases: shared frames with their volumes and structure trees
+List atlases: shared frames with their volumes and structure tables
 
 Args:
     search (str | None, optional): No description. 
@@ -31957,159 +31914,73 @@ Returns:
             variables['values'] = values
         return self.execute(SearchAtlasesQuery, variables, task=task).options
 
-    async def aget_atlas_structure(self, id: IDCoercible, task: TaskLike | None=None) -> AtlasStructure:
-        """GetAtlasStructure 
-
-Get an atlas structure by ID
-
-Args:
-    id (ID): No description
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    AtlasStructure
-"""
-        variables: dict[str, builtins.object] = {}
-        variables['id'] = id
-        return (await self.aexecute(GetAtlasStructureQuery, variables, task=task)).atlas_structure
-
-    def get_atlas_structure(self, id: IDCoercible, task: TaskLike | None=None) -> AtlasStructure:
-        """GetAtlasStructure 
-
-Get an atlas structure by ID
+    async def aatlas_claimed_datasets(self, id: IDCoercible, indices: list[int], task: TaskLike | None=None) -> AtlasClaimedDatasetsQueryAtlas:
+        """AtlasClaimedDatasets 
+ Datasets claimed within any of these indices: pass a subtree for "or below".
 
 Args:
     id (ID): No description
+    indices (list[int]): No description
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
-    AtlasStructure
+    AtlasClaimedDatasetsQueryAtlas
 """
         variables: dict[str, builtins.object] = {}
         variables['id'] = id
-        return self.execute(GetAtlasStructureQuery, variables, task=task).atlas_structure
+        variables['indices'] = indices
+        return (await self.aexecute(AtlasClaimedDatasetsQuery, variables, task=task)).atlas
 
-    async def alist_atlas_structures(self, filters: AtlasStructureFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AtlasStructure, ...]:
-        """ListAtlasStructures 
-
-List atlas structures
-
-Args:
-    filters (AtlasStructureFilter | None, optional): No description. 
-    pagination (OffsetPaginationInput | None, optional): No description. 
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[AtlasStructure]
-"""
-        variables: dict[str, builtins.object] = {}
-        if filters is not UNSET:
-            variables['filters'] = filters
-        if pagination is not UNSET:
-            variables['pagination'] = pagination
-        return (await self.aexecute(ListAtlasStructuresQuery, variables, task=task)).atlas_structures
-
-    def list_atlas_structures(self, filters: AtlasStructureFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AtlasStructure, ...]:
-        """ListAtlasStructures 
-
-List atlas structures
-
-Args:
-    filters (AtlasStructureFilter | None, optional): No description. 
-    pagination (OffsetPaginationInput | None, optional): No description. 
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[AtlasStructure]
-"""
-        variables: dict[str, builtins.object] = {}
-        if filters is not UNSET:
-            variables['filters'] = filters
-        if pagination is not UNSET:
-            variables['pagination'] = pagination
-        return self.execute(ListAtlasStructuresQuery, variables, task=task).atlas_structures
-
-    async def asearch_atlas_structures(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchAtlasStructuresQueryOptions, ...]:
-        """SearchAtlasStructures 
-
-List atlas structures
-
-Args:
-    search (str | None, optional): No description. 
-    values (list[ID] | None, optional): No description. 
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[SearchAtlasStructuresQueryAtlasStructures]
-"""
-        variables: dict[str, builtins.object] = {}
-        if search is not UNSET:
-            variables['search'] = search
-        if values is not UNSET:
-            variables['values'] = values
-        return (await self.aexecute(SearchAtlasStructuresQuery, variables, task=task)).options
-
-    def search_atlas_structures(self, search: str | None | UnsetType=UNSET, values: list[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[SearchAtlasStructuresQueryOptions, ...]:
-        """SearchAtlasStructures 
-
-List atlas structures
-
-Args:
-    search (str | None, optional): No description. 
-    values (list[ID] | None, optional): No description. 
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    list[SearchAtlasStructuresQueryAtlasStructures]
-"""
-        variables: dict[str, builtins.object] = {}
-        if search is not UNSET:
-            variables['search'] = search
-        if values is not UNSET:
-            variables['values'] = values
-        return self.execute(SearchAtlasStructuresQuery, variables, task=task).options
-
-    async def aatlas_structure_claims(self, id: IDCoercible, below: bool | UnsetType=UNSET, coarser: bool | UnsetType=UNSET, task: TaskLike | None=None) -> AtlasStructureClaimsQueryAtlasStructure:
-        """AtlasStructureClaims 
- Datasets claimed within a structure, or below it.
+    def atlas_claimed_datasets(self, id: IDCoercible, indices: list[int], task: TaskLike | None=None) -> AtlasClaimedDatasetsQueryAtlas:
+        """AtlasClaimedDatasets 
+ Datasets claimed within any of these indices: pass a subtree for "or below".
 
 Args:
     id (ID): No description
-    below (bool, optional): No description. Defaults to True
-    coarser (bool, optional): No description. Defaults to False
+    indices (list[int]): No description
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
-    AtlasStructureClaimsQueryAtlasStructure
+    AtlasClaimedDatasetsQueryAtlas
 """
         variables: dict[str, builtins.object] = {}
         variables['id'] = id
-        if below is not UNSET:
-            variables['below'] = below
-        if coarser is not UNSET:
-            variables['coarser'] = coarser
-        return (await self.aexecute(AtlasStructureClaimsQuery, variables, task=task)).atlas_structure
+        variables['indices'] = indices
+        return self.execute(AtlasClaimedDatasetsQuery, variables, task=task).atlas
 
-    def atlas_structure_claims(self, id: IDCoercible, below: bool | UnsetType=UNSET, coarser: bool | UnsetType=UNSET, task: TaskLike | None=None) -> AtlasStructureClaimsQueryAtlasStructure:
-        """AtlasStructureClaims 
- Datasets claimed within a structure, or below it.
+    async def aatlas_claims(self, id: IDCoercible, dataset: IDCoercible, task: TaskLike | None=None) -> AtlasClaimsQueryAtlas:
+        """AtlasClaims 
+ The structure indices a dataset is claimed within.
 
 Args:
     id (ID): No description
-    below (bool, optional): No description. Defaults to True
-    coarser (bool, optional): No description. Defaults to False
+    dataset (ID): No description
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
-    AtlasStructureClaimsQueryAtlasStructure
+    AtlasClaimsQueryAtlas
 """
         variables: dict[str, builtins.object] = {}
         variables['id'] = id
-        if below is not UNSET:
-            variables['below'] = below
-        if coarser is not UNSET:
-            variables['coarser'] = coarser
-        return self.execute(AtlasStructureClaimsQuery, variables, task=task).atlas_structure
+        variables['dataset'] = dataset
+        return (await self.aexecute(AtlasClaimsQuery, variables, task=task)).atlas
+
+    def atlas_claims(self, id: IDCoercible, dataset: IDCoercible, task: TaskLike | None=None) -> AtlasClaimsQueryAtlas:
+        """AtlasClaims 
+ The structure indices a dataset is claimed within.
+
+Args:
+    id (ID): No description
+    dataset (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    AtlasClaimsQueryAtlas
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        variables['dataset'] = dataset
+        return self.execute(AtlasClaimsQuery, variables, task=task).atlas
 
     async def asuggested_atlases(self, dataset: IDCoercible | None | UnsetType=UNSET, entity: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Atlas, ...]:
         """SuggestedAtlases 
@@ -37563,7 +37434,6 @@ AnnotationSpecInput.model_rebuild()
 ApertureElementInput.model_rebuild()
 ArrayDatasetFilter.model_rebuild()
 AtlasFilter.model_rebuild()
-AtlasStructureFilter.model_rebuild()
 AxisConstraintInput.model_rebuild()
 BeamSplitterElementInput.model_rebuild()
 BehaviourInputEach.model_rebuild()

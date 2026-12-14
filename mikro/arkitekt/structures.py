@@ -17,7 +17,6 @@ from mikro.api.schema import (
     ArrayDataset,
     ArrayLens,
     Atlas,
-    AtlasStructure,
     Chart,
     CoordinateSystem,
     Entity,
@@ -41,7 +40,6 @@ from mikro.api.schema import (
     SearchArrayDatasetsQuery,
     SearchArrayLensesQuery,
     SearchAtlasesQuery,
-    SearchAtlasStructuresQuery,
     SearchChartsQuery,
     SearchCoordinateSystemsQuery,
     SearchEntitiesQuery,
@@ -283,12 +281,6 @@ async def expand_entity(id: str, mikro: Mikro) -> Entity:
 async def expand_atlas(id: str, mikro: Mikro) -> Atlas:
     """An atlas, by id."""
     return await mikro.aget_atlas(id)
-
-
-@structure("@mikro/atlasstructure", widget=_search(SearchAtlasStructuresQuery))
-async def expand_atlas_structure(id: str, mikro: Mikro) -> AtlasStructure:
-    """An atlas structure, by id."""
-    return await mikro.aget_atlas_structure(id)
 
 
 @structure(

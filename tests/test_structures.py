@@ -39,7 +39,6 @@ IDENTIFIERS = {
     "@mikro/file",
     "@mikro/arraylens",
     "@mikro/atlas",
-    "@mikro/atlasstructure",
     "@mikro/entity",
     "@mikro/entitykind",
     "@mikro/event",

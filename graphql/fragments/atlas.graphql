@@ -1,15 +1,3 @@
-fragment AtlasStructure on AtlasStructure {
-  id
-  index
-  acronym
-  name
-  color
-  parent {
-    id
-    index
-  }
-}
-
 fragment AtlasVolume on AtlasVolume {
   id
   role
@@ -38,8 +26,7 @@ fragment Atlas on Atlas {
     name
   }
   structureTable {
-    id
-    name
+    ...TableDataset
   }
   volumes {
     ...AtlasVolume
