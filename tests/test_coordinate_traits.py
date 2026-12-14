@@ -18,14 +18,17 @@ from mikro.api.schema import (
     ByDimensionTransformInput,
     CoordinateSystem,
     PhysicalAxisInput,
+    RegionInput,
     Scene,
     TransformationAffineTransformation,
     TransformationByDimensionTransformation,
     TransformationIdentityTransformation,
     TransformationMapAxisTransformation,
     TransformationPart,
+    TransformationRegion,
     TransformationRotationTransformation,
     TransformationScaleTransformation,
+    TransformationSelector,
     TransformationSequenceTransformation,
     TransformationTranslationTransformation,
     TransformationUnmappableTransformation,
@@ -63,7 +66,13 @@ def scale_t(
     scale: tuple[float, ...] = (0.5, 2.0),
 ) -> TransformationScaleTransformation:
     return TransformationScaleTransformation(
-        id=id, kind="SCALE", version=0, input=input, output=output, scale=scale
+        validity="MANUAL",
+        id=id,
+        kind="SCALE",
+        version=0,
+        input=input,
+        output=output,
+        scale=scale,
     )
 
 
@@ -74,6 +83,7 @@ def translation_t(
     translation: tuple[float, ...] = (10.0, -5.0),
 ) -> TransformationTranslationTransformation:
     return TransformationTranslationTransformation(
+        validity="MANUAL",
         id=id,
         kind="TRANSLATION",
         version=0,
@@ -113,6 +123,7 @@ def by_dimension_t(
 ) -> TransformationByDimensionTransformation:
     """A BY_DIMENSION of `parts_`, the edge's own axes their concatenation."""
     return TransformationByDimensionTransformation(
+        validity="MANUAL",
         id=id,
         kind="BY_DIMENSION",
         version=0,
@@ -163,7 +174,13 @@ def sequence_t(
     output: CoordinateSystem = UM,
 ) -> TransformationSequenceTransformation:
     return TransformationSequenceTransformation(
-        id=id, kind="SEQUENCE", version=0, input=input, output=output, steps=steps
+        validity="MANUAL",
+        id=id,
+        kind="SEQUENCE",
+        version=0,
+        input=input,
+        output=output,
+        steps=steps,
     )
 
 
@@ -182,6 +199,7 @@ class TestTransformationMatrix:
 
     def test_affine_matrix_with_translation_column(self) -> None:
         t = TransformationAffineTransformation(
+            validity="MANUAL",
             id="t-aff",
             kind="AFFINE",
             version=0,
@@ -197,6 +215,7 @@ class TestTransformationMatrix:
         # a square N x N orthonormal matrix (no translation column) — the
         # input system is selected, so the shape heuristic applies
         t = TransformationRotationTransformation(
+            validity="MANUAL",
             id="t-rot",
             kind="ROTATION",
             version=0,
@@ -211,7 +230,12 @@ class TestTransformationMatrix:
 
     def test_identity_needs_a_system(self) -> None:
         t = TransformationIdentityTransformation(
-            id="t-id", kind="IDENTITY", version=0, input=PIX, output=PIX
+            validity="MANUAL",
+            id="t-id",
+            kind="IDENTITY",
+            version=0,
+            input=PIX,
+            output=PIX,
         )
         assert np.allclose(t.as_matrix(), np.eye(3))
         # Every edge joins two systems on the wire, so an edge without them is one a
@@ -229,6 +253,7 @@ class TestTransformationMatrix:
 
     def test_non_square_inverse_raises(self) -> None:
         t = TransformationAffineTransformation(
+            validity="MANUAL",
             id="t-drop",
             kind="AFFINE",
             version=0,
@@ -243,6 +268,7 @@ class TestTransformationMatrix:
         yx = make_system("5", "yx", ["y", "x"])
         xy = make_system("6", "xy", ["x", "y"])
         t = TransformationMapAxisTransformation(
+            validity="MANUAL",
             id="t-map",
             kind="MAP_AXIS",
             version=0,
@@ -286,7 +312,12 @@ class TestTransformationMatrix:
 
     def test_unmappable_has_no_matrix(self) -> None:
         unmappable = TransformationUnmappableTransformation(
-            id="t-un", kind="UNMAPPABLE", version=0, input=PIX, output=UM
+            validity="MANUAL",
+            id="t-un",
+            kind="UNMAPPABLE",
+            version=0,
+            input=PIX,
+            output=UM,
         )
         with pytest.raises(NotImplementedError, match="no matrix"):
             unmappable.as_matrix()
@@ -395,10 +426,43 @@ class TestPathComposition:
         assert PIX.path_to(PIX, graph=graph) == []
         assert np.allclose(PIX.matrix_to(PIX, graph=graph), np.eye(3))
 
+    def test_the_most_known_path_wins_over_the_shortest(self) -> None:
+        """A one-hop guess loses to two checked edges, as on the server."""
+        guess = translation_t(id="t-guess", input=PIX, output=STAGE).model_copy(
+            update={"validity": "UNKNOWN"}
+        )
+        edges = [guess, scale_t(), translation_t(input=UM, output=STAGE)]
+        assert [s.transformation.id for s in _bfs_path(edges, "1", "3")] == [
+            "t-scale",
+            "t-trans",
+        ]
+
+    def test_a_scoped_edge_is_crossed_only_where_the_walk_stands(self) -> None:
+        per_channel = scale_t().model_copy(
+            update={"selector": TransformationSelector(axis="c", index=2)}
+        )
+        section = scale_t(id="t-section", output=STAGE).model_copy(
+            update={"region": TransformationRegion(annotation="7")}
+        )
+        with pytest.raises(ValueError, match="No composable"):
+            _bfs_path([per_channel], "1", "2")
+        assert _bfs_path([per_channel], "1", "2", at={"c": 2})
+        graph = SimpleNamespace(transformations=[section])
+        with pytest.raises(ValueError, match="No composable"):
+            PIX.path_to(STAGE, graph=graph)
+        assert PIX.path_to(STAGE, graph=graph, within=[RegionInput(annotation="7")])
+        with pytest.raises(ValueError, match="No composable"):
+            PIX.path_to(STAGE, graph=graph, within=[RegionInput(annotation="8")])
+
     def test_unwalkable_edges_are_excluded(self) -> None:
         far = make_system("9", "far", ["y", "x"])
         unmappable = TransformationUnmappableTransformation(
-            id="t-un", kind="UNMAPPABLE", version=0, input=PIX, output=far
+            validity="MANUAL",
+            id="t-un",
+            kind="UNMAPPABLE",
+            version=0,
+            input=PIX,
+            output=far,
         )
         with pytest.raises(ValueError, match="No composable transformation path"):
             _bfs_path([unmappable], "1", "9")
@@ -574,6 +638,28 @@ class TestByDimensionComposition:
         )
         back = WORLD.axis_map_to(uv, graph=graph)
         assert np.allclose(back.apply([8.0, 9.0], input_axes=("y", "x")), [3.0, 4.0])
+
+    def test_a_section_maps_onto_its_plane_of_a_3d_atlas(self) -> None:
+        """(y, x) -> (z, y, x): a fixed-depth row and a forward-only walk."""
+        section = make_system("32", "section", ["y", "x"])
+        atlas = make_system("33", "atlas", ["z", "y", "x"])
+        edge = by_dimension_t(
+            section,
+            atlas,
+            part(
+                "AFFINE",
+                ["y", "x"],
+                ["z", "y", "x"],
+                affine=((0.0, 0.0, 200.0), (1.0, 0.0, 10.0), (0.0, 1.0, 20.0)),
+            ),
+        )
+        graph = SimpleNamespace(transformations=[edge])
+        assert np.allclose(
+            section.transform_points_to(atlas, [[3.0, 4.0], [5.0, 6.0]], graph=graph),
+            [[200.0, 13.0, 24.0], [200.0, 15.0, 26.0]],
+        )
+        with pytest.raises(ValueError, match="No composable"):
+            atlas.path_to(section, graph=graph)
 
     def test_an_axis_passed_through_is_converted_between_its_two_units(self) -> None:
         def with_units(id: str, unit: str) -> CoordinateSystem:

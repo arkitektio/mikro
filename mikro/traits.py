@@ -13,10 +13,11 @@ If you want to add your own traits to the graphql type, you can do so by adding 
 
 from __future__ import annotations
 
+import heapq
 import os
 import shutil
 import weakref
-from collections import OrderedDict, deque
+from collections import OrderedDict
 from collections.abc import Callable, Generator, Hashable, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -123,6 +124,7 @@ if TYPE_CHECKING:
         NetworkLens,
         PhysicalAxisInput,
         PlacementValidity,
+        RegionInput,
         Scene,
         ScenePolicyInput,
         SegmentationKind,
@@ -3362,29 +3364,60 @@ def _step_matrix(step: object, ndim_in: int | None) -> NDArray[np.float64]:
     )
 
 
+#: How known a map is, weakest first; the server ranks paths by the same order.
+_VALIDITY_RANK = {"UNKNOWN": 0, "INFERRED": 1, "MANUAL": 2, "VALIDATED": 3}
+
+
+def region_pins(within: Sequence[Any] | None) -> dict[str, int]:
+    """Regions a point stands inside, keyed as the server keys them (`within`)."""
+    pins: dict[str, int] = {}
+    for region in within or ():
+        if getattr(region, "annotation", None) is not None:
+            pins[f"@annotation:{region.annotation}"] = 1
+        else:
+            pins[f"@mask:{region.mask}"] = int(region.label)
+    return pins
+
+
+def _admits(t: object, at: Mapping[str, int]) -> bool:
+    """Whether a walk standing at `at` may cross `t`: the server's `selector_admits`."""
+    region = getattr(t, "region", None)
+    if region is not None:
+        if region.annotation is not None:
+            return at.get(f"@annotation:{region.annotation}") == 1
+        return at.get(f"@mask:{region.mask}") == region.label
+    selector = getattr(t, "selector", None)
+    if selector is None:
+        return True
+    return at.get(selector.axis) == selector.index
+
+
 def _bfs_path(
     transformations: Sequence[object],
     start_id: str,
     target_id: str,
+    *,
+    at: Mapping[str, int] | None = None,
 ) -> list[PathStep]:
-    """Find the shortest composable path between two coordinate systems.
+    """The best composable path between two coordinate systems, as the server picks it.
 
-    Edges are walked forward (input -> output) and backward (output -> input,
-    flagged inverted). Only composable kinds are walkable: those with a
-    closed-form matrix -- a SEQUENCE among them when every one of its steps has
-    one -- and BY_DIMENSION, which composes by axis name.
+    Best is the widest path: the one whose weakest edge is most known (validity), then the
+    fewest hops. Edges are walked forward and, where invertible, backward (flagged inverted).
+    Only composable kinds are walkable: those with a closed-form matrix -- a SEQUENCE among
+    them when every one of its steps has one -- and BY_DIMENSION, which composes by axis name.
 
-    The graph query returns a heterogeneous union, and a kind this client does
-    not model comes back as a fieldless catch-all that carries no trait — hence
-    `object` here, and the narrowing below. Such an edge is not walkable for the
-    same reason a key is not (a BY_DIMENSION whose FIELD part dereferences a
-    mask's ids): nothing about it yields a position. A placing FIELD part is
-    walked forwards only, the axes its array gives left out of the composed map,
-    and so is a part that changes rank.
+    A scoped edge (a per-index selector, or a region) is crossed only when `at` says the walk
+    stands there; without it there is no single answer. A kind this client does not model
+    comes back as a fieldless catch-all with no trait and is not walkable, nor is a key (a
+    FIELD part that dereferences a mask's ids). A placing FIELD part, and a part that changes
+    rank, are walked forwards only.
     """
+    pins = at or {}
     adjacency: dict[str, list[tuple[PathStep, str]]] = {}
     for t in transformations:
         if not isinstance(t, TransformationTrait):
+            continue
+        if not _admits(t, pins):
             continue
         kind = _normalize_kind(get_attributes_or_error(t, "kind"))
         if kind not in COMPOSABLE_KINDS:
@@ -3413,28 +3446,38 @@ def _bfs_path(
     if start_id == target_id:
         return []
 
-    queue = deque([start_id])
+    def rank(step: PathStep) -> int:
+        return _VALIDITY_RANK.get(
+            enum_value(getattr(step.transformation, "validity", None)) or "MANUAL", 2
+        )
+
+    # Dijkstra on (-weakest validity, hops): both keys only worsen along a path.
+    best: dict[str, tuple[int, int]] = {start_id: (-4, 0)}
     predecessor: dict[str, tuple[str, PathStep]] = {}
-    visited = {start_id}
-    while queue:
-        node = queue.popleft()
+    heap: list[tuple[int, int, str]] = [(-4, 0, start_id)]
+    done: set[str] = set()
+    while heap:
+        width, hops, node = heapq.heappop(heap)
+        if node in done:
+            continue
+        done.add(node)
+        if node == target_id:
+            path: list[PathStep] = []
+            current = node
+            while current != start_id:
+                current, prev_step = predecessor[current]
+                path.append(prev_step)
+            return list(reversed(path))
         for step, neighbor in adjacency.get(node, []):
-            if neighbor in visited:
-                continue
-            visited.add(neighbor)
-            predecessor[neighbor] = (node, step)
-            if neighbor == target_id:
-                path: list[PathStep] = []
-                current = neighbor
-                while current != start_id:
-                    current, prev_step = predecessor[current]
-                    path.append(prev_step)
-                return list(reversed(path))
-            queue.append(neighbor)
+            key = (max(width, -rank(step)), hops + 1)
+            if neighbor not in best or key < best[neighbor]:
+                best[neighbor] = key
+                predecessor[neighbor] = (node, step)
+                heapq.heappush(heap, (*key, neighbor))
 
     raise ValueError(
         f"No composable transformation path from coordinate system {start_id} to "
-        f"{target_id}. Reachable systems: {sorted(visited)}"
+        f"{target_id}. Reachable systems: {sorted(done)}"
     )
 
 
@@ -4092,12 +4135,16 @@ class CoordinateSystemTrait:
         max_depth: int | None = None,
         graph: GetCoordinateGraphQueryCoordinateGraph | None = None,
         mikro: Mikro | None = None,
+        at: Mapping[str, int] | None = None,
+        within: Sequence[RegionInput] | None = None,
     ) -> list[PathStep]:
-        """The shortest composable path of transformation edges to `other`.
+        """The best composable path of transformation edges to `other`.
 
         Fetches the coordinate graph (or uses a pre-fetched `graph`) and walks
-        it client-side; edges traversed against their stored direction are
-        flagged inverted. Empty when `other` is this system.
+        it client-side, picking the path the server would; edges traversed
+        against their stored direction are flagged inverted. Empty when `other`
+        is this system. A per-index or region-bounded edge is crossed only when
+        `at` (``{"c": 2}``) or `within` (the regions the points lie in) says so.
         """
         my_id = str(get_attributes_or_error(self, "id"))
         other_id = str(
@@ -4107,7 +4154,8 @@ class CoordinateSystemTrait:
             return []
         if graph is None:
             graph = self.graph(max_depth=max_depth, mikro=mikro)
-        return _bfs_path(graph.transformations, my_id, other_id)
+        pins = {**(at or {}), **region_pins(within)}
+        return _bfs_path(graph.transformations, my_id, other_id, at=pins)
 
     def axis_map_to(
         self,
@@ -4116,6 +4164,8 @@ class CoordinateSystemTrait:
         max_depth: int | None = None,
         graph: GetCoordinateGraphQueryCoordinateGraph | None = None,
         mikro: Mikro | None = None,
+        at: Mapping[str, int] | None = None,
+        within: Sequence[RegionInput] | None = None,
     ) -> AxisMap:
         """The path to `other` composed into one map, keyed by axis name.
 
@@ -4123,7 +4173,9 @@ class CoordinateSystemTrait:
         scene's drawing space, which relate systems of different rank, and then
         states only some of `other`'s axes. The map names the ones it states.
         """
-        steps = self.path_to(other, max_depth=max_depth, graph=graph, mikro=mikro)
+        steps = self.path_to(
+            other, max_depth=max_depth, graph=graph, mikro=mikro, at=at, within=within
+        )
         return _compose_axis_maps(steps, self.axis_names)
 
     def matrix_to(
@@ -4133,6 +4185,8 @@ class CoordinateSystemTrait:
         max_depth: int | None = None,
         graph: GetCoordinateGraphQueryCoordinateGraph | None = None,
         mikro: Mikro | None = None,
+        at: Mapping[str, int] | None = None,
+        within: Sequence[RegionInput] | None = None,
     ) -> NDArray[np.float64]:
         """The composed homogeneous matrix mapping points of this system into
         `other`, found via the coordinate graph.
@@ -4140,7 +4194,9 @@ class CoordinateSystemTrait:
         Raises when the path leaves an axis of `other` unstated, since a matrix
         has no way to say so; `axis_map_to` is the question to ask then.
         """
-        steps = self.path_to(other, max_depth=max_depth, graph=graph, mikro=mikro)
+        steps = self.path_to(
+            other, max_depth=max_depth, graph=graph, mikro=mikro, at=at, within=within
+        )
         if not steps:
             return np.eye(self.ndim + 1)
         composed = _compose_axis_maps(steps, self.axis_names)
@@ -4167,6 +4223,8 @@ class CoordinateSystemTrait:
         max_depth: int | None = None,
         graph: GetCoordinateGraphQueryCoordinateGraph | None = None,
         mikro: Mikro | None = None,
+        at: Mapping[str, int] | None = None,
+        within: Sequence[RegionInput] | None = None,
     ) -> NDArray[np.float64]:
         """Map points given in this system's axis order into `other`.
 
@@ -4178,8 +4236,15 @@ class CoordinateSystemTrait:
         """
         if axes is None:
             matrix = self.matrix_to(
-                other, max_depth=max_depth, graph=graph, mikro=mikro
+                other,
+                max_depth=max_depth,
+                graph=graph,
+                mikro=mikro,
+                at=at,
+                within=within,
             )
             return _apply_homogeneous(matrix, points)
-        mapped = self.axis_map_to(other, max_depth=max_depth, graph=graph, mikro=mikro)
+        mapped = self.axis_map_to(
+            other, max_depth=max_depth, graph=graph, mikro=mikro, at=at, within=within
+        )
         return mapped.apply(points, output_axes=axes)

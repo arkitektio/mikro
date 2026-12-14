@@ -28,6 +28,18 @@ fragment Transformation on Transformation {
   version
   # Who it keeps, from its ends' owners: WITHIN, NORMALIZING, ACROSS, UNKNOWN, ...
   frameRelation
+  validity
+  # Where it holds: one index (a per-channel correction) or one region (a section on a
+  # slide). A path crosses a scoped edge only when it stands there.
+  selector {
+    axis
+    index
+  }
+  region {
+    annotation
+    mask
+    label
+  }
   input {
     ...CoordinateSystem
   }
