@@ -2902,6 +2902,8 @@ class CreateProtocolInput(BaseModel):
     parameters: tuple['ParameterInput', ...] | None = None
     action: str | None = None
     symbol: str | None = None
+    setup_need: 'SetupNeedInput | None' = Field(validation_alias=AliasChoices('setup_need', 'setupNeed'), serialization_alias='setupNeed', default=None)
+    duration_minutes: float | None = Field(validation_alias=AliasChoices('duration_minutes', 'durationMinutes'), serialization_alias='durationMinutes', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateRgbLayerInput(BaseModel):
@@ -5103,6 +5105,12 @@ class SetupFilter(BaseModel):
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class SetupNeedInput(BaseModel):
+    """The setup a protocol runs on: any one of `setups`, or of a setup of one of `categories`; both empty, any setup"""
+    setups: tuple[ID, ...] | None = None
+    categories: tuple[str, ...] | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class ShapeLabelInput(BaseModel):
     """One shape and the label value it became"""
     annotation: ID = Field(description='The shape, of the collection the entry names')
@@ -5585,6 +5593,10 @@ class UpdateProtocolInput(BaseModel):
     action: str | None = None
     change: str | None = None
     symbol: str | None = None
+    setup_need: SetupNeedInput | None = Field(validation_alias=AliasChoices('setup_need', 'setupNeed'), serialization_alias='setupNeed', default=None)
+    needs_no_setup: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('needs_no_setup', 'needsNoSetup'), serialization_alias='needsNoSetup', default=None)
+    'Default: False'
+    duration_minutes: float | None = Field(validation_alias=AliasChoices('duration_minutes', 'durationMinutes'), serialization_alias='durationMinutes', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateSceneInput(BaseModel):
@@ -24160,7 +24172,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteClassMentionMutation, variables, task=task).delete_class_mention
 
-    async def acreate_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    async def acreate_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, setup_need: SetupNeedInput | None | UnsetType=UNSET, duration_minutes: float | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """CreateProtocol 
 
 Create a protocol, or a new version of one
@@ -24173,6 +24185,8 @@ Args:
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     symbol: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    setup_need: The setup a protocol runs on: any one of `setups`, or of a setup of one of `categories`; both empty, any setup
+    duration_minutes: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -24193,10 +24207,14 @@ Returns:
             _input['action'] = action
         if symbol is not UNSET:
             _input['symbol'] = symbol
+        if setup_need is not UNSET:
+            _input['setupNeed'] = setup_need
+        if duration_minutes is not UNSET:
+            _input['durationMinutes'] = duration_minutes
         variables['input'] = _input
         return (await self.aexecute(CreateProtocolMutation, variables, task=task)).create_protocol
 
-    def create_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    def create_protocol(self, name: str, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, setup_need: SetupNeedInput | None | UnsetType=UNSET, duration_minutes: float | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """CreateProtocol 
 
 Create a protocol, or a new version of one
@@ -24209,6 +24227,8 @@ Args:
     parameters: A parameter or attribute (a column): its key, type, how it reads, and what a value may be (required) (list)
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     symbol: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    setup_need: The setup a protocol runs on: any one of `setups`, or of a setup of one of `categories`; both empty, any setup
+    duration_minutes: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -24229,6 +24249,10 @@ Returns:
             _input['action'] = action
         if symbol is not UNSET:
             _input['symbol'] = symbol
+        if setup_need is not UNSET:
+            _input['setupNeed'] = setup_need
+        if duration_minutes is not UNSET:
+            _input['durationMinutes'] = duration_minutes
         variables['input'] = _input
         return self.execute(CreateProtocolMutation, variables, task=task).create_protocol
 
@@ -24800,7 +24824,7 @@ Returns:
         variables['input'] = _input
         return self.execute(UpdateEntityKindMutation, variables, task=task).update_entity_kind
 
-    async def aupdate_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    async def aupdate_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, setup_need: SetupNeedInput | None | UnsetType=UNSET, needs_no_setup: bool | UnsetType=UNSET, duration_minutes: float | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """UpdateProtocol 
 
 Edit a protocol; the save is its next version, and recorded events keep theirs
@@ -24815,6 +24839,9 @@ Args:
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     symbol: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    setup_need: The setup a protocol runs on: any one of `setups`, or of a setup of one of `categories`; both empty, any setup
+    needs_no_setup: The `Boolean` scalar type represents `true` or `false`. (required)
+    duration_minutes: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -24839,10 +24866,16 @@ Returns:
             _input['change'] = change
         if symbol is not UNSET:
             _input['symbol'] = symbol
+        if setup_need is not UNSET:
+            _input['setupNeed'] = setup_need
+        if needs_no_setup is not UNSET:
+            _input['needsNoSetup'] = needs_no_setup
+        if duration_minutes is not UNSET:
+            _input['durationMinutes'] = duration_minutes
         variables['input'] = _input
         return (await self.aexecute(UpdateProtocolMutation, variables, task=task)).update_protocol
 
-    def update_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
+    def update_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, setup_need: SetupNeedInput | None | UnsetType=UNSET, needs_no_setup: bool | UnsetType=UNSET, duration_minutes: float | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:
         """UpdateProtocol 
 
 Edit a protocol; the save is its next version, and recorded events keep theirs
@@ -24857,6 +24890,9 @@ Args:
     action: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     change: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     symbol: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    setup_need: The setup a protocol runs on: any one of `setups`, or of a setup of one of `categories`; both empty, any setup
+    needs_no_setup: The `Boolean` scalar type represents `true` or `false`. (required)
+    duration_minutes: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -24881,6 +24917,12 @@ Returns:
             _input['change'] = change
         if symbol is not UNSET:
             _input['symbol'] = symbol
+        if setup_need is not UNSET:
+            _input['setupNeed'] = setup_need
+        if needs_no_setup is not UNSET:
+            _input['needsNoSetup'] = needs_no_setup
+        if duration_minutes is not UNSET:
+            _input['durationMinutes'] = duration_minutes
         variables['input'] = _input
         return self.execute(UpdateProtocolMutation, variables, task=task).update_protocol
 

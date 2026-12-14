@@ -2860,6 +2860,36 @@ input BoundingBoxInput {
 }
 
 """
+What keeps a setup busy: a PLAN booked on it, an EVENT recorded on it, or a BLOCK
+"""
+enum BusyKind {
+  PLAN
+  EVENT
+  BLOCK
+}
+
+"""A time a setup is taken, and by what"""
+type BusyTime {
+  start: DateTime!
+
+  """Its end; one without, its protocol's duration (else an hour) later"""
+  end: DateTime!
+  kind: BusyKind!
+
+  """(PLAN) the plan"""
+  plan: PlannedEvent
+
+  """(EVENT) the event"""
+  event: Event
+
+  """(BLOCK) the block"""
+  block: SetupBlock
+
+  """A plan or event of a protocol hidden from you: taken, not said by what"""
+  hidden: Boolean!
+}
+
+"""
 The fields a BY_DIMENSION member of TransformInput reads. Published for codegen; the wire type is the flat TransformInput
 """
 input ByDimensionTransformInput @unionElementOf(union: "TransformInput", discriminator: "kind", key: "BY_DIMENSION") {
@@ -3706,6 +3736,11 @@ Input for clearing a scene: delete every layer, keep the scene and everything it
 input ClearSceneInput {
   """The ID of the scene to clear"""
   id: ID!
+}
+
+"""Make a setup bookable at any time again"""
+input ClearSetupHoursInput {
+  setup: ID!
 }
 
 """
@@ -5467,6 +5502,8 @@ input CreateProtocolInput {
   parameters: [ParameterInput!] = null
   action: String = null
   symbol: String = null
+  setupNeed: SetupNeedInput = null
+  durationMinutes: Float = null
 }
 
 """
@@ -5588,6 +5625,16 @@ input CreateSeriesChartLayerInput {
   chart: ID!
   lens: ID!
   valueColumn: String = null
+}
+
+"""
+Block a setup for a time: maintenance, a service visit, another facility's booking
+"""
+input CreateSetupBlockInput {
+  setup: ID!
+  start: DateTime!
+  end: DateTime!
+  reason: String = null
 }
 
 """Input for a setup: a name, and the instruments that are its revisions"""
@@ -6431,6 +6478,11 @@ input DeleteSceneSnapshotInput {
 
 """Delete a schedule; plans made from it stay"""
 input DeleteScheduleTemplateInput {
+  id: ID!
+}
+
+"""Unblock a setup"""
+input DeleteSetupBlockInput {
   id: ID!
 }
 
@@ -15393,6 +15445,22 @@ type Mutation {
   """
   mergeSetups(input: MergeSetupsInput!): Setup! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
+  """
+  Set when a setup can be booked: weekly hours on its own clock, in an IANA zone
+  """
+  setSetupHours(input: SetSetupHoursInput!): Setup! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Drop a setup's hours: it can be booked at any time"""
+  clearSetupHours(input: ClearSetupHoursInput!): Setup! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Block a setup for a time: maintenance, a service visit, another facility's booking. Plans booked then are warned, not refused
+  """
+  createSetupBlock(input: CreateSetupBlockInput!): SetupBlock! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Take a setup's block away"""
+  deleteSetupBlock(input: DeleteSetupBlockInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
+
   """Delete a setup. Its instruments stay, ungrouped"""
   deleteSetup(input: DeleteSetupInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
@@ -17777,9 +17845,22 @@ type PlannedEvent @key(fields: "id", resolvable: true) {
   overdue: Boolean!
 
   """
-  Other open plans booked on its setup at an overlapping time (one without an end books an hour): a warning, not a refusal
+  Other open plans booked on its setup at an overlapping time (one without an end books its protocol's duration, else an hour): a warning, not a refusal
   """
   conflicts: [PlannedEvent!]!
+
+  """
+  Its setup's blocks while it is booked (maintenance, another facility's booking): a warning, not a refusal
+  """
+  blockedBy: [SetupBlock!]!
+
+  """
+  Booked on its setup at a time the setup is not open: a warning, not a refusal
+  """
+  outsideHours: Boolean!
+
+  """Still to do, its protocol runs on a setup, and none is booked yet"""
+  needsSetup: Boolean!
 
   """The open plans that follow it"""
   followers: [PlannedEvent!]!
@@ -18548,6 +18629,19 @@ type Protocol @key(fields: "id", resolvable: true) @identified(by: "@mikro/proto
   """The parameters each event carries"""
   parameters: [Parameter!]!
 
+  """
+  The setup it runs on: a plan of it books one of these. Null: it needs none
+  """
+  setupNeed: SetupNeed
+
+  """How long it takes: what a plan of it books"""
+  durationMinutes: Float
+
+  """
+  The setups it can be planned on: those its setup need admits. Empty when it needs none
+  """
+  suitableSetups: [Setup!]!
+
   """Every picture any of its versions showed: kept while the protocol is"""
   media: [MediaStore!]!
 
@@ -18656,6 +18750,12 @@ type ProtocolVersion {
   action: String
   roles: [ProtocolRole!]!
   parameters: [Parameter!]!
+
+  """The setup it ran on"""
+  setupNeed: SetupNeed
+
+  """How long it took"""
+  durationMinutes: Float
 
   """The pictures its document shows (`media` of its `img` nodes), in order"""
   media: [MediaStore!]!
@@ -19108,6 +19208,11 @@ type Query {
   Get statistics about grids: counts and time-bucketed series over the grids of the current organization
   """
   gridsStats(filters: GridFilter = null): GridStats! @auth(required_scopes: ["mikro_read"])
+
+  """
+  A setup's calendar from `start` to `end` (at most 92 days): when it is open, what takes it (plans, recorded events, blocks), and the free windows of at least `minimumMinutes`
+  """
+  setupSchedule(setup: ID!, start: DateTime!, end: DateTime!, minimumMinutes: Float = null): SetupSchedule! @auth(required_scopes: ["mikro_read"])
 
   """
   The kinds a place (a dataset, a shape) may be a thing of, best first: what it is now, kinds linked lately from places like it, kinds of things made around its acquisition
@@ -21547,6 +21652,15 @@ input SetReferenceInput {
   reference: String!
 }
 
+"""
+When a setup can be booked: weekly hours on its own clock, replacing the ones it had
+"""
+input SetSetupHoursInput {
+  setup: ID!
+  timezone: String!
+  weekly: [SetupOpeningInput!]!
+}
+
 """One named device setting, exactly one value slot filled"""
 type Setting {
   name: String!
@@ -21585,6 +21699,12 @@ type Setup @key(fields: "id", resolvable: true) {
   """When it was made"""
   createdAt: DateTime!
 
+  """When it can be booked. Null: always"""
+  hours: SetupHours
+
+  """Its blocks ending after `after` (now, left out), soonest first"""
+  blocks(after: DateTime = null): [SetupBlock!]!
+
   """
   Its instruments, oldest revision first: by when their datasets were first acquired, else by when they were stored
   """
@@ -21600,6 +21720,17 @@ type Setup @key(fields: "id", resolvable: true) {
   datasetCount: Int!
 }
 
+"""
+A time a setup cannot be booked: maintenance, a service visit, another facility's booking
+"""
+type SetupBlock @key(fields: "id", resolvable: true) {
+  id: ID!
+  start: DateTime!
+  end: DateTime!
+  reason: String
+  createdAt: DateTime!
+}
+
 input SetupFilter {
   """Filter by list of IDs"""
   ids: [ID!]
@@ -21612,10 +21743,77 @@ input SetupFilter {
   search: String
 }
 
+"""When a setup can be booked: weekly hours in its time zone"""
+type SetupHours {
+  """The IANA zone its hours are read in"""
+  timezone: String!
+
+  """Its openings, by weekday; a day with none is closed"""
+  weekly: [SetupOpening!]!
+}
+
+"""
+The setup a protocol runs on: any one of `setups`, or a setup of one of `categories`; both empty, any setup
+"""
+type SetupNeed {
+  """Setup categories it runs on"""
+  categories: [String!]!
+
+  """The setups it names"""
+  setups: [Setup!]!
+}
+
+"""
+The setup a protocol runs on: any one of `setups`, or of a setup of one of `categories`; both empty, any setup
+"""
+input SetupNeedInput {
+  setups: [ID!] = null
+  categories: [String!] = null
+}
+
+"""Hours a setup is open on one weekday, on its own wall clock"""
+type SetupOpening {
+  """0 (Monday) to 6 (Sunday)"""
+  weekday: Int!
+
+  """'HH:MM'"""
+  opens: String!
+
+  """'HH:MM'; '00:00' is midnight"""
+  closes: String!
+}
+
+"""Hours a setup is open on one weekday"""
+input SetupOpeningInput {
+  weekday: Int!
+  opens: String!
+  closes: String!
+}
+
 input SetupOrder @oneOf {
   createdAt: Ordering
   name: Ordering
   id: Ordering
+}
+
+"""
+A setup's calendar between two times: when it is open, what takes it, what is left
+"""
+type SetupSchedule {
+  setup: Setup!
+
+  """
+  When it is open: its weekly hours on its own clock; all of it without hours
+  """
+  open: [TimeWindow!]!
+
+  """What takes it, soonest first"""
+  busy: [BusyTime!]!
+
+  """
+  Open and not taken: where a plan fits, each window at least the asked minimum
+  """
+  free: [TimeWindow!]!
 }
 
 """One shape and the label value it became"""
@@ -23448,6 +23646,12 @@ type TimeBucket {
   sum: Float
 }
 
+"""A stretch of time"""
+type TimeWindow {
+  start: DateTime!
+  end: DateTime!
+}
+
 """
 A layer that reads an array along one axis. Its lens leaves one metric axis free -- `alongAxis`, laid along the chart -- and optionally one enumerating axis, `seriesAxis`, drawn as one line per position. Whether it is drawn as a line, markers, both or steps is `mark`
 """
@@ -24848,6 +25052,9 @@ input UpdateProtocolInput {
   action: String = null
   change: String = null
   symbol: String = null
+  setupNeed: SetupNeedInput = null
+  needsNoSetup: Boolean! = false
+  durationMinutes: Float = null
 }
 
 """Relabel a relation type or change what it may point to (curators)"""
@@ -25512,7 +25719,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!
