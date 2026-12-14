@@ -24,6 +24,13 @@ mutation ClearScene($input: ClearSceneInput!) {
   }
 }
 
+# Restacks a scene: every layer once, back to front.
+mutation ReorderLayers($input: ReorderLayersInput!) {
+  reorderLayers(input: $input) {
+    ...Scene
+  }
+}
+
 mutation DeleteScene($input: DeleteSceneInput!) {
   deleteScene(input: $input)
 }

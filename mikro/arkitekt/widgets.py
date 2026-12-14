@@ -69,6 +69,28 @@ query SearchRelatedAnnotations(
 """
 
 
+_MEASURED_WITH = """
+query SearchLensesMeasuredWith(
+  $search: String
+  $values: [ID!]
+  $requires: [DescriptorConstraintInput!]
+  $%(argument)s: ID
+  $limit: Int
+  $offset: Int = 0
+) {
+  options: lenses(
+    filters: { kind: ARRAY, search: $search, ids: $values, requires: $requires, measuredWith: $%(argument)s }
+    pagination: { limit: $limit, offset: $offset }
+  ) {
+    value: id
+    label: title
+    description: detail
+    group: origin
+  }
+}
+"""
+
+
 def _checked(widget: str, argument: str) -> str:
     if not _NAME.match(argument) or argument in RESERVED_SEARCH_VARIABLES:
         raise ValueError(
@@ -130,3 +152,17 @@ def annotations_related_to(
     return StructurePicker(
         related_annotations_query(argument, relation), "mikro", [argument]
     )
+
+
+def measured_with_query(argument: str) -> str:
+    """The query behind :func:`measured_with`."""
+    return _MEASURED_WITH % {"argument": _checked("measured_with", argument)}
+
+
+def measured_with(argument: str) -> AssignWidgetInput:
+    """A lens argument picked after the lens argument `argument`: the data that measured the
+    same specimen in the same session, such as the other contrasts of one MRI session.
+
+    Until `argument` is chosen every lens the type accepts is offered.
+    """
+    return StructurePicker(measured_with_query(argument), "mikro", [argument])

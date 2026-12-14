@@ -2022,6 +2022,7 @@ class AtlasFilter(BaseModel):
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     id: ID | None = None
     reference: 'StrFilterLookup | None' = None
+    key: 'StrFilterLookup | None' = None
     and_: 'AtlasFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
     or_: 'AtlasFilter | None' = Field(validation_alias=AliasChoices('or_', 'OR'), serialization_alias='OR', default=None)
     not_: 'AtlasFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
@@ -2490,6 +2491,7 @@ class CreateAtlasInput(BaseModel):
     source: str | None = None
     reference: str | None = None
     species: ID | None = Field(default=None, description='The kind of specimen it maps (Mouse); an entity finds its atlas up its part_of chain')
+    key: str | None = Field(default=None, description='Which atlas it is, the same in every deployment (`allen_mouse`): `@mikro/atlas`. Default: the name a URI reference carries (`brainglobe:allen_mouse/v1.2`: `allen_mouse`)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateCellsGridLayerInput(BaseModel):
@@ -2660,6 +2662,8 @@ class CreateInstanceMentionInput(BaseModel):
     measurement: ID | None = Field(default=None, description="(MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)")
     feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)')
     'Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)\nDefault: general'
+    place: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='(MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays')
+    '(MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays\nDefault: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateIntensityLayerInput(BaseModel):
@@ -3515,6 +3519,9 @@ class EntityFilter(BaseModel):
     measured: bool | None = Field(default=None, description='True: only entities measured, themselves or a part of them (a mouse whose slice was imaged). False: only those never measured')
     measured_after: datetime | None = Field(validation_alias=AliasChoices('measured_after', 'measuredAfter'), serialization_alias='measuredAfter', default=None, description='Only entities measured (themselves or a part) by a measurement that started at or after this; with `measuredBefore`, inside both')
     measured_before: datetime | None = Field(validation_alias=AliasChoices('measured_before', 'measuredBefore'), serialization_alias='measuredBefore', default=None, description='Only entities measured (themselves or a part) by a measurement that started at or before this')
+    used: bool | None = Field(default=None, description='True: only entities that took part in an event (any role; a lot applied, a mouse perfused). False: only those that never did')
+    used_after: datetime | None = Field(validation_alias=AliasChoices('used_after', 'usedAfter'), serialization_alias='usedAfter', default=None, description='Only entities that took part in an event started at or after this (active lots: the last 90 days); with `usedBefore`, inside both')
+    used_before: datetime | None = Field(validation_alias=AliasChoices('used_before', 'usedBefore'), serialization_alias='usedBefore', default=None, description='Only entities that took part in an event started at or before this')
     in_group: 'InGroupInput | None' = Field(validation_alias=AliasChoices('in_group', 'inGroup'), serialization_alias='inGroup', default=None, description="Only the subjects a project's group sorted in")
     has: tuple['HasAttributeInput', ...] | None = Field(default=None, description='Only entities holding each of these attribute values')
     expires_before: date | None = Field(validation_alias=AliasChoices('expires_before', 'expiresBefore'), serialization_alias='expiresBefore', default=None, description='Only entities expiring on or before this date (their kind EXPIRES, on one day or each its own): the lots to use up or reorder')
@@ -3571,6 +3578,7 @@ class EntityKindFilter(BaseModel):
     not_: 'EntityKindFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+    having: EntityFilter | None = Field(default=None, description='Only kinds with at least one entity this entity filter admits: kinds measured last month are `{measuredAfter: ...}`')
     search: str | None = Field(default=None, description='Search key and label (case-insensitive substring)')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only kinds of these categories')
     carries: ID | None = Field(default=None, description='Only kinds carrying this kind (its id): it, or bearing it through any chain of BEARS -- every conjugate with Alexa 488 on it')
@@ -3606,6 +3614,7 @@ class EventFilter(BaseModel):
     search: str | None = Field(default=None, description="Search its name and its protocol's (case-insensitive substring)")
     after: datetime | None = Field(default=None, description='Only events that started at or after this')
     before: datetime | None = Field(default=None, description='Only events that started at or before this')
+    kind: ID | None = Field(default=None, description="Only events an entity of this kind took part in, in any role (a kind's recent uses: with `ordering: [{start: DESC}]`)")
     protocol: ID | None = Field(default=None, description='Only events of this protocol, whichever version they followed')
     protocol_version: ID | None = Field(validation_alias=AliasChoices('protocol_version', 'protocolVersion'), serialization_alias='protocolVersion', default=None, description='Only events that followed this version (a `ProtocolVersion` id)')
     entity: ID | None = Field(default=None, description='Only events this entity took part in, and measurements of it or anything it is made of')
@@ -4034,6 +4043,7 @@ class LensFilter(BaseModel):
     table_spec: tuple[TableDatasetSpec, ...] | None = Field(validation_alias=AliasChoices('table_spec', 'tableSpec'), serialization_alias='tableSpec', default=None, description="Filter to the table lenses whose selection satisfies every one of these specs, e.g. [POINTS_2D, TRACKED]. The spec is the selection's: a coordinate column a window pins to one value (min == max) does not count, so one frame of a tracking table does not match [TIMED]")
     sparse_spec: tuple[SparseDatasetSpec, ...] | None = Field(validation_alias=AliasChoices('sparse_spec', 'sparseSpec'), serialization_alias='sparseSpec', default=None, description='Filter to the sparse lenses whose selection satisfies every one of these specs, e.g. [SLICE] for the lenses a SPARSE colour or filter picker entry accepts. An axis a window pins to one position does not count')
     dataset: ID | None = Field(default=None, description='Filter to the array lenses over this dataset')
+    measured_with: ID | None = Field(validation_alias=AliasChoices('measured_with', 'measuredWith'), serialization_alias='measuredWith', default=None, description="Filter to the array lenses over data that measured the same specimen in the same session (MEASUREMENT event) as this lens' dataset: the other contrasts of one MRI session. Nothing when that dataset measured nothing")
     table_dataset: ID | None = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset', default=None, description='Filter to the lenses over this table dataset')
     sparse_dataset: ID | None = Field(validation_alias=AliasChoices('sparse_dataset', 'sparseDataset'), serialization_alias='sparseDataset', default=None, description='Filter to the lenses over this sparse dataset')
     mesh_collection: ID | None = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection', default=None, description='Filter to the lenses over this mesh collection')
@@ -4632,6 +4642,7 @@ class ProtocolFilter(BaseModel):
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     uses: KindCategory | None = Field(default=None, description='Only protocols with a role admitting kinds of this category (REAGENT: those using reagents)')
+    kind: ID | None = Field(default=None, description='Only protocols whose current version has a role naming this kind ("Used in" on a kind\'s page); the implicit `applied` role names none')
     playable_by: ID | None = Field(validation_alias=AliasChoices('playable_by', 'playableBy'), serialization_alias='playableBy', default=None, description='Only protocols this entity can take part in: a declared role (IN or THROUGH) admits its kind; the implicit `applied` role counts for REAGENT kinds')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -4724,6 +4735,12 @@ class RelatesInput(BaseModel):
 class RemoveAtlasVolumeInput(BaseModel):
     """Remove a volume from its atlas; the dataset stays"""
     id: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ReorderLayersInput(BaseModel):
+    """Input for restacking a scene: its layers in their new back-to-front order"""
+    scene: ID = Field(description='The ID of the scene whose layers to reorder')
+    layers: tuple[ID, ...] = Field(description='Every layer of the scene, once each, back to front')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RequestBigFileAccessInput(BaseModel):
@@ -5312,6 +5329,7 @@ class UpdateAtlasInput(BaseModel):
     """Rename or redescribe an atlas, or say which species it maps"""
     id: ID
     name: str | None = None
+    key: str | None = Field(default=None, description='Which atlas it is, the same in every deployment')
     version: str | None = None
     description: str | None = None
     source: str | None = None
@@ -7123,7 +7141,7 @@ class InstanceMention(MikroFetchable, BaseModel):
     label: int | None = Field(default=None)
     scalar: InstanceMentionScalar | None = Field(default=None)
     measurement: InstanceMentionMeasurement | None = Field(default=None)
-    '(MEASURES) The measurement that acquired the data; null when never recorded'
+    'The measurement that acquired the data: (MEASURES) its own; (MARKS) that of the data under the shape or mask label (the images a shape OVERLAPS), the latest when several. Null when never recorded'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
@@ -14514,6 +14532,19 @@ class ClearSceneMutation(BaseModel):
         """Meta class for ClearScene """
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Scene on Scene {\n  descriptors\n  name\n  id\n  preferredView\n  backgroundColor\n  worldCoordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  __typename\n}\n\nmutation ClearScene($input: ClearSceneInput!) {\n  clearScene(input: $input) {\n    ...Scene\n    __typename\n  }\n}'
 
+class ReorderLayersMutation(BaseModel):
+    """ Restacks a scene: every layer once, back to front."""
+    reorder_layers: Scene = Field(alias='reorderLayers')
+    "Restack a scene's layers: pass all of them, back to front, and each one's `order` becomes its position. A list that misses a layer or names another scene's is refused"
+
+    class Arguments(BaseModel):
+        """Arguments for ReorderLayers """
+        input: ReorderLayersInput
+
+    class Meta:
+        """Meta class for ReorderLayers """
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Scene on Scene {\n  descriptors\n  name\n  id\n  preferredView\n  backgroundColor\n  worldCoordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  __typename\n}\n\nmutation ReorderLayers($input: ReorderLayersInput!) {\n  reorderLayers(input: $input) {\n    ...Scene\n    __typename\n  }\n}'
+
 class DeleteSceneMutation(BaseModel):
     """No documentation found for this operation."""
     delete_scene: ID = Field(alias='deleteScene')
@@ -17165,7 +17196,7 @@ class MarkingOptionsQuery(BaseModel):
 class SubjectsQuery(BaseModel):
     """ What data is about, through what it was made from: nearest first."""
     subjects: tuple[Subject, ...]
-    "What some data is about, through what it was made from: the MEASURES mentions of `start` and of every container `up` hops up its lineage, nearest first, each with `depth` and the container it was said of (`via`). A mask, a table or a crop says nothing of its own and answers with its image's; a shape answers with what the image under its collection measures. Computed on every read; nothing is stored"
+    "What some data is about, through what it was made from: the MEASURES mentions of `start` and of every container `up` hops up its lineage, nearest first, each with `depth` and the container it was said of (`via`). A mask, a table or a crop says nothing of its own and answers with its image's; a shape (or a collection, by its newest shapes) answers with what the images it OVERLAPS measure, one hop up, wherever both are registered. Computed on every read; nothing is stored"
 
     class Arguments(BaseModel):
         """Arguments for Subjects """
@@ -19745,7 +19776,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteArrayDatasetMutation, variables, task=task).delete_array_dataset
 
-    async def acreate_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+    async def acreate_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
         """CreateAtlas 
  With `reference`, get-or-create: the same reference names the same atlas.
 
@@ -19758,6 +19789,7 @@ Args:
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     reference: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     species: The kind of specimen it maps (Mouse); an entity finds its atlas up its part_of chain
+    key: Which atlas it is, the same in every deployment (`allen_mouse`): `@mikro/atlas`. Default: the name a URI reference carries (`brainglobe:allen_mouse/v1.2`: `allen_mouse`)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -19779,10 +19811,12 @@ Returns:
             _input['reference'] = reference
         if species is not UNSET:
             _input['species'] = species
+        if key is not UNSET:
+            _input['key'] = key
         variables['input'] = _input
         return (await self.aexecute(CreateAtlasMutation, variables, task=task)).create_atlas
 
-    def create_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+    def create_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
         """CreateAtlas 
  With `reference`, get-or-create: the same reference names the same atlas.
 
@@ -19795,6 +19829,7 @@ Args:
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     reference: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     species: The kind of specimen it maps (Mouse); an entity finds its atlas up its part_of chain
+    key: Which atlas it is, the same in every deployment (`allen_mouse`): `@mikro/atlas`. Default: the name a URI reference carries (`brainglobe:allen_mouse/v1.2`: `allen_mouse`)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -19816,10 +19851,12 @@ Returns:
             _input['reference'] = reference
         if species is not UNSET:
             _input['species'] = species
+        if key is not UNSET:
+            _input['key'] = key
         variables['input'] = _input
         return self.execute(CreateAtlasMutation, variables, task=task).create_atlas
 
-    async def aupdate_atlas(self, id: IDCoercible, name: str | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+    async def aupdate_atlas(self, id: IDCoercible, name: str | None | UnsetType=UNSET, key: str | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
         """UpdateAtlas 
 
 Rename or redescribe an atlas
@@ -19827,6 +19864,7 @@ Rename or redescribe an atlas
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    key: Which atlas it is, the same in every deployment
     version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -19841,6 +19879,8 @@ Returns:
         _input['id'] = id
         if name is not UNSET:
             _input['name'] = name
+        if key is not UNSET:
+            _input['key'] = key
         if version is not UNSET:
             _input['version'] = version
         if description is not UNSET:
@@ -19852,7 +19892,7 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(UpdateAtlasMutation, variables, task=task)).update_atlas
 
-    def update_atlas(self, id: IDCoercible, name: str | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
+    def update_atlas(self, id: IDCoercible, name: str | None | UnsetType=UNSET, key: str | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
         """UpdateAtlas 
 
 Rename or redescribe an atlas
@@ -19860,6 +19900,7 @@ Rename or redescribe an atlas
 Args:
     id: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
+    key: Which atlas it is, the same in every deployment
     version: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     source: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -19874,6 +19915,8 @@ Returns:
         _input['id'] = id
         if name is not UNSET:
             _input['name'] = name
+        if key is not UNSET:
+            _input['key'] = key
         if version is not UNSET:
             _input['version'] = version
         if description is not UNSET:
@@ -23865,7 +23908,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteEntityMutation, variables, task=task).delete_entity
 
-    async def acreate_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+    async def acreate_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, place: bool | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
         """CreateInstanceMention 
 
 Say data is about a thing (MEASURES) or shows where it is (MARKS)
@@ -23877,6 +23920,7 @@ Args:
     new_entity: A new thing, made with this mention; or `entity`
     measurement: (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)
     feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
+    place: (MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -23894,10 +23938,12 @@ Returns:
             _input['measurement'] = measurement
         if feature is not UNSET:
             _input['feature'] = feature
+        if place is not UNSET:
+            _input['place'] = place
         variables['input'] = _input
         return (await self.aexecute(CreateInstanceMentionMutation, variables, task=task)).create_instance_mention
 
-    def create_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+    def create_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, place: bool | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
         """CreateInstanceMention 
 
 Say data is about a thing (MEASURES) or shows where it is (MARKS)
@@ -23909,6 +23955,7 @@ Args:
     new_entity: A new thing, made with this mention; or `entity`
     measurement: (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)
     feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
+    place: (MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -23926,6 +23973,8 @@ Returns:
             _input['measurement'] = measurement
         if feature is not UNSET:
             _input['feature'] = feature
+        if place is not UNSET:
+            _input['place'] = place
         variables['input'] = _input
         return self.execute(CreateInstanceMentionMutation, variables, task=task).create_instance_mention
 
@@ -30172,6 +30221,44 @@ Returns:
         _input['id'] = id
         variables['input'] = _input
         return self.execute(ClearSceneMutation, variables, task=task).clear_scene
+
+    async def areorder_layers(self, scene: IDCoercible, layers: Iterable[IDCoercible], task: TaskLike | None=None) -> Scene:
+        """ReorderLayers 
+ Restacks a scene: every layer once, back to front.
+
+Args:
+    scene: The ID of the scene whose layers to reorder
+    layers: Every layer of the scene, once each, back to front
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Scene
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['scene'] = scene
+        _input['layers'] = layers
+        variables['input'] = _input
+        return (await self.aexecute(ReorderLayersMutation, variables, task=task)).reorder_layers
+
+    def reorder_layers(self, scene: IDCoercible, layers: Iterable[IDCoercible], task: TaskLike | None=None) -> Scene:
+        """ReorderLayers 
+ Restacks a scene: every layer once, back to front.
+
+Args:
+    scene: The ID of the scene whose layers to reorder
+    layers: Every layer of the scene, once each, back to front
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Scene
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['scene'] = scene
+        _input['layers'] = layers
+        variables['input'] = _input
+        return self.execute(ReorderLayersMutation, variables, task=task).reorder_layers
 
     async def adelete_scene(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
         """DeleteScene 

@@ -248,3 +248,12 @@ def test_related_pickers_name_the_other_argument_and_validate() -> None:
     for bad in ("search", "values", "requires", "my path", "1st", "a/b"):
         with pytest.raises(ValueError, match="lenses_related_to"):
             lenses_related_to(bad)
+
+
+def test_measured_with_names_the_other_argument_and_validates() -> None:
+    from graphql import build_schema, parse, validate
+    from mikro.arkitekt.widgets import measured_with, measured_with_query
+
+    assert measured_with("t1c").dependencies == ("t1c",)
+    schema = build_schema(_sdl(), assume_valid_sdl=True)
+    assert validate(schema, parse(measured_with_query("t1c"))) == []
