@@ -7998,6 +7998,11 @@ type EntityKind @key(fields: "id", resolvable: true) @identified(by: "@mikro/ent
   """How many entities of it there are (trashed ones not counted)"""
   entityCount: Int!
 
+  """
+  When one of its entities, or a part of one, was last measured (the measurement's start); null when never
+  """
+  lastMeasured: DateTime
+
   """Whether you pinned it to your home"""
   pinned: Boolean!
 
@@ -8104,6 +8109,11 @@ input EntityKindFilter {
   """
   having: EntityFilter
 
+  """
+  true: only kinds with an entity measured, itself or through a part; false: only kinds never measured. A window is `having: {measuredAfter, measuredBefore}`
+  """
+  measured: Boolean
+
   """Search key and label (case-insensitive substring)"""
   search: String
 
@@ -8143,6 +8153,14 @@ input EntityKindOrder @oneOf {
   label: Ordering
   key: Ordering
   createdAt: Ordering
+
+  """By how many entities it has"""
+  entityCount: Ordering
+
+  """
+  By when one of its entities, or a part of one, was last measured; never measured last either way
+  """
+  lastMeasured: Ordering
 }
 
 input EntityOrder @oneOf {
@@ -17900,6 +17918,11 @@ input PlannedEventFilter {
   """Only plans following these protocols"""
   protocols: [ID!]
 
+  """
+  true: only plans still to book a setup for (open, its protocol runs on a setup, none booked); false: the others
+  """
+  needsSetup: Boolean
+
   """Only plans involving one of these entities"""
   entities: [ID!]
 
@@ -18693,6 +18716,11 @@ input ProtocolFilter {
   Only protocols this entity can take part in: a declared role (IN or THROUGH) admits its kind; the implicit `applied` role counts for REAGENT kinds
   """
   playableBy: ID
+
+  """
+  Only protocols this setup meets the setup need of: named in it, or of a category it names (case-insensitive), or any setup
+  """
+  runsOn: ID
 }
 
 input ProtocolOrder @oneOf {

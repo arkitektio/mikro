@@ -3581,6 +3581,7 @@ class EntityKindFilter(BaseModel):
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     having: EntityFilter | None = Field(default=None, description='Only kinds with at least one entity this entity filter admits: kinds measured last month are `{measuredAfter: ...}`')
+    measured: bool | None = Field(default=None, description='true: only kinds with an entity measured, itself or through a part; false: only kinds never measured. A window is `having: {measuredAfter, measuredBefore}`')
     search: str | None = Field(default=None, description='Search key and label (case-insensitive substring)')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only kinds of these categories')
     carries: ID | None = Field(default=None, description='Only kinds carrying this kind (its id): it, or bearing it through any chain of BEARS -- every conjugate with Alexa 488 on it')
@@ -4559,6 +4560,7 @@ class PlannedEventFilter(BaseModel):
     setups: tuple[ID, ...] | None = Field(default=None, description='Only plans booked on these setups')
     projects: tuple[ID, ...] | None = Field(default=None, description='Only plans of these projects')
     protocols: tuple[ID, ...] | None = Field(default=None, description='Only plans following these protocols')
+    needs_setup: bool | None = Field(validation_alias=AliasChoices('needs_setup', 'needsSetup'), serialization_alias='needsSetup', default=None, description='true: only plans still to book a setup for (open, its protocol runs on a setup, none booked); false: the others')
     entities: tuple[ID, ...] | None = Field(default=None, description='Only plans involving one of these entities')
     overdue: bool | None = Field(default=None, description='true: only plans still to do whose time is past; false: the others')
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -4646,6 +4648,7 @@ class ProtocolFilter(BaseModel):
     uses: KindCategory | None = Field(default=None, description='Only protocols with a role admitting kinds of this category (REAGENT: those using reagents)')
     kind: ID | None = Field(default=None, description='Only protocols whose current version has a role naming this kind ("Used in" on a kind\'s page); the implicit `applied` role names none')
     playable_by: ID | None = Field(validation_alias=AliasChoices('playable_by', 'playableBy'), serialization_alias='playableBy', default=None, description='Only protocols this entity can take part in: a declared role (IN or THROUGH) admits its kind; the implicit `applied` role counts for REAGENT kinds')
+    runs_on: ID | None = Field(validation_alias=AliasChoices('runs_on', 'runsOn'), serialization_alias='runsOn', default=None, description='Only protocols this setup meets the setup need of: named in it, or of a category it names (case-insensitive), or any setup')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ReadoutMeasureInput(BaseModel):
