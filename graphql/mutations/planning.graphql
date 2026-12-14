@@ -63,3 +63,15 @@ mutation ApplySchedule($input: ApplyScheduleInput!) {
     ...PlannedEvent
   }
 }
+
+mutation BindSetupFrame($input: BindSetupFrameInput!) {
+  bindSetupFrame(input: $input) {
+    ...Setup
+  }
+}
+
+mutation UnbindSetupFrame($input: UnbindSetupFrameInput!) {
+  unbindSetupFrame(input: $input) {
+    ...Setup
+  }
+}

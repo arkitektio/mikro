@@ -3,6 +3,11 @@ fragment Setup on Setup {
   name
   category
   description
+  # Its own frames (its stage, its bore).
+  frames {
+    id
+    name
+  }
 }
 
 # An estimate: the last stock check (else the starting amount) less the uses since.

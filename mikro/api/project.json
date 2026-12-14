@@ -52,7 +52,11 @@
                 "ByteCount": "mikro.scalars.ByteCount",
                 "KursivLike": "kursiv.Descendants",
                 "RowCount": "int",
-                "Date": "datetime.date"
+                "Date": "datetime.date",
+                "PersonalName": "str",
+                "PersonalAddress": "str",
+                "PersonalIdentifier": "str",
+                "BirthDate": "datetime.date"
             },
             "coercible_scalars": {},
             "coercible_inputs": {},

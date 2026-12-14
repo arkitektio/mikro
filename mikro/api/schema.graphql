@@ -205,6 +205,11 @@ type AffineTransformation implements Transformation @key(fields: "id", resolvabl
   invariance: TransformInvariance!
 
   """
+  Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes
+  """
+  frameRelation: FrameRelation
+
+  """
   The affine matrix, M x (N+1), rows outermost. The last column is the translation
   """
   affine: [[Float!]!]!
@@ -1027,6 +1032,11 @@ type AnnotationLayer implements Layer @key(fields: "id", resolvable: true) {
   Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has
   """
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
+
+  """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
 
   """The annotation lens this layer draws through"""
   lens: AnnotationLens!
@@ -2150,7 +2160,7 @@ type Atlas @key(fields: "id", resolvable: true) @identified(by: "@mikro/atlas") 
   frame: CoordinateSystem!
 
   """One row per structure; its INDEX axis is the structure space"""
-  structureTable: TableDataset!
+  structureTable: TableDataset
   volumes: [AtlasVolume!]!
 
   """The kind of specimen it maps (Mouse)"""
@@ -2593,7 +2603,7 @@ input BeamSplitterElementInput @unionElementOf(union: "OpticalElementInput", dis
 }
 
 """
-One thing a kind does: exactly one of fluoresces, stains, binds, bears, expires, relates, storable, orderable (the same for every one of its entities), or each (different for each)
+One thing a kind does: exactly one of fluoresces, stains, binds, bears, expires, relates, storable, orderable, identifiable (the same for every one of its entities), or each (different for each)
 """
 input BehaviourInput @oneOf {
   fluoresces: FluorescesInput
@@ -2629,10 +2639,15 @@ input BehaviourInput @oneOf {
   Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own
   """
   each: EachOwnInput
+
+  """
+  Each one is a person (a specimen kind, before its first entity): the server names it by this template
+  """
+  identifiable: IdentifiableInput
 }
 
 """
-What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day), RELATES, STORABLE (how kept), ORDERABLE (a vendor's offer), QUANTIFIED (each one's starting amount, drawn from by uses)
+What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day), RELATES, STORABLE (how kept), ORDERABLE (a vendor's offer), QUANTIFIED (each one's starting amount, drawn from by uses), IDENTIFIABLE (a person: named by pseudonym)
 """
 enum BehaviourType {
   FLUORESCES
@@ -2644,6 +2659,7 @@ enum BehaviourType {
   STORABLE
   ORDERABLE
   QUANTIFIED
+  IDENTIFIABLE
 }
 
 """A structure and how deep below it"""
@@ -2734,6 +2750,33 @@ type BigFileUploadGrant {
   partSize: ByteCount!
   checksumAlgorithm: String!
 }
+
+"""Make a space a setup's own frame: its stage, its bore"""
+input BindSetupFrameInput {
+  setup: ID!
+
+  """The coordinate system"""
+  frame: ID!
+}
+
+"""
+Bind a frame to a specimen: the specimen at that event, in 3D. Its first frame becomes its main one
+"""
+input BindSpecimenFrameInput {
+  entity: ID!
+
+  """The coordinate system"""
+  frame: ID!
+
+  """When: the session it was measured at"""
+  event: ID = null
+
+  """Make it the main frame its other frames align to"""
+  main: Boolean! = false
+}
+
+"""A person's date of birth, `YYYY-MM-DD`. Personal data"""
+scalar BirthDate
 
 """Composites its children using an in-layer blend mode"""
 type BlendNode implements LayerRenderNode {
@@ -2939,6 +2982,11 @@ type ByDimensionTransformation implements Transformation @key(fields: "id", reso
   Which geometric properties survive this edge's map, derived from `kind`: ISOMETRY (distances, angles and areas all transfer), SIMILARITY (angles and length ratios transfer, absolute lengths scale by one common factor), AFFINE (parallelism and area ratios transfer, angles and distances do not), DIFFEOMORPHIC (topology at best, and only locally -- the Jacobian varies with position), NONE (nothing corresponds). A SEQUENCE is the weakest of its steps, a BY_DIMENSION reads the map it carries. Stated by kind, never by inspecting the numbers: an AFFINE edge reads AFFINE even when its matrix happens to be rigid, because separating those needs an SVD. A layer's `placementInvariance` is the minimum of this over its whole path to world
   """
   invariance: TransformInvariance!
+
+  """
+  Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes
+  """
+  frameRelation: FrameRelation
 
   """The parts, in order: each maps its own axes by one kind"""
   parts: [TransformationPart!]!
@@ -4810,10 +4858,10 @@ input CreateAtlasInput {
   frame: ID!
 
   """
-  A table dataset whose one coordinate is an INDEX column: the structure index
+  A table dataset whose one coordinate is an INDEX column: the structure index. None: a template (MNI152), no structures
   """
-  structureTable: ID!
-  structures: [AtlasStructureInput!]!
+  structureTable: ID = null
+  structures: [AtlasStructureInput!]! = []
   version: String = null
   description: String = null
   source: String = null
@@ -4939,7 +4987,10 @@ input CreateEntityAtlasSceneInput {
 
 """An entity; with a `reference`, the one already holding it is returned"""
 input CreateEntityInput {
-  name: String!
+  """
+  Its name; none: the kind's next (`Sample 13`). An IDENTIFIABLE kind's are the server's pseudonyms, never given
+  """
+  name: String = null
 
   """Its kind, by id"""
   kind: ID = null
@@ -7280,8 +7331,13 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
   """The things directly part of this one"""
   parts(filters: EntityFilter, ordering: [EntityOrder!]! = [], pagination: OffsetPaginationInput): [Entity!]!
 
-  """The thing's own frame, if it has one"""
+  """A specimen's main frame: what its other frames align to"""
   frame: CoordinateSystem
+
+  """
+  A specimen's frames, one per time it was measured; a structure's or reagent's: none
+  """
+  frames: [SpecimenFrame!]!
   creator: User
   creatorClient: Client
   createdThrough: Task
@@ -7301,6 +7357,11 @@ type Entity @key(fields: "id", resolvable: true) @identified(by: "@mikro/entity"
 
   """Withheld while blind"""
   reference: String
+
+  """
+  Who it is: an IDENTIFIABLE entity's, where the server stores identities, for a custodian (logged); null otherwise
+  """
+  identity: Identity
 
   """Whether you see it by code: you are blind to a project it is in"""
   blinded: Boolean!
@@ -7472,6 +7533,11 @@ input EntityFilter {
 
   """Search by name (case-insensitive substring)"""
   search: String
+
+  """
+  Only people by who they are (a custodian, where identities are stored; logged)
+  """
+  identity: IdentitySearchInput
 
   """
   Only entities a role admitting this can take: what recording an event offers for it
@@ -7979,6 +8045,11 @@ input EntityOrder @oneOf {
   By the value it holds under `key`, as its kind declares it: a number as a number, a DATE as a date, a CHOICE in the order of its choices, other text by collation. Unset, archived or withheld values sort as null
   """
   attribute: AttributeOrder
+}
+
+"""Forget who an entity is; it and its data stay, pseudonymous"""
+input EraseIdentityInput {
+  entity: ID!
 }
 
 """Euler angles for 3D orientation"""
@@ -9269,6 +9340,11 @@ type FixtureLayer implements Layer @key(fields: "id", resolvable: true) {
   """
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
 
+  """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
+
   """The fixture lens this layer draws through"""
   lens: FixtureLens!
 
@@ -9628,6 +9704,39 @@ type FolderStats {
 """Datetime fields of Folder for bucketing"""
 enum FolderTimestampField {
   CREATED_AT
+}
+
+"""
+Who is in the frames an edge joins, by their owners: a specimen at a time, a setup, an atlas. Stored on the edge, set from its two ends' owners when either changes. Orthogonal to `invariance`: a rigid edge can join two patients, an affine one stay within one
+"""
+enum FrameRelation {
+  """
+  The same owner on both sides: one specimen (its sessions, its parts, data derived from it), one setup, one atlas. A derivation always is
+  """
+  WITHIN
+
+  """A specimen and a setup's frame: where it sat on the instrument"""
+  MOUNTING
+
+  """
+  Anything into an atlas: comparable across specimens, no longer its own measurement
+  """
+  NORMALIZING
+
+  """
+  Two frames that hold no one in particular: atlas to atlas, setup to setup
+  """
+  CROSSWALK
+
+  """
+  Two specimens directly, neither part of the other: no atlas between them
+  """
+  ACROSS
+
+  """
+  A registration with a frame no one owns yet (data converted without its specimen): binding the frame settles it
+  """
+  UNKNOWN
 }
 
 """A quantity of frequency (``"50 Hz"``, ``"1 kHz"``)."""
@@ -10215,6 +10324,14 @@ input IDFilterLookup {
   iRegex: String
 }
 
+"""How the server names a person: its pseudonym template"""
+input IdentifiableInput {
+  """
+  `sub-{n:03}` (a counter that never repeats), `{codename}` (`quiet heron`) or `{reference}` (its code without the scheme: `epigliom:EPI-017` → `EPI-017`), around any text; default `<kind key>-{n:04}`
+  """
+  template: String = null
+}
+
 """
 What a column's values or an axis' positions **are**, as a discriminated union: `kind` selects which sort of thing is being named, and only that member's id field is read -- any other is rejected. Carried by a sparse dataset's axes and by a table's columns alike -- the one spelling of every 'values here identify things there' claim. `DATASET`, `MESH_COLLECTION`, `NETWORK_COLLECTION` and `ANNOTATION_COLLECTION` author a FIELD edge from the source into this data, which is also what makes it reachable from a layer over that source (INDEX axes only -- the edge produces an axis); `TABLE` authors no edge and states a foreign key instead, on an INDEX axis or a plain data column; `NETWORK_COLLECTION_NODES` likewise authors none, on an INDEX axis scoped by a sibling object axis
 """
@@ -10296,6 +10413,33 @@ enum IdentificationKind {
 }
 
 """
+Who an IDENTIFIABLE entity is: only where the server stores identities, only for a custodian, every look logged
+"""
+type Identity {
+  name: PersonalName
+  birthDate: BirthDate
+  address: PersonalAddress
+  identifiers: [PersonIdentifier!]!
+  updatedAt: DateTime!
+}
+
+"""Find people by who they are: a custodian's search, logged"""
+input IdentitySearchInput {
+  """Every word must be a whole word of the stored name"""
+  name: String = null
+  identifier: PersonIdentifierInput = null
+}
+
+"""Whether this server stores identities, and whether you may see them"""
+type IdentitySupport {
+  """Identities may be stored here; off, the server is pseudonymised"""
+  enabled: Boolean!
+
+  """You are a custodian, through an app granted `mikro_identities`"""
+  mayReveal: Boolean!
+}
+
+"""
 The fields an IDENTITY member of TransformInput reads -- only the discriminator, the map having no parameters. Published for codegen; the wire type is the flat TransformInput
 """
 input IdentityTransformInput @unionElementOf(union: "TransformInput", discriminator: "kind", key: "IDENTITY") {
@@ -10370,6 +10514,11 @@ type IdentityTransformation implements Transformation @key(fields: "id", resolva
   Which geometric properties survive this edge's map, derived from `kind`: ISOMETRY (distances, angles and areas all transfer), SIMILARITY (angles and length ratios transfer, absolute lengths scale by one common factor), AFFINE (parallelism and area ratios transfer, angles and distances do not), DIFFEOMORPHIC (topology at best, and only locally -- the Jacobian varies with position), NONE (nothing corresponds). A SEQUENCE is the weakest of its steps, a BY_DIMENSION reads the map it carries. Stated by kind, never by inspecting the numbers: an AFFINE edge reads AFFINE even when its matrix happens to be rigid, because separating those needs an SVD. A layer's `placementInvariance` is the minimum of this over its whole path to world
   """
   invariance: TransformInvariance!
+
+  """
+  Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes
+  """
+  frameRelation: FrameRelation
 }
 
 """
@@ -10427,6 +10576,11 @@ type ImageLayer implements Layer @key(fields: "id", resolvable: true) {
   Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has
   """
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
+
+  """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
 
   """
   The array lens this layer draws through: the selection, and the space the data is placed from. Read through the layer's own prefetch rather than the optimizer's, which cannot follow a polymorphic foreign key to the kind
@@ -10748,6 +10902,11 @@ type IntensityLayer implements Layer @key(fields: "id", resolvable: true) {
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
 
   """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
+
+  """
   The array lens this layer draws through: the selection, and the space the data is placed from. Read through the layer's own prefetch rather than the optimizer's, which cannot follow a polymorphic foreign key to the kind
   """
   lens: ArrayLens!
@@ -10841,6 +11000,11 @@ type KindBehaviour {
 
   """ORDERABLE: the vendor's offer"""
   offer: Offer
+
+  """
+  IDENTIFIABLE: how the server names its entities (`sub-{n:03}`, `{codename}`)
+  """
+  pseudonymTemplate: String
 }
 
 """
@@ -11383,6 +11547,11 @@ type LabelLayer implements Layer @key(fields: "id", resolvable: true) {
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
 
   """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
+
+  """
   The array lens this layer draws through: the selection, and the space the data is placed from. Read through the layer's own prefetch rather than the optimizer's, which cannot follow a polymorphic foreign key to the kind
   """
   lens: ArrayLens!
@@ -11665,6 +11834,11 @@ interface Layer {
   Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has
   """
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
+
+  """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
 }
 
 """One change to a scene's layers. Exactly one field is set per event"""
@@ -12867,6 +13041,11 @@ type MapAxisTransformation implements Transformation @key(fields: "id", resolvab
   Which geometric properties survive this edge's map, derived from `kind`: ISOMETRY (distances, angles and areas all transfer), SIMILARITY (angles and length ratios transfer, absolute lengths scale by one common factor), AFFINE (parallelism and area ratios transfer, angles and distances do not), DIFFEOMORPHIC (topology at best, and only locally -- the Jacobian varies with position), NONE (nothing corresponds). A SEQUENCE is the weakest of its steps, a BY_DIMENSION reads the map it carries. Stated by kind, never by inspecting the numbers: an AFFINE edge reads AFFINE even when its matrix happens to be rigid, because separating those needs an SVD. A layer's `placementInvariance` is the minimum of this over its whole path to world
   """
   invariance: TransformInvariance!
+
+  """
+  Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes
+  """
+  frameRelation: FrameRelation
 }
 
 """
@@ -13638,6 +13817,11 @@ type MeshLayer implements Layer @key(fields: "id", resolvable: true) {
   Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has
   """
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
+
+  """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
 
   """The mesh lens this layer draws through"""
   lens: MeshLens!
@@ -14698,6 +14882,25 @@ type Mutation {
   updateEntity(input: UpdateEntityInput!): Entity! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
+  Bind a frame to a specimen at an event; structures and reagents have none
+  """
+  bindSpecimenFrame(input: BindSpecimenFrameInput!): SpecimenFrame! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Unbind a frame from its specimen"""
+  unbindSpecimenFrame(input: UnbindSpecimenFrameInput!): Entity! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Give an entity its code, once (a study code, never a patient number)"""
+  setReference(input: SetReferenceInput!): Entity! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Store who an IDENTIFIABLE entity is: a custodian, where identities are stored; logged
+  """
+  setIdentity(input: SetIdentityInput!): Entity! @auth(required_scopes: ["mikro_identities"], any_role_of: ["mikro_custodian"])
+
+  """Forget who an entity is; it and its data stay, pseudonymous"""
+  eraseIdentity(input: EraseIdentityInput!): Entity! @auth(required_scopes: ["mikro_identities"], any_role_of: ["mikro_custodian"])
+
+  """
   Say what a thing that is part of nothing is in; it and its parts go below it. Said once: a thing already in something is never moved, and a thing cannot be in its own part
   """
   setPartOf(input: SetPartOfInput!): Entity! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -14970,6 +15173,12 @@ type Mutation {
 
   """Rename or describe a setup"""
   updateSetup(input: UpdateSetupInput!): Setup! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Make a space a setup's own frame (its stage, its bore)"""
+  bindSetupFrame(input: BindSetupFrameInput!): Setup! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """Make a space no longer a setup's frame"""
+  unbindSetupFrame(input: UnbindSetupFrameInput!): Setup! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
   Put an instrument in a setup as a revision, move it to another, or take it out. Its ref stays
@@ -15556,6 +15765,11 @@ type NetworkLayer implements Layer @key(fields: "id", resolvable: true) {
   Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has
   """
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
+
+  """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
 
   """The network lens this layer draws through"""
   lens: NetworkLens!
@@ -16649,6 +16863,34 @@ type PermissionOption {
   label: String!
 }
 
+"""A number naming a person in a register: who issued it, and it"""
+type PersonIdentifier {
+  """
+  Who issued it, as you name them every time: `KUK patient number`; a value matches only with its issuer
+  """
+  issuer: String!
+  value: PersonalIdentifier!
+}
+
+"""A number naming a person in a register"""
+input PersonIdentifierInput {
+  issuer: String!
+  value: PersonalIdentifier!
+}
+
+"""A person's postal address, lines separated by newlines. Personal data"""
+scalar PersonalAddress
+
+"""
+A number that names a person in some register (a patient number). Personal data
+"""
+scalar PersonalIdentifier
+
+"""
+A person's name, as written. Personal data: only where the server stores identities, for a custodian
+"""
+scalar PersonalName
+
 """
 The instrument-response correction taking a raw phasor to a calibrated one, pinned to a coordinate anchor. An acquisition fact, not a display choice: two layers over one dataset cannot coherently disagree about it. Its absence means the phasor is uncalibrated, which still renders
 """
@@ -16880,6 +17122,11 @@ type PhasorLayer implements Layer @key(fields: "id", resolvable: true) {
   Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has
   """
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
+
+  """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
 
   """
   The array lens this layer draws through: the selection, and the space the data is placed from. Read through the layer's own prefetch rather than the optimizer's, which cannot follow a polymorphic foreign key to the kind
@@ -17457,6 +17704,11 @@ type PointLayer implements Layer @key(fields: "id", resolvable: true) {
   Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has
   """
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
+
+  """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
 
   """
   The table lens this layer draws through: the rows its windows keep, in the table's own space
@@ -18336,6 +18588,11 @@ type Query {
 
   """Get an entity by ID"""
   entity(id: ID!): Entity! @auth(required_scopes: ["mikro_read"])
+
+  """
+  Whether this server stores identities (off: pseudonymised), and whether you may see them
+  """
+  identitySupport: IdentitySupport! @auth(required_scopes: ["mikro_read"])
 
   """
   List relation types: the curated ways entities relate (Synapses onto, Littermate of)
@@ -19528,6 +19785,11 @@ type RgbLayer implements Layer @key(fields: "id", resolvable: true) {
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
 
   """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
+
+  """
   The array lens this layer draws through: the selection, and the space the data is placed from. Read through the layer's own prefetch rather than the optimizer's, which cannot follow a polymorphic foreign key to the kind
   """
   lens: ArrayLens!
@@ -19782,6 +20044,11 @@ type RotationTransformation implements Transformation @key(fields: "id", resolva
   Which geometric properties survive this edge's map, derived from `kind`: ISOMETRY (distances, angles and areas all transfer), SIMILARITY (angles and length ratios transfer, absolute lengths scale by one common factor), AFFINE (parallelism and area ratios transfer, angles and distances do not), DIFFEOMORPHIC (topology at best, and only locally -- the Jacobian varies with position), NONE (nothing corresponds). A SEQUENCE is the weakest of its steps, a BY_DIMENSION reads the map it carries. Stated by kind, never by inspecting the numbers: an AFFINE edge reads AFFINE even when its matrix happens to be rigid, because separating those needs an SVD. A layer's `placementInvariance` is the minimum of this over its whole path to world
   """
   invariance: TransformInvariance!
+
+  """
+  Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes
+  """
+  frameRelation: FrameRelation
 
   """The rotation matrix"""
   affine: [[Float!]!]!
@@ -20198,6 +20465,11 @@ type ScaleTransformation implements Transformation @key(fields: "id", resolvable
   Which geometric properties survive this edge's map, derived from `kind`: ISOMETRY (distances, angles and areas all transfer), SIMILARITY (angles and length ratios transfer, absolute lengths scale by one common factor), AFFINE (parallelism and area ratios transfer, angles and distances do not), DIFFEOMORPHIC (topology at best, and only locally -- the Jacobian varies with position), NONE (nothing corresponds). A SEQUENCE is the weakest of its steps, a BY_DIMENSION reads the map it carries. Stated by kind, never by inspecting the numbers: an AFFINE edge reads AFFINE even when its matrix happens to be rigid, because separating those needs an SVD. A layer's `placementInvariance` is the minimum of this over its whole path to world
   """
   invariance: TransformInvariance!
+
+  """
+  Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes
+  """
+  frameRelation: FrameRelation
 
   """
   The per-axis scale factors, in the axis order of the input system, expressed in the units of the output system's axes (dimensionless between pixel systems, e.g. within a pyramid). Absolute, not relative to another level
@@ -20715,6 +20987,11 @@ type SequenceTransformation implements Transformation @key(fields: "id", resolva
   invariance: TransformInvariance!
 
   """
+  Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes
+  """
+  frameRelation: FrameRelation
+
+  """
   The steps, applied first to last, each in the axis order of this edge's input. Composing them is composing the edge
   """
   steps: [TransformationStep!]!
@@ -20860,6 +21137,19 @@ input SetDefaultSceneInput {
 }
 
 """
+Store who an IDENTIFIABLE entity is (a custodian, where the server stores identities); a field left out stays, a null clears it
+"""
+input SetIdentityInput {
+  entity: ID!
+  name: PersonalName
+  birthDate: BirthDate
+  address: PersonalAddress
+
+  """All of its identifiers: replaces the stored ones"""
+  identifiers: [PersonIdentifierInput!]
+}
+
+"""
 Input for putting an instrument in a setup, moving it, or taking it out
 """
 input SetInstrumentSetupInput {
@@ -20945,6 +21235,18 @@ input SetProjectReadoutInput {
   measures: [ReadoutMeasureInput!]!
 }
 
+"""
+Give an entity its code, once: a study code from the clinic's key list (`epigliom:EPI-017`), never a patient number
+"""
+input SetReferenceInput {
+  entity: ID!
+
+  """
+  A URI (`epigliom:EPI-017`) is global per organization, a plain key your app's
+  """
+  reference: String!
+}
+
 """One named device setting, exactly one value slot filled"""
 type Setting {
   name: String!
@@ -20987,6 +21289,9 @@ type Setup @key(fields: "id", resolvable: true) {
   Its instruments, oldest revision first: by when their datasets were first acquired, else by when they were stored
   """
   revisions: [Instrument!]!
+
+  """Its own frames (its stage, its bore): they hold whatever was mounted"""
+  frames: [CoordinateSystem!]!
 
   """The array datasets acquired on any of its revisions. Newest first"""
   datasets(pagination: OffsetPaginationInput = null): [ArrayDataset!]!
@@ -21811,6 +22116,27 @@ type SparseUploadGrant {
   originalFileName: String
   uploadFileName: String!
   uploadContentType: String
+}
+
+"""
+A specimen at one time, in 3D: a frame its data of that event is placed in
+"""
+type SpecimenFrame @key(fields: "id", resolvable: true) {
+  id: ID!
+  entity: Entity!
+  frame: CoordinateSystem!
+
+  """When: the session it was measured at"""
+  event: Event
+  createdAt: DateTime!
+
+  """It is its specimen's main frame"""
+  main: Boolean!
+
+  """
+  An edge path joins it to the main frame through the specimen's own frames
+  """
+  aligned: Boolean!
 }
 
 """Spectral window"""
@@ -22954,6 +23280,11 @@ type TrackLayer implements Layer @key(fields: "id", resolvable: true) {
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
 
   """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
+
+  """
   The table lens this layer draws through: the rows its windows keep, in the table's own space
   """
   lens: TableLens!
@@ -23197,6 +23528,11 @@ interface Transformation {
   Which geometric properties survive this edge's map, derived from `kind`: ISOMETRY (distances, angles and areas all transfer), SIMILARITY (angles and length ratios transfer, absolute lengths scale by one common factor), AFFINE (parallelism and area ratios transfer, angles and distances do not), DIFFEOMORPHIC (topology at best, and only locally -- the Jacobian varies with position), NONE (nothing corresponds). A SEQUENCE is the weakest of its steps, a BY_DIMENSION reads the map it carries. Stated by kind, never by inspecting the numbers: an AFFINE edge reads AFFINE even when its matrix happens to be rigid, because separating those needs an SVD. A layer's `placementInvariance` is the minimum of this over its whole path to world
   """
   invariance: TransformInvariance!
+
+  """
+  Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes
+  """
+  frameRelation: FrameRelation
 }
 
 input TransformationFilter {
@@ -23240,6 +23576,11 @@ input TransformationFilter {
   Filter by how much the edge's map is actually known, e.g. UNKNOWN to list every placement that is still an assumption
   """
   validity: PlacementValidity
+
+  """
+  Only edges that keep this: ACROSS lists every registration joining two specimens directly
+  """
+  frameRelation: FrameRelation
 
   """Filter by the coordinate system this transformation maps from"""
   input: ID
@@ -23397,6 +23738,11 @@ type TranslationTransformation implements Transformation @key(fields: "id", reso
   """
   invariance: TransformInvariance!
 
+  """
+  Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes
+  """
+  frameRelation: FrameRelation
+
   """The per-axis offsets, in the axis order of the input system"""
   translation: [Float!]!
 }
@@ -23432,6 +23778,18 @@ scalar UUID
 """Unarchive a project: writable and listed again"""
 input UnarchiveProjectInput {
   id: ID!
+}
+
+"""Make a space no longer a setup's frame"""
+input UnbindSetupFrameInput {
+  frame: ID!
+}
+
+"""
+Unbind a frame from its specimen; a main one passes to its earliest other
+"""
+input UnbindSpecimenFrameInput {
+  frame: ID!
 }
 
 """Entities that underwent a protocol (any version of it)"""
@@ -23550,6 +23908,11 @@ type UnmappableTransformation implements Transformation @key(fields: "id", resol
   Which geometric properties survive this edge's map, derived from `kind`: ISOMETRY (distances, angles and areas all transfer), SIMILARITY (angles and length ratios transfer, absolute lengths scale by one common factor), AFFINE (parallelism and area ratios transfer, angles and distances do not), DIFFEOMORPHIC (topology at best, and only locally -- the Jacobian varies with position), NONE (nothing corresponds). A SEQUENCE is the weakest of its steps, a BY_DIMENSION reads the map it carries. Stated by kind, never by inspecting the numbers: an AFFINE edge reads AFFINE even when its matrix happens to be rigid, because separating those needs an SVD. A layer's `placementInvariance` is the minimum of this over its whole path to world
   """
   invariance: TransformInvariance!
+
+  """
+  Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes
+  """
+  frameRelation: FrameRelation
 
   """
   Why the geometry does not survive, if the author said. Purely descriptive: the kind is what the graph acts on, and an absent reason does not make the edge any less of a statement
@@ -24489,6 +24852,11 @@ type VectorLayer implements Layer @key(fields: "id", resolvable: true) {
   placementInvariance(at: [CoordinateInput!] = null): TransformInvariance!
 
   """
+  Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up
+  """
+  placementRelation: FrameRelation
+
+  """
   The array lens this layer draws through: the selection, and the space the data is placed from. Read through the layer's own prefetch rather than the optimizer's, which cannot follow a polymorphic foreign key to the kind
   """
   lens: ArrayLens!
@@ -24801,7 +25169,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasStructure | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

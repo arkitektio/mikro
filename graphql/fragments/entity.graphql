@@ -371,3 +371,18 @@ fragment ArchivedProject on Project {
     ...Archive
   }
 }
+
+# A specimen at one time, in 3D: the frame its data of that event is placed in.
+fragment SpecimenFrame on SpecimenFrame {
+  id
+  frame {
+    id
+    name
+  }
+  event {
+    id
+  }
+  main
+  aligned
+  createdAt
+}

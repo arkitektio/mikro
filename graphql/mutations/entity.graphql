@@ -167,3 +167,23 @@ mutation UnarchiveProject($input: UnarchiveProjectInput!) {
     ...ArchivedProject
   }
 }
+
+# The frame becomes the specimen at that event; its first is its main one.
+mutation BindSpecimenFrame($input: BindSpecimenFrameInput!) {
+  bindSpecimenFrame(input: $input) {
+    ...SpecimenFrame
+  }
+}
+
+mutation UnbindSpecimenFrame($input: UnbindSpecimenFrameInput!) {
+  unbindSpecimenFrame(input: $input) {
+    ...Entity
+  }
+}
+
+# A code from the clinic's key list, set once (never a patient number).
+mutation SetReference($input: SetReferenceInput!) {
+  setReference(input: $input) {
+    ...Entity
+  }
+}

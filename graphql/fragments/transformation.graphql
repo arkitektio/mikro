@@ -26,6 +26,8 @@ fragment Transformation on Transformation {
   kind
   name
   version
+  # Who it keeps, from its ends' owners: WITHIN, NORMALIZING, ACROSS, UNKNOWN, ...
+  frameRelation
   input {
     ...CoordinateSystem
   }

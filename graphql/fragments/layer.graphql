@@ -331,6 +331,7 @@ fragment Layer on Layer {
     placement
     placementValidity
     placementInvariance
+    placementRelation
   }
   # A point cloud over a table dataset. Its objects ARE rows of that table, so a
   # colouring by one of its own columns needs no FIELD edge -- the one way this
