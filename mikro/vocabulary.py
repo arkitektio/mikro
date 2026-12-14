@@ -307,6 +307,7 @@ ColumnRoleName = Literal[
     "LABEL",
     "COLOR",
     "PARENT",
+    "BOUND",
 ]
 
 #: What DuckDB calls each Arrow type, for the types that survive a Parquet round

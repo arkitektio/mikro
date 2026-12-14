@@ -27,6 +27,11 @@ fragment TableDataset on TableDataset {
     }
     # Long form: the CHANNEL coordinates this column's value changes along (null: all of them).
     variesOver
+    # A BOUND column's side of each label's box, along an axis of the keying mask.
+    bounds {
+      axis
+      side
+    }
   }
   coordinateSystem {
     ...CoordinateSystem
