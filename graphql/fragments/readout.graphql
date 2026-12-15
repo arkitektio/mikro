@@ -8,6 +8,9 @@ fragment ReadoutMeasure on ReadoutMeasure {
   protocol
   unit
   aggregate
+  path {
+    ...ReadoutPath
+  }
 }
 
 # The row path a readout reads: from the data measuring each member, down its lineage, to a table.
@@ -55,6 +58,19 @@ fragment ReadoutRowPlan on ReadoutRowPlan {
   }
 }
 
+# What a client runs for one member's TABLE column down its own path: one result row, `v0`, `c0`, `n`.
+fragment ReadoutCellPlan on ReadoutCellPlan {
+  found {
+    ...ReadoutCandidate
+  }
+  store
+  sql
+  column
+  factor
+  unit
+  aggregate
+}
+
 # One page of a readout read now: the version, the rows and their cells.
 fragment ReadoutPage on ReadoutTable {
   total
@@ -93,6 +109,9 @@ fragment ReadoutPage on ReadoutTable {
       code
       count
       warnings
+      plan {
+        ...ReadoutCellPlan
+      }
     }
     plan {
       ...ReadoutRowPlan

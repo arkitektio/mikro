@@ -19314,6 +19314,11 @@ type Query {
   ): ReadoutTable! @auth(required_scopes: ["mikro_read"])
 
   """
+  (Its owner) What a readout column down `path` can read for the slot's members: the scalar keys and table columns found where it ends (with how many members have each), and what its next step can ask
+  """
+  readoutValues(project: ID!, path: ReadoutPathInput!, slot: String = null): ReadoutValues! @auth(required_scopes: ["mikro_read"])
+
+  """
   (Its owner) Data about a project's members whose name holds a word of its condition -- a group's name, what decides it, what a blinded protocol recorded -- matched word by word: what to rename before a blinded user reads it
   """
   blindingLeaks(project: ID!): [BlindingLeak!]! @auth(required_scopes: ["mikro_read"])
@@ -19663,6 +19668,22 @@ type ReadoutCell {
 
   """The scalars it was made of"""
   scalars: [ID!]!
+
+  """(A TABLE column down its own path) What the client runs for its value"""
+  plan: ReadoutCellPlan
+}
+
+"""
+What a client runs for one member's TABLE column down its own path: `sql` over the table's Parquet, its URL the one parameter; one result row, `v0` the value (`v0 * factor` in `unit`), `c0` its text, `n` the rows read
+"""
+type ReadoutCellPlan {
+  found: ReadoutCandidate!
+  store: ID!
+  sql: String!
+  column: String!
+  factor: Float!
+  unit: String
+  aggregate: ReadoutAggregate!
 }
 
 """
@@ -19714,6 +19735,11 @@ type ReadoutMeasure {
 
   """Within INSIDE: the kind whose feature the places are"""
   kind: ID
+
+  """
+  (SCALAR, TABLE) Where its value lies, down from the data measuring its feature; none: about the feature itself, or (TABLE) the rows' table, row by row
+  """
+  path: ReadoutPath
 }
 
 """
@@ -19759,6 +19785,11 @@ input ReadoutMeasureInput {
   Within INSIDE: the kind whose feature the places are (an AIS is a Neuron's)
   """
   kind: ID = null
+
+  """
+  (SCALAR, TABLE) Where its value lies: from the data measuring its feature, down these steps (the feature and protocol are the path's). A TABLE column without one, or down the rows' own path, reads the rows' table row by row
+  """
+  path: ReadoutPathInput = null
 }
 
 """
@@ -19923,6 +19954,36 @@ type ReadoutTrailNode {
   kind: LineageNodeKind!
   id: ID!
   name: String!
+}
+
+"""
+A value found where a column's path ends: a scalar key, or a column of a table
+"""
+type ReadoutValueOption {
+  """SCALAR or TABLE"""
+  source: ReadoutSource!
+
+  """The scalars' key, or the column's name"""
+  key: String!
+  unit: String
+
+  """How many members looked at have it"""
+  members: Int!
+
+  """(SCALAR) The least found"""
+  low: Float
+
+  """(SCALAR) The most found"""
+  high: Float
+}
+
+"""What a column down a path can read, and where it can go next"""
+type ReadoutValues {
+  options: ReadoutPathOptions!
+  values: [ReadoutValueOption!]!
+
+  """How many members were looked at"""
+  lookedAt: Int!
 }
 
 """

@@ -1,4 +1,4 @@
-"""Fill a readout's TABLE columns: run a row's plan over the table its path ends at.
+"""Fill a readout's TABLE columns: run the plans the server made over the tables they read.
 
 The server plans (which table, which statement, which unit factors) and never reads Parquet;
 this runs the plan's own SQL, as Orkestrator does in the browser.
@@ -13,7 +13,7 @@ from mikro.io.download import aget_table_credentials_and_endpoint
 from mikro.io.duckdb_io import create_duckdb_s3_connection
 
 if TYPE_CHECKING:
-    from mikro.api.schema import ReadoutRowPlan
+    from mikro.api.schema import ReadoutCellPlan, ReadoutRowPlan
     from mikro.mikro import Mikro
 
 
@@ -24,6 +24,7 @@ class PlannedValue:
     value: float | None
     unit: str | None
     code: str | None
+    warnings: list[str] = dataclasses.field(default_factory=list)
 
 
 @dataclasses.dataclass
@@ -34,18 +35,47 @@ class PlannedRow:
     values: dict[str, PlannedValue]
 
 
-async def arun_plan(mikro: "Mikro", plan: "ReadoutRowPlan") -> list[PlannedRow]:
-    """The plan's rows: one per row of the table its path ends at."""
-    credentials, endpoint = await aget_table_credentials_and_endpoint(mikro, plan.store)
+async def _records(mikro: "Mikro", store: str, sql: str) -> list[dict]:
+    credentials, endpoint = await aget_table_credentials_and_endpoint(mikro, store)
     con = create_duckdb_s3_connection(
         endpoint, credentials, mikro.datalayer.certificates
     )
     try:
-        cursor = con.execute(plan.sql, [f"s3://{credentials.bucket}/{credentials.key}"])
+        cursor = con.execute(sql, [f"s3://{credentials.bucket}/{credentials.key}"])
         names = [d[0] for d in cursor.description]
-        records = [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
+        return [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
     finally:
         con.close()
+
+
+async def arun_cell_plan(mikro: "Mikro", plan: "ReadoutCellPlan") -> PlannedValue:
+    """One member's TABLE column down its own path: its table made one value."""
+    (record,) = await _records(mikro, plan.store, plan.sql)
+    n = record.get("n") or 0
+    warnings = ["Its table has no rows"] if n == 0 else []
+    aggregate = plan.aggregate.value
+    if aggregate == "ONLY" and n > 1:
+        warnings.append(f"{n} rows of `{plan.column}` where it takes one: aggregate it")
+    raw, text = record.get("v0"), record.get("c0")
+    value = None
+    if raw is not None:
+        value = float(raw) if aggregate == "COUNT" else float(raw) * plan.factor
+    return PlannedValue(
+        value=value,
+        unit=plan.unit,
+        code=None if value is not None else text,
+        warnings=warnings,
+    )
+
+
+def run_cell_plan(mikro: "Mikro", plan: "ReadoutCellPlan") -> PlannedValue:
+    """One member's TABLE column down its own path: its table made one value."""
+    return unkoil(arun_cell_plan, mikro, plan)
+
+
+async def arun_plan(mikro: "Mikro", plan: "ReadoutRowPlan") -> list[PlannedRow]:
+    """The plan's rows: one per row of the table its path ends at."""
+    records = await _records(mikro, plan.store, plan.sql)
     out = []
     for record in records:
         values = {}
