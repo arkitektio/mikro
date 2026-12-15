@@ -8,12 +8,63 @@ fragment ReadoutMeasure on ReadoutMeasure {
   protocol
   unit
   aggregate
+  find {
+    madeWith {
+      app
+      version
+    }
+    name
+    classifies {
+      kind
+      feature
+    }
+    measurement
+  }
+  pick
+  rows {
+    column
+    equals
+  }
+}
+
+# A table under a row's data, and the path to it.
+fragment ReadoutCandidate on ReadoutCandidate {
+  table {
+    id
+    name
+  }
+  event {
+    id
+  }
+  image {
+    id
+  }
+  mask {
+    id
+  }
+}
+
+# What a client runs to fill a TABLE cell: `sql` over the table's Parquet (its URL bound first, then `params`).
+fragment ReadoutPlan on ReadoutPlan {
+  found {
+    ...ReadoutCandidate
+  }
+  store
+  column
+  sql
+  params
+  factor
+  unit
+  aggregate
 }
 
 # One page of a readout read now: the version, the rows and their cells.
 fragment ReadoutPage on ReadoutTable {
   total
   withheld
+  measures {
+    ...ReadoutMeasure
+  }
   readout {
     id
     version
@@ -39,6 +90,9 @@ fragment ReadoutPage on ReadoutTable {
       code
       count
       warnings
+      plan {
+        ...ReadoutPlan
+      }
     }
   }
 }

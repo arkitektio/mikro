@@ -1,4 +1,5 @@
 import builtins
+from collections.abc import AsyncIterator, Iterable, Iterator
 from datetime import date, datetime
 from enum import Enum
 from kanne.scalars import Angle, Capacitance, Duration, ElectricCharge, ElectricCurrent, ElectricPotential, ElectricalResistance, Frequency, GenericQuantity, Length, MagneticFluxDensity, Power, Temperature, Unit
@@ -8,39 +9,41 @@ from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, Coordinate
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from rath.task import TaskLike
-from typing import Annotated, Any, AsyncIterator, ClassVar, Iterable, Iterator, Literal
+from typing import Annotated, Any, ClassVar, Literal
 
 class Deprecated:
     """Marks a field as deprecated, carrying the GraphQL deprecation reason."""
 
-    def __init__(self, reason=None):
+    def __init__(self, reason: str | None=None) -> None:
         self.reason = reason
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'Deprecated(' + repr(self.reason) + ')'
 
 class GraphQLDefault:
     """Records a GraphQL field schema default value. The client omits the field so the server applies its own default; this preserves the value for introspection."""
 
-    def __init__(self, value):
+    def __init__(self, value: object) -> None:
         self.value = value
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'GraphQLDefault(' + repr(self.value) + ')'
 
 class UnsetType:
     """Sentinel for arguments the caller did not provide. Such fields are omitted on serialization so the GraphQL server applies its own default."""
-    _instance = None
+    _instance: 'UnsetType | None' = None
 
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
+    def __new__(cls) -> 'UnsetType':
+        instance = cls._instance
+        if instance is None:
+            instance = super().__new__(cls)
+            cls._instance = instance
+        return instance
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return 'UNSET'
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return False
 UNSET = UnsetType()
 
@@ -924,11 +927,19 @@ class ReadoutAggregate(str, Enum):
     ONLY = 'ONLY'
     __str__ = str.__str__
 
+class ReadoutPick(str, Enum):
+    """Which table a TABLE measure reads when several match: ONLY warns and reads none, FIRST the oldest, LATEST the newest"""
+    ONLY = 'ONLY'
+    FIRST = 'FIRST'
+    LATEST = 'LATEST'
+    __str__ = str.__str__
+
 class ReadoutSource(str, Enum):
     """Where a readout's values come from"""
     SCALAR = 'SCALAR'
     ATTRIBUTE = 'ATTRIBUTE'
     MARKS = 'MARKS'
+    TABLE = 'TABLE'
     __str__ = str.__str__
 
 class ReadoutWithin(str, Enum):
@@ -1095,7 +1106,7 @@ class AffineTransformInput(BaseModel):
     kind: Literal['AFFINE'] = Field(default='AFFINE')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1107,7 +1118,7 @@ class AnnotationCollectionDerivedFromInput(BaseModel):
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
     labels: tuple['ShapeLabelInput', ...] | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1118,7 +1129,7 @@ class AnnotationCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1129,7 +1140,7 @@ class AnnotationCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1140,7 +1151,7 @@ class AnnotationDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     annotation: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1159,7 +1170,7 @@ class ApertureElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1184,7 +1195,7 @@ class BeamSplitterElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1193,7 +1204,7 @@ class ByDimensionTransformInput(BaseModel):
     kind: Literal['BY_DIMENSION'] = Field(default='BY_DIMENSION')
     parts: tuple['DimensionPartInput', ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1214,7 +1225,7 @@ class CCDElementInput(BaseModel):
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None)
     resolution: tuple[int, ...] | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1230,7 +1241,7 @@ class ColumnColorByInput(BaseModel):
     join_path: Annotated[tuple['JoinStepInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('join_path', 'joinPath'), serialization_alias='joinPath', default=None)
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1241,7 +1252,7 @@ class CoordinateSystemDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     coordinate_system: ID = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1266,7 +1277,7 @@ class CustomElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1277,7 +1288,7 @@ class DatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1288,7 +1299,7 @@ class DatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     dataset: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1299,7 +1310,7 @@ class DatasetIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     dataset: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1319,7 +1330,7 @@ class DetectorElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nepd_w_per_sqrt_hz: float | None = Field(validation_alias=AliasChoices('nepd_w_per_sqrt_hz', 'nepdWPerSqrtHz'), serialization_alias='nepdWPerSqrtHz', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1343,7 +1354,7 @@ class FilterElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1358,7 +1369,7 @@ class GraphColorByInput(GraphColorByInputTrait, BaseModel):
     target: Annotated[GraphTarget | None, GraphQLDefault('NODE')] = None
     'Default: NODE'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1366,7 +1377,7 @@ class IdentityTransformInput(BaseModel):
     """The fields an IDENTITY member of TransformInput reads -- only the discriminator, the map having no parameters. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['IDENTITY'] = Field(default='IDENTITY')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1387,7 +1398,7 @@ class LampElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1413,7 +1424,7 @@ class LaserElementInput(BaseModel):
     has_pockels_cell: bool | None = Field(validation_alias=AliasChoices('has_pockels_cell', 'hasPockelsCell'), serialization_alias='hasPockelsCell', default=None)
     has_q_switch: bool | None = Field(validation_alias=AliasChoices('has_q_switch', 'hasQSwitch'), serialization_alias='hasQSwitch', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1424,7 +1435,7 @@ class LensDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     lens: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1446,7 +1457,7 @@ class LensElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1456,7 +1467,7 @@ class MapAxisTransformInput(BaseModel):
     input_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('input_axes', 'inputAxes'), serialization_alias='inputAxes')
     output_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('output_axes', 'outputAxes'), serialization_alias='outputAxes')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1467,7 +1478,7 @@ class MeshCollectionDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1478,7 +1489,7 @@ class MeshCollectionExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1489,7 +1500,7 @@ class MeshCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1501,7 +1512,7 @@ class MeshObjectDerivedFromInput(BaseModel):
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
     mesh_object: int = Field(validation_alias=AliasChoices('mesh_object', 'meshObject'), serialization_alias='meshObject')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1525,7 +1536,7 @@ class MirrorElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1536,7 +1547,7 @@ class NetworkCollectionIdentifiesInput(BaseModel):
     validity: PlacementValidity | None = None
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1545,7 +1556,7 @@ class NetworkCollectionNodesIdentifiesInput(BaseModel):
     kind: Literal['NETWORK_COLLECTION_NODES'] = Field(default='NETWORK_COLLECTION_NODES')
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1572,7 +1583,7 @@ class ObjectiveElementInput(BaseModel):
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1592,7 +1603,7 @@ class OtherElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1613,7 +1624,7 @@ class OtherSourceElementInput(BaseModel):
     channel: ChannelKind | None = None
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1632,7 +1643,7 @@ class PinholeElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1652,7 +1663,7 @@ class PolarizerElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     extinction_ratio: float | None = Field(validation_alias=AliasChoices('extinction_ratio', 'extinctionRatio'), serialization_alias='extinctionRatio', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1661,7 +1672,7 @@ class RotationTransformInput(BaseModel):
     kind: Literal['ROTATION'] = Field(default='ROTATION')
     affine: tuple[tuple[float, ...], ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1681,7 +1692,7 @@ class SampleElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     description: str | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1690,7 +1701,7 @@ class ScaleTransformInput(BaseModel):
     kind: Literal['SCALE'] = Field(default='SCALE')
     scale: tuple[float, ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1710,7 +1721,7 @@ class ShutterElementInput(BaseModel):
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     shutter_type: str | None = Field(validation_alias=AliasChoices('shutter_type', 'shutterType'), serialization_alias='shutterType', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1723,7 +1734,7 @@ class SparseColorByInput(SparseColorByInputTrait, BaseModel):
     label: str | None = None
     lens: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1734,7 +1745,7 @@ class TableDatasetDerivedFromInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1745,7 +1756,7 @@ class TableDatasetExportOfInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1754,7 +1765,7 @@ class TableIdentifiesInput(BaseModel):
     kind: Literal['TABLE'] = Field(default='TABLE')
     table: ID
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1763,7 +1774,7 @@ class TranslationTransformInput(BaseModel):
     kind: Literal['TRANSLATION'] = Field(default='TRANSLATION')
     translation: tuple[float, ...]
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1772,7 +1783,7 @@ class UnmappableTransformInput(BaseModel):
     kind: Literal['UNMAPPABLE'] = Field(default='UNMAPPABLE')
     reason: str | None = None
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1793,7 +1804,7 @@ class WaveplateElementInput(BaseModel):
     retardance: float | None = None
     design_wavelength: Length | None = Field(validation_alias=AliasChoices('design_wavelength', 'designWavelength'), serialization_alias='designWavelength', default=None)
 
-    def model_post_init(self, context):
+    def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -4651,6 +4662,33 @@ class ProtocolFilter(BaseModel):
     runs_on: ID | None = Field(validation_alias=AliasChoices('runs_on', 'runsOn'), serialization_alias='runsOn', default=None, description='Only protocols this setup meets the setup need of: named in it, or of a category it names (case-insensitive), or any setup')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class ReadoutClassifiesInput(BaseModel):
+    """A kind's feature the keying mask is said to show"""
+    kind: ID
+    feature: Annotated[str | None, GraphQLDefault('general')] = None
+    'Default: general'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ReadoutDraftInput(BaseModel):
+    """Readout rules nobody saved, to read before saving: its rows (a slot's members) and its measures"""
+    slot: str | None = None
+    measures: tuple['ReadoutMeasureInput', ...]
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ReadoutFindInput(BaseModel):
+    """Which tables under a row's data a TABLE measure reads; every condition given must hold"""
+    made_with: 'ReadoutMadeWithInput | None' = Field(validation_alias=AliasChoices('made_with', 'madeWith'), serialization_alias='madeWith', default=None)
+    name: str | None = Field(default=None, description='Exactly this table name')
+    classifies: ReadoutClassifiesInput | None = Field(default=None, description="Keyed by a mask whose labels are said (CLASSIFIES or MARKS) to be this kind's feature")
+    measurement: int | None = Field(default=None, description="From the row's n-th measurement, counted from 1 by start")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ReadoutMadeWithInput(BaseModel):
+    """The app a table was made with, and optionally its release"""
+    app: str = Field(description="The app's identifier")
+    version: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class ReadoutMeasureInput(BaseModel):
     """One measure of a readout: what it reads, on which feature, and how it makes one value"""
     key: str = Field(description='Its column: `ais_length`')
@@ -4658,8 +4696,8 @@ class ReadoutMeasureInput(BaseModel):
     description: str | None = None
     feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description="The feature of the row's entity it reads: `ais`")
     "The feature of the row's entity it reads: `ais`\nDefault: general"
-    source: ReadoutSource = Field(description="SCALAR: scalars of `source_key` about the feature (or derived from a shape that is it); ATTRIBUTE: the entity's attribute `source_key`; MARKS: how many places are it")
-    source_key: str | None = Field(validation_alias=AliasChoices('source_key', 'sourceKey'), serialization_alias='sourceKey', default=None, description="The scalars' key (`ais_suite/ais_length`) or the attribute's")
+    source: ReadoutSource = Field(description="SCALAR: scalars of `source_key` about the feature (or derived from a shape that is it); ATTRIBUTE: the entity's attribute `source_key`; MARKS: how many places are it; TABLE: column `source_key` of a table under the row's data, found by `find`")
+    source_key: str | None = Field(validation_alias=AliasChoices('source_key', 'sourceKey'), serialization_alias='sourceKey', default=None, description="The scalars' key (`ais_suite/ais_length`), the attribute's, or (TABLE) the column's name as the table spells it")
     protocol: ID | None = Field(default=None, description='Only data recorded by a measurement following this protocol')
     unit: str | None = Field(default=None, description="The unit to give it in; the first value's when none")
     aggregate: Annotated[ReadoutAggregate | None, GraphQLDefault('ONLY')] = Field(default=None, description='How many values make one: ONLY refuses more than one, LATEST takes the newest, MEAN…')
@@ -4668,12 +4706,22 @@ class ReadoutMeasureInput(BaseModel):
     within: Annotated[ReadoutWithin | None, GraphQLDefault('SELF')] = Field(default=None, description="SELF: the row's own feature; INSIDE: places inside the data the row is of, of `kind`'s `feature` (an AIS on an image of the sample)")
     "SELF: the row's own feature; INSIDE: places inside the data the row is of, of `kind`'s `feature` (an AIS on an image of the sample)\nDefault: SELF"
     kind: ID | None = Field(default=None, description="Within INSIDE: the kind whose feature the places are (an AIS is a Neuron's)")
+    find: ReadoutFindInput | None = Field(default=None, description="(TABLE) Which tables under the row's data it reads; every condition must hold")
+    pick: ReadoutPick | None = Field(default=None, description='(TABLE) Which table when several match: ONLY (the default) warns and reads none')
+    rows: Annotated[tuple['ReadoutRowFilterInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='(TABLE) Read only the rows whose column equals a value (as text)')
+    '(TABLE) Read only the rows whose column equals a value (as text)\nDefault: []'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ReadoutRangeInput(BaseModel):
     """A measure's plausible range: a value outside it is warned of, not dropped"""
     min: float | None = None
     max: float | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ReadoutRowFilterInput(BaseModel):
+    """Read only the rows whose column equals a value (as text)"""
+    column: str
+    equals: str
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordEventInput(BaseModel):
@@ -8953,6 +9001,41 @@ class ScheduleTemplate(MikroFetchable, BaseModel):
         name = 'ScheduleTemplate'
         type = 'ScheduleTemplate'
 
+class ReadoutMeasureFindMadeWith(BaseModel):
+    """The app a table was made with, and optionally its release"""
+    typename: Literal['ReadoutMadeWith'] = Field(alias='__typename', default='ReadoutMadeWith', exclude=True)
+    app: str
+    "The app's identifier"
+    version: str | None = Field(default=None)
+    'Only this release of it'
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutMeasureFindClassifies(BaseModel):
+    """An entity kind's feature a mask is said to show"""
+    typename: Literal['ReadoutClassifies'] = Field(alias='__typename', default='ReadoutClassifies', exclude=True)
+    kind: ID
+    feature: str
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutMeasureFind(BaseModel):
+    """Which tables under a row's data a TABLE measure reads: every condition must hold. A table must also hold the column it reads"""
+    typename: Literal['ReadoutFind'] = Field(alias='__typename', default='ReadoutFind', exclude=True)
+    made_with: ReadoutMeasureFindMadeWith | None = Field(default=None, alias='madeWith')
+    name: str | None = Field(default=None)
+    'Only tables of exactly this name'
+    classifies: ReadoutMeasureFindClassifies | None = Field(default=None)
+    "Only tables keyed by a mask whose labels are said (CLASSIFIES or MARKS) to be this kind's feature"
+    measurement: int | None = Field(default=None)
+    "Only data from the row's n-th measurement, counted from 1 by start"
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutMeasureRows(BaseModel):
+    """Read only the rows whose column equals a value (as text)"""
+    typename: Literal['ReadoutRowFilter'] = Field(alias='__typename', default='ReadoutRowFilter', exclude=True)
+    column: str
+    equals: str
+    model_config = ConfigDict(frozen=True)
+
 class ReadoutMeasure(MikroFetchable, BaseModel):
     """One measure of a readout (or a kind's default): what it reads, on which feature, and how it makes one value"""
     typename: Literal['ReadoutMeasure'] = Field(alias='__typename', default='ReadoutMeasure', exclude=True)
@@ -8966,13 +9049,66 @@ class ReadoutMeasure(MikroFetchable, BaseModel):
     'Only data recorded by a measurement following it'
     unit: str | None = Field(default=None)
     aggregate: ReadoutAggregate
+    find: ReadoutMeasureFind | None = Field(default=None)
+    '(TABLE) Which tables it reads'
+    pick: ReadoutPick | None = Field(default=None)
+    '(TABLE) Which table when several match'
+    rows: tuple[ReadoutMeasureRows, ...]
+    "(TABLE) Which of the table's rows it reads"
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for ReadoutMeasure"""
-        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}'
+        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  find {\n    madeWith {\n      app\n      version\n      __typename\n    }\n    name\n    classifies {\n      kind\n      feature\n      __typename\n    }\n    measurement\n    __typename\n  }\n  pick\n  rows {\n    column\n    equals\n    __typename\n  }\n  __typename\n}'
         name = 'ReadoutMeasure'
         type = 'ReadoutMeasure'
+
+class ReadoutCandidateTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
+    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
+    __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
+    typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
+    id: ID
+    name: str
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutCandidateEvent(BaseModel):
+    """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
+    __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
+    typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutCandidateImage(DatasetTrait, BaseModel):
+    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
+    __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
+    typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutCandidateMask(DatasetTrait, BaseModel):
+    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
+    __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
+    typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutCandidate(MikroFetchable, BaseModel):
+    """A table under a row's data, and the path to it: the measurement, the measured image, the mask that keys it"""
+    typename: Literal['ReadoutCandidate'] = Field(alias='__typename', default='ReadoutCandidate', exclude=True)
+    table: ReadoutCandidateTable
+    event: ReadoutCandidateEvent | None = Field(default=None)
+    'The measurement the data was taken in'
+    image: ReadoutCandidateImage | None = Field(default=None)
+    'The measured image the walk started from; none when the table itself was measured'
+    mask: ReadoutCandidateMask | None = Field(default=None)
+    'The mask whose labels key the table, when it was reached through one'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ReadoutCandidate"""
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  image {\n    id\n    __typename\n  }\n  mask {\n    id\n    __typename\n  }\n  __typename\n}'
+        name = 'ReadoutCandidate'
+        type = 'ReadoutCandidate'
 
 class ScalarDatasetSupersedes(BaseModel):
     """One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it"""
@@ -10245,75 +10381,26 @@ class PlannedEvent(MikroFetchable, BaseModel):
         name = 'PlannedEvent'
         type = 'PlannedEvent'
 
-class ReadoutPageReadout(BaseModel):
-    """One version of a project's readout: its rows (a slot's members) and its measures. Values are read, never stored"""
-    typename: Literal['ProjectReadout'] = Field(alias='__typename', default='ProjectReadout', exclude=True)
-    id: ID
-    version: int
-    slot: str | None = Field(default=None)
-    measures: tuple[ReadoutMeasure, ...]
-    model_config = ConfigDict(frozen=True)
-
-class ReadoutPageRowsEntityKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
-    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
-    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
-    id: ID
-    key: str
-    model_config = ConfigDict(frozen=True)
-
-class ReadoutPageRowsEntity(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
-    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
-    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
-    id: ID
-    name: str
-    'Its name; its code (S-07) for a user blind to a project it is in'
-    kind: ReadoutPageRowsEntityKind
-    model_config = ConfigDict(frozen=True)
-
-class ReadoutPageRowsCells(BaseModel):
-    """One measure's value for one row, with what is wrong with it"""
-    typename: Literal['ReadoutCell'] = Field(alias='__typename', default='ReadoutCell', exclude=True)
-    measure: str
-    "The measure's key"
-    value: float | None = Field(default=None)
-    'Its number, in `unit`'
+class ReadoutPlan(MikroFetchable, BaseModel):
+    """What a client runs to fill a TABLE cell: `sql` over the table's Parquet, with the URL bound first and then `params`; the value is `value * factor`, in `unit`"""
+    typename: Literal['ReadoutPlan'] = Field(alias='__typename', default='ReadoutPlan', exclude=True)
+    found: ReadoutCandidate
+    store: ID
+    "The table's Parquet store, for an access grant"
+    column: str
+    sql: str
+    'Returns one row: value (DOUBLE), code (VARCHAR) and n (rows read)'
+    params: tuple[str, ...]
+    factor: float
     unit: str | None = Field(default=None)
-    code: str | None = Field(default=None)
-    'Its code, where it is one'
-    count: int
-    'How many values were found'
-    warnings: tuple[str, ...]
-    'Why it has no value or one to doubt: several where it takes one, a unit that does not convert, outside the plausible range'
-    model_config = ConfigDict(frozen=True)
-
-class ReadoutPageRows(BaseModel):
-    """One member of a readout and its values"""
-    typename: Literal['ReadoutRow'] = Field(alias='__typename', default='ReadoutRow', exclude=True)
-    entity: ReadoutPageRowsEntity
-    groups: tuple[str, ...]
-    'The groups it fell in'
-    cells: tuple[ReadoutPageRowsCells, ...]
-    model_config = ConfigDict(frozen=True)
-
-class ReadoutPage(MikroFetchable, BaseModel):
-    """A project's readout read now: one row per member, one cell per measure. Paged by entity id, as an export reads it"""
-    typename: Literal['ReadoutTable'] = Field(alias='__typename', default='ReadoutTable', exclude=True)
-    total: int
-    'How many rows it has in all'
-    withheld: bool
-    'Whether you are blind to the project: its rows come without values or groups'
-    readout: ReadoutPageReadout | None = Field(default=None)
-    'The version read; none when the project has no readout yet'
-    rows: tuple[ReadoutPageRows, ...]
+    aggregate: ReadoutAggregate
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ReadoutPage"""
-        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
-        name = 'ReadoutPage'
-        type = 'ReadoutTable'
+        """Meta class for ReadoutPlan"""
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  image {\n    id\n    __typename\n  }\n  mask {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPlan on ReadoutPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  column\n  sql\n  params\n  factor\n  unit\n  aggregate\n  __typename\n}'
+        name = 'ReadoutPlan'
+        type = 'ReadoutPlan'
 
 class File(FileTrait, MikroFetchable, BaseModel):
     """A file in its original format (e.g. a microscopy vendor file), stored in a BigFileStore. Files are the raw bytes that array datasets, table datasets and mesh collections are converted from."""
@@ -11100,6 +11187,80 @@ class Entity(MikroFetchable, BaseModel):
         document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
         name = 'Entity'
         type = 'Entity'
+
+class ReadoutPageReadout(BaseModel):
+    """One version of a project's readout: its rows (a slot's members) and its measures. Values are read, never stored"""
+    typename: Literal['ProjectReadout'] = Field(alias='__typename', default='ProjectReadout', exclude=True)
+    id: ID
+    version: int
+    slot: str | None = Field(default=None)
+    measures: tuple[ReadoutMeasure, ...]
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutPageRowsEntityKind(BaseModel):
+    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutPageRowsEntity(BaseModel):
+    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    kind: ReadoutPageRowsEntityKind
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutPageRowsCells(BaseModel):
+    """One measure's value for one row, with what is wrong with it"""
+    typename: Literal['ReadoutCell'] = Field(alias='__typename', default='ReadoutCell', exclude=True)
+    measure: str
+    "The measure's key"
+    value: float | None = Field(default=None)
+    'Its number, in `unit`'
+    unit: str | None = Field(default=None)
+    code: str | None = Field(default=None)
+    'Its code, where it is one'
+    count: int
+    'How many values were found'
+    warnings: tuple[str, ...]
+    'Why it has no value or one to doubt: several where it takes one, a unit that does not convert, outside the plausible range'
+    plan: ReadoutPlan | None = Field(default=None)
+    '(TABLE) What the client runs to fill it: the value fields stay empty until it does'
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutPageRows(BaseModel):
+    """One member of a readout and its values"""
+    typename: Literal['ReadoutRow'] = Field(alias='__typename', default='ReadoutRow', exclude=True)
+    entity: ReadoutPageRowsEntity
+    groups: tuple[str, ...]
+    'The groups it fell in'
+    cells: tuple[ReadoutPageRowsCells, ...]
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutPage(MikroFetchable, BaseModel):
+    """A project's readout read now: one row per member, one cell per measure. Paged by entity id, as an export reads it"""
+    typename: Literal['ReadoutTable'] = Field(alias='__typename', default='ReadoutTable', exclude=True)
+    total: int
+    'How many rows it has in all'
+    withheld: bool
+    'Whether you are blind to the project: its rows come without values or groups'
+    measures: tuple[ReadoutMeasure, ...]
+    "The measures read, in column order: the version's, or the draft's as checked"
+    readout: ReadoutPageReadout | None = Field(default=None)
+    'The version read; none when the project has no readout yet, or a draft was read'
+    rows: tuple[ReadoutPageRows, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ReadoutPage"""
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  image {\n    id\n    __typename\n  }\n  mask {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  find {\n    madeWith {\n      app\n      version\n      __typename\n    }\n    name\n    classifies {\n      kind\n      feature\n      __typename\n    }\n    measurement\n    __typename\n  }\n  pick\n  rows {\n    column\n    equals\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPlan on ReadoutPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  column\n  sql\n  params\n  factor\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  measures {\n    ...ReadoutMeasure\n    __typename\n  }\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      plan {\n        ...ReadoutPlan\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'ReadoutPage'
+        type = 'ReadoutTable'
 
 class SparseDataset(SparseDatasetTrait, MikroFetchable, BaseModel):
     """A sparse matrix over two enumerated axes -- objects on one, features on the other -- stored as anndata-spelled zarr groups. It exists because a colouring names one *column*, so a colourable measurement is a column of a table: right for a few hundred features and impossible for a transcriptome, where a feature stops being a schema fact and becomes a data one. **Each axis is identified exactly once**, by its own `identifiedBy` -- a source whose contents are the ids, or the table whose rows the positions are. Its stores, axes and coordinate system are fixed at creation; a recomputation is a new dataset"""
@@ -14454,7 +14615,7 @@ class SetProjectReadoutMutation(BaseModel):
 
     class Meta:
         """Meta class for SetProjectReadout """
-        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nmutation SetProjectReadout($input: SetProjectReadoutInput!) {\n  setProjectReadout(input: $input) {\n    id\n    version\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  find {\n    madeWith {\n      app\n      version\n      __typename\n    }\n    name\n    classifies {\n      kind\n      feature\n      __typename\n    }\n    measurement\n    __typename\n  }\n  pick\n  rows {\n    column\n    equals\n    __typename\n  }\n  __typename\n}\n\nmutation SetProjectReadout($input: SetProjectReadoutInput!) {\n  setProjectReadout(input: $input) {\n    id\n    version\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n}'
 
 class CreateScalarDatasetMutation(BaseModel):
     """ No `transform` in `derivedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE."""
@@ -18589,10 +18750,11 @@ class ReadoutTableQuery(BaseModel):
         version: int | None = Field(default=None)
         after: ID | None = Field(default=None)
         limit: int | None = Field(default=None)
+        draft: ReadoutDraftInput | None = Field(default=None)
 
     class Meta:
         """Meta class for ReadoutTable """
-        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery ReadoutTable($project: ID!, $version: Int, $after: ID, $limit: Int) {\n  readoutTable(project: $project, version: $version, after: $after, limit: $limit) {\n    ...ReadoutPage\n    __typename\n  }\n}'
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  image {\n    id\n    __typename\n  }\n  mask {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  find {\n    madeWith {\n      app\n      version\n      __typename\n    }\n    name\n    classifies {\n      kind\n      feature\n      __typename\n    }\n    measurement\n    __typename\n  }\n  pick\n  rows {\n    column\n    equals\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPlan on ReadoutPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  column\n  sql\n  params\n  factor\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  measures {\n    ...ReadoutMeasure\n    __typename\n  }\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      plan {\n        ...ReadoutPlan\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery ReadoutTable($project: ID!, $version: Int, $after: ID, $limit: Int, $draft: ReadoutDraftInput) {\n  readoutTable(\n    project: $project\n    version: $version\n    after: $after\n    limit: $limit\n    draft: $draft\n  ) {\n    ...ReadoutPage\n    __typename\n  }\n}'
 
 class GetScalarDatasetQuery(BaseModel):
     """No documentation found for this operation."""
@@ -36817,7 +36979,7 @@ Returns:
         variables: dict[str, builtins.object] = {}
         return self.execute(ListScheduleTemplatesQuery, variables, task=task).schedule_templates
 
-    async def areadout_table(self, project: IDCoercible, version: int | None | UnsetType=UNSET, after: IDCoercible | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> ReadoutPage:
+    async def areadout_table(self, project: IDCoercible, version: int | None | UnsetType=UNSET, after: IDCoercible | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, draft: ReadoutDraftInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> ReadoutPage:
         """ReadoutTable 
  A project's readout read now, a page at a time: `after` the last entity of the page before, at one `version`.
 
@@ -36826,6 +36988,7 @@ Args:
     version (int | None, optional): No description. 
     after (ID | None, optional): Start after this entity: steady paging while members come and go. 
     limit (int | None, optional): No description. 
+    draft (ReadoutDraftInput | None, optional): Read these rules instead of a saved version: checked as setProjectReadout would, stored nowhere. 
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -36839,9 +37002,11 @@ Returns:
             variables['after'] = after
         if limit is not UNSET:
             variables['limit'] = limit
+        if draft is not UNSET:
+            variables['draft'] = draft
         return (await self.aexecute(ReadoutTableQuery, variables, task=task)).readout_table
 
-    def readout_table(self, project: IDCoercible, version: int | None | UnsetType=UNSET, after: IDCoercible | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> ReadoutPage:
+    def readout_table(self, project: IDCoercible, version: int | None | UnsetType=UNSET, after: IDCoercible | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, draft: ReadoutDraftInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> ReadoutPage:
         """ReadoutTable 
  A project's readout read now, a page at a time: `after` the last entity of the page before, at one `version`.
 
@@ -36850,6 +37015,7 @@ Args:
     version (int | None, optional): No description. 
     after (ID | None, optional): Start after this entity: steady paging while members come and go. 
     limit (int | None, optional): No description. 
+    draft (ReadoutDraftInput | None, optional): Read these rules instead of a saved version: checked as setProjectReadout would, stored nowhere. 
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -36863,6 +37029,8 @@ Returns:
             variables['after'] = after
         if limit is not UNSET:
             variables['limit'] = limit
+        if draft is not UNSET:
+            variables['draft'] = draft
         return self.execute(ReadoutTableQuery, variables, task=task).readout_table
 
     async def aget_scalar_dataset(self, id: IDCoercible, task: TaskLike | None=None) -> ScalarDataset:
@@ -37697,6 +37865,8 @@ PolarizerElementInput.model_rebuild()
 Pose3DInput.model_rebuild()
 ProjectFilter.model_rebuild()
 ProtocolFilter.model_rebuild()
+ReadoutDraftInput.model_rebuild()
+ReadoutFindInput.model_rebuild()
 ReadoutMeasureInput.model_rebuild()
 RegistrationPathInput.model_rebuild()
 SampleElementInput.model_rebuild()
