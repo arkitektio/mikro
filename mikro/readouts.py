@@ -28,15 +28,14 @@ class PlannedValue:
 
 @dataclasses.dataclass
 class PlannedRow:
-    """One result row: the instance key (INSTANCE grain), each measure's value, and warnings."""
+    """One row of the table: its key, each measure's value."""
 
     key: str | None
     values: dict[str, PlannedValue]
-    warnings: list[str]
 
 
 async def arun_plan(mikro: "Mikro", plan: "ReadoutRowPlan") -> list[PlannedRow]:
-    """The plan's rows: one for MEMBER grain, one per row of the table for INSTANCE."""
+    """The plan's rows: one per row of the table its path ends at."""
     credentials, endpoint = await aget_table_credentials_and_endpoint(mikro, plan.store)
     con = create_duckdb_s3_connection(
         endpoint, credentials, mikro.datalayer.certificates
@@ -47,35 +46,21 @@ async def arun_plan(mikro: "Mikro", plan: "ReadoutRowPlan") -> list[PlannedRow]:
         records = [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
     finally:
         con.close()
-    member = plan.grain.value == "MEMBER"
     out = []
     for record in records:
-        warnings = []
-        n = record.get("n", 1) or 0
-        if member and n == 0:
-            warnings.append("The table has no rows")
         values = {}
         for index, column in enumerate(plan.columns):
             raw, text = record.get(f"v{index}"), record.get(f"c{index}")
-            aggregate = column.aggregate.value
-            if member and aggregate == "ONLY" and n > 1:
-                warnings.append(
-                    f"`{column.column}`: {n} rows where it takes one: aggregate it"
-                )
-            value = None
-            if raw is not None:
-                value = (
-                    float(raw) if aggregate == "COUNT" else float(raw) * column.factor
-                )
+            value = None if raw is None else float(raw) * column.factor
             values[column.measure] = PlannedValue(
                 value=value,
                 unit=column.unit,
                 code=None if value is not None else text,
             )
-        out.append(PlannedRow(key=record.get("k"), values=values, warnings=warnings))
+        out.append(PlannedRow(key=record.get("k"), values=values))
     return out
 
 
 def run_plan(mikro: "Mikro", plan: "ReadoutRowPlan") -> list[PlannedRow]:
-    """The plan's rows: one for MEMBER grain, one per row of the table for INSTANCE."""
+    """The plan's rows: one per row of the table its path ends at."""
     return unkoil(arun_plan, mikro, plan)

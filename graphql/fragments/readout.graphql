@@ -20,16 +20,16 @@ fragment ReadoutPath on ReadoutPath {
     kinds
     direct
   }
-  grain
   pick
 }
 
-# A table a row's path ends at, and the way down to it.
+# A table a member's path ends at, and the way down to it; unnamed to a blind reader.
 fragment ReadoutCandidate on ReadoutCandidate {
-  table {
-    id
-    name
-  }
+  id
+  name
+  app
+  version
+  createdAt
   event {
     id
   }
@@ -40,27 +40,25 @@ fragment ReadoutCandidate on ReadoutCandidate {
   }
 }
 
-# What a client runs for a row's TABLE columns: `sql` over the table's Parquet, its URL the one parameter.
+# What a client runs for a member's TABLE columns: `sql` over the table's Parquet, one result row per row of it.
 fragment ReadoutRowPlan on ReadoutRowPlan {
   found {
     ...ReadoutCandidate
   }
   store
   sql
-  grain
   columns {
     measure
     column
     factor
     unit
-    aggregate
   }
 }
 
 # One page of a readout read now: the version, the rows and their cells.
 fragment ReadoutPage on ReadoutTable {
   total
-  withheld
+  coded
   measures {
     ...ReadoutMeasure
   }

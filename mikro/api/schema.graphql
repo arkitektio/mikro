@@ -2805,6 +2805,23 @@ input BlindToInput {
 }
 
 """
+Data about a project's members whose name holds a word of its condition: rename it before a blinded user reads it
+"""
+type BlindingLeak {
+  kind: LineageNodeKind!
+  id: ID!
+  name: String!
+
+  """The word of the condition it holds"""
+  word: String!
+
+  """
+  Where that word comes from: a group's name, what decides it, what a blinded protocol recorded
+  """
+  why: String!
+}
+
+"""
 The render recipe an image layer carries: which default graph createSceneFromCoordinateSystem builds, via `ScenePolicyInput.kind`.
 """
 enum BootstrapLayerKind {
@@ -19279,7 +19296,7 @@ type Query {
   markingOptions(start: LineageRootInput!, within: ID = null, annotationKind: AnnotationKind = null, search: String = null, limit: Int! = 30): [MarkingOption!]! @auth(required_scopes: ["mikro_read"])
 
   """
-  A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful. Values are worked out on every read; blinded users get rows without them. Paged by entity id
+  A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful; TABLE columns come as each member's plan, whose rows are the table's rows. Values are worked out on every read; a blinded user reads it coded. Paged by member
   """
   readoutTable(
     project: ID!
@@ -19295,6 +19312,11 @@ type Query {
     """
     draft: ReadoutDraftInput = null
   ): ReadoutTable! @auth(required_scopes: ["mikro_read"])
+
+  """
+  (Its owner) Data about a project's members whose name holds a word of its condition -- a group's name, what decides it, what a blinded protocol recorded -- matched word by word: what to rename before a blinded user reads it
+  """
+  blindingLeaks(project: ID!): [BlindingLeak!]! @auth(required_scopes: ["mikro_read"])
 
   """
   What a project design would do: how full each slot, how big each group, how many subjects unassigned or in conflict, or why it would be refused. Worked out and rolled back; nothing is saved
@@ -19596,10 +19618,26 @@ enum ReadoutAggregate {
 A table a row's path ends at, and the way to it: the measured data first, the table last
 """
 type ReadoutCandidate {
-  table: TableDataset!
+  """The table's id"""
+  id: ID!
 
-  """The measurement the data was taken in"""
+  """The table's name; to a reader blind to the project, `Table n`"""
+  name: String!
+
+  """The app it was made with; none to a blind reader"""
+  app: String
+
+  """That app's release"""
+  version: String
+  createdAt: DateTime!
+
+  """The table itself; none to a reader blind to the project"""
+  table: TableDataset
+
+  """The measurement the data was taken in; none to a blind reader"""
   event: Event
+
+  """The way down, the measured data first; unnamed to a blind reader"""
   trail: [ReadoutTrailNode!]!
 }
 
@@ -19648,14 +19686,6 @@ type ReadoutExport @key(fields: "id", resolvable: true) {
 
   """The version it read"""
   readout: ProjectReadout!
-}
-
-"""
-What a readout's row is: a MEMBER (its table's columns aggregated), or an INSTANCE (each row of the table its path ends at)
-"""
-enum ReadoutGrain {
-  MEMBER
-  INSTANCE
 }
 
 """
@@ -19738,7 +19768,6 @@ type ReadoutPath {
   feature: String!
   protocol: ID
   steps: [ReadoutPathStep!]!
-  grain: ReadoutGrain!
   pick: ReadoutPick!
 }
 
@@ -19752,11 +19781,6 @@ input ReadoutPathInput {
   """Only data recorded by a measurement following this protocol"""
   protocol: ID = null
   steps: [LineageStepInput!]! = []
-
-  """
-  MEMBER: one row per member, its table's columns aggregated; INSTANCE: one row per row of that table
-  """
-  grain: ReadoutGrain! = MEMBER
 
   """Which table when the path ends at several: ONLY warns and reads none"""
   pick: ReadoutPick! = ONLY
@@ -19794,7 +19818,7 @@ enum ReadoutPick {
 }
 
 """
-One TABLE column in a row's plan: result columns `v{index}` (DOUBLE) and `c{index}` (its text)
+One TABLE column in a member's plan: result columns `v{index}` (DOUBLE) and `c{index}` (its text)
 """
 type ReadoutPlanColumn {
   """The measure's key"""
@@ -19806,7 +19830,6 @@ type ReadoutPlanColumn {
   """`v * factor` is the value in `unit`"""
   factor: Float!
   unit: String
-  aggregate: ReadoutAggregate!
 }
 
 """A measure's plausible range: a value outside it is warned of"""
@@ -19846,7 +19869,7 @@ type ReadoutRow {
 }
 
 """
-What a client runs for a row's TABLE columns: `sql` over the table's Parquet, its URL the one parameter. MEMBER grain: one result row (`v{i}`, `c{i}`, `n`); INSTANCE: one per row of the table (`k`, its key, then `v{i}`, `c{i}`)
+What a client runs for a member's TABLE columns: `sql` over the table's Parquet, its URL the one parameter. One result row per row of the table -- `k` its key, then `v{i}`, `c{i}` -- and each is a row of the readout, the member's own values repeated
 """
 type ReadoutRowPlan {
   found: ReadoutCandidate!
@@ -19854,7 +19877,6 @@ type ReadoutRowPlan {
   """The table's Parquet store, for an access grant"""
   store: ID!
   sql: String!
-  grain: ReadoutGrain!
   columns: [ReadoutPlanColumn!]!
 }
 
@@ -19886,13 +19908,13 @@ type ReadoutTable {
   """(A draft) What its path's steps can ask"""
   options: ReadoutPathOptions
 
-  """How many rows it has in all"""
+  """How many members it reads in all"""
   total: Int!
 
   """
-  Whether you are blind to the project: its rows come without values or groups
+  Whether you are blind to the project: its members come coded and in code order, without groups, and columns reading what the blinding hides come withheld; the values stay
   """
-  withheld: Boolean!
+  coded: Boolean!
   rows: [ReadoutRow!]!
 }
 

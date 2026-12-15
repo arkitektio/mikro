@@ -927,12 +927,6 @@ class ReadoutAggregate(str, Enum):
     ONLY = 'ONLY'
     __str__ = str.__str__
 
-class ReadoutGrain(str, Enum):
-    """What a readout's row is: a MEMBER (its table's columns aggregated), or an INSTANCE (each row of the table its path ends at)"""
-    MEMBER = 'MEMBER'
-    INSTANCE = 'INSTANCE'
-    __str__ = str.__str__
-
 class ReadoutPick(str, Enum):
     """Which table a readout's row path reads when it ends at several: ONLY warns and reads none, FIRST the oldest, LATEST the newest"""
     ONLY = 'ONLY'
@@ -4701,8 +4695,6 @@ class ReadoutPathInput(BaseModel):
     protocol: ID | None = Field(default=None, description='Only data recorded by a measurement following this protocol')
     steps: Annotated[tuple[LineageStepInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
-    grain: Annotated[ReadoutGrain | None, GraphQLDefault('MEMBER')] = Field(default=None, description="MEMBER: one row per member, its table's columns aggregated; INSTANCE: one row per row of that table")
-    "MEMBER: one row per member, its table's columns aggregated; INSTANCE: one row per row of that table\nDefault: MEMBER"
     pick: Annotated[ReadoutPick | None, GraphQLDefault('ONLY')] = Field(default=None, description='Which table when the path ends at several: ONLY warns and reads none')
     'Which table when the path ends at several: ONLY warns and reads none\nDefault: ONLY'
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -9029,23 +9021,14 @@ class ReadoutPath(MikroFetchable, BaseModel):
     feature: str
     protocol: ID | None = Field(default=None)
     steps: tuple[ReadoutPathSteps, ...]
-    grain: ReadoutGrain
     pick: ReadoutPick
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for ReadoutPath"""
-        document = 'fragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  grain\n  pick\n  __typename\n}'
+        document = 'fragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  pick\n  __typename\n}'
         name = 'ReadoutPath'
         type = 'ReadoutPath'
-
-class ReadoutCandidateTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
-    __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
-    typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
-    id: ID
-    name: str
-    model_config = ConfigDict(frozen=True)
 
 class ReadoutCandidateEvent(BaseModel):
     """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
@@ -9065,15 +9048,24 @@ class ReadoutCandidateTrail(BaseModel):
 class ReadoutCandidate(MikroFetchable, BaseModel):
     """A table a row's path ends at, and the way to it: the measured data first, the table last"""
     typename: Literal['ReadoutCandidate'] = Field(alias='__typename', default='ReadoutCandidate', exclude=True)
-    table: ReadoutCandidateTable
+    id: ID
+    "The table's id"
+    name: str
+    "The table's name; to a reader blind to the project, `Table n`"
+    app: str | None = Field(default=None)
+    'The app it was made with; none to a blind reader'
+    version: str | None = Field(default=None)
+    "That app's release"
+    created_at: datetime = Field(alias='createdAt')
     event: ReadoutCandidateEvent | None = Field(default=None)
-    'The measurement the data was taken in'
+    'The measurement the data was taken in; none to a blind reader'
     trail: tuple[ReadoutCandidateTrail, ...]
+    'The way down, the measured data first; unnamed to a blind reader'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for ReadoutCandidate"""
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  id\n  name\n  app\n  version\n  createdAt\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}'
         name = 'ReadoutCandidate'
         type = 'ReadoutCandidate'
 
@@ -10349,7 +10341,7 @@ class PlannedEvent(MikroFetchable, BaseModel):
         type = 'PlannedEvent'
 
 class ReadoutRowPlanColumns(BaseModel):
-    """One TABLE column in a row's plan: result columns `v{index}` (DOUBLE) and `c{index}` (its text)"""
+    """One TABLE column in a member's plan: result columns `v{index}` (DOUBLE) and `c{index}` (its text)"""
     typename: Literal['ReadoutPlanColumn'] = Field(alias='__typename', default='ReadoutPlanColumn', exclude=True)
     measure: str
     "The measure's key"
@@ -10358,23 +10350,21 @@ class ReadoutRowPlanColumns(BaseModel):
     factor: float
     '`v * factor` is the value in `unit`'
     unit: str | None = Field(default=None)
-    aggregate: ReadoutAggregate
     model_config = ConfigDict(frozen=True)
 
 class ReadoutRowPlan(MikroFetchable, BaseModel):
-    """What a client runs for a row's TABLE columns: `sql` over the table's Parquet, its URL the one parameter. MEMBER grain: one result row (`v{i}`, `c{i}`, `n`); INSTANCE: one per row of the table (`k`, its key, then `v{i}`, `c{i}`)"""
+    """What a client runs for a member's TABLE columns: `sql` over the table's Parquet, its URL the one parameter. One result row per row of the table -- `k` its key, then `v{i}`, `c{i}` -- and each is a row of the readout, the member's own values repeated"""
     typename: Literal['ReadoutRowPlan'] = Field(alias='__typename', default='ReadoutRowPlan', exclude=True)
     found: ReadoutCandidate
     store: ID
     "The table's Parquet store, for an access grant"
     sql: str
-    grain: ReadoutGrain
     columns: tuple[ReadoutRowPlanColumns, ...]
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for ReadoutRowPlan"""
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutRowPlan on ReadoutRowPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  grain\n  columns {\n    measure\n    column\n    factor\n    unit\n    aggregate\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  id\n  name\n  app\n  version\n  createdAt\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutRowPlan on ReadoutRowPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  columns {\n    measure\n    column\n    factor\n    unit\n    __typename\n  }\n  __typename\n}'
         name = 'ReadoutRowPlan'
         type = 'ReadoutRowPlan'
 
@@ -11227,9 +11217,9 @@ class ReadoutPage(MikroFetchable, BaseModel):
     """A project's readout read now: one row per member, one cell per measure. Paged by entity id, as an export reads it"""
     typename: Literal['ReadoutTable'] = Field(alias='__typename', default='ReadoutTable', exclude=True)
     total: int
-    'How many rows it has in all'
-    withheld: bool
-    'Whether you are blind to the project: its rows come without values or groups'
+    'How many members it reads in all'
+    coded: bool
+    'Whether you are blind to the project: its members come coded and in code order, without groups, and columns reading what the blinding hides come withheld; the values stay'
     measures: tuple[ReadoutMeasure, ...]
     "The measures read, in column order: the version's, or the draft's as checked"
     path: ReadoutPath | None = Field(default=None)
@@ -11241,7 +11231,7 @@ class ReadoutPage(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for ReadoutPage"""
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  grain\n  pick\n  __typename\n}\n\nfragment ReadoutRowPlan on ReadoutRowPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  grain\n  columns {\n    measure\n    column\n    factor\n    unit\n    aggregate\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  measures {\n    ...ReadoutMeasure\n    __typename\n  }\n  path {\n    ...ReadoutPath\n    __typename\n  }\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    path {\n      ...ReadoutPath\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      __typename\n    }\n    plan {\n      ...ReadoutRowPlan\n      __typename\n    }\n    candidates {\n      ...ReadoutCandidate\n      __typename\n    }\n    warnings\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  id\n  name\n  app\n  version\n  createdAt\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  pick\n  __typename\n}\n\nfragment ReadoutRowPlan on ReadoutRowPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  columns {\n    measure\n    column\n    factor\n    unit\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  coded\n  measures {\n    ...ReadoutMeasure\n    __typename\n  }\n  path {\n    ...ReadoutPath\n    __typename\n  }\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    path {\n      ...ReadoutPath\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      __typename\n    }\n    plan {\n      ...ReadoutRowPlan\n      __typename\n    }\n    candidates {\n      ...ReadoutCandidate\n      __typename\n    }\n    warnings\n    __typename\n  }\n  __typename\n}'
         name = 'ReadoutPage'
         type = 'ReadoutTable'
 
@@ -18725,7 +18715,7 @@ class ListScheduleTemplatesQuery(BaseModel):
 class ReadoutTableQuery(BaseModel):
     """ A project's readout read now, a page at a time: `after` the last entity of the page before, at one `version`."""
     readout_table: ReadoutPage = Field(alias='readoutTable')
-    "A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful. Values are worked out on every read; blinded users get rows without them. Paged by entity id"
+    "A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful; TABLE columns come as each member's plan, whose rows are the table's rows. Values are worked out on every read; a blinded user reads it coded. Paged by member"
 
     class Arguments(BaseModel):
         """Arguments for ReadoutTable """
@@ -18737,7 +18727,7 @@ class ReadoutTableQuery(BaseModel):
 
     class Meta:
         """Meta class for ReadoutTable """
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  grain\n  pick\n  __typename\n}\n\nfragment ReadoutRowPlan on ReadoutRowPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  grain\n  columns {\n    measure\n    column\n    factor\n    unit\n    aggregate\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  measures {\n    ...ReadoutMeasure\n    __typename\n  }\n  path {\n    ...ReadoutPath\n    __typename\n  }\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    path {\n      ...ReadoutPath\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      __typename\n    }\n    plan {\n      ...ReadoutRowPlan\n      __typename\n    }\n    candidates {\n      ...ReadoutCandidate\n      __typename\n    }\n    warnings\n    __typename\n  }\n  __typename\n}\n\nquery ReadoutTable($project: ID!, $version: Int, $after: ID, $limit: Int, $draft: ReadoutDraftInput) {\n  readoutTable(\n    project: $project\n    version: $version\n    after: $after\n    limit: $limit\n    draft: $draft\n  ) {\n    ...ReadoutPage\n    __typename\n  }\n}'
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  id\n  name\n  app\n  version\n  createdAt\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  pick\n  __typename\n}\n\nfragment ReadoutRowPlan on ReadoutRowPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  columns {\n    measure\n    column\n    factor\n    unit\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  coded\n  measures {\n    ...ReadoutMeasure\n    __typename\n  }\n  path {\n    ...ReadoutPath\n    __typename\n  }\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    path {\n      ...ReadoutPath\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      __typename\n    }\n    plan {\n      ...ReadoutRowPlan\n      __typename\n    }\n    candidates {\n      ...ReadoutCandidate\n      __typename\n    }\n    warnings\n    __typename\n  }\n  __typename\n}\n\nquery ReadoutTable($project: ID!, $version: Int, $after: ID, $limit: Int, $draft: ReadoutDraftInput) {\n  readoutTable(\n    project: $project\n    version: $version\n    after: $after\n    limit: $limit\n    draft: $draft\n  ) {\n    ...ReadoutPage\n    __typename\n  }\n}'
 
 class GetScalarDatasetQuery(BaseModel):
     """No documentation found for this operation."""
