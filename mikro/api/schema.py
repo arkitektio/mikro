@@ -927,8 +927,14 @@ class ReadoutAggregate(str, Enum):
     ONLY = 'ONLY'
     __str__ = str.__str__
 
+class ReadoutGrain(str, Enum):
+    """What a readout's row is: a MEMBER (its table's columns aggregated), or an INSTANCE (each row of the table its path ends at)"""
+    MEMBER = 'MEMBER'
+    INSTANCE = 'INSTANCE'
+    __str__ = str.__str__
+
 class ReadoutPick(str, Enum):
-    """Which table a TABLE measure reads when several match: ONLY warns and reads none, FIRST the oldest, LATEST the newest"""
+    """Which table a readout's row path reads when it ends at several: ONLY warns and reads none, FIRST the oldest, LATEST the newest"""
     ONLY = 'ONLY'
     FIRST = 'FIRST'
     LATEST = 'LATEST'
@@ -4662,31 +4668,11 @@ class ProtocolFilter(BaseModel):
     runs_on: ID | None = Field(validation_alias=AliasChoices('runs_on', 'runsOn'), serialization_alias='runsOn', default=None, description='Only protocols this setup meets the setup need of: named in it, or of a category it names (case-insensitive), or any setup')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ReadoutClassifiesInput(BaseModel):
-    """A kind's feature the keying mask is said to show"""
-    kind: ID
-    feature: Annotated[str | None, GraphQLDefault('general')] = None
-    'Default: general'
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
 class ReadoutDraftInput(BaseModel):
-    """Readout rules nobody saved, to read before saving: its rows (a slot's members) and its measures"""
+    """Readout rules nobody saved, to read before saving: its rows (a slot's members, down `path`) and its measures"""
     slot: str | None = None
     measures: tuple['ReadoutMeasureInput', ...]
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class ReadoutFindInput(BaseModel):
-    """Which tables under a row's data a TABLE measure reads; every condition given must hold"""
-    made_with: 'ReadoutMadeWithInput | None' = Field(validation_alias=AliasChoices('made_with', 'madeWith'), serialization_alias='madeWith', default=None)
-    name: str | None = Field(default=None, description='Exactly this table name')
-    classifies: ReadoutClassifiesInput | None = Field(default=None, description="Keyed by a mask whose labels are said (CLASSIFIES or MARKS) to be this kind's feature")
-    measurement: int | None = Field(default=None, description="From the row's n-th measurement, counted from 1 by start")
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class ReadoutMadeWithInput(BaseModel):
-    """The app a table was made with, and optionally its release"""
-    app: str = Field(description="The app's identifier")
-    version: str | None = None
+    path: 'ReadoutPathInput | None' = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ReadoutMeasureInput(BaseModel):
@@ -4696,7 +4682,7 @@ class ReadoutMeasureInput(BaseModel):
     description: str | None = None
     feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description="The feature of the row's entity it reads: `ais`")
     "The feature of the row's entity it reads: `ais`\nDefault: general"
-    source: ReadoutSource = Field(description="SCALAR: scalars of `source_key` about the feature (or derived from a shape that is it); ATTRIBUTE: the entity's attribute `source_key`; MARKS: how many places are it; TABLE: column `source_key` of a table under the row's data, found by `find`")
+    source: ReadoutSource = Field(description="SCALAR: scalars of `source_key` about the feature (or derived from a shape that is it); ATTRIBUTE: the entity's attribute `source_key`; MARKS: how many places are it; TABLE: column `source_key` of the table the rows' path ends at")
     source_key: str | None = Field(validation_alias=AliasChoices('source_key', 'sourceKey'), serialization_alias='sourceKey', default=None, description="The scalars' key (`ais_suite/ais_length`), the attribute's, or (TABLE) the column's name as the table spells it")
     protocol: ID | None = Field(default=None, description='Only data recorded by a measurement following this protocol')
     unit: str | None = Field(default=None, description="The unit to give it in; the first value's when none")
@@ -4706,22 +4692,25 @@ class ReadoutMeasureInput(BaseModel):
     within: Annotated[ReadoutWithin | None, GraphQLDefault('SELF')] = Field(default=None, description="SELF: the row's own feature; INSIDE: places inside the data the row is of, of `kind`'s `feature` (an AIS on an image of the sample)")
     "SELF: the row's own feature; INSIDE: places inside the data the row is of, of `kind`'s `feature` (an AIS on an image of the sample)\nDefault: SELF"
     kind: ID | None = Field(default=None, description="Within INSIDE: the kind whose feature the places are (an AIS is a Neuron's)")
-    find: ReadoutFindInput | None = Field(default=None, description="(TABLE) Which tables under the row's data it reads; every condition must hold")
-    pick: ReadoutPick | None = Field(default=None, description='(TABLE) Which table when several match: ONLY (the default) warns and reads none')
-    rows: Annotated[tuple['ReadoutRowFilterInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='(TABLE) Read only the rows whose column equals a value (as text)')
-    '(TABLE) Read only the rows whose column equals a value (as text)\nDefault: []'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ReadoutPathInput(BaseModel):
+    """A readout's rows as a path: from the data that MEASURES each member's `feature`, down its lineage step by step (the lineage page's steps), to the table TABLE columns read -- a step's match, or the table a matched mask's labels key"""
+    feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description="The member's feature whose measured data the path starts at")
+    "The member's feature whose measured data the path starts at\nDefault: general"
+    protocol: ID | None = Field(default=None, description='Only data recorded by a measurement following this protocol')
+    steps: Annotated[tuple[LineageStepInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    grain: Annotated[ReadoutGrain | None, GraphQLDefault('MEMBER')] = Field(default=None, description="MEMBER: one row per member, its table's columns aggregated; INSTANCE: one row per row of that table")
+    "MEMBER: one row per member, its table's columns aggregated; INSTANCE: one row per row of that table\nDefault: MEMBER"
+    pick: Annotated[ReadoutPick | None, GraphQLDefault('ONLY')] = Field(default=None, description='Which table when the path ends at several: ONLY warns and reads none')
+    'Which table when the path ends at several: ONLY warns and reads none\nDefault: ONLY'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ReadoutRangeInput(BaseModel):
     """A measure's plausible range: a value outside it is warned of, not dropped"""
     min: float | None = None
     max: float | None = None
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class ReadoutRowFilterInput(BaseModel):
-    """Read only the rows whose column equals a value (as text)"""
-    column: str
-    equals: str
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordEventInput(BaseModel):
@@ -5129,6 +5118,7 @@ class SetProjectReadoutInput(BaseModel):
     project: ID
     slot: str | None = Field(default=None, description="The slot whose members are its rows; the first slot's (or every member) when none")
     measures: tuple[ReadoutMeasureInput, ...]
+    path: ReadoutPathInput | None = Field(default=None, description="Its rows as a path down each member's measured data, to the table its TABLE columns read")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetReferenceInput(BaseModel):
@@ -9001,41 +8991,6 @@ class ScheduleTemplate(MikroFetchable, BaseModel):
         name = 'ScheduleTemplate'
         type = 'ScheduleTemplate'
 
-class ReadoutMeasureFindMadeWith(BaseModel):
-    """The app a table was made with, and optionally its release"""
-    typename: Literal['ReadoutMadeWith'] = Field(alias='__typename', default='ReadoutMadeWith', exclude=True)
-    app: str
-    "The app's identifier"
-    version: str | None = Field(default=None)
-    'Only this release of it'
-    model_config = ConfigDict(frozen=True)
-
-class ReadoutMeasureFindClassifies(BaseModel):
-    """An entity kind's feature a mask is said to show"""
-    typename: Literal['ReadoutClassifies'] = Field(alias='__typename', default='ReadoutClassifies', exclude=True)
-    kind: ID
-    feature: str
-    model_config = ConfigDict(frozen=True)
-
-class ReadoutMeasureFind(BaseModel):
-    """Which tables under a row's data a TABLE measure reads: every condition must hold. A table must also hold the column it reads"""
-    typename: Literal['ReadoutFind'] = Field(alias='__typename', default='ReadoutFind', exclude=True)
-    made_with: ReadoutMeasureFindMadeWith | None = Field(default=None, alias='madeWith')
-    name: str | None = Field(default=None)
-    'Only tables of exactly this name'
-    classifies: ReadoutMeasureFindClassifies | None = Field(default=None)
-    "Only tables keyed by a mask whose labels are said (CLASSIFIES or MARKS) to be this kind's feature"
-    measurement: int | None = Field(default=None)
-    "Only data from the row's n-th measurement, counted from 1 by start"
-    model_config = ConfigDict(frozen=True)
-
-class ReadoutMeasureRows(BaseModel):
-    """Read only the rows whose column equals a value (as text)"""
-    typename: Literal['ReadoutRowFilter'] = Field(alias='__typename', default='ReadoutRowFilter', exclude=True)
-    column: str
-    equals: str
-    model_config = ConfigDict(frozen=True)
-
 class ReadoutMeasure(MikroFetchable, BaseModel):
     """One measure of a readout (or a kind's default): what it reads, on which feature, and how it makes one value"""
     typename: Literal['ReadoutMeasure'] = Field(alias='__typename', default='ReadoutMeasure', exclude=True)
@@ -9049,19 +9004,40 @@ class ReadoutMeasure(MikroFetchable, BaseModel):
     'Only data recorded by a measurement following it'
     unit: str | None = Field(default=None)
     aggregate: ReadoutAggregate
-    find: ReadoutMeasureFind | None = Field(default=None)
-    '(TABLE) Which tables it reads'
-    pick: ReadoutPick | None = Field(default=None)
-    '(TABLE) Which table when several match'
-    rows: tuple[ReadoutMeasureRows, ...]
-    "(TABLE) Which of the table's rows it reads"
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for ReadoutMeasure"""
-        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  find {\n    madeWith {\n      app\n      version\n      __typename\n    }\n    name\n    classifies {\n      kind\n      feature\n      __typename\n    }\n    measurement\n    __typename\n  }\n  pick\n  rows {\n    column\n    equals\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}'
         name = 'ReadoutMeasure'
         type = 'ReadoutMeasure'
+
+class ReadoutPathSteps(BaseModel):
+    """One step of a readout's row path: what a node further down must be (the lineage page's steps)"""
+    typename: Literal['ReadoutPathStep'] = Field(alias='__typename', default='ReadoutPathStep', exclude=True)
+    app: str | None = Field(default=None)
+    action: str | None = Field(default=None)
+    "An action's hash"
+    kinds: tuple[LineageNodeKind, ...] | None = Field(default=None)
+    direct: bool
+    'The very next hop only'
+    model_config = ConfigDict(frozen=True)
+
+class ReadoutPath(MikroFetchable, BaseModel):
+    """A readout's rows as a path: from the data measuring each member's feature, down its lineage, to the table its TABLE columns read"""
+    typename: Literal['ReadoutPath'] = Field(alias='__typename', default='ReadoutPath', exclude=True)
+    feature: str
+    protocol: ID | None = Field(default=None)
+    steps: tuple[ReadoutPathSteps, ...]
+    grain: ReadoutGrain
+    pick: ReadoutPick
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ReadoutPath"""
+        document = 'fragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  grain\n  pick\n  __typename\n}'
+        name = 'ReadoutPath'
+        type = 'ReadoutPath'
 
 class ReadoutCandidateTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
     """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
@@ -9078,35 +9054,26 @@ class ReadoutCandidateEvent(BaseModel):
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class ReadoutCandidateImage(DatasetTrait, BaseModel):
-    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
-    __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
-    typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
+class ReadoutCandidateTrail(BaseModel):
+    """One node on the way down a row's path"""
+    typename: Literal['ReadoutTrailNode'] = Field(alias='__typename', default='ReadoutTrailNode', exclude=True)
+    kind: LineageNodeKind
     id: ID
-    model_config = ConfigDict(frozen=True)
-
-class ReadoutCandidateMask(DatasetTrait, BaseModel):
-    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
-    __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
-    typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
-    id: ID
+    name: str
     model_config = ConfigDict(frozen=True)
 
 class ReadoutCandidate(MikroFetchable, BaseModel):
-    """A table under a row's data, and the path to it: the measurement, the measured image, the mask that keys it"""
+    """A table a row's path ends at, and the way to it: the measured data first, the table last"""
     typename: Literal['ReadoutCandidate'] = Field(alias='__typename', default='ReadoutCandidate', exclude=True)
     table: ReadoutCandidateTable
     event: ReadoutCandidateEvent | None = Field(default=None)
     'The measurement the data was taken in'
-    image: ReadoutCandidateImage | None = Field(default=None)
-    'The measured image the walk started from; none when the table itself was measured'
-    mask: ReadoutCandidateMask | None = Field(default=None)
-    'The mask whose labels key the table, when it was reached through one'
+    trail: tuple[ReadoutCandidateTrail, ...]
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for ReadoutCandidate"""
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  image {\n    id\n    __typename\n  }\n  mask {\n    id\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}'
         name = 'ReadoutCandidate'
         type = 'ReadoutCandidate'
 
@@ -10381,26 +10348,35 @@ class PlannedEvent(MikroFetchable, BaseModel):
         name = 'PlannedEvent'
         type = 'PlannedEvent'
 
-class ReadoutPlan(MikroFetchable, BaseModel):
-    """What a client runs to fill a TABLE cell: `sql` over the table's Parquet, with the URL bound first and then `params`; the value is `value * factor`, in `unit`"""
-    typename: Literal['ReadoutPlan'] = Field(alias='__typename', default='ReadoutPlan', exclude=True)
-    found: ReadoutCandidate
-    store: ID
-    "The table's Parquet store, for an access grant"
+class ReadoutRowPlanColumns(BaseModel):
+    """One TABLE column in a row's plan: result columns `v{index}` (DOUBLE) and `c{index}` (its text)"""
+    typename: Literal['ReadoutPlanColumn'] = Field(alias='__typename', default='ReadoutPlanColumn', exclude=True)
+    measure: str
+    "The measure's key"
     column: str
-    sql: str
-    'Returns one row: value (DOUBLE), code (VARCHAR) and n (rows read)'
-    params: tuple[str, ...]
+    "The table's column"
     factor: float
+    '`v * factor` is the value in `unit`'
     unit: str | None = Field(default=None)
     aggregate: ReadoutAggregate
     model_config = ConfigDict(frozen=True)
 
+class ReadoutRowPlan(MikroFetchable, BaseModel):
+    """What a client runs for a row's TABLE columns: `sql` over the table's Parquet, its URL the one parameter. MEMBER grain: one result row (`v{i}`, `c{i}`, `n`); INSTANCE: one per row of the table (`k`, its key, then `v{i}`, `c{i}`)"""
+    typename: Literal['ReadoutRowPlan'] = Field(alias='__typename', default='ReadoutRowPlan', exclude=True)
+    found: ReadoutCandidate
+    store: ID
+    "The table's Parquet store, for an access grant"
+    sql: str
+    grain: ReadoutGrain
+    columns: tuple[ReadoutRowPlanColumns, ...]
+    model_config = ConfigDict(frozen=True)
+
     class Meta:
-        """Meta class for ReadoutPlan"""
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  image {\n    id\n    __typename\n  }\n  mask {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPlan on ReadoutPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  column\n  sql\n  params\n  factor\n  unit\n  aggregate\n  __typename\n}'
-        name = 'ReadoutPlan'
-        type = 'ReadoutPlan'
+        """Meta class for ReadoutRowPlan"""
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutRowPlan on ReadoutRowPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  grain\n  columns {\n    measure\n    column\n    factor\n    unit\n    aggregate\n    __typename\n  }\n  __typename\n}'
+        name = 'ReadoutRowPlan'
+        type = 'ReadoutRowPlan'
 
 class File(FileTrait, MikroFetchable, BaseModel):
     """A file in its original format (e.g. a microscopy vendor file), stored in a BigFileStore. Files are the raw bytes that array datasets, table datasets and mesh collections are converted from."""
@@ -11195,6 +11171,7 @@ class ReadoutPageReadout(BaseModel):
     version: int
     slot: str | None = Field(default=None)
     measures: tuple[ReadoutMeasure, ...]
+    path: ReadoutPath | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
 class ReadoutPageRowsEntityKind(BaseModel):
@@ -11229,17 +11206,21 @@ class ReadoutPageRowsCells(BaseModel):
     'How many values were found'
     warnings: tuple[str, ...]
     'Why it has no value or one to doubt: several where it takes one, a unit that does not convert, outside the plausible range'
-    plan: ReadoutPlan | None = Field(default=None)
-    '(TABLE) What the client runs to fill it: the value fields stay empty until it does'
     model_config = ConfigDict(frozen=True)
 
 class ReadoutPageRows(BaseModel):
-    """One member of a readout and its values"""
+    """One member of a readout and its values; a TABLE cell stays empty until the client runs the row's plan"""
     typename: Literal['ReadoutRow'] = Field(alias='__typename', default='ReadoutRow', exclude=True)
     entity: ReadoutPageRowsEntity
     groups: tuple[str, ...]
     'The groups it fell in'
     cells: tuple[ReadoutPageRowsCells, ...]
+    plan: ReadoutRowPlan | None = Field(default=None)
+    '(A path) What the client runs for the TABLE columns'
+    candidates: tuple[ReadoutCandidate, ...]
+    '(A path) Every table its path ends at, oldest first, the planned one included'
+    warnings: tuple[str, ...]
+    '(A path) Why it reads no table, or one to doubt'
     model_config = ConfigDict(frozen=True)
 
 class ReadoutPage(MikroFetchable, BaseModel):
@@ -11251,6 +11232,8 @@ class ReadoutPage(MikroFetchable, BaseModel):
     'Whether you are blind to the project: its rows come without values or groups'
     measures: tuple[ReadoutMeasure, ...]
     "The measures read, in column order: the version's, or the draft's as checked"
+    path: ReadoutPath | None = Field(default=None)
+    'The row path read'
     readout: ReadoutPageReadout | None = Field(default=None)
     'The version read; none when the project has no readout yet, or a draft was read'
     rows: tuple[ReadoutPageRows, ...]
@@ -11258,7 +11241,7 @@ class ReadoutPage(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for ReadoutPage"""
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  image {\n    id\n    __typename\n  }\n  mask {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  find {\n    madeWith {\n      app\n      version\n      __typename\n    }\n    name\n    classifies {\n      kind\n      feature\n      __typename\n    }\n    measurement\n    __typename\n  }\n  pick\n  rows {\n    column\n    equals\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPlan on ReadoutPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  column\n  sql\n  params\n  factor\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  measures {\n    ...ReadoutMeasure\n    __typename\n  }\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      plan {\n        ...ReadoutPlan\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  grain\n  pick\n  __typename\n}\n\nfragment ReadoutRowPlan on ReadoutRowPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  grain\n  columns {\n    measure\n    column\n    factor\n    unit\n    aggregate\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  measures {\n    ...ReadoutMeasure\n    __typename\n  }\n  path {\n    ...ReadoutPath\n    __typename\n  }\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    path {\n      ...ReadoutPath\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      __typename\n    }\n    plan {\n      ...ReadoutRowPlan\n      __typename\n    }\n    candidates {\n      ...ReadoutCandidate\n      __typename\n    }\n    warnings\n    __typename\n  }\n  __typename\n}'
         name = 'ReadoutPage'
         type = 'ReadoutTable'
 
@@ -14615,7 +14598,7 @@ class SetProjectReadoutMutation(BaseModel):
 
     class Meta:
         """Meta class for SetProjectReadout """
-        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  find {\n    madeWith {\n      app\n      version\n      __typename\n    }\n    name\n    classifies {\n      kind\n      feature\n      __typename\n    }\n    measurement\n    __typename\n  }\n  pick\n  rows {\n    column\n    equals\n    __typename\n  }\n  __typename\n}\n\nmutation SetProjectReadout($input: SetProjectReadoutInput!) {\n  setProjectReadout(input: $input) {\n    id\n    version\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nmutation SetProjectReadout($input: SetProjectReadoutInput!) {\n  setProjectReadout(input: $input) {\n    id\n    version\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n}'
 
 class CreateScalarDatasetMutation(BaseModel):
     """ No `transform` in `derivedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE."""
@@ -18754,7 +18737,7 @@ class ReadoutTableQuery(BaseModel):
 
     class Meta:
         """Meta class for ReadoutTable """
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  image {\n    id\n    __typename\n  }\n  mask {\n    id\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  find {\n    madeWith {\n      app\n      version\n      __typename\n    }\n    name\n    classifies {\n      kind\n      feature\n      __typename\n    }\n    measurement\n    __typename\n  }\n  pick\n  rows {\n    column\n    equals\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPlan on ReadoutPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  column\n  sql\n  params\n  factor\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  measures {\n    ...ReadoutMeasure\n    __typename\n  }\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      plan {\n        ...ReadoutPlan\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery ReadoutTable($project: ID!, $version: Int, $after: ID, $limit: Int, $draft: ReadoutDraftInput) {\n  readoutTable(\n    project: $project\n    version: $version\n    after: $after\n    limit: $limit\n    draft: $draft\n  ) {\n    ...ReadoutPage\n    __typename\n  }\n}'
+        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  table {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  grain\n  pick\n  __typename\n}\n\nfragment ReadoutRowPlan on ReadoutRowPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  grain\n  columns {\n    measure\n    column\n    factor\n    unit\n    aggregate\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  withheld\n  measures {\n    ...ReadoutMeasure\n    __typename\n  }\n  path {\n    ...ReadoutPath\n    __typename\n  }\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    path {\n      ...ReadoutPath\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      __typename\n    }\n    plan {\n      ...ReadoutRowPlan\n      __typename\n    }\n    candidates {\n      ...ReadoutCandidate\n      __typename\n    }\n    warnings\n    __typename\n  }\n  __typename\n}\n\nquery ReadoutTable($project: ID!, $version: Int, $after: ID, $limit: Int, $draft: ReadoutDraftInput) {\n  readoutTable(\n    project: $project\n    version: $version\n    after: $after\n    limit: $limit\n    draft: $draft\n  ) {\n    ...ReadoutPage\n    __typename\n  }\n}'
 
 class GetScalarDatasetQuery(BaseModel):
     """No documentation found for this operation."""
@@ -30015,7 +29998,7 @@ Returns:
         variables['input'] = _input
         return self.execute(RecordReadoutExportMutation, variables, task=task).record_readout_export
 
-    async def aset_project_readout(self, project: IDCoercible, measures: Iterable[ReadoutMeasureInput], slot: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetProjectReadoutMutationSetProjectReadout:
+    async def aset_project_readout(self, project: IDCoercible, measures: Iterable[ReadoutMeasureInput], slot: str | None | UnsetType=UNSET, path: ReadoutPathInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetProjectReadoutMutationSetProjectReadout:
         """SetProjectReadout 
  A new version of a project's readout: its rows (a slot's members) and measures. Its owner only.
 
@@ -30023,6 +30006,7 @@ Args:
     project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     slot: The slot whose members are its rows; the first slot's (or every member) when none
     measures: One measure of a readout: what it reads, on which feature, and how it makes one value (required) (list) (required)
+    path: Its rows as a path down each member's measured data, to the table its TABLE columns read
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -30034,10 +30018,12 @@ Returns:
         if slot is not UNSET:
             _input['slot'] = slot
         _input['measures'] = measures
+        if path is not UNSET:
+            _input['path'] = path
         variables['input'] = _input
         return (await self.aexecute(SetProjectReadoutMutation, variables, task=task)).set_project_readout
 
-    def set_project_readout(self, project: IDCoercible, measures: Iterable[ReadoutMeasureInput], slot: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetProjectReadoutMutationSetProjectReadout:
+    def set_project_readout(self, project: IDCoercible, measures: Iterable[ReadoutMeasureInput], slot: str | None | UnsetType=UNSET, path: ReadoutPathInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetProjectReadoutMutationSetProjectReadout:
         """SetProjectReadout 
  A new version of a project's readout: its rows (a slot's members) and measures. Its owner only.
 
@@ -30045,6 +30031,7 @@ Args:
     project: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
     slot: The slot whose members are its rows; the first slot's (or every member) when none
     measures: One measure of a readout: what it reads, on which feature, and how it makes one value (required) (list) (required)
+    path: Its rows as a path down each member's measured data, to the table its TABLE columns read
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -30056,6 +30043,8 @@ Returns:
         if slot is not UNSET:
             _input['slot'] = slot
         _input['measures'] = measures
+        if path is not UNSET:
+            _input['path'] = path
         variables['input'] = _input
         return self.execute(SetProjectReadoutMutation, variables, task=task).set_project_readout
 
@@ -37866,7 +37855,6 @@ Pose3DInput.model_rebuild()
 ProjectFilter.model_rebuild()
 ProtocolFilter.model_rebuild()
 ReadoutDraftInput.model_rebuild()
-ReadoutFindInput.model_rebuild()
 ReadoutMeasureInput.model_rebuild()
 RegistrationPathInput.model_rebuild()
 SampleElementInput.model_rebuild()

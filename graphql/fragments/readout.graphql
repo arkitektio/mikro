@@ -8,26 +8,23 @@ fragment ReadoutMeasure on ReadoutMeasure {
   protocol
   unit
   aggregate
-  find {
-    madeWith {
-      app
-      version
-    }
-    name
-    classifies {
-      kind
-      feature
-    }
-    measurement
-  }
-  pick
-  rows {
-    column
-    equals
-  }
 }
 
-# A table under a row's data, and the path to it.
+# The row path a readout reads: from the data measuring each member, down its lineage, to a table.
+fragment ReadoutPath on ReadoutPath {
+  feature
+  protocol
+  steps {
+    app
+    action
+    kinds
+    direct
+  }
+  grain
+  pick
+}
+
+# A table a row's path ends at, and the way down to it.
 fragment ReadoutCandidate on ReadoutCandidate {
   table {
     id
@@ -36,26 +33,28 @@ fragment ReadoutCandidate on ReadoutCandidate {
   event {
     id
   }
-  image {
+  trail {
+    kind
     id
-  }
-  mask {
-    id
+    name
   }
 }
 
-# What a client runs to fill a TABLE cell: `sql` over the table's Parquet (its URL bound first, then `params`).
-fragment ReadoutPlan on ReadoutPlan {
+# What a client runs for a row's TABLE columns: `sql` over the table's Parquet, its URL the one parameter.
+fragment ReadoutRowPlan on ReadoutRowPlan {
   found {
     ...ReadoutCandidate
   }
   store
-  column
   sql
-  params
-  factor
-  unit
-  aggregate
+  grain
+  columns {
+    measure
+    column
+    factor
+    unit
+    aggregate
+  }
 }
 
 # One page of a readout read now: the version, the rows and their cells.
@@ -65,12 +64,18 @@ fragment ReadoutPage on ReadoutTable {
   measures {
     ...ReadoutMeasure
   }
+  path {
+    ...ReadoutPath
+  }
   readout {
     id
     version
     slot
     measures {
       ...ReadoutMeasure
+    }
+    path {
+      ...ReadoutPath
     }
   }
   rows {
@@ -90,9 +95,13 @@ fragment ReadoutPage on ReadoutTable {
       code
       count
       warnings
-      plan {
-        ...ReadoutPlan
-      }
     }
+    plan {
+      ...ReadoutRowPlan
+    }
+    candidates {
+      ...ReadoutCandidate
+    }
+    warnings
   }
 }
