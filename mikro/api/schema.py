@@ -115,8 +115,6 @@ class AnnotationKindChoices(str, Enum):
 
 class AnnotationLensRelation(str, Enum):
     """How an annotation relates to a lens. One vocabulary for both directions: an annotation is in `annotations(filters: {relatedTo: {lens, relation}})` exactly when the lens is in `lenses(filters: {relatedTo: {annotation, relation}})`"""
-    TRACED_ON = 'TRACED_ON'
-    "DEPRECATED: The annotation's `tracedOn` is the lens."
     DRAWN_ON = 'DRAWN_ON'
     "DEPRECATED: The annotation's collection has an edge into a space of the data the lens looks at: drawn on that dataset, whichever of its lenses."
     REACHABLE = 'REACHABLE'
@@ -794,6 +792,12 @@ class ObjectiveImmersion(str, Enum):
     OTHER = 'OTHER'
     __str__ = str.__str__
 
+class Origin(str, Enum):
+    """Who made data from its sources: COMPUTED by a function (rerun it to check), or JUDGED by a person looking at them (a statement, not reproducible). One per object: its edges or sources all say the same"""
+    COMPUTED = 'COMPUTED'
+    JUDGED = 'JUDGED'
+    __str__ = str.__str__
+
 class ParameterType(str, Enum):
     """The type of a parameter's or attribute's value: CHOICE is one of its `choices`, DATE an ISO date, PEAKS `{excitation?, emission}` and STAIN `{absorbance?, vector?}` in nm"""
     FLOAT = 'FLOAT'
@@ -959,6 +963,14 @@ class RuleMode(str, Enum):
     """Whether a curator's declaration suggests or rules"""
     SUGGESTION = 'SUGGESTION'
     RULE = 'RULE'
+    __str__ = str.__str__
+
+class ScalarKeyTier(str, Enum):
+    """How near a shape a scalar key was used"""
+    SHAPE = 'SHAPE'
+    KIND = 'KIND'
+    COLLECTION = 'COLLECTION'
+    ORGANIZATION = 'ORGANIZATION'
     __str__ = str.__str__
 
 class ScaleMethod(str, Enum):
@@ -1923,7 +1935,8 @@ class AnnotationFilter(BaseModel):
     collection: ID | None = Field(default=None, description='Filter by the collection this annotation belongs to')
     indices: tuple[int, ...] | None = Field(default=None, description='Filter to the shapes with these indices: from a row of a table the collection keys back to its shape. Indices are unique per collection only, so pair it with `collection`')
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None, description="Filter by the coordinate system this annotation is drawn in (its collection's own)")
-    traced_on: ID | None = Field(validation_alias=AliasChoices('traced_on', 'tracedOn'), serialization_alias='tracedOn', default=None, description='Filter to the shapes traced on this lens: the channel or layer they were drawn over, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where shapes lie')
+    judged_on: ID | None = Field(validation_alias=AliasChoices('judged_on', 'judgedOn'), serialization_alias='judgedOn', default=None, description='Filter to the shapes judged on this lens: the channel or layer a person drew them over. A stored fact, not geometry; `relatedTo` asks where shapes lie')
+    origin: Origin | None = Field(default=None, description='Only shapes a person drew (JUDGED) or a function made (COMPUTED)')
     related_to: 'AnnotationRelationInput | None' = Field(validation_alias=AliasChoices('related_to', 'relatedTo'), serialization_alias='relatedTo', default=None, description="Filter to the annotations related to a lens, or to a dataset's whole lens, by `relation`. The mirror of `LensFilter.relatedTo`")
     dataset: Annotated[ID | None, Deprecated("Use `relatedTo: {lens: <the dataset's whole lens>, relation: DRAWN_ON}`. Kept because clients built on mikro < 16 still send it.")] = Field(default=None, description="Filter by the dataset the annotations are drawn over, following the collection's derivation edge")
     "Filter by the dataset the annotations are drawn over, following the collection's derivation edge\nDEPRECATED: Use `relatedTo: {lens: <the dataset's whole lens>, relation: DRAWN_ON}`. Kept because clients built on mikro < 16 still send it."
@@ -1942,9 +1955,10 @@ class AnnotationRelationInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AnnotationSourceInput(BaseModel):
-    """One shape a new shape was made from, and how"""
-    annotation: ID
-    relation: AnnotationRelation
+    """One thing a new shape was made from: a shape and how, or (`judgedFrom`) a lens it was judged on"""
+    annotation: ID | None = None
+    relation: AnnotationRelation | None = None
+    lens: ID | None = None
     reason: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1960,7 +1974,7 @@ class AnnotationSpecInput(BaseModel):
     stroke_width: float | None = Field(validation_alias=AliasChoices('stroke_width', 'strokeWidth'), serialization_alias='strokeWidth', default=None)
     filled: bool | None = None
     derived_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
-    traced_on: ID | None = Field(validation_alias=AliasChoices('traced_on', 'tracedOn'), serialization_alias='tracedOn', default=None)
+    judged_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     index: int | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2450,7 +2464,7 @@ class CreateAnnotationInput(BaseModel):
     stroke_width: float | None = Field(validation_alias=AliasChoices('stroke_width', 'strokeWidth'), serialization_alias='strokeWidth', default=None)
     filled: bool | None = None
     derived_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
-    traced_on: ID | None = Field(validation_alias=AliasChoices('traced_on', 'tracedOn'), serialization_alias='tracedOn', default=None)
+    judged_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     index: int | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -4134,7 +4148,7 @@ class LensFilter(BaseModel):
     not_derived: bool | None = Field(validation_alias=AliasChoices('not_derived', 'notDerived'), serialization_alias='notDerived', default=None, description='Filter array lenses by whether their dataset was acquired rather than computed: true keeps the lenses over the roots, false those over a derived dataset -- the same line `ArrayDatasetFilter.notDerived` draws. Only array lenses are judged: a lens over a table, sparse dataset, mesh, network or annotation collection passes true and fails false')
     search: str | None = Field(default=None, description="Search by the lens' own name or, since most lenses have none and are known by their container's, by its container's label: the name of a dataset, table, sparse dataset or annotation collection, the name or store key of a mesh or network collection (case-insensitive substring)")
     placeable_in: 'LensPlaceableFilter | None' = Field(validation_alias=AliasChoices('placeable_in', 'placeableIn'), serialization_alias='placeableIn', default=None, description='Filter to lenses placeable into a coordinate system: those whose space reaches it across steps that compose into one affine map, walking the transformation edges. Takes a *space*, not a scene -- pass `scene.worldCoordinateSystem.id` to ask it of a scene. `derivedOnly` and `asLayer` narrow the answer for a particular picker; with neither, this is the whole set layer creation would accept')
-    traced: ID | None = Field(default=None, description='Filter to the lens this annotation was traced on, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where the shape lies')
+    judged: ID | None = Field(default=None, description='Filter to the lenses this annotation was judged on: what a person drew it over. A stored fact, not geometry; `relatedTo` asks where the shape lies')
     related_to: 'LensRelationInput | None' = Field(validation_alias=AliasChoices('related_to', 'relatedTo'), serialization_alias='relatedTo', default=None, description='Filter to the lenses related to an annotation by `relation`. The mirror of `AnnotationFilter.relatedTo`')
     overlaps_annotation: Annotated[ID | None, Deprecated('Use `relatedTo: {annotation, relation: OVERLAPS}`. Kept because widget queries registered with mikro < 16 still send it.')] = Field(validation_alias=AliasChoices('overlaps_annotation', 'overlapsAnnotation'), serialization_alias='overlapsAnnotation', default=None, description='Filter to the lenses whose extent overlaps this annotation')
     'Filter to the lenses whose extent overlaps this annotation\nDEPRECATED: Use `relatedTo: {annotation, relation: OVERLAPS}`. Kept because widget queries registered with mikro < 16 still send it.'
@@ -4748,6 +4762,7 @@ class ReadoutMeasureInput(BaseModel):
     "The feature of the row's entity it reads: `ais`\nDefault: general"
     source: ReadoutSource = Field(description="SCALAR: scalars of `source_key` about the feature (or derived from a shape that is it); ATTRIBUTE: the entity's attribute `source_key`; MARKS: how many places are it; TABLE: column `source_key` of the table the rows' path ends at")
     source_key: str | None = Field(validation_alias=AliasChoices('source_key', 'sourceKey'), serialization_alias='sourceKey', default=None, description="The scalars' key (`ais_suite/ais_length`), the attribute's, or (TABLE) the column's name as the table spells it")
+    accepts: tuple['ReadoutScalarVariantInput', ...] | None = Field(default=None, description='(SCALAR) Instead of `sourceKey`: every variant the column reads, converted to its `unit`. The first names it')
     protocol: ID | None = Field(default=None, description='Only data recorded by a measurement following this protocol')
     unit: str | None = Field(default=None, description="The unit to give it in; the first value's when none")
     aggregate: Annotated[ReadoutAggregate | None, GraphQLDefault('ONLY')] = Field(default=None, description='How many values make one: ONLY refuses more than one, LATEST takes the newest, MEAN…')
@@ -4774,6 +4789,14 @@ class ReadoutRangeInput(BaseModel):
     """A measure's plausible range: a value outside it is warned of, not dropped"""
     min: float | None = None
     max: float | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ReadoutScalarVariantInput(BaseModel):
+    """One scalar variant a SCALAR column accepts: its key, and optionally only one origin, person or app"""
+    key: str = Field(description="The scalars' key: `ais_suite/n_clusters`, `org/cluster_count`")
+    origin: Origin | None = Field(default=None, description='Only COMPUTED or only JUDGED scalars')
+    creator: ID | None = Field(default=None, description='Only scalars this user recorded')
+    app: str | None = Field(default=None, description='Only scalars recorded through this app (its identifier)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordEventInput(BaseModel):
@@ -5002,6 +5025,7 @@ class ScalarDatasetFilter(BaseModel):
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     current: bool | None = Field(default=None, description='Only the heads: scalars no correction supersedes (default: every scalar)')
+    origin: Origin | None = Field(default=None, description='Only scalars a person judged (JUDGED: `judgedFrom`) or not (COMPUTED)')
     derived_from: 'ScalarSourceInput | None' = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None, description='The scalars computed from this node, one hop: their edge lands in one of its spaces, or names the shape')
     measured_from: MeasuredFromInput | None = Field(validation_alias=AliasChoices('measured_from', 'measuredFrom'), serialization_alias='measuredFrom', default=None, description='The scalars measured from this data (its MEASURED derivation edges), and by default from what was made from it')
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -5015,6 +5039,7 @@ class ScalarInput(BaseModel):
     name: str | None = None
     supersedes: ID | None = None
     derived_from: tuple[DerivedFromInput, ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    judged_from: tuple[DerivedFromInput, ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScalarSourceInput(BaseModel):
@@ -5385,6 +5410,7 @@ class TransformationFilter(BaseModel):
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     validity: PlacementValidity | None = Field(default=None, description="Filter by how much the edge's map is actually known, e.g. UNKNOWN to list every placement that is still an assumption")
     frame_relation: FrameRelation | None = Field(validation_alias=AliasChoices('frame_relation', 'frameRelation'), serialization_alias='frameRelation', default=None, description='Only edges that keep this: ACROSS lists every registration joining two specimens directly')
+    origin: Origin | None = Field(default=None, description='Only derivation edges a function (COMPUTED) or a person (JUDGED) made')
     input: ID | None = Field(default=None, description='Filter by the coordinate system this transformation maps from')
     output: ID | None = Field(default=None, description='Filter by the coordinate system this transformation maps to')
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -5435,7 +5461,7 @@ class UpdateAnnotationInput(BaseModel):
     coordinates: tuple[CoordinateInput, ...] | None = None
     stroke_width: float | None = Field(validation_alias=AliasChoices('stroke_width', 'strokeWidth'), serialization_alias='strokeWidth', default=None)
     filled: bool | None = None
-    traced_on: ID | None = Field(validation_alias=AliasChoices('traced_on', 'tracedOn'), serialization_alias='tracedOn', default=None)
+    judged_on: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('judged_on', 'judgedOn'), serialization_alias='judgedOn', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateAnnotationLayerInput(BaseModel):
@@ -5946,7 +5972,51 @@ class AnnotationCollectionRef(MikroFetchable, BaseModel):
         name = 'AnnotationCollectionRef'
         type = 'AnnotationCollection'
 
-class AnnotationDerivationSource(AnnotationTrait, BaseModel):
+class AnnotationSourceLensBase(BaseModel):
+    """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class AnnotationSourceLensBaseAnnotationLens(AnnotationSourceLensBase, BaseModel):
+    """A selection over an annotation collection by windows in its drawing space"""
+    __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
+    typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
+
+class AnnotationSourceLensBaseArrayLens(AnnotationSourceLensBase, Lensable, BaseModel):
+    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
+    __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
+    typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
+
+class AnnotationSourceLensBaseFixtureLens(AnnotationSourceLensBase, BaseModel):
+    """A selection over a fixture by windows in its own space: a clip box, or the whole model"""
+    __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
+    typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)
+
+class AnnotationSourceLensBaseMeshLens(AnnotationSourceLensBase, BaseModel):
+    """A selection over a mesh collection by windows in its own space"""
+    __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
+    typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
+
+class AnnotationSourceLensBaseNetworkLens(AnnotationSourceLensBase, BaseModel):
+    """A selection over a network collection by windows in its own space"""
+    __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
+    typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
+
+class AnnotationSourceLensBaseSparseLens(AnnotationSourceLensBase, BaseModel):
+    """A selection over a sparse dataset by windows on its axes: the positions kept, never re-indexed. Lives in the dataset's own space"""
+    __identifier__: ClassVar[Literal['@mikro/sparselens']] = '@mikro/sparselens'
+    typename: Literal['SparseLens'] = Field(alias='__typename', default='SparseLens', exclude=True)
+
+class AnnotationSourceLensBaseTableLens(AnnotationSourceLensBase, BaseModel):
+    """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
+    __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
+    typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
+
+class AnnotationSourceLensBaseCatchAll(AnnotationSourceLensBase, BaseModel):
+    """Catch all class for AnnotationSourceLensBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class AnnotationSourceSource(AnnotationTrait, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
@@ -5955,7 +6025,7 @@ class AnnotationDerivationSource(AnnotationTrait, BaseModel):
     kind: AnnotationKind
     model_config = ConfigDict(frozen=True)
 
-class AnnotationDerivationChild(AnnotationTrait, BaseModel):
+class AnnotationSourceChild(AnnotationTrait, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
@@ -5964,27 +6034,29 @@ class AnnotationDerivationChild(AnnotationTrait, BaseModel):
     kind: AnnotationKind
     model_config = ConfigDict(frozen=True)
 
-class AnnotationDerivation(MikroFetchable, BaseModel):
-    """That a shape was made from another shape, and how: a path refined, a rectangle converted to a polygon, a shape split or merged. A record of the act, never an edge in space -- both shapes are placed by their collections, and editing either afterwards changes nothing here"""
-    typename: Literal['AnnotationDerivation'] = Field(alias='__typename', default='AnnotationDerivation', exclude=True)
+class AnnotationSource(MikroFetchable, BaseModel):
+    """One thing a shape was made from: a shape (refined, converted, split, merged) or, for a JUDGED shape, a lens the person looked at. A record of the act, never an edge in space -- both shapes are placed by their collections, and editing either afterwards changes nothing here"""
+    typename: Literal['AnnotationSource'] = Field(alias='__typename', default='AnnotationSource', exclude=True)
     id: ID
-    relation: AnnotationRelation
-    'How the child came from the source'
+    relation: AnnotationRelation | None = Field(default=None)
+    'How the child came from the source shape. Null on a lens source'
+    lens: Annotated[AnnotationSourceLensBaseAnnotationLens | AnnotationSourceLensBaseArrayLens | AnnotationSourceLensBaseFixtureLens | AnnotationSourceLensBaseMeshLens | AnnotationSourceLensBaseNetworkLens | AnnotationSourceLensBaseSparseLens | AnnotationSourceLensBaseTableLens, Field(discriminator='typename')] | AnnotationSourceLensBaseCatchAll | None = Field(default=None)
+    '(JUDGED shapes) The lens the person judged the shape on: the channel or layer they looked at'
     reason: str | None = Field(default=None)
     'A free-form note on why or how, if one was given'
     created_at: datetime = Field(alias='createdAt')
     'When the child was made from the source'
-    source: AnnotationDerivationSource
-    'The shape it was made from. It cannot be deleted while this shape stands, unless the delete cascades to it'
-    child: AnnotationDerivationChild
+    source: AnnotationSourceSource | None = Field(default=None)
+    'The shape it was made from. It cannot be deleted while this shape stands, unless the delete cascades to it. Null on a lens source'
+    child: AnnotationSourceChild
     'The shape that was made'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for AnnotationDerivation"""
-        document = 'fragment AnnotationDerivation on AnnotationDerivation {\n  id\n  relation\n  reason\n  createdAt\n  source {\n    id\n    name\n    kind\n    __typename\n  }\n  child {\n    id\n    name\n    kind\n    __typename\n  }\n  __typename\n}'
-        name = 'AnnotationDerivation'
-        type = 'AnnotationDerivation'
+        """Meta class for AnnotationSource"""
+        document = 'fragment AnnotationSource on AnnotationSource {\n  id\n  relation\n  lens {\n    id\n    __typename\n  }\n  reason\n  createdAt\n  source {\n    id\n    name\n    kind\n    __typename\n  }\n  child {\n    id\n    name\n    kind\n    __typename\n  }\n  __typename\n}'
+        name = 'AnnotationSource'
+        type = 'AnnotationSource'
 
 class LensPlacementAffine(BaseModel):
     """A whole placement path composed into one affine map, labelled with the axes it is written over. `matrix` is M x (N+1) with rows outermost -- the same layout an AffineTransformation's `affine` uses -- its columns in `inputAxes` order and its last column the translation. **`outputAxes` names only the destination axes the path actually constrains**: a (c,y,x) dataset registered on (y,x) into a (t,z,y,x) world gets two rows, not four, because the registration says nothing about t and z and a zero row there would pin the data at their origin rather than leave it unstated. `total` is whether the map covers every destination axis"""
@@ -9149,13 +9221,15 @@ class ScalarDataset(MikroFetchable, BaseModel):
     id: ID
     name: str
     key: str
-    'What was measured, namespaced by who measured it: `ais_suite/ais_length`'
+    'What was measured, namespaced by who measured it: `ais_suite/ais_length`, or `org/cluster_count` for what people enter'
     magnitude: float | None = Field(default=None)
     '(quantity) The number, in `unit`'
     unit: str | None = Field(default=None)
     '(quantity) The unit of `magnitude`, as pint reads it'
     code: str | None = Field(default=None)
     '(code) An opaque category a process emitted'
+    origin: Origin
+    'JUDGED when a person said it (`judgedFrom`), COMPUTED otherwise'
     supersedes: ScalarDatasetSupersedes | None = Field(default=None)
     'The scalar this one corrects'
     created_at: datetime = Field(alias='createdAt')
@@ -9163,7 +9237,7 @@ class ScalarDataset(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for ScalarDataset"""
-        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}'
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  origin\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}'
         name = 'ScalarDataset'
         type = 'ScalarDataset'
 
@@ -10724,48 +10798,48 @@ class AnnotationIntrinsicBbox(BaseModel):
     'The upper corner, in the coordinate order of the coordinate system'
     model_config = ConfigDict(frozen=True)
 
-class AnnotationTracedOnBase(BaseModel):
+class AnnotationJudgedOnBase(BaseModel):
     """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class AnnotationTracedOnBaseAnnotationLens(AnnotationTracedOnBase, BaseModel):
+class AnnotationJudgedOnBaseAnnotationLens(AnnotationJudgedOnBase, BaseModel):
     """A selection over an annotation collection by windows in its drawing space"""
     __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
 
-class AnnotationTracedOnBaseArrayLens(AnnotationTracedOnBase, Lensable, BaseModel):
+class AnnotationJudgedOnBaseArrayLens(AnnotationJudgedOnBase, Lensable, BaseModel):
     """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
 
-class AnnotationTracedOnBaseFixtureLens(AnnotationTracedOnBase, BaseModel):
+class AnnotationJudgedOnBaseFixtureLens(AnnotationJudgedOnBase, BaseModel):
     """A selection over a fixture by windows in its own space: a clip box, or the whole model"""
     __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
     typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)
 
-class AnnotationTracedOnBaseMeshLens(AnnotationTracedOnBase, BaseModel):
+class AnnotationJudgedOnBaseMeshLens(AnnotationJudgedOnBase, BaseModel):
     """A selection over a mesh collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
 
-class AnnotationTracedOnBaseNetworkLens(AnnotationTracedOnBase, BaseModel):
+class AnnotationJudgedOnBaseNetworkLens(AnnotationJudgedOnBase, BaseModel):
     """A selection over a network collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
 
-class AnnotationTracedOnBaseSparseLens(AnnotationTracedOnBase, BaseModel):
+class AnnotationJudgedOnBaseSparseLens(AnnotationJudgedOnBase, BaseModel):
     """A selection over a sparse dataset by windows on its axes: the positions kept, never re-indexed. Lives in the dataset's own space"""
     __identifier__: ClassVar[Literal['@mikro/sparselens']] = '@mikro/sparselens'
     typename: Literal['SparseLens'] = Field(alias='__typename', default='SparseLens', exclude=True)
 
-class AnnotationTracedOnBaseTableLens(AnnotationTracedOnBase, BaseModel):
+class AnnotationJudgedOnBaseTableLens(AnnotationJudgedOnBase, BaseModel):
     """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
 
-class AnnotationTracedOnBaseCatchAll(AnnotationTracedOnBase, BaseModel):
-    """Catch all class for AnnotationTracedOnBase"""
+class AnnotationJudgedOnBaseCatchAll(AnnotationJudgedOnBase, BaseModel):
+    """Catch all class for AnnotationJudgedOnBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
 class Annotation(AnnotationTrait, MikroFetchable, BaseModel):
@@ -10796,15 +10870,17 @@ class Annotation(AnnotationTrait, MikroFetchable, BaseModel):
     'Whether the geometry is filled with fill_color'
     source_ids: tuple[ID, ...] = Field(alias='sourceIds')
     "The ids of the shapes this one was made from, in declared order: `derivedFrom` without the links, cheap enough for every shape of a scene's list. Empty for a shape drawn from nothing. What a viewer reads to tell a refinement from the shape it refines"
-    traced_on: Annotated[AnnotationTracedOnBaseAnnotationLens | AnnotationTracedOnBaseArrayLens | AnnotationTracedOnBaseFixtureLens | AnnotationTracedOnBaseMeshLens | AnnotationTracedOnBaseNetworkLens | AnnotationTracedOnBaseSparseLens | AnnotationTracedOnBaseTableLens, Field(discriminator='typename')] | AnnotationTracedOnBaseCatchAll | None = Field(default=None, alias='tracedOn')
-    "The lens the shape was traced on -- the channel or layer the person was looking at, e.g. the marker a neurite was traced in. Metadata only: it neither pins the shape (`coordinates`) nor places it (the collection's own edges). Null when the drawer did not say, or the lens is gone"
+    origin: Origin
+    'JUDGED: a person drew it, looking at `judgedOn` (and any `derivedFrom` shapes). COMPUTED: a function made it'
+    judged_on: tuple[Annotated[AnnotationJudgedOnBaseAnnotationLens | AnnotationJudgedOnBaseArrayLens | AnnotationJudgedOnBaseFixtureLens | AnnotationJudgedOnBaseMeshLens | AnnotationJudgedOnBaseNetworkLens | AnnotationJudgedOnBaseSparseLens | AnnotationJudgedOnBaseTableLens, Field(discriminator='typename')] | AnnotationJudgedOnBaseCatchAll, ...] = Field(alias='judgedOn')
+    "(JUDGED shapes) The lenses the person judged the shape on, in declared order: the channels or layers they looked at, e.g. the marker a neurite was traced in. Metadata only: it neither pins the shape (`coordinates`) nor places it (the collection's own edges)"
     collection: AnnotationCollectionRef
     "The collection this annotation belongs to; its vectors are expressed in the collection's own coordinate system"
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for Annotation"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}'
         name = 'Annotation'
         type = 'Annotation'
 
@@ -11394,7 +11470,7 @@ class AnnotationCollection(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for AnnotationCollection"""
-        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  key\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  key\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}'
         name = 'AnnotationCollection'
         type = 'AnnotationCollection'
 
@@ -12026,7 +12102,7 @@ class CreateAnnotationMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateAnnotation """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotation($input: CreateAnnotationInput!) {\n  createAnnotation(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotation($input: CreateAnnotationInput!) {\n  createAnnotation(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
 
 class CreateAnnotationsMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12039,7 +12115,7 @@ class CreateAnnotationsMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateAnnotations """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotations($input: CreateAnnotationsInput!) {\n  createAnnotations(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotations($input: CreateAnnotationsInput!) {\n  createAnnotations(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
 
 class UpdateAnnotationMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12052,7 +12128,7 @@ class UpdateAnnotationMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateAnnotation """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateAnnotation($input: UpdateAnnotationInput!) {\n  updateAnnotation(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateAnnotation($input: UpdateAnnotationInput!) {\n  updateAnnotation(input: $input) {\n    ...Annotation\n    __typename\n  }\n}'
 
 class DeleteAnnotationMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12078,7 +12154,7 @@ class CreateAnnotationCollectionMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateAnnotationCollection """
-        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  key\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotationCollection($input: CreateAnnotationCollectionInput!) {\n  createAnnotationCollection(input: $input) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
+        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  key\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateAnnotationCollection($input: CreateAnnotationCollectionInput!) {\n  createAnnotationCollection(input: $input) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
 
 class CreateDerivedAnnotationCollectionMutation(BaseModel):
     """No documentation found for this operation."""
@@ -12091,7 +12167,7 @@ class CreateDerivedAnnotationCollectionMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateDerivedAnnotationCollection """
-        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  key\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateDerivedAnnotationCollection($input: CreateDerivedAnnotationCollectionInput!) {\n  createDerivedAnnotationCollection(input: $input) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
+        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  key\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nmutation CreateDerivedAnnotationCollection($input: CreateDerivedAnnotationCollectionInput!) {\n  createDerivedAnnotationCollection(input: $input) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
 
 class DeleteAnnotationCollectionMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14777,7 +14853,7 @@ class SetProjectReadoutMutation(BaseModel):
         document = 'fragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  pick\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  path {\n    ...ReadoutPath\n    __typename\n  }\n  __typename\n}\n\nmutation SetProjectReadout($input: SetProjectReadoutInput!) {\n  setProjectReadout(input: $input) {\n    id\n    version\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    __typename\n  }\n}'
 
 class CreateScalarDatasetMutation(BaseModel):
-    """ No `transform` in `derivedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE."""
+    """ No `transform` in `derivedFrom` / `judgedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE."""
     create_scalar_dataset: ScalarDataset = Field(alias='createScalarDataset')
     'Record one value (a quantity or a code) in a space of its own with no axes, derived from what it was computed from'
 
@@ -14787,7 +14863,7 @@ class CreateScalarDatasetMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateScalarDataset """
-        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateScalarDataset($input: ScalarInput!) {\n  createScalarDataset(input: $input) {\n    ...ScalarDataset\n    __typename\n  }\n}'
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  origin\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateScalarDataset($input: ScalarInput!) {\n  createScalarDataset(input: $input) {\n    ...ScalarDataset\n    __typename\n  }\n}'
 
 class CreateScalarDatasetsMutation(BaseModel):
     """No documentation found for this operation."""
@@ -14800,7 +14876,7 @@ class CreateScalarDatasetsMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateScalarDatasets """
-        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateScalarDatasets($input: CreateScalarDatasetsInput!) {\n  createScalarDatasets(input: $input) {\n    ...ScalarDataset\n    __typename\n  }\n}'
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  origin\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nmutation CreateScalarDatasets($input: CreateScalarDatasetsInput!) {\n  createScalarDatasets(input: $input) {\n    ...ScalarDataset\n    __typename\n  }\n}'
 
 class DeleteScalarDatasetMutation(BaseModel):
     """No documentation found for this operation."""
@@ -15368,14 +15444,14 @@ class GetAnnotationQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnnotation """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotation($id: ID!) {\n  annotation(id: $id) {\n    ...Annotation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotation($id: ID!) {\n  annotation(id: $id) {\n    ...Annotation\n    __typename\n  }\n}'
 
 class GetAnnotationLineageQueryAnnotation(AnnotationTrait, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
     id: ID
-    derived_from: tuple[AnnotationDerivation, ...] = Field(alias='derivedFrom')
+    derived_from: tuple[AnnotationSource, ...] = Field(alias='derivedFrom')
     "The shapes this one was made from, and how, in the order its creator named them: the other end of `derivedAnnotations`. Empty for a shape drawn from nothing. Shape to shape only -- what *data* a shape was computed from is its collection's `derivedFrom`, and what was computed from it is `derivedResidents`"
     derived_annotations: tuple[Annotation, ...] = Field(alias='derivedAnnotations')
     'The shapes made from this one -- refined, converted, split out of it or merged from it -- oldest first, in any collection. How each was made is on its own `derivedFrom`. Shapes, never containers: data computed from this shape is `derivedResidents`'
@@ -15392,7 +15468,7 @@ class GetAnnotationLineageQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnnotationLineage """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationDerivation on AnnotationDerivation {\n  id\n  relation\n  reason\n  createdAt\n  source {\n    id\n    name\n    kind\n    __typename\n  }\n  child {\n    id\n    name\n    kind\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationLineage($id: ID!) {\n  annotation(id: $id) {\n    id\n    derivedFrom {\n      ...AnnotationDerivation\n      __typename\n    }\n    derivedAnnotations {\n      ...Annotation\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationSource on AnnotationSource {\n  id\n  relation\n  lens {\n    id\n    __typename\n  }\n  reason\n  createdAt\n  source {\n    id\n    name\n    kind\n    __typename\n  }\n  child {\n    id\n    name\n    kind\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationLineage($id: ID!) {\n  annotation(id: $id) {\n    id\n    derivedFrom {\n      ...AnnotationSource\n      __typename\n    }\n    derivedAnnotations {\n      ...Annotation\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAnnotationPlacementQueryAnnotation(AnnotationTrait, BaseModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
@@ -15436,7 +15512,7 @@ class GetPlacedAnnotationsQuery(BaseModel):
 
     class Meta:
         """Meta class for GetPlacedAnnotations """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetPlacedAnnotations($lens: ID!, $filters: AnnotationFilter) {\n  annotations(filters: $filters) {\n    ...Annotation\n    placementOn(lens: $lens) {\n      ...LensPlacement\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetPlacedAnnotations($lens: ID!, $filters: AnnotationFilter) {\n  annotations(filters: $filters) {\n    ...Annotation\n    placementOn(lens: $lens) {\n      ...LensPlacement\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAnnotationsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15450,7 +15526,7 @@ class GetAnnotationsQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnnotations """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotations($filters: AnnotationFilter, $pagination: OffsetPaginationInput) {\n  annotations(filters: $filters, pagination: $pagination) {\n    ...Annotation\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotations($filters: AnnotationFilter, $pagination: OffsetPaginationInput) {\n  annotations(filters: $filters, pagination: $pagination) {\n    ...Annotation\n    __typename\n  }\n}'
 
 class GetAnnotationCollectionQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15463,7 +15539,7 @@ class GetAnnotationCollectionQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnnotationCollection """
-        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  key\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationCollection($id: ID!) {\n  annotationCollection(id: $id) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
+        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  key\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationCollection($id: ID!) {\n  annotationCollection(id: $id) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
 
 class GetAnnotationCollectionsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -15477,7 +15553,7 @@ class GetAnnotationCollectionsQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnnotationCollections """
-        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  key\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationCollections($filters: AnnotationCollectionFilter, $pagination: OffsetPaginationInput) {\n  annotationCollections(filters: $filters, pagination: $pagination) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
+        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  key\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}\n\nquery GetAnnotationCollections($filters: AnnotationCollectionFilter, $pagination: OffsetPaginationInput) {\n  annotationCollections(filters: $filters, pagination: $pagination) {\n    ...AnnotationCollection\n    __typename\n  }\n}'
 
 class SearchAnnotationCollectionsQueryOptions(BaseModel):
     """A named set of human-drawn annotations, owning the coordinate system they are drawn in. The CRUD counterpart of a table dataset's machine-produced rows: shapes a person draws and edits, sharing one drawing space and one registration story"""
@@ -15675,7 +15751,7 @@ class GetShapeLabelsQuery(BaseModel):
 
     class Meta:
         """Meta class for GetShapeLabels """
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  tracedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nquery GetShapeLabels($id: ID!) {\n  arrayDataset(id: $id) {\n    derivedFrom {\n      shapes {\n        label\n        annotation {\n          ...Annotation\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nquery GetShapeLabels($id: ID!) {\n  arrayDataset(id: $id) {\n    derivedFrom {\n      shapes {\n        label\n        annotation {\n          ...Annotation\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}'
 
 class SearchArrayDatasetsQueryOptions(DatasetTrait, BaseModel):
     """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
@@ -17066,7 +17142,7 @@ class EntityScalarsQuery(BaseModel):
 
     class Meta:
         """Meta class for EntityScalars """
-        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery EntityScalars($id: ID!, $key: String) {\n  entity(id: $id) {\n    scalars(key: $key) {\n      ...ScalarDataset\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  origin\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery EntityScalars($id: ID!, $key: String) {\n  entity(id: $id) {\n    scalars(key: $key) {\n      ...ScalarDataset\n      __typename\n    }\n    __typename\n  }\n}'
 
 class ListInstanceMentionsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -17243,7 +17319,7 @@ class ProjectScalarsQuery(BaseModel):
 
     class Meta:
         """Meta class for ProjectScalars """
-        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ProjectScalars($id: ID!, $key: String) {\n  project(id: $id) {\n    scalars(key: $key) {\n      ...ScalarDataset\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  origin\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ProjectScalars($id: ID!, $key: String) {\n  project(id: $id) {\n    scalars(key: $key) {\n      ...ScalarDataset\n      __typename\n    }\n    __typename\n  }\n}'
 
 class EntityMeasuredQueryEntity(BaseModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
@@ -18983,7 +19059,7 @@ class GetScalarDatasetQuery(BaseModel):
 
     class Meta:
         """Meta class for GetScalarDataset """
-        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery GetScalarDataset($id: ID!) {\n  scalarDataset(id: $id) {\n    ...ScalarDataset\n    __typename\n  }\n}'
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  origin\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery GetScalarDataset($id: ID!) {\n  scalarDataset(id: $id) {\n    ...ScalarDataset\n    __typename\n  }\n}'
 
 class ListScalarDatasetsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -18997,7 +19073,7 @@ class ListScalarDatasetsQuery(BaseModel):
 
     class Meta:
         """Meta class for ListScalarDatasets """
-        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ListScalarDatasets($filters: ScalarDatasetFilter, $pagination: OffsetPaginationInput) {\n  scalarDatasets(filters: $filters, pagination: $pagination) {\n    ...ScalarDataset\n    __typename\n  }\n}'
+        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  origin\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}\n\nquery ListScalarDatasets($filters: ScalarDatasetFilter, $pagination: OffsetPaginationInput) {\n  scalarDatasets(filters: $filters, pagination: $pagination) {\n    ...ScalarDataset\n    __typename\n  }\n}'
 
 class SearchScalarDatasetsQueryOptions(BaseModel):
     """One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it"""
@@ -19005,7 +19081,7 @@ class SearchScalarDatasetsQueryOptions(BaseModel):
     typename: Literal['ScalarDataset'] = Field(alias='__typename', default='ScalarDataset', exclude=True)
     value: ID
     label: str
-    'What was measured, namespaced by who measured it: `ais_suite/ais_length`'
+    'What was measured, namespaced by who measured it: `ais_suite/ais_length`, or `org/cluster_count` for what people enter'
     model_config = ConfigDict(frozen=True)
 
 class SearchScalarDatasetsQuery(BaseModel):
@@ -19024,6 +19100,40 @@ class SearchScalarDatasetsQuery(BaseModel):
     class Meta:
         """Meta class for SearchScalarDatasets """
         document = 'query SearchScalarDatasets($search: String, $values: [ID!], $requires: [DescriptorConstraintInput!], $limit: Int, $offset: Int = 0) {\n  options: scalarDatasets(\n    filters: { key: { iContains: $search }, ids: $values, requires: $requires }\n    pagination: { limit: $limit, offset: $offset }\n  ) {\n    value: id\n    label: key\n    __typename\n  }\n}'
+
+class ScalarKeysQueryScalarKeys(BaseModel):
+    """One scalar key in use: a key with its unit (quantities) or as a code, how often, by whom, and how near the asking shape"""
+    typename: Literal['ScalarKeyOption'] = Field(alias='__typename', default='ScalarKeyOption', exclude=True)
+    key: str
+    unit: str | None = Field(default=None)
+    '(quantity) Its unit, as pint reads it'
+    code: bool
+    'Whether its values are codes, not quantities'
+    count: int
+    'How many scalars in the organization use it'
+    judged: int
+    'How many of them a person judged'
+    apps: tuple[str, ...]
+    'The apps that recorded it'
+    codes: tuple[str, ...]
+    '(code) The codes recorded, at most 50'
+    tier: ScalarKeyTier
+    model_config = ConfigDict(frozen=True)
+
+class ScalarKeysQuery(BaseModel):
+    """ The keys in use: one option per key, unit and quantity-or-code, near `annotation` first."""
+    scalar_keys: tuple[ScalarKeysQueryScalarKeys, ...] = Field(alias='scalarKeys')
+    "The scalar keys in use in the organization, one option per key, unit and quantity-or-code, with how often, how often judged, which apps and which codes. Near `annotation` first (on it, on shapes that are the same kind's feature, in its collection), then most used. What a person picks a key from"
+
+    class Arguments(BaseModel):
+        """Arguments for ScalarKeys """
+        annotation: ID | None = Field(default=None)
+        search: str | None = Field(default=None)
+        limit: int | None = Field(default=None)
+
+    class Meta:
+        """Meta class for ScalarKeys """
+        document = 'query ScalarKeys($annotation: ID, $search: String, $limit: Int) {\n  scalarKeys(annotation: $annotation, search: $search, limit: $limit) {\n    key\n    unit\n    code\n    count\n    judged\n    apps\n    codes\n    tier\n    __typename\n  }\n}'
 
 class ListScalesQuery(BaseModel):
     """No documentation found for this operation."""
@@ -19649,7 +19759,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteAnimationMutation, variables, task=task).delete_animation
 
-    async def acreate_annotation(self, kind: AnnotationKind, vectors: Iterable[ThreeDVector], stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, collection: IDCoercible | None | UnsetType=UNSET, scene: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, derived_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, traced_on: IDCoercible | None | UnsetType=UNSET, index: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
+    async def acreate_annotation(self, kind: AnnotationKind, vectors: Iterable[ThreeDVector], stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, collection: IDCoercible | None | UnsetType=UNSET, scene: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, derived_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, judged_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, index: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
         """CreateAnnotation 
 
 Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer
@@ -19666,8 +19776,8 @@ Args:
     coordinates: A discrete coordinate an annotation is pinned to, e.g. a timepoint or a channel (required) (list)
     stroke_width: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
     filled: The `Boolean` scalar type represents `true` or `false`.
-    derived_from: One shape a new shape was made from, and how (required) (list)
-    traced_on: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    derived_from: One thing a new shape was made from: a shape and how, or (`judgedFrom`) a lens it was judged on (required) (list)
+    judged_from: One thing a new shape was made from: a shape and how, or (`judgedFrom`) a lens it was judged on (required) (list)
     index: The `Int` scalar type represents non-fractional signed whole numeric values. Int can represent values between -(2^31) and 2^31 - 1.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -19698,14 +19808,14 @@ Returns:
             _input['filled'] = filled
         if derived_from is not UNSET:
             _input['derivedFrom'] = derived_from
-        if traced_on is not UNSET:
-            _input['tracedOn'] = traced_on
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         if index is not UNSET:
             _input['index'] = index
         variables['input'] = _input
         return (await self.aexecute(CreateAnnotationMutation, variables, task=task)).create_annotation
 
-    def create_annotation(self, kind: AnnotationKind, vectors: Iterable[ThreeDVector], stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, collection: IDCoercible | None | UnsetType=UNSET, scene: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, derived_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, traced_on: IDCoercible | None | UnsetType=UNSET, index: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
+    def create_annotation(self, kind: AnnotationKind, vectors: Iterable[ThreeDVector], stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, collection: IDCoercible | None | UnsetType=UNSET, scene: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, derived_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, judged_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, index: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
         """CreateAnnotation 
 
 Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer
@@ -19722,8 +19832,8 @@ Args:
     coordinates: A discrete coordinate an annotation is pinned to, e.g. a timepoint or a channel (required) (list)
     stroke_width: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
     filled: The `Boolean` scalar type represents `true` or `false`.
-    derived_from: One shape a new shape was made from, and how (required) (list)
-    traced_on: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    derived_from: One thing a new shape was made from: a shape and how, or (`judgedFrom`) a lens it was judged on (required) (list)
+    judged_from: One thing a new shape was made from: a shape and how, or (`judgedFrom`) a lens it was judged on (required) (list)
     index: The `Int` scalar type represents non-fractional signed whole numeric values. Int can represent values between -(2^31) and 2^31 - 1.
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -19754,8 +19864,8 @@ Returns:
             _input['filled'] = filled
         if derived_from is not UNSET:
             _input['derivedFrom'] = derived_from
-        if traced_on is not UNSET:
-            _input['tracedOn'] = traced_on
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         if index is not UNSET:
             _input['index'] = index
         variables['input'] = _input
@@ -19809,7 +19919,7 @@ Returns:
         variables['input'] = _input
         return self.execute(CreateAnnotationsMutation, variables, task=task).create_annotations
 
-    async def aupdate_annotation(self, id: IDCoercible, kind: AnnotationKind | None | UnsetType=UNSET, vectors: Iterable[ThreeDVector] | None | UnsetType=UNSET, stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, traced_on: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
+    async def aupdate_annotation(self, id: IDCoercible, kind: AnnotationKind | None | UnsetType=UNSET, vectors: Iterable[ThreeDVector] | None | UnsetType=UNSET, stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, judged_on: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
         """UpdateAnnotation 
 
 Edit an annotation: name, kind, vectors, pins or styling. New vectors re-derive the bounding box against the current transform chain
@@ -19825,7 +19935,7 @@ Args:
     coordinates: A discrete coordinate an annotation is pinned to, e.g. a timepoint or a channel (required) (list)
     stroke_width: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
     filled: The `Boolean` scalar type represents `true` or `false`.
-    traced_on: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    judged_on: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -19852,12 +19962,12 @@ Returns:
             _input['strokeWidth'] = stroke_width
         if filled is not UNSET:
             _input['filled'] = filled
-        if traced_on is not UNSET:
-            _input['tracedOn'] = traced_on
+        if judged_on is not UNSET:
+            _input['judgedOn'] = judged_on
         variables['input'] = _input
         return (await self.aexecute(UpdateAnnotationMutation, variables, task=task)).update_annotation
 
-    def update_annotation(self, id: IDCoercible, kind: AnnotationKind | None | UnsetType=UNSET, vectors: Iterable[ThreeDVector] | None | UnsetType=UNSET, stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, traced_on: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
+    def update_annotation(self, id: IDCoercible, kind: AnnotationKind | None | UnsetType=UNSET, vectors: Iterable[ThreeDVector] | None | UnsetType=UNSET, stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, judged_on: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
         """UpdateAnnotation 
 
 Edit an annotation: name, kind, vectors, pins or styling. New vectors re-derive the bounding box against the current transform chain
@@ -19873,7 +19983,7 @@ Args:
     coordinates: A discrete coordinate an annotation is pinned to, e.g. a timepoint or a channel (required) (list)
     stroke_width: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
     filled: The `Boolean` scalar type represents `true` or `false`.
-    traced_on: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
+    judged_on: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -19900,8 +20010,8 @@ Returns:
             _input['strokeWidth'] = stroke_width
         if filled is not UNSET:
             _input['filled'] = filled
-        if traced_on is not UNSET:
-            _input['tracedOn'] = traced_on
+        if judged_on is not UNSET:
+            _input['judgedOn'] = judged_on
         variables['input'] = _input
         return self.execute(UpdateAnnotationMutation, variables, task=task).update_annotation
 
@@ -30547,9 +30657,9 @@ Returns:
         variables['input'] = _input
         return self.execute(SetProjectReadoutMutation, variables, task=task).set_project_readout
 
-    async def acreate_scalar_dataset(self, key: str, magnitude: float | None | UnsetType=UNSET, unit: str | None | UnsetType=UNSET, code: str | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ScalarDataset:
+    async def acreate_scalar_dataset(self, key: str, magnitude: float | None | UnsetType=UNSET, unit: str | None | UnsetType=UNSET, code: str | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ScalarDataset:
         """CreateScalarDataset 
- No `transform` in `derivedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE.
+ No `transform` in `derivedFrom` / `judgedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE.
 
 Args:
     key: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
@@ -30559,6 +30669,7 @@ Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -30579,12 +30690,14 @@ Returns:
             _input['supersedes'] = supersedes
         if derived_from is not UNSET:
             _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         variables['input'] = _input
         return (await self.aexecute(CreateScalarDatasetMutation, variables, task=task)).create_scalar_dataset
 
-    def create_scalar_dataset(self, key: str, magnitude: float | None | UnsetType=UNSET, unit: str | None | UnsetType=UNSET, code: str | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ScalarDataset:
+    def create_scalar_dataset(self, key: str, magnitude: float | None | UnsetType=UNSET, unit: str | None | UnsetType=UNSET, code: str | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, supersedes: IDCoercible | None | UnsetType=UNSET, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ScalarDataset:
         """CreateScalarDataset 
- No `transform` in `derivedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE.
+ No `transform` in `derivedFrom` / `judgedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE.
 
 Args:
     key: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text. (required)
@@ -30594,6 +30707,7 @@ Args:
     name: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     supersedes: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -30614,6 +30728,8 @@ Returns:
             _input['supersedes'] = supersedes
         if derived_from is not UNSET:
             _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         variables['input'] = _input
         return self.execute(CreateScalarDatasetMutation, variables, task=task).create_scalar_dataset
 
@@ -37800,6 +37916,50 @@ Returns:
         if offset is not UNSET:
             variables['offset'] = offset
         return self.execute(SearchScalarDatasetsQuery, variables, task=task).options
+
+    async def ascalar_keys(self, annotation: IDCoercible | None | UnsetType=UNSET, search: str | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ScalarKeysQueryScalarKeys, ...]:
+        """ScalarKeys 
+ The keys in use: one option per key, unit and quantity-or-code, near `annotation` first.
+
+Args:
+    annotation (ID | None, optional): No description. 
+    search (str | None, optional): No description. 
+    limit (int | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ScalarKeysQueryScalarKeys]
+"""
+        variables: dict[str, builtins.object] = {}
+        if annotation is not UNSET:
+            variables['annotation'] = annotation
+        if search is not UNSET:
+            variables['search'] = search
+        if limit is not UNSET:
+            variables['limit'] = limit
+        return (await self.aexecute(ScalarKeysQuery, variables, task=task)).scalar_keys
+
+    def scalar_keys(self, annotation: IDCoercible | None | UnsetType=UNSET, search: str | None | UnsetType=UNSET, limit: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[ScalarKeysQueryScalarKeys, ...]:
+        """ScalarKeys 
+ The keys in use: one option per key, unit and quantity-or-code, near `annotation` first.
+
+Args:
+    annotation (ID | None, optional): No description. 
+    search (str | None, optional): No description. 
+    limit (int | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[ScalarKeysQueryScalarKeys]
+"""
+        variables: dict[str, builtins.object] = {}
+        if annotation is not UNSET:
+            variables['annotation'] = annotation
+        if search is not UNSET:
+            variables['search'] = search
+        if limit is not UNSET:
+            variables['limit'] = limit
+        return self.execute(ScalarKeysQuery, variables, task=task).scalar_keys
 
     async def alist_scales(self, filters: DataArrayFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[Scale, ...]:
         """ListScales 

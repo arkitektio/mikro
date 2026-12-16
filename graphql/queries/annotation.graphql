@@ -9,7 +9,7 @@ query GetAnnotationLineage($id: ID!) {
   annotation(id: $id) {
     id
     derivedFrom {
-      ...AnnotationDerivation
+      ...AnnotationSource
     }
     derivedAnnotations {
       ...Annotation

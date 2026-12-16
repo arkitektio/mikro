@@ -157,6 +157,11 @@ type AffineTransformation implements Transformation @key(fields: "id", resolvabl
   validity: PlacementValidity!
 
   """
+  (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
+  """
+  origin: Origin!
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -464,9 +469,14 @@ type Annotation @key(fields: "id", resolvable: true) @identified(by: "@mikro/ann
   provenanceEntries(pagination: OffsetPaginationInput): [ProvenanceEntry!]!
 
   """
-  The lens the shape was traced on -- the channel or layer the person was looking at, e.g. the marker a neurite was traced in. Metadata only: it neither pins the shape (`coordinates`) nor places it (the collection's own edges). Null when the drawer did not say, or the lens is gone
+  JUDGED: a person drew it, looking at `judgedOn` (and any `derivedFrom` shapes). COMPUTED: a function made it
   """
-  tracedOn: Lens
+  origin: Origin!
+
+  """
+  (JUDGED shapes) The lenses the person judged the shape on, in declared order: the channels or layers they looked at, e.g. the marker a neurite was traced in. Metadata only: it neither pins the shape (`coordinates`) nor places it (the collection's own edges)
+  """
+  judgedOn: [Lens!]!
 
   """
   The coordinate system this annotation's vectors are expressed in: its collection's own system
@@ -511,7 +521,7 @@ type Annotation @key(fields: "id", resolvable: true) @identified(by: "@mikro/ann
   """
   The shapes this one was made from, and how, in the order its creator named them: the other end of `derivedAnnotations`. Empty for a shape drawn from nothing. Shape to shape only -- what *data* a shape was computed from is its collection's `derivedFrom`, and what was computed from it is `derivedResidents`
   """
-  derivedFrom: [AnnotationDerivation!]!
+  derivedFrom: [AnnotationSource!]!
 
   """
   The ids of the shapes this one was made from, in declared order: `derivedFrom` without the links, cheap enough for every shape of a scene's list. Empty for a shape drawn from nothing. What a viewer reads to tell a refinement from the shape it refines
@@ -793,33 +803,6 @@ input AnnotationCollectionOrder @oneOf {
 }
 
 """
-That a shape was made from another shape, and how: a path refined, a rectangle converted to a polygon, a shape split or merged. A record of the act, never an edge in space -- both shapes are placed by their collections, and editing either afterwards changes nothing here
-"""
-type AnnotationDerivation @key(fields: "id", resolvable: true) {
-  id: ID!
-
-  """How the child came from the source"""
-  relation: AnnotationRelation!
-
-  """A free-form note on why or how, if one was given"""
-  reason: String
-
-  """When the child was made from the source"""
-  createdAt: DateTime!
-
-  """Who made the child, or null when that user is gone"""
-  creator: User
-
-  """The shape that was made"""
-  child: Annotation!
-
-  """
-  The shape it was made from. It cannot be deleted while this shape stands, unless the delete cascades to it
-  """
-  source: Annotation!
-}
-
-"""
 The fields an ANNOTATION derivation reads. Published for codegen; the wire type is the flat DerivedFromInput
 """
 input AnnotationDerivedFromInput @unionElementOf(union: "DerivedFromInput", discriminator: "kind", key: "ANNOTATION") {
@@ -898,9 +881,12 @@ input AnnotationFilter {
   coordinateSystem: ID
 
   """
-  Filter to the shapes traced on this lens: the channel or layer they were drawn over, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where shapes lie
+  Filter to the shapes judged on this lens: the channel or layer a person drew them over. A stored fact, not geometry; `relatedTo` asks where shapes lie
   """
-  tracedOn: ID
+  judgedOn: ID
+
+  """Only shapes a person drew (JUDGED) or a function made (COMPUTED)"""
+  origin: Origin
 
   """
   Filter to the annotations related to a lens, or to a dataset's whole lens, by `relation`. The mirror of `LensFilter.relatedTo`
@@ -1193,9 +1179,6 @@ type AnnotationLens implements Lens @key(fields: "id", resolvable: true) @identi
 How an annotation relates to a lens. One vocabulary for both directions: an annotation is in `annotations(filters: {relatedTo: {lens, relation}})` exactly when the lens is in `lenses(filters: {relatedTo: {annotation, relation}})`
 """
 enum AnnotationLensRelation {
-  """The annotation's `tracedOn` is the lens."""
-  TRACED_ON @deprecated(reason: "Not a relation of spaces but what the shape was drawn over: filter annotations by `tracedOn`, lenses by `traced`.")
-
   """
   The annotation's collection has an edge into a space of the data the lens looks at: drawn on that dataset, whichever of its lenses.
   """
@@ -1290,10 +1273,45 @@ type AnnotationSample implements SampleStep {
   collection: AnnotationCollection!
 }
 
-"""One shape a new shape was made from, and how"""
+"""
+One thing a shape was made from: a shape (refined, converted, split, merged) or, for a JUDGED shape, a lens the person looked at. A record of the act, never an edge in space -- both shapes are placed by their collections, and editing either afterwards changes nothing here
+"""
+type AnnotationSource @key(fields: "id", resolvable: true) {
+  id: ID!
+
+  """How the child came from the source shape. Null on a lens source"""
+  relation: AnnotationRelation
+
+  """A free-form note on why or how, if one was given"""
+  reason: String
+
+  """When the child was made from the source"""
+  createdAt: DateTime!
+
+  """Who made the child, or null when that user is gone"""
+  creator: User
+
+  """The shape that was made"""
+  child: Annotation!
+
+  """
+  The shape it was made from. It cannot be deleted while this shape stands, unless the delete cascades to it. Null on a lens source
+  """
+  source: Annotation
+
+  """
+  (JUDGED shapes) The lens the person judged the shape on: the channel or layer they looked at
+  """
+  lens: Lens
+}
+
+"""
+One thing a new shape was made from: a shape and how, or (`judgedFrom`) a lens it was judged on
+"""
 input AnnotationSourceInput {
-  annotation: ID!
-  relation: AnnotationRelation!
+  annotation: ID = null
+  relation: AnnotationRelation = null
+  lens: ID = null
   reason: String = null
 }
 
@@ -1311,7 +1329,7 @@ input AnnotationSpecInput {
   strokeWidth: Float = null
   filled: Boolean = null
   derivedFrom: [AnnotationSourceInput!] = null
-  tracedOn: ID = null
+  judgedFrom: [AnnotationSourceInput!] = null
   index: Int = null
 }
 
@@ -2956,6 +2974,11 @@ type ByDimensionTransformation implements Transformation @key(fields: "id", reso
   How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world
   """
   validity: PlacementValidity!
+
+  """
+  (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
+  """
+  origin: Origin!
 
   """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
@@ -4856,7 +4879,7 @@ input CreateAnnotationInput {
   strokeWidth: Float = null
   filled: Boolean = null
   derivedFrom: [AnnotationSourceInput!] = null
-  tracedOn: ID = null
+  judgedFrom: [AnnotationSourceInput!] = null
   index: Int = null
 }
 
@@ -10771,6 +10794,11 @@ type IdentityTransformation implements Transformation @key(fields: "id", resolva
   validity: PlacementValidity!
 
   """
+  (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
+  """
+  origin: Origin!
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -12709,9 +12737,9 @@ input LensFilter {
   placeableIn: LensPlaceableFilter
 
   """
-  Filter to the lens this annotation was traced on, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where the shape lies
+  Filter to the lenses this annotation was judged on: what a person drew it over. A stored fact, not geometry; `relatedTo` asks where the shape lies
   """
-  traced: ID
+  judged: ID
 
   """
   Filter to the lenses related to an annotation by `relation`. The mirror of `AnnotationFilter.relatedTo`
@@ -13004,6 +13032,11 @@ type LineageEdge {
 
   """(SHAPE_DERIVATION) How the child shape was made from the parent shape"""
   annotationRelation: AnnotationRelation
+
+  """
+  (DERIVATION, SHAPE_DERIVATION) COMPUTED by a function or JUDGED by a person
+  """
+  origin: Origin
 
   """
   (DERIVATION) Whether this is the child's primary parent: the first edge its creator declared, the one that places it
@@ -13373,6 +13406,11 @@ type MapAxisTransformation implements Transformation @key(fields: "id", resolvab
   How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world
   """
   validity: PlacementValidity!
+
+  """
+  (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
+  """
+  origin: Origin!
 
   """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
@@ -16925,6 +16963,14 @@ type Organization @key(fields: "id", resolvable: true) {
   identifier: String!
 }
 
+"""
+Who made data from its sources: COMPUTED by a function (rerun it to check), or JUDGED by a person looking at them (a statement, not reproducible). One per object: its edges or sources all say the same
+"""
+enum Origin {
+  COMPUTED
+  JUDGED
+}
+
 """An element no kind names"""
 type OtherElement implements OpticalElement {
   id: ID!
@@ -19523,6 +19569,11 @@ type Query {
   readoutValues(project: ID!, path: ReadoutPathInput = null, inside: ReadoutInsideInput = null, slot: String = null): ReadoutValues! @auth(required_scopes: ["mikro_read"])
 
   """
+  The scalar keys in use in the organization, one option per key, unit and quantity-or-code, with how often, how often judged, which apps and which codes. Near `annotation` first (on it, on shapes that are the same kind's feature, in its collection), then most used. What a person picks a key from
+  """
+  scalarKeys(annotation: ID = null, search: String = null, limit: Int! = 50): [ScalarKeyOption!]! @auth(required_scopes: ["mikro_read"])
+
+  """
   (Its owner) Data about a project's members whose name holds a word of its condition -- a group's name, what decides it, what a blinded protocol recorded -- matched word by word: what to rename before a blinded user reads it
   """
   blindingLeaks(project: ID!): [BlindingLeak!]! @auth(required_scopes: ["mikro_read"])
@@ -19939,6 +19990,11 @@ type ReadoutMeasure {
   """The scalars' key (`ais_suite/ais_length`) or the attribute's"""
   sourceKey: String
 
+  """
+  (SCALAR) The variants it reads: `sourceKey` alone unless it accepts several
+  """
+  accepts: [ReadoutScalarVariant!]!
+
   """Only data recorded by a measurement following it"""
   protocol: ID
   unit: String
@@ -19980,6 +20036,11 @@ input ReadoutMeasureInput {
   The scalars' key (`ais_suite/ais_length`), the attribute's, or (TABLE) the column's name as the table spells it
   """
   sourceKey: String = null
+
+  """
+  (SCALAR) Instead of `sourceKey`: every variant the column reads, converted to its `unit`. The first names it
+  """
+  accepts: [ReadoutScalarVariantInput!] = null
 
   """Only data recorded by a measurement following this protocol"""
   protocol: ID = null
@@ -20128,6 +20189,31 @@ type ReadoutRowPlan {
   columns: [ReadoutPlanColumn!]!
 }
 
+"""One scalar variant a SCALAR column accepts"""
+type ReadoutScalarVariant {
+  key: String!
+  origin: Origin
+  creator: ID
+  app: String
+}
+
+"""
+One scalar variant a SCALAR column accepts: its key, and optionally only one origin, person or app
+"""
+input ReadoutScalarVariantInput {
+  """The scalars' key: `ais_suite/n_clusters`, `org/cluster_count`"""
+  key: String!
+
+  """Only COMPUTED or only JUDGED scalars"""
+  origin: Origin = null
+
+  """Only scalars this user recorded"""
+  creator: ID = null
+
+  """Only scalars recorded through this app (its identifier)"""
+  app: String = null
+}
+
 """Where a readout's values come from"""
 enum ReadoutSource {
   SCALAR
@@ -20192,6 +20278,9 @@ type ReadoutValueOption {
 
   """(SCALAR) The most found"""
   high: Float
+
+  """(SCALAR) COMPUTED or JUDGED: one option per key, unit and origin"""
+  origin: Origin
 }
 
 """What a column down a path can read, and where it can go next"""
@@ -20877,6 +20966,11 @@ type RotationTransformation implements Transformation @key(fields: "id", resolva
   validity: PlacementValidity!
 
   """
+  (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
+  """
+  origin: Origin!
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -21066,7 +21160,7 @@ type ScalarDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/
   name: String!
 
   """
-  What was measured, namespaced by who measured it: `ais_suite/ais_length`
+  What was measured, namespaced by who measured it: `ais_suite/ais_length`, or `org/cluster_count` for what people enter
   """
   key: String!
 
@@ -21110,6 +21204,9 @@ type ScalarDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/
   The edges to what it was computed from, in declared order; all UNMAPPABLE. Empty for a value derived from nothing
   """
   derivedFrom: [Transformation!]!
+
+  """JUDGED when a person said it (`judgedFrom`), COMPUTED otherwise"""
+  origin: Origin!
 }
 
 input ScalarDatasetFilter {
@@ -21174,6 +21271,9 @@ input ScalarDatasetFilter {
   """
   current: Boolean
 
+  """Only scalars a person judged (JUDGED: `judgedFrom`) or not (COMPUTED)"""
+  origin: Origin
+
   """
   The scalars computed from this node, one hop: their edge lands in one of its spaces, or names the shape
   """
@@ -21196,6 +21296,41 @@ input ScalarInput {
   name: String = null
   supersedes: ID = null
   derivedFrom: [DerivedFromInput!] = null
+  judgedFrom: [DerivedFromInput!] = null
+}
+
+"""
+One scalar key in use: a key with its unit (quantities) or as a code, how often, by whom, and how near the asking shape
+"""
+type ScalarKeyOption {
+  key: String!
+
+  """(quantity) Its unit, as pint reads it"""
+  unit: String
+
+  """Whether its values are codes, not quantities"""
+  code: Boolean!
+
+  """How many scalars in the organization use it"""
+  count: Int!
+
+  """How many of them a person judged"""
+  judged: Int!
+
+  """The apps that recorded it"""
+  apps: [String!]!
+
+  """(code) The codes recorded, at most 50"""
+  codes: [String!]!
+  tier: ScalarKeyTier!
+}
+
+"""How near a shape a scalar key was used"""
+enum ScalarKeyTier {
+  SHAPE
+  KIND
+  COLLECTION
+  ORGANIZATION
 }
 
 """A lineage node: what a scalar was derived from"""
@@ -21301,6 +21436,11 @@ type ScaleTransformation implements Transformation @key(fields: "id", resolvable
   How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world
   """
   validity: PlacementValidity!
+
+  """
+  (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
+  """
+  origin: Origin!
 
   """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
@@ -21826,6 +21966,11 @@ type SequenceTransformation implements Transformation @key(fields: "id", resolva
   How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world
   """
   validity: PlacementValidity!
+
+  """
+  (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
+  """
+  origin: Origin!
 
   """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
@@ -24555,6 +24700,11 @@ interface Transformation {
   validity: PlacementValidity!
 
   """
+  (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
+  """
+  origin: Origin!
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -24659,6 +24809,9 @@ input TransformationFilter {
   Only edges that keep this: ACROSS lists every registration joining two specimens directly
   """
   frameRelation: FrameRelation
+
+  """Only derivation edges a function (COMPUTED) or a person (JUDGED) made"""
+  origin: Origin
 
   """Filter by the coordinate system this transformation maps from"""
   input: ID
@@ -24767,6 +24920,11 @@ type TranslationTransformation implements Transformation @key(fields: "id", reso
   How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world
   """
   validity: PlacementValidity!
+
+  """
+  (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
+  """
+  origin: Origin!
 
   """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
@@ -24945,6 +25103,11 @@ type UnmappableTransformation implements Transformation @key(fields: "id", resol
   validity: PlacementValidity!
 
   """
+  (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
+  """
+  origin: Origin!
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -25067,7 +25230,7 @@ input UpdateAnnotationInput {
   coordinates: [CoordinateInput!] = null
   strokeWidth: Float = null
   filled: Boolean = null
-  tracedOn: ID = null
+  judgedOn: [ID!] = null
 }
 
 """
@@ -26270,7 +26433,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

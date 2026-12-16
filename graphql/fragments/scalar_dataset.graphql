@@ -8,6 +8,7 @@ fragment ScalarDataset on ScalarDataset {
   magnitude
   unit
   code
+  origin
   supersedes {
     id
   }

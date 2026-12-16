@@ -21,7 +21,8 @@ fragment Annotation on Annotation {
   strokeWidth
   filled
   sourceIds
-  tracedOn {
+  origin
+  judgedOn {
     id
   }
   collection {
@@ -49,9 +50,12 @@ fragment AnnotationCollection on AnnotationCollection {
   }
 }
 
-fragment AnnotationDerivation on AnnotationDerivation {
+fragment AnnotationSource on AnnotationSource {
   id
   relation
+  lens {
+    id
+  }
   reason
   createdAt
   source {

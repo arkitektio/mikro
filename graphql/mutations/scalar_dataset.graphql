@@ -1,4 +1,4 @@
-# No `transform` in `derivedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE.
+# No `transform` in `derivedFrom` / `judgedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE.
 mutation CreateScalarDataset($input: ScalarInput!) {
   createScalarDataset(input: $input) {
     ...ScalarDataset
