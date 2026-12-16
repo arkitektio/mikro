@@ -611,9 +611,9 @@ A named set of human-drawn annotations, owning the coordinate system they are dr
 """
 type AnnotationCollection @key(fields: "id", resolvable: true) @identified(by: "@mikro/annotationcollection") {
   """
-  What the app that made it calls this output (`mask`); null on a root. See `DerivationKey`
+  What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey`
   """
-  key: DerivationKey
+  key: DerivationKey!
 
   """
   The client (one login of an app) it was made through: its app, release and device
@@ -716,7 +716,7 @@ input AnnotationCollectionFilter {
   createdWithApp: String
 
   """
-  Only what its app called this output (`mask`): the `key` it was created with. Roots have none
+  Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`
   """
   key: DerivationKey
 
@@ -1465,9 +1465,9 @@ A multi-dimensional array dataset. Its dimensions and their types live on the ax
 """
 type ArrayDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/arraydataset") {
   """
-  What the app that made it calls this output (`mask`); null on a root. See `DerivationKey`
+  What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey`
   """
-  key: DerivationKey
+  key: DerivationKey!
 
   """
   The client (one login of an app) it was made through: its app, release and device
@@ -1675,7 +1675,7 @@ input ArrayDatasetFilter {
   createdWithApp: String
 
   """
-  Only what its app called this output (`mask`): the `key` it was created with. Roots have none
+  Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`
   """
   key: DerivationKey
 
@@ -6664,7 +6664,7 @@ type DerivationConflict @key(fields: "id", resolvable: true) {
 }
 
 """
-What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root has none. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key
+What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key
 """
 scalar DerivationKey
 
@@ -9462,9 +9462,9 @@ A piece of hardware around the sample -- a coverslip, a dish, a holder -- stored
 """
 type Fixture @key(fields: "id", resolvable: true) @identified(by: "@mikro/fixture") {
   """
-  What the app that made it calls this output (`mask`); null on a root. See `DerivationKey`
+  What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey`
   """
-  key: DerivationKey
+  key: DerivationKey!
 
   """
   The client (one login of an app) it was made through: its app, release and device
@@ -9538,7 +9538,7 @@ input FixtureFilter {
   createdWithApp: String
 
   """
-  Only what its app called this output (`mask`): the `key` it was created with. Roots have none
+  Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`
   """
   key: DerivationKey
 
@@ -13228,7 +13228,7 @@ input LineageStepInput {
   kinds: [LineageNodeKind!] = null
 
   """
-  Created with this key: what its app called the output (`mask`). Roots have none, so never match
+  Created with this key: what its app called the output (`mask`). Roots carry `root`
   """
   key: DerivationKey = null
 
@@ -13486,7 +13486,7 @@ input MeasuredArrayDatasetFilter {
   createdWithApp: String
 
   """
-  Only what its app called this output (`mask`): the `key` it was created with. Roots have none
+  Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`
   """
   key: DerivationKey
 
@@ -13921,9 +13921,9 @@ An immutable collection of meshes, stored as one fabriks prefix. Ask its `store`
 """
 type MeshCollection @key(fields: "id", resolvable: true) @identified(by: "@mikro/meshcollection") {
   """
-  What the app that made it calls this output (`mask`); null on a root. See `DerivationKey`
+  What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey`
   """
-  key: DerivationKey
+  key: DerivationKey!
 
   """
   The client (one login of an app) it was made through: its app, release and device
@@ -14039,7 +14039,7 @@ input MeshCollectionFilter {
   createdWithApp: String
 
   """
-  Only what its app called this output (`mask`): the `key` it was created with. Roots have none
+  Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`
   """
   key: DerivationKey
 
@@ -15967,9 +15967,9 @@ An immutable collection of networks, stored as one konnektion prefix. Ask its `s
 """
 type NetworkCollection @key(fields: "id", resolvable: true) @identified(by: "@mikro/networkcollection") {
   """
-  What the app that made it calls this output (`mask`); null on a root. See `DerivationKey`
+  What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey`
   """
-  key: DerivationKey
+  key: DerivationKey!
 
   """
   The client (one login of an app) it was made through: its app, release and device
@@ -16065,7 +16065,7 @@ input NetworkCollectionFilter {
   createdWithApp: String
 
   """
-  Only what its app called this output (`mask`): the `key` it was created with. Roots have none
+  Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`
   """
   key: DerivationKey
 
@@ -22671,9 +22671,9 @@ A sparse matrix over two enumerated axes -- objects on one, features on the othe
 """
 type SparseDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/sparsedataset") {
   """
-  What the app that made it calls this output (`mask`); null on a root. See `DerivationKey`
+  What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey`
   """
-  key: DerivationKey
+  key: DerivationKey!
 
   """
   The client (one login of an app) it was made through: its app, release and device
@@ -22781,7 +22781,7 @@ input SparseDatasetFilter {
   createdWithApp: String
 
   """
-  Only what its app called this output (`mask`): the `key` it was created with. Roots have none
+  Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`
   """
   key: DerivationKey
 
@@ -23538,9 +23538,9 @@ A parquet-backed table whose rows are scientific records (segmented objects, loc
 """
 type TableDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/tabledataset") {
   """
-  What the app that made it calls this output (`mask`); null on a root. See `DerivationKey`
+  What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey`
   """
-  key: DerivationKey
+  key: DerivationKey!
 
   """
   The client (one login of an app) it was made through: its app, release and device
@@ -23708,7 +23708,7 @@ input TableDatasetFilter {
   createdWithApp: String
 
   """
-  Only what its app called this output (`mask`): the `key` it was created with. Roots have none
+  Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`
   """
   key: DerivationKey
 
