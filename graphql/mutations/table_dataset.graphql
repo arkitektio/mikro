@@ -4,6 +4,12 @@ mutation CreateTableDataset($input: CreateTableDatasetInput!) {
   }
 }
 
+mutation CreateDerivedTableDataset($input: CreateDerivedTableDatasetInput!) {
+  createDerivedTableDataset(input: $input) {
+    ...TableDataset
+  }
+}
+
 mutation UpdateTableDataset($input: UpdateTableDatasetInput!) {
   updateTableDataset(input: $input) {
     ...TableDataset

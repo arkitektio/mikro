@@ -4,6 +4,12 @@ mutation CreateSparseDataset($input: CreateSparseDatasetInput!) {
   }
 }
 
+mutation CreateDerivedSparseDataset($input: CreateDerivedSparseDatasetInput!) {
+  createDerivedSparseDataset(input: $input) {
+    ...SparseDataset
+  }
+}
+
 
 mutation UpdateSparseDataset($input: UpdateSparseDatasetInput!) {
   updateSparseDataset(input: $input) {

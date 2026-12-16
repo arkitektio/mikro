@@ -54,6 +54,7 @@ from mikro.api.schema import (
 )
 from mikro.inputs.picker import label_render, measure_color_by, sparse_color_by
 from mikro.inputs.render import channel_graph
+from mikro.scalars import DerivationKey
 
 # --------------------------------------------------------------------------- #
 # Configuration
@@ -271,10 +272,10 @@ if __name__ == "__main__":
         world.register(bold_ds, scale={"t": TR, "z": VOX_MM, "y": VOX_MM, "x": VOX_MM})
 
         print("Uploading z-map and regions…")
-        zmap_ds = mikro.create_array_dataset(
+        zmap_ds = mikro.create_derived_array_dataset(
             data=xr.DataArray(zmap, dims=("z", "y", "x"), name="zmap"),
             scales=[],
-            name="fMRI · activation z-map",
+            key=DerivationKey("zmap"),
             axes=["z", "y", "x"],
             derived_from=[
                 bold_ds.lens().derive_projection(
@@ -282,10 +283,10 @@ if __name__ == "__main__":
                 )
             ],
         )
-        labels_ds = mikro.create_array_dataset(
+        labels_ds = mikro.create_derived_array_dataset(
             data=xr.DataArray(labels, dims=("z", "y", "x")),
             scales=[],
-            name="fMRI · regions",
+            key=DerivationKey("regions"),
             axes=["z", "y", "x"],
             derived_from=[
                 bold_ds.lens().derive_projection(

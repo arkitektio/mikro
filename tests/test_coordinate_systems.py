@@ -39,6 +39,7 @@ from mikro.api.schema import (
     ValueRelation,
 )
 from mikro.mikro import Mikro
+from mikro.scalars import DerivationKey
 
 from .conftest import DeployedMikro
 
@@ -180,10 +181,10 @@ def derived_dataset(
     # The segmentation shares the source's grid exactly, so its edge back to the
     # lens is an IDENTITY and it carries no physical space of its own; that is
     # reached by composing this edge with the source's registration.
-    derived = mikro.create_array_dataset(
+    derived = mikro.create_derived_array_dataset(
         data=data,
         scales=[],
-        name="coordsys_thresholded",
+        key=DerivationKey("thresholded"),
         axes=list(_DIMS),
         derived_from=[lens.derive_identity(value_relation=ValueRelation.CATEGORIZED)],
         anchors=[
@@ -658,7 +659,8 @@ def test_derive_identity_creates_a_categorized_child(
     source, derived = derived_dataset
 
     assert derived.id, "Derived dataset should have an ID"
-    assert derived.name == "coordsys_thresholded"
+    assert derived.key == "thresholded"
+    assert derived.name == f"{source.name} › thresholded"
     assert tuple(derived.axis_names) == _DIMS
     assert tuple(derived.shape) == tuple(source.shape), (
         "An identity derivation keeps the source's axes and voxels"

@@ -34,7 +34,7 @@ S3 = Require("live.arkitekt.s3", "Where the user's files are stored")
     turms=_API / "project.json",
     # The server this release is written against: what a hub made for an app's
     # tests runs. Moves with the server's major, not with this package's.
-    image="jhnnsrs/mikro:16",
+    image="jhnnsrs/mikro:17",
 )
 class Mikro(Composition, MikroApi):
     """The Mikro Composition

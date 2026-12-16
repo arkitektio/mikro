@@ -57,6 +57,7 @@ from mikro.api.schema import (
     ScenePolicyInput,
     ValueRelation,
 )
+from mikro.scalars import DerivationKey
 
 # --------------------------------------------------------------------------- #
 # Configuration
@@ -504,8 +505,8 @@ if __name__ == "__main__":
 
         print("Uploading glass brain…")
         built = build_collection({1: mesh}, levels=LEVELS, axes=["x", "y", "z"])
-        collection = mikro.create_mesh_collection(
-            name=f"v20260901-dti-glass-brain-seed{SEED}",
+        collection = mikro.create_derived_mesh_collection(
+            key=DerivationKey("glass_brain"),
             store=built,
             axes=[AxisInput(name=d, type=AxisType.SPACE) for d in ("x", "y", "z")],
             derived_from=[

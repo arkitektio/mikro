@@ -52,3 +52,14 @@ query IsLineageRoot($id: ID!) {
     isLineageRoot
   }
 }
+
+query DerivationKeys($app: String, $release: String) {
+  derivationKeys(app: $app, release: $release) {
+    app
+    release
+    key
+    kinds
+    actions
+    count
+  }
+}

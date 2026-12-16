@@ -60,7 +60,7 @@ from mikro.io.scheduling import compute_numpy
 from mikro.scalars import axis_name
 
 from .client import client_of
-from .scalars import ArrayCoercible, _require_xarray, labelled
+from .scalars import ArrayCoercible, DerivationKey, _require_xarray, labelled
 from .vocabulary import (
     COMPOSABLE_KINDS,
     MATRIX_KINDS,
@@ -236,7 +236,7 @@ class HasNamedAxes:
     def carried_axes(self, dims: Sequence[Hashable]) -> list[AxisInput]:
         """AxisInput for a derived array's dims, types carried from this source.
 
-        For ``create_array_dataset(axes=...)`` on a dataset computed from this
+        For ``create_derived_array_dataset(axes=...)`` on a dataset computed from this
         lens: an axis that survived the computation keeps the semantic type it
         had at the source instead of being re-guessed from its name, so the
         derived dataset's descriptors — and with them the action's Provides —
@@ -1975,8 +1975,8 @@ class Lensable(HasNamedAxes):
             # two systems being made one.
             collection = (
                 client_of(self)
-                .create_annotation_collection(
-                    name=name or f"Drawings on {coordinate_system.name}",
+                .create_derived_annotation_collection(
+                    key=DerivationKey("drawings"),
                     axes=[
                         AxisInput(
                             name=axis.name, type=axis.type, long_name=axis.long_name
@@ -2104,7 +2104,7 @@ class Lensable(HasNamedAxes):
         """A derivation edge pointing back into this lens, for a dataset about
         to be created from what the lens frames.
 
-        The result goes into ``create_array_dataset(derived_from=[...])``. When
+        The result goes into ``create_derived_array_dataset(derived_from=[...])``. When
         `kind` is omitted it is inferred from which parameters are given:
         `affine` -> AFFINE, `scale` -> SCALE, `translation` -> TRANSLATION
         (scale and translation together fold into one AFFINE), `input_axes` ->

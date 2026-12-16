@@ -6,6 +6,12 @@ mutation CreateFixture($input: CreateFixtureInput!) {
   }
 }
 
+mutation CreateDerivedFixture($input: CreateDerivedFixtureInput!) {
+  createDerivedFixture(input: $input) {
+    ...Fixture
+  }
+}
+
 mutation DeleteFixture($input: DeleteFixtureInput!) {
   deleteFixture(input: $input)
 }

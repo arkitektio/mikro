@@ -36,6 +36,7 @@ fragment AnnotationCollectionRef on AnnotationCollection {
 }
 
 fragment AnnotationCollection on AnnotationCollection {
+  key
   descriptors
   id
   name

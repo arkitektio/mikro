@@ -50,6 +50,7 @@
                 "Angle": "kanne.scalars.Angle",
                 "ID": "rath.scalars.ID",
                 "ByteCount": "mikro.scalars.ByteCount",
+                "DerivationKey": "mikro.scalars.DerivationKey",
                 "KursivLike": "kursiv.Descendants",
                 "RowCount": "int",
                 "Date": "datetime.date",

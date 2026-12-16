@@ -71,6 +71,7 @@ from mikro.inputs.picker import (
     measure_color_by,
     network_filter_by,
 )
+from mikro.scalars import DerivationKey
 
 COLLECTION_AXES = ("x", "y", "z")  # konnektion's frame; the array's is (z, y, x)
 
@@ -220,8 +221,8 @@ if __name__ == "__main__":
         # The MAP_AXIS derivation is the load-bearing line: the collection is
         # (x, y, z) over a (z, y, x) source — an IDENTITY would pass the rank
         # check and draw every streamline transposed.
-        collection = mikro.create_network_collection(
-            name=f"v20260901-dti-streamlines-seed{SEED}",
+        collection = mikro.create_derived_network_collection(
+            key=DerivationKey("streamlines"),
             store=built,
             axes=list(COLLECTION_AXES),
             derived_from=[
@@ -321,8 +322,8 @@ if __name__ == "__main__":
         built_mesh = build_collection(
             {1: mesh}, levels=LEVELS, axes=list(COLLECTION_AXES)
         )
-        mesh_collection = mikro.create_mesh_collection(
-            name=f"v20260901-dti-glass-brain-network-seed{SEED}",
+        mesh_collection = mikro.create_derived_mesh_collection(
+            key=DerivationKey("glass_brain"),
             store=built_mesh,
             axes=[AxisInput(name=d, type=AxisType.SPACE) for d in COLLECTION_AXES],
             derived_from=[

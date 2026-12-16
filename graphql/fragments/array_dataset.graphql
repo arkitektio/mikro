@@ -1,4 +1,5 @@
 fragment ArrayDataset on ArrayDataset {
+  key
   descriptors
   id
   name

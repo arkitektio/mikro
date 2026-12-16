@@ -45,6 +45,7 @@ from mikro.api.schema import (
     ValueRelation,
 )
 from mikro.inputs.picker import categorical_color_by, label_render, measure_color_by
+from mikro.scalars import DerivationKey
 
 # --------------------------------------------------------------------------- #
 # Configuration
@@ -225,10 +226,10 @@ if __name__ == "__main__":
         )
 
         print("Uploading the segmentation…")
-        labels_ds = mikro.create_array_dataset(
+        labels_ds = mikro.create_derived_array_dataset(
             data=xr.DataArray(tissues, dims=("z", "y", "x")),
             scales=[],  # the average of two tissue ids is a third tissue
-            name="MRI · tissue segmentation",
+            key=DerivationKey("tissue_segmentation"),
             axes=["z", "y", "x"],
             # The rank-4 -> rank-3 hop: BY_DIMENSION naming the three shared axes.
             derived_from=[

@@ -43,7 +43,7 @@ from mikro.api.schema import (
     ScaleMethod,
     SourceFileInput,
 )
-from mikro.scalars import ArrayLike
+from mikro.scalars import ArrayLike, DerivationKey
 
 from .conftest import DeployedMikro
 
@@ -311,12 +311,12 @@ def test_a_derived_dataset_records_the_dataset_it_came_from(
         axes=_axes(),
     )
 
-    derived = deployed_app.mikro.create_array_dataset(
+    derived = deployed_app.mikro.create_derived_array_dataset(
         data=xr.DataArray(
             np.zeros((2, 4, 64, 64), dtype="uint16"), dims=["c", "z", "y", "x"]
         ),
         scales=[],
-        name="array_dataset_lineage_derived",
+        key=DerivationKey("copy"),
         axes=_axes(),
         derived_from=[
             DatasetDerivedFromInput(

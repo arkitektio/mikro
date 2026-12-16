@@ -4,6 +4,12 @@ mutation CreateMeshCollection($input: CreateMeshCollectionInput!) {
   }
 }
 
+mutation CreateDerivedMeshCollection($input: CreateDerivedMeshCollectionInput!) {
+  createDerivedMeshCollection(input: $input) {
+    ...MeshCollection
+  }
+}
+
 mutation DeleteMeshCollection($input: DeleteMeshCollectionInput!) {
   deleteMeshCollection(input: $input)
 }

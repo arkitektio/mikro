@@ -52,6 +52,7 @@ from mikro.api.schema import (
     ValueRelation,
 )
 from mikro.inputs.picker import categorical_color_by, label_render, measure_color_by
+from mikro.scalars import DerivationKey
 
 # --------------------------------------------------------------------------- #
 # Configuration
@@ -435,8 +436,8 @@ def upload(
         )
         for i in range(N_COMPONENTS)
     )
-    pca_table = mikro.create_table_dataset(
-        name="Cell morphology · PCA",
+    pca_table = mikro.create_derived_table_dataset(
+        key=DerivationKey("morphology_clusters"),
         description=f"PCA of the z-scored measurements and a k-means clustering (k={K}) of PC1-PC3. {loading_text}",
         data=pd.DataFrame(
             {

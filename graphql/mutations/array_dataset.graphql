@@ -4,6 +4,12 @@ mutation CreateArrayDataset($input: CreateArrayDatasetInput!) {
   }
 }
 
+mutation CreateDerivedArrayDataset($input: CreateDerivedArrayDatasetInput!) {
+  createDerivedArrayDataset(input: $input) {
+    ...ArrayDataset
+  }
+}
+
 mutation DeleteArrayDataset($input: DeleteArrayDatasetInput!) {
   deleteArrayDataset(input: $input)
 }

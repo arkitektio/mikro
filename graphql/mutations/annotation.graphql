@@ -26,6 +26,12 @@ mutation CreateAnnotationCollection($input: CreateAnnotationCollectionInput!) {
   }
 }
 
+mutation CreateDerivedAnnotationCollection($input: CreateDerivedAnnotationCollectionInput!) {
+  createDerivedAnnotationCollection(input: $input) {
+    ...AnnotationCollection
+  }
+}
+
 mutation DeleteAnnotationCollection($input: DeleteAnnotationCollectionInput!) {
   deleteAnnotationCollection(input: $input)
 }

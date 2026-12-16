@@ -4,6 +4,12 @@ mutation CreateNetworkCollection($input: CreateNetworkCollectionInput!) {
   }
 }
 
+mutation CreateDerivedNetworkCollection($input: CreateDerivedNetworkCollectionInput!) {
+  createDerivedNetworkCollection(input: $input) {
+    ...NetworkCollection
+  }
+}
+
 mutation DeleteNetworkCollection($input: DeleteNetworkCollectionInput!) {
   deleteNetworkCollection(input: $input)
 }

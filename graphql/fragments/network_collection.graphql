@@ -1,4 +1,5 @@
 fragment NetworkCollection on NetworkCollection {
+  key
   descriptors
   id
   name
