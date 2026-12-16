@@ -2589,27 +2589,30 @@ class CreateCoordinateSystemInput(BaseModel):
 
 class CreateDerivedAnnotationCollectionInput(BaseModel):
     """Input for creating an annotation collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateAnnotationCollectionInput`"""
+    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
-    derived_from: tuple['DerivedFromInput', ...] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom')
     description: str | None = None
     axes: tuple[AxisInput, ...]
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateDerivedArrayDatasetInput(BaseModel):
     """Input type for creating an array dataset computed from other data. It has no name of its own -- it is named `<primary source> › <key>` and filed with its primary source -- and says what its app calls it through `key`"""
+    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     data: ArrayLike
     scales: Annotated[tuple['ScaleInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
     key: DerivationKey
     axes: tuple[AxisInput, ...]
-    derived_from: tuple['DerivedFromInput', ...] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom')
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateDerivedFixtureInput(BaseModel):
     """Input for creating a fixture computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateFixtureInput`"""
+    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
-    derived_from: tuple['DerivedFromInput', ...] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom')
     store: KulisseLike
     axes: tuple['PhysicalAxisInput', ...]
     provenance_metadata: Any | None = Field(validation_alias=AliasChoices('provenance_metadata', 'provenanceMetadata'), serialization_alias='provenanceMetadata', default=None)
@@ -2617,8 +2620,9 @@ class CreateDerivedFixtureInput(BaseModel):
 
 class CreateDerivedMeshCollectionInput(BaseModel):
     """Input for creating a mesh collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateMeshCollectionInput`"""
+    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
-    derived_from: tuple['DerivedFromInput', ...] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom')
     store: FabriksLike
     axes: tuple[AxisInput, ...]
     provenance_metadata: Any | None = Field(validation_alias=AliasChoices('provenance_metadata', 'provenanceMetadata'), serialization_alias='provenanceMetadata', default=None)
@@ -2626,8 +2630,9 @@ class CreateDerivedMeshCollectionInput(BaseModel):
 
 class CreateDerivedNetworkCollectionInput(BaseModel):
     """Input for creating a network collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateNetworkCollectionInput`"""
+    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
-    derived_from: tuple['DerivedFromInput', ...] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom')
     store: KonnektionLike
     axes: tuple[AxisInput, ...]
     provenance_metadata: Any | None = Field(validation_alias=AliasChoices('provenance_metadata', 'provenanceMetadata'), serialization_alias='provenanceMetadata', default=None)
@@ -2635,8 +2640,9 @@ class CreateDerivedNetworkCollectionInput(BaseModel):
 
 class CreateDerivedSparseDatasetInput(BaseModel):
     """Input for creating a sparse dataset computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateSparseDatasetInput`"""
+    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
-    derived_from: tuple['DerivedFromInput', ...] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom')
     store: SporadikLike
     axes: Annotated[tuple['SparseAxisInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
@@ -2646,8 +2652,9 @@ class CreateDerivedSparseDatasetInput(BaseModel):
 
 class CreateDerivedTableDatasetInput(BaseModel):
     """Input for creating a table dataset computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateTableDatasetInput`"""
+    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
-    derived_from: tuple['DerivedFromInput', ...] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom')
     data: ParquetLike
     columns: Annotated[tuple[ColumnInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
@@ -20115,14 +20122,15 @@ Returns:
         variables['input'] = _input
         return self.execute(CreateAnnotationCollectionMutation, variables, task=task).create_annotation_collection
 
-    async def acreate_derived_annotation_collection(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], axes: Iterable[AxisInput | AxisName], description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnnotationCollection:
+    async def acreate_derived_annotation_collection(self, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnnotationCollection:
         """CreateDerivedAnnotationCollection 
 
 Create an annotation collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived annotation collection; `createAnnotationCollection` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     axes: Input type for one structural axis of a dataset's pixel grid: its name and its semantic kind. Units and spacings do not belong here -- they belong to a physical space, a separate coordinate system plus one edge (required) (list) (required)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -20132,22 +20140,26 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         if description is not UNSET:
             _input['description'] = description
         _input['axes'] = axes
         variables['input'] = _input
         return (await self.aexecute(CreateDerivedAnnotationCollectionMutation, variables, task=task)).create_derived_annotation_collection
 
-    def create_derived_annotation_collection(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], axes: Iterable[AxisInput | AxisName], description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnnotationCollection:
+    def create_derived_annotation_collection(self, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnnotationCollection:
         """CreateDerivedAnnotationCollection 
 
 Create an annotation collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived annotation collection; `createAnnotationCollection` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
     axes: Input type for one structural axis of a dataset's pixel grid: its name and its semantic kind. Units and spacings do not belong here -- they belong to a physical space, a separate coordinate system plus one edge (required) (list) (required)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -20157,8 +20169,11 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         if description is not UNSET:
             _input['description'] = description
         _input['axes'] = axes
@@ -20275,17 +20290,18 @@ Returns:
         variables['input'] = _input
         return self.execute(CreateArrayDatasetMutation, variables, task=task).create_array_dataset
 
-    async def acreate_derived_array_dataset(self, data: ArrayCoercible, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput], scales: Iterable[ScaleInput] | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
+    async def acreate_derived_array_dataset(self, data: ArrayCoercible, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, scales: Iterable[ScaleInput] | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
         """CreateDerivedArrayDataset 
 
 Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     data: The `ArrayLike` scalar type represents a reference to a store previously created by the user on a datalayer (required)
     scales: Input type for one pyramid level: the array backing it, how it was downsampled, and -- from a writer that knows -- where it sits in level 0's grid. Without `scale` and `translation` the level is read as a resize covering all of level 0 (required) (list) (required)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
     axes: Input type for one structural axis of a dataset's pixel grid: its name and its semantic kind. Units and spacings do not belong here -- they belong to a physical space, a separate coordinate system plus one edge (required) (list) (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     anchors: Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -20294,28 +20310,32 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['data'] = data
         if scales is not UNSET:
             _input['scales'] = scales
         _input['key'] = key
         _input['axes'] = axes
-        _input['derivedFrom'] = derived_from
         if anchors is not UNSET:
             _input['anchors'] = anchors
         variables['input'] = _input
         return (await self.aexecute(CreateDerivedArrayDatasetMutation, variables, task=task)).create_derived_array_dataset
 
-    def create_derived_array_dataset(self, data: ArrayCoercible, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput], scales: Iterable[ScaleInput] | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
+    def create_derived_array_dataset(self, data: ArrayCoercible, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, scales: Iterable[ScaleInput] | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
         """CreateDerivedArrayDataset 
 
 Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     data: The `ArrayLike` scalar type represents a reference to a store previously created by the user on a datalayer (required)
     scales: Input type for one pyramid level: the array backing it, how it was downsampled, and -- from a writer that knows -- where it sits in level 0's grid. Without `scale` and `translation` the level is read as a resize covering all of level 0 (required) (list) (required)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
     axes: Input type for one structural axis of a dataset's pixel grid: its name and its semantic kind. Units and spacings do not belong here -- they belong to a physical space, a separate coordinate system plus one edge (required) (list) (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     anchors: Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -20324,12 +20344,15 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['data'] = data
         if scales is not UNSET:
             _input['scales'] = scales
         _input['key'] = key
         _input['axes'] = axes
-        _input['derivedFrom'] = derived_from
         if anchors is not UNSET:
             _input['anchors'] = anchors
         variables['input'] = _input
@@ -26093,14 +26116,15 @@ Returns:
         variables['input'] = _input
         return self.execute(CreateFixtureMutation, variables, task=task).create_fixture
 
-    async def acreate_derived_fixture(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], store: KulisseCoercible, axes: Iterable[PhysicalAxisInput], provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Fixture:
+    async def acreate_derived_fixture(self, key: DerivationKey, store: KulisseCoercible, axes: Iterable[PhysicalAxisInput], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Fixture:
         """CreateDerivedFixture 
 
 Create a fixture computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived fixture; `createFixture` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     store: A reference to a kulisse store (a device or scene model, one self-contained binary glTF): the id its finished upload returned. (required)
     axes: Input type for one axis of a unit-carrying coordinate system: its name, its semantic kind and its physical unit (required) (list) (required)
     provenance_metadata: The `Any` scalar any type
@@ -26111,8 +26135,11 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         _input['store'] = store
         _input['axes'] = axes
         if provenance_metadata is not UNSET:
@@ -26120,14 +26147,15 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(CreateDerivedFixtureMutation, variables, task=task)).create_derived_fixture
 
-    def create_derived_fixture(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], store: KulisseCoercible, axes: Iterable[PhysicalAxisInput], provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Fixture:
+    def create_derived_fixture(self, key: DerivationKey, store: KulisseCoercible, axes: Iterable[PhysicalAxisInput], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Fixture:
         """CreateDerivedFixture 
 
 Create a fixture computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived fixture; `createFixture` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     store: A reference to a kulisse store (a device or scene model, one self-contained binary glTF): the id its finished upload returned. (required)
     axes: Input type for one axis of a unit-carrying coordinate system: its name, its semantic kind and its physical unit (required) (list) (required)
     provenance_metadata: The `Any` scalar any type
@@ -26138,8 +26166,11 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         _input['store'] = store
         _input['axes'] = axes
         if provenance_metadata is not UNSET:
@@ -29269,14 +29300,15 @@ Returns:
         variables['input'] = _input
         return self.execute(CreateMeshCollectionMutation, variables, task=task).create_mesh_collection
 
-    async def acreate_derived_mesh_collection(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], store: FabriksCoercible, axes: Iterable[AxisInput | AxisName], provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeshCollection:
+    async def acreate_derived_mesh_collection(self, key: DerivationKey, store: FabriksCoercible, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeshCollection:
         """CreateDerivedMeshCollection 
 
 Create a mesh collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived mesh collection; `createMeshCollection` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     store: A reference to an uploaded **fabriks store**: one prefix holding `fabriks.json`, both catalogs and every octree level. Request it with `requestFabriksUpload`, write the tree, land the manifest last, then `finishFabriksUpload` -- which reads the manifest and refuses a prefix without one. A collection registered this way declares no grid and no encoding: the server reads them from the artifact, so they cannot be stated wrong (required)
     axes: Input type for one structural axis of a dataset's pixel grid: its name and its semantic kind. Units and spacings do not belong here -- they belong to a physical space, a separate coordinate system plus one edge (required) (list) (required)
     provenance_metadata: The `Any` scalar any type
@@ -29287,8 +29319,11 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         _input['store'] = store
         _input['axes'] = axes
         if provenance_metadata is not UNSET:
@@ -29296,14 +29331,15 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(CreateDerivedMeshCollectionMutation, variables, task=task)).create_derived_mesh_collection
 
-    def create_derived_mesh_collection(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], store: FabriksCoercible, axes: Iterable[AxisInput | AxisName], provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeshCollection:
+    def create_derived_mesh_collection(self, key: DerivationKey, store: FabriksCoercible, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeshCollection:
         """CreateDerivedMeshCollection 
 
 Create a mesh collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived mesh collection; `createMeshCollection` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     store: A reference to an uploaded **fabriks store**: one prefix holding `fabriks.json`, both catalogs and every octree level. Request it with `requestFabriksUpload`, write the tree, land the manifest last, then `finishFabriksUpload` -- which reads the manifest and refuses a prefix without one. A collection registered this way declares no grid and no encoding: the server reads them from the artifact, so they cannot be stated wrong (required)
     axes: Input type for one structural axis of a dataset's pixel grid: its name and its semantic kind. Units and spacings do not belong here -- they belong to a physical space, a separate coordinate system plus one edge (required) (list) (required)
     provenance_metadata: The `Any` scalar any type
@@ -29314,8 +29350,11 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         _input['store'] = store
         _input['axes'] = axes
         if provenance_metadata is not UNSET:
@@ -29429,14 +29468,15 @@ Returns:
         variables['input'] = _input
         return self.execute(CreateNetworkCollectionMutation, variables, task=task).create_network_collection
 
-    async def acreate_derived_network_collection(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], store: KonnektionCoercible, axes: Iterable[AxisInput | AxisName], provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> NetworkCollection:
+    async def acreate_derived_network_collection(self, key: DerivationKey, store: KonnektionCoercible, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> NetworkCollection:
         """CreateDerivedNetworkCollection 
 
 Create a network collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived network collection; `createNetworkCollection` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     store: A reference to an uploaded **konnektion store**: one prefix holding `konnektion.json`, both catalogs and every octree level of a node/edge network. Named for the wire format the way `FabriksLike` is, and a separate scalar because it is a separate format -- a graph, not a surface. Request it with `requestKonnektionUpload`, write the tree, land the manifest last, then `finishKonnektionUpload` -- which reads the manifest and refuses a prefix without one. A collection registered this way declares no grid and no encoding: the server reads them from the artifact, so they cannot be stated wrong (required)
     axes: Input type for one structural axis of a dataset's pixel grid: its name and its semantic kind. Units and spacings do not belong here -- they belong to a physical space, a separate coordinate system plus one edge (required) (list) (required)
     provenance_metadata: The `Any` scalar any type
@@ -29447,8 +29487,11 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         _input['store'] = store
         _input['axes'] = axes
         if provenance_metadata is not UNSET:
@@ -29456,14 +29499,15 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(CreateDerivedNetworkCollectionMutation, variables, task=task)).create_derived_network_collection
 
-    def create_derived_network_collection(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], store: KonnektionCoercible, axes: Iterable[AxisInput | AxisName], provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> NetworkCollection:
+    def create_derived_network_collection(self, key: DerivationKey, store: KonnektionCoercible, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> NetworkCollection:
         """CreateDerivedNetworkCollection 
 
 Create a network collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived network collection; `createNetworkCollection` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     store: A reference to an uploaded **konnektion store**: one prefix holding `konnektion.json`, both catalogs and every octree level of a node/edge network. Named for the wire format the way `FabriksLike` is, and a separate scalar because it is a separate format -- a graph, not a surface. Request it with `requestKonnektionUpload`, write the tree, land the manifest last, then `finishKonnektionUpload` -- which reads the manifest and refuses a prefix without one. A collection registered this way declares no grid and no encoding: the server reads them from the artifact, so they cannot be stated wrong (required)
     axes: Input type for one structural axis of a dataset's pixel grid: its name and its semantic kind. Units and spacings do not belong here -- they belong to a physical space, a separate coordinate system plus one edge (required) (list) (required)
     provenance_metadata: The `Any` scalar any type
@@ -29474,8 +29518,11 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         _input['store'] = store
         _input['axes'] = axes
         if provenance_metadata is not UNSET:
@@ -31415,14 +31462,15 @@ Returns:
         variables['input'] = _input
         return self.execute(CreateSparseDatasetMutation, variables, task=task).create_sparse_dataset
 
-    async def acreate_derived_sparse_dataset(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], store: SporadikCoercible, axes: Iterable[SparseAxisInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> SparseDataset:
+    async def acreate_derived_sparse_dataset(self, key: DerivationKey, store: SporadikCoercible, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, axes: Iterable[SparseAxisInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> SparseDataset:
         """CreateDerivedSparseDataset 
 
 Create a sparse dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived sparse dataset; `createSparseDataset` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     store: A reference to an uploaded **sporadik store**: one prefix holding one child per axis made contiguous, under `layouts/axis{k}`, each an anndata-spelled sparse group of `data`, `indices` and `indptr`. Named for the wire format the way `FabriksLike` is. Request it with `requestSparseUpload`, write the layouts, land the `sporadik` block last, then `finishSparseUpload` -- which reads that block and refuses a prefix without one, because zarr fills a missing chunk rather than failing and a torn upload is otherwise indistinguishable from a finished one. A dataset registered this way declares no encoding, no shape and no chunking: the server reads them from the artifact, so they cannot be stated wrong (required)
     axes: One axis of a sparse matrix, and what its positions **are**. `identifiedBy` is a list because fan-in is real -- a nucleus mask and a cell mask may key the same axis, one edge each -- and it may not be empty: an axis nothing identifies is not a lax dataset, it is one no source could ever key. There is no `type` field: both axes of a sparse matrix enumerate and neither has a metric, so INDEX is the only thing it could ever be (required) (list) (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -31434,8 +31482,11 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         _input['store'] = store
         if axes is not UNSET:
             _input['axes'] = axes
@@ -31446,14 +31497,15 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(CreateDerivedSparseDatasetMutation, variables, task=task)).create_derived_sparse_dataset
 
-    def create_derived_sparse_dataset(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], store: SporadikCoercible, axes: Iterable[SparseAxisInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> SparseDataset:
+    def create_derived_sparse_dataset(self, key: DerivationKey, store: SporadikCoercible, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, axes: Iterable[SparseAxisInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> SparseDataset:
         """CreateDerivedSparseDataset 
 
 Create a sparse dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived sparse dataset; `createSparseDataset` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     store: A reference to an uploaded **sporadik store**: one prefix holding one child per axis made contiguous, under `layouts/axis{k}`, each an anndata-spelled sparse group of `data`, `indices` and `indptr`. Named for the wire format the way `FabriksLike` is. Request it with `requestSparseUpload`, write the layouts, land the `sporadik` block last, then `finishSparseUpload` -- which reads that block and refuses a prefix without one, because zarr fills a missing chunk rather than failing and a torn upload is otherwise indistinguishable from a finished one. A dataset registered this way declares no encoding, no shape and no chunking: the server reads them from the artifact, so they cannot be stated wrong (required)
     axes: One axis of a sparse matrix, and what its positions **are**. `identifiedBy` is a list because fan-in is real -- a nucleus mask and a cell mask may key the same axis, one edge each -- and it may not be empty: an axis nothing identifies is not a lax dataset, it is one no source could ever key. There is no `type` field: both axes of a sparse matrix enumerate and neither has a metric, so INDEX is the only thing it could ever be (required) (list) (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -31465,8 +31517,11 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         _input['store'] = store
         if axes is not UNSET:
             _input['axes'] = axes
@@ -31637,14 +31692,15 @@ Returns:
         variables['input'] = _input
         return self.execute(CreateTableDatasetMutation, variables, task=task).create_table_dataset
 
-    async def acreate_derived_table_dataset(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], data: ParquetCoercible, columns: Iterable[ColumnInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
+    async def acreate_derived_table_dataset(self, key: DerivationKey, data: ParquetCoercible, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, columns: Iterable[ColumnInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
         """CreateDerivedTableDataset 
 
 Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     data: The `ParquetLike` scalar type represents a reference to a parquet object previously created by the user on a datalayer (required)
     columns: One column of the table -- THE one declaration a column gets. **Every column of the Parquet is declared, and the declaration is checked against the file** -- same names, same order, same types -- so a declaration that has drifted from the data is refused rather than stored. That check is the whole reason `name` is here: it is a fact about the file, and stating it is how a caller says which file they think they are describing. `dtype` is **optional** -- the server read every column's type off the Parquet when the upload finished, so it is checked when given and taken from the file when not. Given, it is a **DuckDB** type name (`BIGINT`, `DOUBLE`, `VARCHAR`), not a pandas one where a float64 is a `double`. A non-null `axisType` makes the column an axis of the table's own space; **the axis-typed columns, in this list's (= the file's) order, ARE the space** -- a table has no byte order, its axes are named columns, and an edge wanting a different order states its own `inputAxes`/`outputAxes`. `identifiedBy` says what the values are, for an axis and a data column alike (required) (list) (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -31656,8 +31712,11 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         _input['data'] = data
         if columns is not UNSET:
             _input['columns'] = columns
@@ -31668,14 +31727,15 @@ Returns:
         variables['input'] = _input
         return (await self.aexecute(CreateDerivedTableDatasetMutation, variables, task=task)).create_derived_table_dataset
 
-    def create_derived_table_dataset(self, key: DerivationKey, derived_from: Iterable[DerivedFromInput], data: ParquetCoercible, columns: Iterable[ColumnInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
+    def create_derived_table_dataset(self, key: DerivationKey, data: ParquetCoercible, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, columns: Iterable[ColumnInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
         """CreateDerivedTableDataset 
 
 Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots
 
 Args:
+    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
+    judged_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
-    derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list) (required)
     data: The `ParquetLike` scalar type represents a reference to a parquet object previously created by the user on a datalayer (required)
     columns: One column of the table -- THE one declaration a column gets. **Every column of the Parquet is declared, and the declaration is checked against the file** -- same names, same order, same types -- so a declaration that has drifted from the data is refused rather than stored. That check is the whole reason `name` is here: it is a fact about the file, and stating it is how a caller says which file they think they are describing. `dtype` is **optional** -- the server read every column's type off the Parquet when the upload finished, so it is checked when given and taken from the file when not. Given, it is a **DuckDB** type name (`BIGINT`, `DOUBLE`, `VARCHAR`), not a pandas one where a float64 is a `double`. A non-null `axisType` makes the column an axis of the table's own space; **the axis-typed columns, in this list's (= the file's) order, ARE the space** -- a table has no byte order, its axes are named columns, and an edge wanting a different order states its own `inputAxes`/`outputAxes`. `identifiedBy` says what the values are, for an axis and a data column alike (required) (list) (required)
     description: The `String` scalar type represents textual data, represented as UTF-8 character sequences. The String type is most often used by GraphQL to represent free-form human-readable text.
@@ -31687,8 +31747,11 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         _input: dict[str, builtins.object] = {}
+        if derived_from is not UNSET:
+            _input['derivedFrom'] = derived_from
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         _input['key'] = key
-        _input['derivedFrom'] = derived_from
         _input['data'] = data
         if columns is not UNSET:
             _input['columns'] = columns

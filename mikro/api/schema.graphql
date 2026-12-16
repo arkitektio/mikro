@@ -5059,8 +5059,9 @@ input CreateCoordinateSystemInput {
 Input for creating an annotation collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateAnnotationCollectionInput`
 """
 input CreateDerivedAnnotationCollectionInput {
+  derivedFrom: [DerivedFromInput!]
+  judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
-  derivedFrom: [DerivedFromInput!]!
   description: String = null
   axes: [AxisInput!]!
 }
@@ -5069,11 +5070,12 @@ input CreateDerivedAnnotationCollectionInput {
 Input type for creating an array dataset computed from other data. It has no name of its own -- it is named `<primary source> › <key>` and filed with its primary source -- and says what its app calls it through `key`
 """
 input CreateDerivedArrayDatasetInput {
+  derivedFrom: [DerivedFromInput!]
+  judgedFrom: [DerivedFromInput!] = null
   data: ArrayLike!
   scales: [ScaleInput!]! = []
   key: DerivationKey!
   axes: [AxisInput!]!
-  derivedFrom: [DerivedFromInput!]!
   anchors: [CoordinateAnchorInput!] = null
 }
 
@@ -5081,8 +5083,9 @@ input CreateDerivedArrayDatasetInput {
 Input for creating a fixture computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateFixtureInput`
 """
 input CreateDerivedFixtureInput {
+  derivedFrom: [DerivedFromInput!]
+  judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
-  derivedFrom: [DerivedFromInput!]!
   store: KulisseLike!
   axes: [PhysicalAxisInput!]!
   provenanceMetadata: Any = null
@@ -5092,8 +5095,9 @@ input CreateDerivedFixtureInput {
 Input for creating a mesh collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateMeshCollectionInput`
 """
 input CreateDerivedMeshCollectionInput {
+  derivedFrom: [DerivedFromInput!]
+  judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
-  derivedFrom: [DerivedFromInput!]!
   store: FabriksLike!
   axes: [AxisInput!]!
   provenanceMetadata: Any = null
@@ -5103,8 +5107,9 @@ input CreateDerivedMeshCollectionInput {
 Input for creating a network collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateNetworkCollectionInput`
 """
 input CreateDerivedNetworkCollectionInput {
+  derivedFrom: [DerivedFromInput!]
+  judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
-  derivedFrom: [DerivedFromInput!]!
   store: KonnektionLike!
   axes: [AxisInput!]!
   provenanceMetadata: Any = null
@@ -5114,8 +5119,9 @@ input CreateDerivedNetworkCollectionInput {
 Input for creating a sparse dataset computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateSparseDatasetInput`
 """
 input CreateDerivedSparseDatasetInput {
+  derivedFrom: [DerivedFromInput!]
+  judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
-  derivedFrom: [DerivedFromInput!]!
   store: SporadikLike!
   axes: [SparseAxisInput!]! = []
   description: String = null
@@ -5126,8 +5132,9 @@ input CreateDerivedSparseDatasetInput {
 Input for creating a table dataset computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateTableDatasetInput`
 """
 input CreateDerivedTableDatasetInput {
+  derivedFrom: [DerivedFromInput!]
+  judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
-  derivedFrom: [DerivedFromInput!]!
   data: ParquetLike!
   columns: [ColumnInput!]! = []
   description: String = null
