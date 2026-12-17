@@ -162,6 +162,11 @@ type AffineTransformation implements Transformation @key(fields: "id", resolvabl
   origin: Origin!
 
   """
+  (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid
+  """
+  role: String
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -479,6 +484,11 @@ type Annotation @key(fields: "id", resolvable: true) @identified(by: "@mikro/ann
   judgedOn: [Lens!]!
 
   """
+  (JUDGED shapes) `judgedOn` with what was said of each lens: its role and the app that said it, in declared order
+  """
+  judgedSources: [AnnotationSource!]!
+
+  """
   The coordinate system this annotation's vectors are expressed in: its collection's own system
   """
   coordinateSystem: CoordinateSystem
@@ -705,6 +715,7 @@ input AnnotationCollectionDerivedFromInput @unionElementOf(union: "DerivedFromIn
   kind: DerivationSourceKind! = ANNOTATION_COLLECTION
   transform: TransformInput = null
   valueRelation: ValueRelation = null
+  role: String = null
   annotationCollection: ID!
   labels: [ShapeLabelInput!] = null
 }
@@ -809,6 +820,7 @@ input AnnotationDerivedFromInput @unionElementOf(union: "DerivedFromInput", disc
   kind: DerivationSourceKind! = ANNOTATION
   transform: TransformInput = null
   valueRelation: ValueRelation = null
+  role: String = null
   annotation: ID!
 }
 
@@ -884,6 +896,11 @@ input AnnotationFilter {
   Filter to the shapes judged on this lens: the channel or layer a person drew them over. A stored fact, not geometry; `relatedTo` asks where shapes lie
   """
   judgedOn: ID
+
+  """
+  Filter to the shapes a lens played this role for (`traced_on`): any lens, or the one named; any app's word, or one app's
+  """
+  judgedAs: JudgedAsInput
 
   """Only shapes a person drew (JUDGED) or a function made (COMPUTED)"""
   origin: Origin
@@ -1282,6 +1299,16 @@ type AnnotationSource @key(fields: "id", resolvable: true) {
   """How the child came from the source shape. Null on a lens source"""
   relation: AnnotationRelation
 
+  """
+  (a lens source) The part the lens played, in the words of `creatorClient`'s app: `traced_on`, `visible`. Null when unsaid
+  """
+  role: String
+
+  """
+  The client (one login of an app) that said so: the app whose word `role` is
+  """
+  creatorClient: Client
+
   """A free-form note on why or how, if one was given"""
   reason: String
 
@@ -1312,6 +1339,7 @@ input AnnotationSourceInput {
   annotation: ID = null
   relation: AnnotationRelation = null
   lens: ID = null
+  role: String = null
   reason: String = null
 }
 
@@ -2979,6 +3007,11 @@ type ByDimensionTransformation implements Transformation @key(fields: "id", reso
   (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
   """
   origin: Origin!
+
+  """
+  (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid
+  """
+  role: String
 
   """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
@@ -4676,6 +4709,7 @@ input CoordinateSystemDerivedFromInput @unionElementOf(union: "DerivedFromInput"
   kind: DerivationSourceKind! = COORDINATE_SYSTEM
   transform: TransformInput = null
   valueRelation: ValueRelation = null
+  role: String = null
   coordinateSystem: ID!
 }
 
@@ -5059,7 +5093,7 @@ input CreateCoordinateSystemInput {
 Input for creating an annotation collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateAnnotationCollectionInput`
 """
 input CreateDerivedAnnotationCollectionInput {
-  derivedFrom: [DerivedFromInput!]
+  derivedFrom: [DerivedFromInput!] = []
   judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
   description: String = null
@@ -5070,7 +5104,7 @@ input CreateDerivedAnnotationCollectionInput {
 Input type for creating an array dataset computed from other data. It has no name of its own -- it is named `<primary source> › <key>` and filed with its primary source -- and says what its app calls it through `key`
 """
 input CreateDerivedArrayDatasetInput {
-  derivedFrom: [DerivedFromInput!]
+  derivedFrom: [DerivedFromInput!] = []
   judgedFrom: [DerivedFromInput!] = null
   data: ArrayLike!
   scales: [ScaleInput!]! = []
@@ -5083,7 +5117,7 @@ input CreateDerivedArrayDatasetInput {
 Input for creating a fixture computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateFixtureInput`
 """
 input CreateDerivedFixtureInput {
-  derivedFrom: [DerivedFromInput!]
+  derivedFrom: [DerivedFromInput!] = []
   judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
   store: KulisseLike!
@@ -5095,7 +5129,7 @@ input CreateDerivedFixtureInput {
 Input for creating a mesh collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateMeshCollectionInput`
 """
 input CreateDerivedMeshCollectionInput {
-  derivedFrom: [DerivedFromInput!]
+  derivedFrom: [DerivedFromInput!] = []
   judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
   store: FabriksLike!
@@ -5107,7 +5141,7 @@ input CreateDerivedMeshCollectionInput {
 Input for creating a network collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateNetworkCollectionInput`
 """
 input CreateDerivedNetworkCollectionInput {
-  derivedFrom: [DerivedFromInput!]
+  derivedFrom: [DerivedFromInput!] = []
   judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
   store: KonnektionLike!
@@ -5119,7 +5153,7 @@ input CreateDerivedNetworkCollectionInput {
 Input for creating a sparse dataset computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateSparseDatasetInput`
 """
 input CreateDerivedSparseDatasetInput {
-  derivedFrom: [DerivedFromInput!]
+  derivedFrom: [DerivedFromInput!] = []
   judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
   store: SporadikLike!
@@ -5132,7 +5166,7 @@ input CreateDerivedSparseDatasetInput {
 Input for creating a table dataset computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateTableDatasetInput`
 """
 input CreateDerivedTableDatasetInput {
-  derivedFrom: [DerivedFromInput!]
+  derivedFrom: [DerivedFromInput!] = []
   judgedFrom: [DerivedFromInput!] = null
   key: DerivationKey!
   data: ParquetLike!
@@ -6197,6 +6231,7 @@ input DatasetDerivedFromInput @unionElementOf(union: "DerivedFromInput", discrim
   kind: DerivationSourceKind! = DATASET
   transform: TransformInput = null
   valueRelation: ValueRelation = null
+  role: String = null
   dataset: ID!
 }
 
@@ -6838,6 +6873,11 @@ input DerivedFromInput {
   What the derivation did to the *values* -- orthogonal to the transform's `kind`, which only says where the data sits: IDENTICAL for a crop or reorder (statistics transfer), TRANSFORMED for a deconvolution or a normalization, CATEGORIZED for a threshold or segmentation (values became labels -- a bootstrapped scene then renders as a label map), MEASURED for quantities read off the source (a table of per-object intensities, a length, a count, a trace): `measured` and `measuredFrom` list them under what they were measured from. Omit when unstated; the algorithm itself belongs to task provenance
   """
   valueRelation: ValueRelation = null
+
+  """
+  The part the source played, in your app's own word: a short lowercase literal (`traced_on`, `corrected`). Stored with the app that said it and never acted on, so two apps' same word is two claims
+  """
+  role: String = null
 }
 
 """
@@ -10806,6 +10846,11 @@ type IdentityTransformation implements Transformation @key(fields: "id", resolva
   origin: Origin!
 
   """
+  (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid
+  """
+  role: String
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -11300,6 +11345,22 @@ One hop of a join path: the column whose values identify rows of the next table.
 input JoinStepInput {
   table: ID!
   column: String!
+}
+
+"""
+A role a lens played for a shape, and optionally which lens and whose word
+"""
+input JudgedAsInput {
+  """The role, as the app spells it: `traced_on`"""
+  role: String!
+
+  """Only where this lens played it"""
+  lens: ID = null
+
+  """
+  Only where this app said so (its identifier): two apps' same word need not mean the same
+  """
+  app: String = null
 }
 
 """
@@ -12530,6 +12591,7 @@ input LensDerivedFromInput @unionElementOf(union: "DerivedFromInput", discrimina
   kind: DerivationSourceKind! = LENS
   transform: TransformInput = null
   valueRelation: ValueRelation = null
+  role: String = null
   lens: ID!
 }
 
@@ -13004,7 +13066,7 @@ type LineageEdge {
   key: ID!
 
   """
-  A derivation between containers or out of a shape, an ingest from a file, an export to one, or a shape made from a shape
+  A derivation between containers or out of a shape, an ingest from a file, an export to one, a shape made from a shape, or shapes judged on data
   """
   kind: LineageEdgeKind!
 
@@ -13041,9 +13103,22 @@ type LineageEdge {
   annotationRelation: AnnotationRelation
 
   """
-  (DERIVATION, SHAPE_DERIVATION) COMPUTED by a function or JUDGED by a person
+  (DERIVATION, SHAPE_DERIVATION, JUDGED_ON) COMPUTED by a function or JUDGED by a person
   """
   origin: Origin
+
+  """
+  (DERIVATION) The part the parent played, in the word of the app that made the child: `traced_on`, `corrected`
+  """
+  role: String
+
+  """(JUDGED_ON) How many of the child's shapes were judged on the parent"""
+  shapeCount: Int
+
+  """
+  (JUDGED_ON) What the parent was to those shapes, per role and app: traced on, or merely visible. A shape counts once per entry
+  """
+  judgedRoles: [LineageJudgedRole!]!
 
   """
   (DERIVATION) Whether this is the child's primary parent: the first edge its creator declared, the one that places it
@@ -13062,13 +13137,14 @@ type LineageEdge {
 }
 
 """
-What a lineage edge records: a derivation (between containers, or from a shape to data computed along or within it), an ingest, an export, or a shape made from a shape
+What a lineage edge records: a derivation (between containers, or from a shape to data computed along or within it), an ingest, an export, a shape made from a shape, or shapes a person judged on data (only where `judgedShapes` asks)
 """
 enum LineageEdgeKind {
   DERIVATION
   INGEST
   EXPORT
   SHAPE_DERIVATION
+  JUDGED_ON
 }
 
 """
@@ -13089,6 +13165,20 @@ type LineageGraph {
   Every derivation edge with both containers in `nodes`, ordered by ID. Stored direction throughout -- child to source -- so the arrow points the way provenance reads. **Kind-blind**: an UNMAPPABLE edge is here, and is the point of the kind existing, since 'this came from that and the geometry did not survive' is exactly how a measurement table hangs off the mask it was measured from. Filter on `kind` for the chain that actually places things; a registration is never here at all
   """
   edges: [Transformation!]!
+}
+
+"""
+One role the lenses of a JUDGED_ON edge played, and for how many shapes. A role is its app's word, so two apps' are two entries
+"""
+type LineageJudgedRole {
+  """`traced_on`, `visible`; null where none was said"""
+  role: String
+
+  """The identifier of the app that said it"""
+  app: String
+
+  """How many of the child's shapes"""
+  shapeCount: Int!
 }
 
 """One lens of a lineage node: a port data was computed from"""
@@ -13191,6 +13281,16 @@ type LineageNode {
   (`derivedLineage`) The steps of the path it matched, counted from 1: empty for a node a path only passes through, and for every node of `lineage`
   """
   steps: [Int!]!
+
+  """
+  COMPUTED by a function or JUDGED by a person; a collection of drawn shapes is JUDGED. Null for what was brought in
+  """
+  origin: Origin
+
+  """
+  Whether it is JUDGED, or something it was made from is, any number of hops up -- past what this answer holds
+  """
+  restsOnJudged: Boolean!
 }
 
 """
@@ -13271,6 +13371,11 @@ input LineageStepInput {
   Created with this key: what its app called the output (`mask`). Roots carry `root`
   """
   key: DerivationKey = null
+
+  """
+  Made from the step before it by a function (COMPUTED) or a person (JUDGED); a file's conversion is neither. A path asking for JUDGED anywhere also reaches the shapes judged on data, by their collection
+  """
+  origin: Origin = null
 
   """
   The very next hop below the node the previous step matched (the root, for the first) rather than any number of hops below it, past nodes that match nothing
@@ -13418,6 +13523,11 @@ type MapAxisTransformation implements Transformation @key(fields: "id", resolvab
   (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
   """
   origin: Origin!
+
+  """
+  (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid
+  """
+  role: String
 
   """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
@@ -14064,6 +14174,7 @@ input MeshCollectionDerivedFromInput @unionElementOf(union: "DerivedFromInput", 
   kind: DerivationSourceKind! = MESH_COLLECTION
   transform: TransformInput = null
   valueRelation: ValueRelation = null
+  role: String = null
   meshCollection: ID!
 }
 
@@ -14450,6 +14561,7 @@ input MeshObjectDerivedFromInput @unionElementOf(union: "DerivedFromInput", disc
   kind: DerivationSourceKind! = MESH_OBJECT
   transform: TransformInput = null
   valueRelation: ValueRelation = null
+  role: String = null
   meshCollection: ID!
   meshObject: Int!
 }
@@ -14979,7 +15091,7 @@ type Mutation {
   createArrayDataset(input: CreateArrayDatasetInput!): ArrayDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset
+  Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
   """
   createDerivedArrayDataset(input: CreateDerivedArrayDatasetInput!): ArrayDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
@@ -15037,7 +15149,7 @@ type Mutation {
   deleteOrphanedCoordinateSystems: [ID!]! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
-  Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer
+  Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer. A shape a person drew passes `judgedFrom` (the lenses looked at, or empty); that needs `mikro_judge`
   """
   createAnnotation(input: CreateAnnotationInput!): Annotation! @auth(required_scopes: ["mikro_annotate"], any_role_of: ["mikro_editor", "mikro_annotator"], allow_scoped: true)
 
@@ -15065,7 +15177,7 @@ type Mutation {
   createAnnotationCollection(input: CreateAnnotationCollectionInput!): AnnotationCollection! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Create an annotation collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived annotation collection; `createAnnotationCollection` makes roots
+  Create an annotation collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived annotation collection; `createAnnotationCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
   """
   createDerivedAnnotationCollection(input: CreateDerivedAnnotationCollectionInput!): AnnotationCollection! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
@@ -15271,7 +15383,7 @@ type Mutation {
   deleteGridLayer(input: DeleteGridLayerInput!): ID! @auth(required_scopes: ["mikro_delete_own"], any_role_of: ["mikro_editor"])
 
   """
-  Record one value (a quantity or a code) in a space of its own with no axes, derived from what it was computed from
+  Record one value (a quantity or a code) in a space of its own with no axes, derived from what it was computed from. A value a person states (`org/cluster_count`) passes `judgedFrom` instead; that needs `mikro_judge`
   """
   createScalarDataset(input: ScalarInput!): ScalarDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
@@ -15635,7 +15747,7 @@ type Mutation {
   createMeshCollection(input: CreateMeshCollectionInput!): MeshCollection! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Create a mesh collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived mesh collection; `createMeshCollection` makes roots
+  Create a mesh collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived mesh collection; `createMeshCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
   """
   createDerivedMeshCollection(input: CreateDerivedMeshCollectionInput!): MeshCollection! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
@@ -15648,7 +15760,7 @@ type Mutation {
   createNetworkCollection(input: CreateNetworkCollectionInput!): NetworkCollection! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Create a network collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived network collection; `createNetworkCollection` makes roots
+  Create a network collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived network collection; `createNetworkCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
   """
   createDerivedNetworkCollection(input: CreateDerivedNetworkCollectionInput!): NetworkCollection! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
@@ -15729,7 +15841,7 @@ type Mutation {
   createFixture(input: CreateFixtureInput!): Fixture! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Create a fixture computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived fixture; `createFixture` makes roots
+  Create a fixture computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived fixture; `createFixture` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
   """
   createDerivedFixture(input: CreateDerivedFixtureInput!): Fixture! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
@@ -15742,7 +15854,7 @@ type Mutation {
   createSparseDataset(input: CreateSparseDatasetInput!): SparseDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Create a sparse dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived sparse dataset; `createSparseDataset` makes roots
+  Create a sparse dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived sparse dataset; `createSparseDataset` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
   """
   createDerivedSparseDataset(input: CreateDerivedSparseDatasetInput!): SparseDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
@@ -15760,7 +15872,7 @@ type Mutation {
   createTableDataset(input: CreateTableDatasetInput!): TableDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots
+  Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
   """
   createDerivedTableDataset(input: CreateDerivedTableDatasetInput!): TableDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
@@ -18791,6 +18903,11 @@ type ProjectReadout {
   slot: String
   measures: [ReadoutMeasure!]!
   path: ReadoutPath
+
+  """
+  Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were
+  """
+  computedOnly: Boolean!
   creator: User
   createdAt: DateTime!
 }
@@ -19573,7 +19690,7 @@ type Query {
   """
   What a readout column can read for the slot's members (up to 200 looked at): down `path`, the scalar keys and table columns found where it ends, and what its next step can ask; `inside` the data, the scalar keys of the shapes that are a kind's feature, and their count (MARKS). With how many members have each
   """
-  readoutValues(project: ID!, path: ReadoutPathInput = null, inside: ReadoutInsideInput = null, slot: String = null): ReadoutValues! @auth(required_scopes: ["mikro_read"])
+  readoutValues(project: ID!, path: ReadoutPathInput = null, inside: ReadoutInsideInput = null, slot: String = null, computedOnly: Boolean! = false): ReadoutValues! @auth(required_scopes: ["mikro_read"])
 
   """
   The scalar keys in use in the organization, one option per key, unit and quantity-or-code, with how often, how often judged, which apps and which codes. Near `annotation` first (on it, on shapes that are the same kind's feature, in its collection), then most used. What a person picks a key from
@@ -19631,14 +19748,14 @@ type Query {
   lineageGraph(coordinateSystem: ID!, maxDepth: Int = null): LineageGraph! @auth(required_scopes: ["mikro_read"])
 
   """
-  The directed lineage around one container or file: `up` hops of what it was made from and `down` hops of what was made from it, with the tasks that made each step and the files it was ingested from or exported to. One recursive walk per direction, so the cost follows the lineage and not the organization. A node whose hops were cut off -- by depth, by `fanout` per node or by `limit` overall -- says so in `hasMoreUp`/`hasMoreDown`; walk again rooted there to continue. Unlike `lineageGraph` it never turns sideways: a node's siblings appear once its parent is walked from
+  The directed lineage around one container or file: `up` hops of what it was made from and `down` hops of what was made from it, with the tasks that made each step and the files it was ingested from or exported to. One recursive walk per direction, so the cost follows the lineage and not the organization. A node whose hops were cut off -- by depth, by `fanout` per node or by `limit` overall -- says so in `hasMoreUp`/`hasMoreDown`; walk again rooted there to continue. Unlike `lineageGraph` it never turns sideways: a node's siblings appear once its parent is walked from. `judgedShapes` adds what a person drew on the data: one JUDGED_ON edge per collection holding shapes judged on one of its lenses
   """
-  lineage(start: LineageRootInput!, up: Int! = 1, down: Int! = 3, limit: Int! = 300, fanout: Int! = 50): Lineage! @auth(required_scopes: ["mikro_read"])
+  lineage(start: LineageRootInput!, up: Int! = 1, down: Int! = 3, limit: Int! = 300, fanout: Int! = 50, judgedShapes: Boolean! = false): Lineage! @auth(required_scopes: ["mikro_read"])
 
   """
-  What was made from one container or file along a path: the graph `lineage` draws (`up: 0`), of only the nodes on a way down from it that meets `steps` in order -- each step's matches (`LineageNode.steps`) and every node between them -- with every edge among them. A step matches a node any number of hops below the previous step's (unless `direct`), so a file's conversion or a pyramid level in between needs no step of its own. No steps: everything made from it. `depth` bounds the whole way, `limit` the nodes drawn (nearest first; `truncated` says so)
+  What was made from one container or file along a path: the graph `lineage` draws (`up: 0`), of only the nodes on a way down from it that meets `steps` in order -- each step's matches (`LineageNode.steps`) and every node between them -- with every edge among them. A step matches a node any number of hops below the previous step's (unless `direct`), so a file's conversion or a pyramid level in between needs no step of its own. No steps: everything made from it. `depth` bounds the whole way, `limit` the nodes drawn (nearest first; `truncated` says so). `judgedShapes` as on `lineage`; a step asking for JUDGED implies it
   """
-  derivedLineage(start: LineageRootInput!, steps: [LineageStepInput!] = null, depth: Int! = 8, limit: Int! = 300, fanout: Int! = 50): Lineage! @auth(required_scopes: ["mikro_read"])
+  derivedLineage(start: LineageRootInput!, steps: [LineageStepInput!] = null, depth: Int! = 8, limit: Int! = 300, fanout: Int! = 50, judgedShapes: Boolean! = false): Lineage! @auth(required_scopes: ["mikro_read"])
 
   """
   The keys apps created derived data with, per app release, with the kinds and actions behind each: the vocabulary a filter's or a lineage step's `key` names. Computed from the data on every read
@@ -19960,6 +20077,11 @@ input ReadoutDraftInput {
   slot: String = null
   measures: [ReadoutMeasureInput!]!
   path: ReadoutPathInput = null
+
+  """
+  Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were
+  """
+  computedOnly: Boolean! = false
 }
 
 """
@@ -20122,6 +20244,12 @@ type ReadoutPathStep {
 
   """The very next hop only"""
   direct: Boolean!
+
+  """Only COMPUTED or only JUDGED"""
+  origin: Origin
+
+  """What its app called the output"""
+  key: String
 }
 
 """
@@ -20264,6 +20392,9 @@ type ReadoutTrailNode {
   kind: LineageNodeKind!
   id: ID!
   name: String!
+
+  """Whether a person judged it"""
+  judged: Boolean!
 }
 
 """
@@ -20978,6 +21109,11 @@ type RotationTransformation implements Transformation @key(fields: "id", resolva
   origin: Origin!
 
   """
+  (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid
+  """
+  role: String
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -21448,6 +21584,11 @@ type ScaleTransformation implements Transformation @key(fields: "id", resolvable
   (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same
   """
   origin: Origin!
+
+  """
+  (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid
+  """
+  role: String
 
   """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
@@ -21980,6 +22121,11 @@ type SequenceTransformation implements Transformation @key(fields: "id", resolva
   origin: Origin!
 
   """
+  (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid
+  """
+  role: String
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -22284,6 +22430,11 @@ input SetProjectReadoutInput {
   Its rows as a path down each member's measured data, to the table its TABLE columns read
   """
   path: ReadoutPathInput = null
+
+  """
+  Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were
+  """
+  computedOnly: Boolean! = false
 }
 
 """
@@ -23821,6 +23972,7 @@ input TableDatasetDerivedFromInput @unionElementOf(union: "DerivedFromInput", di
   kind: DerivationSourceKind! = TABLE_DATASET
   transform: TransformInput = null
   valueRelation: ValueRelation = null
+  role: String = null
   tableDataset: ID!
 }
 
@@ -24712,6 +24864,11 @@ interface Transformation {
   origin: Origin!
 
   """
+  (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid
+  """
+  role: String
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -24934,6 +25091,11 @@ type TranslationTransformation implements Transformation @key(fields: "id", reso
   origin: Origin!
 
   """
+  (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid
+  """
+  role: String
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -25115,6 +25277,11 @@ type UnmappableTransformation implements Transformation @key(fields: "id", resol
   origin: Origin!
 
   """
+  (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid
+  """
+  role: String
+
+  """
   (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces
   """
   valueRelation: ValueRelation
@@ -25238,6 +25405,7 @@ input UpdateAnnotationInput {
   strokeWidth: Float = null
   filled: Boolean = null
   judgedOn: [ID!] = null
+  judgedFrom: [AnnotationSourceInput!] = null
 }
 
 """

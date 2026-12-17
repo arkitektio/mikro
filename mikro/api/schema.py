@@ -729,11 +729,12 @@ class LensKind(str, Enum):
     __str__ = str.__str__
 
 class LineageEdgeKind(str, Enum):
-    """What a lineage edge records: a derivation (between containers, or from a shape to data computed along or within it), an ingest, an export, or a shape made from a shape"""
+    """What a lineage edge records: a derivation (between containers, or from a shape to data computed along or within it), an ingest, an export, a shape made from a shape, or shapes a person judged on data (only where `judgedShapes` asks)"""
     DERIVATION = 'DERIVATION'
     INGEST = 'INGEST'
     EXPORT = 'EXPORT'
     SHAPE_DERIVATION = 'SHAPE_DERIVATION'
+    JUDGED_ON = 'JUDGED_ON'
     __str__ = str.__str__
 
 class LineageNodeKind(str, Enum):
@@ -1127,6 +1128,7 @@ class AnnotationCollectionDerivedFromInput(BaseModel):
     kind: Literal['ANNOTATION_COLLECTION'] = Field(default='ANNOTATION_COLLECTION')
     transform: 'TransformInput | None' = None
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
+    role: str | None = None
     annotation_collection: ID = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection')
     labels: tuple['ShapeLabelInput', ...] | None = None
 
@@ -1161,6 +1163,7 @@ class AnnotationDerivedFromInput(BaseModel):
     kind: Literal['ANNOTATION'] = Field(default='ANNOTATION')
     transform: 'TransformInput | None' = None
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
+    role: str | None = None
     annotation: ID
 
     def model_post_init(self, context: object, /) -> None:
@@ -1262,6 +1265,7 @@ class CoordinateSystemDerivedFromInput(BaseModel):
     kind: Literal['COORDINATE_SYSTEM'] = Field(default='COORDINATE_SYSTEM')
     transform: 'TransformInput | None' = None
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
+    role: str | None = None
     coordinate_system: ID = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem')
 
     def model_post_init(self, context: object, /) -> None:
@@ -1298,6 +1302,7 @@ class DatasetDerivedFromInput(BaseModel):
     kind: Literal['DATASET'] = Field(default='DATASET')
     transform: 'TransformInput | None' = None
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
+    role: str | None = None
     dataset: ID
 
     def model_post_init(self, context: object, /) -> None:
@@ -1445,6 +1450,7 @@ class LensDerivedFromInput(BaseModel):
     kind: Literal['LENS'] = Field(default='LENS')
     transform: 'TransformInput | None' = None
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
+    role: str | None = None
     lens: ID
 
     def model_post_init(self, context: object, /) -> None:
@@ -1488,6 +1494,7 @@ class MeshCollectionDerivedFromInput(BaseModel):
     kind: Literal['MESH_COLLECTION'] = Field(default='MESH_COLLECTION')
     transform: 'TransformInput | None' = None
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
+    role: str | None = None
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
 
     def model_post_init(self, context: object, /) -> None:
@@ -1521,6 +1528,7 @@ class MeshObjectDerivedFromInput(BaseModel):
     kind: Literal['MESH_OBJECT'] = Field(default='MESH_OBJECT')
     transform: 'TransformInput | None' = None
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
+    role: str | None = None
     mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
     mesh_object: int = Field(validation_alias=AliasChoices('mesh_object', 'meshObject'), serialization_alias='meshObject')
 
@@ -1755,6 +1763,7 @@ class TableDatasetDerivedFromInput(BaseModel):
     kind: Literal['TABLE_DATASET'] = Field(default='TABLE_DATASET')
     transform: 'TransformInput | None' = None
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
+    role: str | None = None
     table_dataset: ID = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset')
 
     def model_post_init(self, context: object, /) -> None:
@@ -1936,6 +1945,7 @@ class AnnotationFilter(BaseModel):
     indices: tuple[int, ...] | None = Field(default=None, description='Filter to the shapes with these indices: from a row of a table the collection keys back to its shape. Indices are unique per collection only, so pair it with `collection`')
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None, description="Filter by the coordinate system this annotation is drawn in (its collection's own)")
     judged_on: ID | None = Field(validation_alias=AliasChoices('judged_on', 'judgedOn'), serialization_alias='judgedOn', default=None, description='Filter to the shapes judged on this lens: the channel or layer a person drew them over. A stored fact, not geometry; `relatedTo` asks where shapes lie')
+    judged_as: 'JudgedAsInput | None' = Field(validation_alias=AliasChoices('judged_as', 'judgedAs'), serialization_alias='judgedAs', default=None, description="Filter to the shapes a lens played this role for (`traced_on`): any lens, or the one named; any app's word, or one app's")
     origin: Origin | None = Field(default=None, description='Only shapes a person drew (JUDGED) or a function made (COMPUTED)')
     related_to: 'AnnotationRelationInput | None' = Field(validation_alias=AliasChoices('related_to', 'relatedTo'), serialization_alias='relatedTo', default=None, description="Filter to the annotations related to a lens, or to a dataset's whole lens, by `relation`. The mirror of `LensFilter.relatedTo`")
     dataset: Annotated[ID | None, Deprecated("Use `relatedTo: {lens: <the dataset's whole lens>, relation: DRAWN_ON}`. Kept because clients built on mikro < 16 still send it.")] = Field(default=None, description="Filter by the dataset the annotations are drawn over, following the collection's derivation edge")
@@ -1959,6 +1969,7 @@ class AnnotationSourceInput(BaseModel):
     annotation: ID | None = None
     relation: AnnotationRelation | None = None
     lens: ID | None = None
+    role: str | None = None
     reason: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2589,7 +2600,8 @@ class CreateCoordinateSystemInput(BaseModel):
 
 class CreateDerivedAnnotationCollectionInput(BaseModel):
     """Input for creating an annotation collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateAnnotationCollectionInput`"""
-    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    derived_from: Annotated[tuple['DerivedFromInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    'Default: []'
     judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
     description: str | None = None
@@ -2598,7 +2610,8 @@ class CreateDerivedAnnotationCollectionInput(BaseModel):
 
 class CreateDerivedArrayDatasetInput(BaseModel):
     """Input type for creating an array dataset computed from other data. It has no name of its own -- it is named `<primary source> › <key>` and filed with its primary source -- and says what its app calls it through `key`"""
-    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    derived_from: Annotated[tuple['DerivedFromInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    'Default: []'
     judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     data: ArrayLike
     scales: Annotated[tuple['ScaleInput', ...] | None, GraphQLDefault('[]')] = None
@@ -2610,7 +2623,8 @@ class CreateDerivedArrayDatasetInput(BaseModel):
 
 class CreateDerivedFixtureInput(BaseModel):
     """Input for creating a fixture computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateFixtureInput`"""
-    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    derived_from: Annotated[tuple['DerivedFromInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    'Default: []'
     judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
     store: KulisseLike
@@ -2620,7 +2634,8 @@ class CreateDerivedFixtureInput(BaseModel):
 
 class CreateDerivedMeshCollectionInput(BaseModel):
     """Input for creating a mesh collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateMeshCollectionInput`"""
-    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    derived_from: Annotated[tuple['DerivedFromInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    'Default: []'
     judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
     store: FabriksLike
@@ -2630,7 +2645,8 @@ class CreateDerivedMeshCollectionInput(BaseModel):
 
 class CreateDerivedNetworkCollectionInput(BaseModel):
     """Input for creating a network collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateNetworkCollectionInput`"""
-    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    derived_from: Annotated[tuple['DerivedFromInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    'Default: []'
     judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
     store: KonnektionLike
@@ -2640,7 +2656,8 @@ class CreateDerivedNetworkCollectionInput(BaseModel):
 
 class CreateDerivedSparseDatasetInput(BaseModel):
     """Input for creating a sparse dataset computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateSparseDatasetInput`"""
-    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    derived_from: Annotated[tuple['DerivedFromInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    'Default: []'
     judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
     store: SporadikLike
@@ -2652,7 +2669,8 @@ class CreateDerivedSparseDatasetInput(BaseModel):
 
 class CreateDerivedTableDatasetInput(BaseModel):
     """Input for creating a table dataset computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateTableDatasetInput`"""
-    derived_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    derived_from: Annotated[tuple['DerivedFromInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
+    'Default: []'
     judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
     data: ParquetLike
@@ -4005,6 +4023,13 @@ class JoinStepInput(BaseModel):
     column: str
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class JudgedAsInput(BaseModel):
+    """A role a lens played for a shape, and optionally which lens and whose word"""
+    role: str = Field(description='The role, as the app spells it: `traced_on`')
+    lens: ID | None = Field(default=None, description='Only where this lens played it')
+    app: str | None = Field(default=None, description="Only where this app said so (its identifier): two apps' same word need not mean the same")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class KindFeatureInput(BaseModel):
     """One feature a kind declares"""
     key: str = Field(description='A lowercase word, or dotted under a feature declared before it: `soma`, `ais.start`. `general` narrows the whole thing')
@@ -4213,6 +4238,7 @@ class LineageStepInput(BaseModel):
     action: str | None = Field(default=None, description='Made under a task running this action, by its hash: what `lineage` names on the edge into it (`action.hash`). A node made without a task, or under a token from before rekuest named actions, never matches')
     kinds: tuple[LineageNodeKind, ...] | None = Field(default=None, description='Of one of these kinds')
     key: DerivationKey | None = Field(default=None, description='Created with this key: what its app called the output (`mask`). Roots carry `root`')
+    origin: Origin | None = Field(default=None, description="Made from the step before it by a function (COMPUTED) or a person (JUDGED); a file's conversion is neither. A path asking for JUDGED anywhere also reaches the shapes judged on data, by their collection")
     direct: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='The very next hop below the node the previous step matched (the root, for the first) rather than any number of hops below it, past nodes that match nothing')
     'The very next hop below the node the previous step matched (the root, for the first) rather than any number of hops below it, past nodes that match nothing\nDefault: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -4758,6 +4784,8 @@ class ReadoutDraftInput(BaseModel):
     slot: str | None = None
     measures: tuple['ReadoutMeasureInput', ...]
     path: 'ReadoutPathInput | None' = None
+    computed_only: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('computed_only', 'computedOnly'), serialization_alias='computedOnly', default=None, description='Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were')
+    'Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were\nDefault: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ReadoutMeasureInput(BaseModel):
@@ -5214,6 +5242,8 @@ class SetProjectReadoutInput(BaseModel):
     slot: str | None = Field(default=None, description="The slot whose members are its rows; the first slot's (or every member) when none")
     measures: tuple[ReadoutMeasureInput, ...]
     path: ReadoutPathInput | None = Field(default=None, description="Its rows as a path down each member's measured data, to the table its TABLE columns read")
+    computed_only: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('computed_only', 'computedOnly'), serialization_alias='computedOnly', default=None, description='Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were')
+    'Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were\nDefault: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetReferenceInput(BaseModel):
@@ -5469,6 +5499,7 @@ class UpdateAnnotationInput(BaseModel):
     stroke_width: float | None = Field(validation_alias=AliasChoices('stroke_width', 'strokeWidth'), serialization_alias='strokeWidth', default=None)
     filled: bool | None = None
     judged_on: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('judged_on', 'judgedOn'), serialization_alias='judgedOn', default=None)
+    judged_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateAnnotationLayerInput(BaseModel):
@@ -8893,7 +8924,7 @@ class LineageEdges(BaseModel):
     key: ID
     'Unique within the lineage and stable across walks'
     kind: LineageEdgeKind
-    'A derivation between containers or out of a shape, an ingest from a file, an export to one, or a shape made from a shape'
+    'A derivation between containers or out of a shape, an ingest from a file, an export to one, a shape made from a shape, or shapes judged on data'
     source: ID
     "The parent's node key"
     target: ID
@@ -12101,7 +12132,7 @@ class DeleteAnimationMutation(BaseModel):
 class CreateAnnotationMutation(BaseModel):
     """No documentation found for this operation."""
     create_annotation: Annotation = Field(alias='createAnnotation')
-    "Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer"
+    "Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer. A shape a person drew passes `judgedFrom` (the lenses looked at, or empty); that needs `mikro_judge`"
 
     class Arguments(BaseModel):
         """Arguments for CreateAnnotation """
@@ -12166,7 +12197,7 @@ class CreateAnnotationCollectionMutation(BaseModel):
 class CreateDerivedAnnotationCollectionMutation(BaseModel):
     """No documentation found for this operation."""
     create_derived_annotation_collection: AnnotationCollection = Field(alias='createDerivedAnnotationCollection')
-    'Create an annotation collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived annotation collection; `createAnnotationCollection` makes roots'
+    "Create an annotation collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived annotation collection; `createAnnotationCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`"
 
     class Arguments(BaseModel):
         """Arguments for CreateDerivedAnnotationCollection """
@@ -12205,7 +12236,7 @@ class CreateArrayDatasetMutation(BaseModel):
 class CreateDerivedArrayDatasetMutation(BaseModel):
     """No documentation found for this operation."""
     create_derived_array_dataset: ArrayDataset = Field(alias='createDerivedArrayDataset')
-    'Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset'
+    "Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`"
 
     class Arguments(BaseModel):
         """Arguments for CreateDerivedArrayDataset """
@@ -13729,7 +13760,7 @@ class CreateFixtureMutation(BaseModel):
 class CreateDerivedFixtureMutation(BaseModel):
     """No documentation found for this operation."""
     create_derived_fixture: Fixture = Field(alias='createDerivedFixture')
-    'Create a fixture computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived fixture; `createFixture` makes roots'
+    "Create a fixture computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived fixture; `createFixture` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`"
 
     class Arguments(BaseModel):
         """Arguments for CreateDerivedFixture """
@@ -14527,7 +14558,7 @@ class CreateMeshCollectionMutation(BaseModel):
 class CreateDerivedMeshCollectionMutation(BaseModel):
     """No documentation found for this operation."""
     create_derived_mesh_collection: MeshCollection = Field(alias='createDerivedMeshCollection')
-    'Create a mesh collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived mesh collection; `createMeshCollection` makes roots'
+    "Create a mesh collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived mesh collection; `createMeshCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`"
 
     class Arguments(BaseModel):
         """Arguments for CreateDerivedMeshCollection """
@@ -14566,7 +14597,7 @@ class CreateNetworkCollectionMutation(BaseModel):
 class CreateDerivedNetworkCollectionMutation(BaseModel):
     """No documentation found for this operation."""
     create_derived_network_collection: NetworkCollection = Field(alias='createDerivedNetworkCollection')
-    'Create a network collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived network collection; `createNetworkCollection` makes roots'
+    "Create a network collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived network collection; `createNetworkCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`"
 
     class Arguments(BaseModel):
         """Arguments for CreateDerivedNetworkCollection """
@@ -14862,7 +14893,7 @@ class SetProjectReadoutMutation(BaseModel):
 class CreateScalarDatasetMutation(BaseModel):
     """ No `transform` in `derivedFrom` / `judgedFrom`: a scalar's space has no axes, so every edge is UNMAPPABLE."""
     create_scalar_dataset: ScalarDataset = Field(alias='createScalarDataset')
-    'Record one value (a quantity or a code) in a space of its own with no axes, derived from what it was computed from'
+    'Record one value (a quantity or a code) in a space of its own with no axes, derived from what it was computed from. A value a person states (`org/cluster_count`) passes `judgedFrom` instead; that needs `mikro_judge`'
 
     class Arguments(BaseModel):
         """Arguments for CreateScalarDataset """
@@ -15082,7 +15113,7 @@ class CreateSparseDatasetMutation(BaseModel):
 class CreateDerivedSparseDatasetMutation(BaseModel):
     """No documentation found for this operation."""
     create_derived_sparse_dataset: SparseDataset = Field(alias='createDerivedSparseDataset')
-    'Create a sparse dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived sparse dataset; `createSparseDataset` makes roots'
+    "Create a sparse dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived sparse dataset; `createSparseDataset` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`"
 
     class Arguments(BaseModel):
         """Arguments for CreateDerivedSparseDataset """
@@ -15134,7 +15165,7 @@ class CreateTableDatasetMutation(BaseModel):
 class CreateDerivedTableDatasetMutation(BaseModel):
     """No documentation found for this operation."""
     create_derived_table_dataset: TableDataset = Field(alias='createDerivedTableDataset')
-    'Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots'
+    "Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`"
 
     class Arguments(BaseModel):
         """Arguments for CreateDerivedTableDataset """
@@ -18704,7 +18735,7 @@ class SearchAnnotationLensesQuery(BaseModel):
 class GetLineageQuery(BaseModel):
     """ What a container or file was made from, `up` hops, and what was made from it, `down` hops."""
     lineage: Lineage
-    "The directed lineage around one container or file: `up` hops of what it was made from and `down` hops of what was made from it, with the tasks that made each step and the files it was ingested from or exported to. One recursive walk per direction, so the cost follows the lineage and not the organization. A node whose hops were cut off -- by depth, by `fanout` per node or by `limit` overall -- says so in `hasMoreUp`/`hasMoreDown`; walk again rooted there to continue. Unlike `lineageGraph` it never turns sideways: a node's siblings appear once its parent is walked from"
+    "The directed lineage around one container or file: `up` hops of what it was made from and `down` hops of what was made from it, with the tasks that made each step and the files it was ingested from or exported to. One recursive walk per direction, so the cost follows the lineage and not the organization. A node whose hops were cut off -- by depth, by `fanout` per node or by `limit` overall -- says so in `hasMoreUp`/`hasMoreDown`; walk again rooted there to continue. Unlike `lineageGraph` it never turns sideways: a node's siblings appear once its parent is walked from. `judgedShapes` adds what a person drew on the data: one JUDGED_ON edge per collection holding shapes judged on one of its lenses"
 
     class Arguments(BaseModel):
         """Arguments for GetLineage """
@@ -18719,7 +18750,7 @@ class GetLineageQuery(BaseModel):
 class DerivedLineageQuery(BaseModel):
     """ What was made from a root along a path of steps, in order; no steps: everything."""
     derived_lineage: Lineage = Field(alias='derivedLineage')
-    "What was made from one container or file along a path: the graph `lineage` draws (`up: 0`), of only the nodes on a way down from it that meets `steps` in order -- each step's matches (`LineageNode.steps`) and every node between them -- with every edge among them. A step matches a node any number of hops below the previous step's (unless `direct`), so a file's conversion or a pyramid level in between needs no step of its own. No steps: everything made from it. `depth` bounds the whole way, `limit` the nodes drawn (nearest first; `truncated` says so)"
+    "What was made from one container or file along a path: the graph `lineage` draws (`up: 0`), of only the nodes on a way down from it that meets `steps` in order -- each step's matches (`LineageNode.steps`) and every node between them -- with every edge among them. A step matches a node any number of hops below the previous step's (unless `direct`), so a file's conversion or a pyramid level in between needs no step of its own. No steps: everything made from it. `depth` bounds the whole way, `limit` the nodes drawn (nearest first; `truncated` says so). `judgedShapes` as on `lineage`; a step asking for JUDGED implies it"
 
     class Arguments(BaseModel):
         """Arguments for DerivedLineage """
@@ -19769,7 +19800,7 @@ Returns:
     async def acreate_annotation(self, kind: AnnotationKind, vectors: Iterable[ThreeDVector], stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, collection: IDCoercible | None | UnsetType=UNSET, scene: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, derived_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, judged_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, index: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
         """CreateAnnotation 
 
-Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer
+Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer. A shape a person drew passes `judgedFrom` (the lenses looked at, or empty); that needs `mikro_judge`
 
 Args:
     kind: AnnotationKind (required)
@@ -19825,7 +19856,7 @@ Returns:
     def create_annotation(self, kind: AnnotationKind, vectors: Iterable[ThreeDVector], stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, collection: IDCoercible | None | UnsetType=UNSET, scene: IDCoercible | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, derived_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, judged_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, index: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
         """CreateAnnotation 
 
-Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer
+Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer. A shape a person drew passes `judgedFrom` (the lenses looked at, or empty); that needs `mikro_judge`
 
 Args:
     kind: AnnotationKind (required)
@@ -19926,7 +19957,7 @@ Returns:
         variables['input'] = _input
         return self.execute(CreateAnnotationsMutation, variables, task=task).create_annotations
 
-    async def aupdate_annotation(self, id: IDCoercible, kind: AnnotationKind | None | UnsetType=UNSET, vectors: Iterable[ThreeDVector] | None | UnsetType=UNSET, stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, judged_on: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
+    async def aupdate_annotation(self, id: IDCoercible, kind: AnnotationKind | None | UnsetType=UNSET, vectors: Iterable[ThreeDVector] | None | UnsetType=UNSET, stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, judged_on: Iterable[IDCoercible] | None | UnsetType=UNSET, judged_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
         """UpdateAnnotation 
 
 Edit an annotation: name, kind, vectors, pins or styling. New vectors re-derive the bounding box against the current transform chain
@@ -19943,6 +19974,7 @@ Args:
     stroke_width: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
     filled: The `Boolean` scalar type represents `true` or `false`.
     judged_on: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list)
+    judged_from: One thing a new shape was made from: a shape and how, or (`judgedFrom`) a lens it was judged on (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -19971,10 +20003,12 @@ Returns:
             _input['filled'] = filled
         if judged_on is not UNSET:
             _input['judgedOn'] = judged_on
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         variables['input'] = _input
         return (await self.aexecute(UpdateAnnotationMutation, variables, task=task)).update_annotation
 
-    def update_annotation(self, id: IDCoercible, kind: AnnotationKind | None | UnsetType=UNSET, vectors: Iterable[ThreeDVector] | None | UnsetType=UNSET, stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, judged_on: Iterable[IDCoercible] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
+    def update_annotation(self, id: IDCoercible, kind: AnnotationKind | None | UnsetType=UNSET, vectors: Iterable[ThreeDVector] | None | UnsetType=UNSET, stroke_color: Iterable[int] | None | UnsetType=UNSET, fill_color: Iterable[int] | None | UnsetType=UNSET, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, coordinates: Iterable[CoordinateInput] | None | UnsetType=UNSET, stroke_width: float | None | UnsetType=UNSET, filled: bool | None | UnsetType=UNSET, judged_on: Iterable[IDCoercible] | None | UnsetType=UNSET, judged_from: Iterable[AnnotationSourceInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotation:
         """UpdateAnnotation 
 
 Edit an annotation: name, kind, vectors, pins or styling. New vectors re-derive the bounding box against the current transform chain
@@ -19991,6 +20025,7 @@ Args:
     stroke_width: The `Float` scalar type represents signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point).
     filled: The `Boolean` scalar type represents `true` or `false`.
     judged_on: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required) (list)
+    judged_from: One thing a new shape was made from: a shape and how, or (`judgedFrom`) a lens it was judged on (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -20019,6 +20054,8 @@ Returns:
             _input['filled'] = filled
         if judged_on is not UNSET:
             _input['judgedOn'] = judged_on
+        if judged_from is not UNSET:
+            _input['judgedFrom'] = judged_from
         variables['input'] = _input
         return self.execute(UpdateAnnotationMutation, variables, task=task).update_annotation
 
@@ -20125,7 +20162,7 @@ Returns:
     async def acreate_derived_annotation_collection(self, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnnotationCollection:
         """CreateDerivedAnnotationCollection 
 
-Create an annotation collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived annotation collection; `createAnnotationCollection` makes roots
+Create an annotation collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived annotation collection; `createAnnotationCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -20154,7 +20191,7 @@ Returns:
     def create_derived_annotation_collection(self, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnnotationCollection:
         """CreateDerivedAnnotationCollection 
 
-Create an annotation collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived annotation collection; `createAnnotationCollection` makes roots
+Create an annotation collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived annotation collection; `createAnnotationCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -20293,7 +20330,7 @@ Returns:
     async def acreate_derived_array_dataset(self, data: ArrayCoercible, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, scales: Iterable[ScaleInput] | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
         """CreateDerivedArrayDataset 
 
-Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset
+Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -20327,7 +20364,7 @@ Returns:
     def create_derived_array_dataset(self, data: ArrayCoercible, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, scales: Iterable[ScaleInput] | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
         """CreateDerivedArrayDataset 
 
-Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset
+Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -26119,7 +26156,7 @@ Returns:
     async def acreate_derived_fixture(self, key: DerivationKey, store: KulisseCoercible, axes: Iterable[PhysicalAxisInput], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Fixture:
         """CreateDerivedFixture 
 
-Create a fixture computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived fixture; `createFixture` makes roots
+Create a fixture computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived fixture; `createFixture` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -26150,7 +26187,7 @@ Returns:
     def create_derived_fixture(self, key: DerivationKey, store: KulisseCoercible, axes: Iterable[PhysicalAxisInput], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Fixture:
         """CreateDerivedFixture 
 
-Create a fixture computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived fixture; `createFixture` makes roots
+Create a fixture computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived fixture; `createFixture` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -29303,7 +29340,7 @@ Returns:
     async def acreate_derived_mesh_collection(self, key: DerivationKey, store: FabriksCoercible, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeshCollection:
         """CreateDerivedMeshCollection 
 
-Create a mesh collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived mesh collection; `createMeshCollection` makes roots
+Create a mesh collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived mesh collection; `createMeshCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -29334,7 +29371,7 @@ Returns:
     def create_derived_mesh_collection(self, key: DerivationKey, store: FabriksCoercible, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeshCollection:
         """CreateDerivedMeshCollection 
 
-Create a mesh collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived mesh collection; `createMeshCollection` makes roots
+Create a mesh collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived mesh collection; `createMeshCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -29471,7 +29508,7 @@ Returns:
     async def acreate_derived_network_collection(self, key: DerivationKey, store: KonnektionCoercible, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> NetworkCollection:
         """CreateDerivedNetworkCollection 
 
-Create a network collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived network collection; `createNetworkCollection` makes roots
+Create a network collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived network collection; `createNetworkCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -29502,7 +29539,7 @@ Returns:
     def create_derived_network_collection(self, key: DerivationKey, store: KonnektionCoercible, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> NetworkCollection:
         """CreateDerivedNetworkCollection 
 
-Create a network collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived network collection; `createNetworkCollection` makes roots
+Create a network collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived network collection; `createNetworkCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -30654,7 +30691,7 @@ Returns:
         variables['input'] = _input
         return self.execute(RecordReadoutExportMutation, variables, task=task).record_readout_export
 
-    async def aset_project_readout(self, project: IDCoercible, measures: Iterable[ReadoutMeasureInput], slot: str | None | UnsetType=UNSET, path: ReadoutPathInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetProjectReadoutMutationSetProjectReadout:
+    async def aset_project_readout(self, project: IDCoercible, measures: Iterable[ReadoutMeasureInput], slot: str | None | UnsetType=UNSET, path: ReadoutPathInput | None | UnsetType=UNSET, computed_only: bool | UnsetType=UNSET, task: TaskLike | None=None) -> SetProjectReadoutMutationSetProjectReadout:
         """SetProjectReadout 
  A new version of a project's readout: its rows (a slot's members) and measures. Its owner only.
 
@@ -30663,6 +30700,7 @@ Args:
     slot: The slot whose members are its rows; the first slot's (or every member) when none
     measures: One measure of a readout: what it reads, on which feature, and how it makes one value (required) (list) (required)
     path: Its rows as a path down each member's measured data, to the table its TABLE columns read
+    computed_only: Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -30676,10 +30714,12 @@ Returns:
         _input['measures'] = measures
         if path is not UNSET:
             _input['path'] = path
+        if computed_only is not UNSET:
+            _input['computedOnly'] = computed_only
         variables['input'] = _input
         return (await self.aexecute(SetProjectReadoutMutation, variables, task=task)).set_project_readout
 
-    def set_project_readout(self, project: IDCoercible, measures: Iterable[ReadoutMeasureInput], slot: str | None | UnsetType=UNSET, path: ReadoutPathInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetProjectReadoutMutationSetProjectReadout:
+    def set_project_readout(self, project: IDCoercible, measures: Iterable[ReadoutMeasureInput], slot: str | None | UnsetType=UNSET, path: ReadoutPathInput | None | UnsetType=UNSET, computed_only: bool | UnsetType=UNSET, task: TaskLike | None=None) -> SetProjectReadoutMutationSetProjectReadout:
         """SetProjectReadout 
  A new version of a project's readout: its rows (a slot's members) and measures. Its owner only.
 
@@ -30688,6 +30728,7 @@ Args:
     slot: The slot whose members are its rows; the first slot's (or every member) when none
     measures: One measure of a readout: what it reads, on which feature, and how it makes one value (required) (list) (required)
     path: Its rows as a path down each member's measured data, to the table its TABLE columns read
+    computed_only: Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -30701,6 +30742,8 @@ Returns:
         _input['measures'] = measures
         if path is not UNSET:
             _input['path'] = path
+        if computed_only is not UNSET:
+            _input['computedOnly'] = computed_only
         variables['input'] = _input
         return self.execute(SetProjectReadoutMutation, variables, task=task).set_project_readout
 
@@ -31465,7 +31508,7 @@ Returns:
     async def acreate_derived_sparse_dataset(self, key: DerivationKey, store: SporadikCoercible, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, axes: Iterable[SparseAxisInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> SparseDataset:
         """CreateDerivedSparseDataset 
 
-Create a sparse dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived sparse dataset; `createSparseDataset` makes roots
+Create a sparse dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived sparse dataset; `createSparseDataset` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -31500,7 +31543,7 @@ Returns:
     def create_derived_sparse_dataset(self, key: DerivationKey, store: SporadikCoercible, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, axes: Iterable[SparseAxisInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> SparseDataset:
         """CreateDerivedSparseDataset 
 
-Create a sparse dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived sparse dataset; `createSparseDataset` makes roots
+Create a sparse dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived sparse dataset; `createSparseDataset` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -31695,7 +31738,7 @@ Returns:
     async def acreate_derived_table_dataset(self, key: DerivationKey, data: ParquetCoercible, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, columns: Iterable[ColumnInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
         """CreateDerivedTableDataset 
 
-Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots
+Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
@@ -31730,7 +31773,7 @@ Returns:
     def create_derived_table_dataset(self, key: DerivationKey, data: ParquetCoercible, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, columns: Iterable[ColumnInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
         """CreateDerivedTableDataset 
 
-Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots
+Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
 
 Args:
     derived_from: Where this data came from, as a discriminated union: `kind` selects which sort of source is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "DerivedFromInput")` say which field each kind reads. Direction is always this data -> its source (required) (list)
