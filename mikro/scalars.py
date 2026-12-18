@@ -173,23 +173,29 @@ class ByteCount(int):
         return cls(count)
 
 
-class DerivationKey(str):
-    """What your app calls a derived output (``"mask"``): a literal chosen once.
+if TYPE_CHECKING:
+    # To a type checker a key is the string literal an app writes (`key="mask"`); at
+    # run time the class below validates it.
+    DerivationKey: TypeAlias = str
+else:
 
-    Never build it from data (``f"mask_{name}"``). With your app and action it is the word
-    filters and lineage steps name the output by.
-    """
+    class DerivationKey(str):
+        """What your app calls a derived output (``"mask"``): a literal chosen once.
 
-    @classmethod
-    def __get_pydantic_core_schema__(
-        cls,
-        source_type: Any,  # noqa: ANN401
-        handler: GetCoreSchemaHandler,
-    ) -> CoreSchema:
-        """A non-empty string."""
-        return core_schema.no_info_after_validator_function(
-            cls, core_schema.str_schema(min_length=1)
-        )
+        Never build it from data (``f"mask_{name}"``). With your app and action it is the word
+        filters and lineage steps name the output by.
+        """
+
+        @classmethod
+        def __get_pydantic_core_schema__(
+            cls,
+            source_type: Any,  # noqa: ANN401
+            handler: GetCoreSchemaHandler,
+        ) -> CoreSchema:
+            """A non-empty string."""
+            return core_schema.no_info_after_validator_function(
+                cls, core_schema.str_schema(min_length=1)
+            )
 
 
 class Micrometers(float):
