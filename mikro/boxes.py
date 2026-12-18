@@ -63,11 +63,14 @@ def _blocks(
     labels: "np.ndarray | da.Array",
 ) -> "list[tuple[tuple[int, ...], np.ndarray | da.Array]]":
     chunks = getattr(labels, "chunks", None)
-    if not chunks or not isinstance(chunks[0], tuple):
+    if isinstance(labels, np.ndarray) or not chunks or not isinstance(chunks[0], tuple):
         return [((0,) * labels.ndim, labels)]
     starts = [np.concatenate([[0], np.cumsum(c)[:-1]]) for c in chunks]
+    # dask defines `blocks` as an untyped property that basedpyright does not see on the
+    # `da.Array` it resolves; it is there on every dask array.
+    blocks = labels.blocks  # pyright: ignore[reportAttributeAccessIssue]
     return [
-        (tuple(int(starts[k][i]) for k, i in enumerate(index)), labels.blocks[index])
+        (tuple(int(starts[k][i]) for k, i in enumerate(index)), blocks[index])
         for index in np.ndindex(*labels.numblocks)
     ]
 
@@ -90,11 +93,11 @@ def box_columns(
             name=key,
             role=ColumnRole.COORDINATE,
             axis_type=AxisType.INDEX,
-            identified_by=[
+            identified_by=(
                 DatasetIdentifiesInput(
                     kind="DATASET", dataset=mask_id, name="label -> box"
-                )
-            ],
+                ),
+            ),
         ),
         *(
             ColumnInput(

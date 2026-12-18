@@ -567,10 +567,14 @@ def label_render(
     if active_filters is not UNSET:
         fields["activeFilterBys"] = list(active_filters)
 
-    return LabelRenderInput(
-        **fields,
-        contour=contour,
-        contour_width=contour_width,
-        opacity=opacity,
-        seed=seed,
+    # Validated from the mapping, not splatted into the constructor: only the keys it
+    # holds are set, which is what keeps an omitted picker apart from a cleared one.
+    return LabelRenderInput.model_validate(
+        {
+            **fields,
+            "contour": contour,
+            "contourWidth": contour_width,
+            "opacity": opacity,
+            "seed": seed,
+        }
     )

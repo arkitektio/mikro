@@ -10,6 +10,7 @@ from typing import Any, TypedDict
 import numpy as np
 import pytest
 from kanne.scalars import Unit
+from rath.scalars import ID
 
 from mikro.api.schema import (
     UNSET,
@@ -17,7 +18,9 @@ from mikro.api.schema import (
     Axis,
     ByDimensionTransformInput,
     CoordinateSystem,
+    GetCoordinateGraphQueryCoordinateGraph,
     PhysicalAxisInput,
+    PlacementValidity,
     RegionInput,
     Scene,
     TransformationAffineTransformation,
@@ -30,9 +33,12 @@ from mikro.api.schema import (
     TransformationScaleTransformation,
     TransformationSelector,
     TransformationSequenceTransformation,
+    TransformationSteps,
     TransformationTranslationTransformation,
     TransformationUnmappableTransformation,
+    TransformKind,
 )
+from mikro.scalars import DerivationKey
 from mikro.traits import (
     PathStep,
     Registrable,
@@ -66,9 +72,9 @@ def scale_t(
     scale: tuple[float, ...] = (0.5, 2.0),
 ) -> TransformationScaleTransformation:
     return TransformationScaleTransformation(
-        validity="MANUAL",
+        validity=PlacementValidity.MANUAL,
         id=id,
-        kind="SCALE",
+        kind=TransformKind.SCALE,
         version=0,
         input=input,
         output=output,
@@ -83,7 +89,7 @@ def translation_t(
     translation: tuple[float, ...] = (10.0, -5.0),
 ) -> TransformationTranslationTransformation:
     return TransformationTranslationTransformation(
-        validity="MANUAL",
+        validity=PlacementValidity.MANUAL,
         id=id,
         kind="TRANSLATION",
         version=0,
@@ -123,7 +129,7 @@ def by_dimension_t(
 ) -> TransformationByDimensionTransformation:
     """A BY_DIMENSION of `parts_`, the edge's own axes their concatenation."""
     return TransformationByDimensionTransformation(
-        validity="MANUAL",
+        validity=PlacementValidity.MANUAL,
         id=id,
         kind="BY_DIMENSION",
         version=0,
@@ -161,22 +167,24 @@ def step(
     scale: tuple[float, ...] = (),
     translation: tuple[float, ...] = (),
     affine: tuple[tuple[float, ...], ...] = (),
-) -> dict[str, object]:
+) -> TransformationSteps:
     """One step of a SEQUENCE as the wire spells it: every parameter present, the ones
     its kind does not read empty."""
-    return {"kind": kind, "scale": scale, "translation": translation, "affine": affine}
+    return TransformationSteps.model_validate(
+        {"kind": kind, "scale": scale, "translation": translation, "affine": affine}
+    )
 
 
 def sequence_t(
-    *steps: dict[str, object],
+    *steps: TransformationSteps,
     id: str = "t-seq",
     input: CoordinateSystem = PIX,
     output: CoordinateSystem = UM,
 ) -> TransformationSequenceTransformation:
     return TransformationSequenceTransformation(
-        validity="MANUAL",
+        validity=PlacementValidity.MANUAL,
         id=id,
-        kind="SEQUENCE",
+        kind=TransformKind.SEQUENCE,
         version=0,
         input=input,
         output=output,
@@ -199,9 +207,9 @@ class TestTransformationMatrix:
 
     def test_affine_matrix_with_translation_column(self) -> None:
         t = TransformationAffineTransformation(
-            validity="MANUAL",
+            validity=PlacementValidity.MANUAL,
             id="t-aff",
-            kind="AFFINE",
+            kind=TransformKind.AFFINE,
             version=0,
             input=PIX,
             output=UM,
@@ -215,7 +223,7 @@ class TestTransformationMatrix:
         # a square N x N orthonormal matrix (no translation column) — the
         # input system is selected, so the shape heuristic applies
         t = TransformationRotationTransformation(
-            validity="MANUAL",
+            validity=PlacementValidity.MANUAL,
             id="t-rot",
             kind="ROTATION",
             version=0,
@@ -230,9 +238,9 @@ class TestTransformationMatrix:
 
     def test_identity_needs_a_system(self) -> None:
         t = TransformationIdentityTransformation(
-            validity="MANUAL",
+            validity=PlacementValidity.MANUAL,
             id="t-id",
-            kind="IDENTITY",
+            kind=TransformKind.IDENTITY,
             version=0,
             input=PIX,
             output=PIX,
@@ -241,7 +249,7 @@ class TestTransformationMatrix:
         # Every edge joins two systems on the wire, so an edge without them is one a
         # narrower selection read: constructed, not parsed.
         bare = TransformationIdentityTransformation.model_construct(
-            id="t-id2", kind="IDENTITY", version=0
+            id="t-id2", kind=TransformKind.IDENTITY, version=0
         )
         with pytest.raises(ValueError, match="dimensionality"):
             bare.as_matrix()
@@ -253,9 +261,9 @@ class TestTransformationMatrix:
 
     def test_non_square_inverse_raises(self) -> None:
         t = TransformationAffineTransformation(
-            validity="MANUAL",
+            validity=PlacementValidity.MANUAL,
             id="t-drop",
-            kind="AFFINE",
+            kind=TransformKind.AFFINE,
             version=0,
             input=make_system("4", "zyx", ["z", "y", "x"]),
             output=UM,
@@ -268,7 +276,7 @@ class TestTransformationMatrix:
         yx = make_system("5", "yx", ["y", "x"])
         xy = make_system("6", "xy", ["x", "y"])
         t = TransformationMapAxisTransformation(
-            validity="MANUAL",
+            validity=PlacementValidity.MANUAL,
             id="t-map",
             kind="MAP_AXIS",
             version=0,
@@ -312,9 +320,9 @@ class TestTransformationMatrix:
 
     def test_unmappable_has_no_matrix(self) -> None:
         unmappable = TransformationUnmappableTransformation(
-            validity="MANUAL",
+            validity=PlacementValidity.MANUAL,
             id="t-un",
-            kind="UNMAPPABLE",
+            kind=TransformKind.UNMAPPABLE,
             version=0,
             input=PIX,
             output=UM,
@@ -354,7 +362,7 @@ class TestCalibrateValidation:
             descriptors={},
             id="d1",
             name="ds",
-            key="root",
+            key=DerivationKey("root"),
             axisNames=("y", "x"),
             shape=(10, 10),
             multiscale=False,
@@ -423,7 +431,9 @@ class TestPathComposition:
         assert np.allclose(matrix @ [2.0, 4.0, 1.0], [11.0, 3.0, 1.0])
 
     def test_self_path_is_identity(self) -> None:
-        graph = SimpleNamespace(transformations=[])
+        graph = GetCoordinateGraphQueryCoordinateGraph.model_construct(
+            transformations=[]
+        )
         assert PIX.path_to(PIX, graph=graph) == []
         assert np.allclose(PIX.matrix_to(PIX, graph=graph), np.eye(3))
 
@@ -433,34 +443,34 @@ class TestPathComposition:
             update={"validity": "UNKNOWN"}
         )
         edges = [guess, scale_t(), translation_t(input=UM, output=STAGE)]
-        assert [s.transformation.id for s in _bfs_path(edges, "1", "3")] == [
-            "t-scale",
-            "t-trans",
-        ]
+        path = [s.transformation for s in _bfs_path(edges, "1", "3")]
+        assert path == edges[1:], "t-scale, then t-trans"
 
     def test_a_scoped_edge_is_crossed_only_where_the_walk_stands(self) -> None:
         per_channel = scale_t().model_copy(
             update={"selector": TransformationSelector(axis="c", index=2)}
         )
         section = scale_t(id="t-section", output=STAGE).model_copy(
-            update={"region": TransformationRegion(annotation="7")}
+            update={"region": TransformationRegion(annotation=ID("7"))}
         )
         with pytest.raises(ValueError, match="No composable"):
             _bfs_path([per_channel], "1", "2")
         assert _bfs_path([per_channel], "1", "2", at={"c": 2})
-        graph = SimpleNamespace(transformations=[section])
+        graph = GetCoordinateGraphQueryCoordinateGraph.model_construct(
+            transformations=[section]
+        )
         with pytest.raises(ValueError, match="No composable"):
             PIX.path_to(STAGE, graph=graph)
-        assert PIX.path_to(STAGE, graph=graph, within=[RegionInput(annotation="7")])
+        assert PIX.path_to(STAGE, graph=graph, within=[RegionInput(annotation=ID("7"))])
         with pytest.raises(ValueError, match="No composable"):
-            PIX.path_to(STAGE, graph=graph, within=[RegionInput(annotation="8")])
+            PIX.path_to(STAGE, graph=graph, within=[RegionInput(annotation=ID("8"))])
 
     def test_unwalkable_edges_are_excluded(self) -> None:
         far = make_system("9", "far", ["y", "x"])
         unmappable = TransformationUnmappableTransformation(
-            validity="MANUAL",
+            validity=PlacementValidity.MANUAL,
             id="t-un",
-            kind="UNMAPPABLE",
+            kind=TransformKind.UNMAPPABLE,
             version=0,
             input=PIX,
             output=far,
@@ -474,7 +484,9 @@ class TestPathComposition:
         )
         (only,) = _bfs_path([seq], "1", "2")
         assert only.transformation is seq
-        graph = SimpleNamespace(transformations=[seq])
+        graph = GetCoordinateGraphQueryCoordinateGraph.model_construct(
+            transformations=[seq]
+        )
         assert np.allclose(
             PIX.transform_points_to(UM, [1.0, 3.0], graph=graph), [2.5, 6.5]
         )
@@ -611,7 +623,9 @@ class TestByDimensionComposition:
             WORLD,
             part("AFFINE", ["y", "x"], affine=((2.0, 0.0, 1.0), (0.0, 4.0, -1.0))),
         )
-        graph = SimpleNamespace(transformations=[edge])
+        graph = GetCoordinateGraphQueryCoordinateGraph.model_construct(
+            transformations=[edge]
+        )
         assert np.allclose(
             yx.transform_points_to(WORLD, [3.0, 5.0], axes=("y", "x"), graph=graph),
             [7.0, 19.0],
@@ -631,7 +645,9 @@ class TestByDimensionComposition:
                 affine=((1.0, 1.0, 2.0), (0.0, 2.0, 0.0)),
             ),
         )
-        graph = SimpleNamespace(transformations=[edge])
+        graph = GetCoordinateGraphQueryCoordinateGraph.model_construct(
+            transformations=[edge]
+        )
         # x = u + v + 2, y = 2v
         assert np.allclose(
             uv.transform_points_to(WORLD, [3.0, 4.0], axes=("y", "x"), graph=graph),
@@ -654,7 +670,9 @@ class TestByDimensionComposition:
                 affine=((0.0, 0.0, 200.0), (1.0, 0.0, 10.0), (0.0, 1.0, 20.0)),
             ),
         )
-        graph = SimpleNamespace(transformations=[edge])
+        graph = GetCoordinateGraphQueryCoordinateGraph.model_construct(
+            transformations=[edge]
+        )
         assert np.allclose(
             section.transform_points_to(atlas, [[3.0, 4.0], [5.0, 6.0]], graph=graph),
             [[200.0, 13.0, 24.0], [200.0, 15.0, 26.0]],
@@ -698,7 +716,7 @@ def make_dataset(axis_names: Sequence[str]) -> ArrayDataset:
         descriptors={},
         id="d",
         name="ds",
-        key="root",
+        key=DerivationKey("root"),
         axisNames=tuple(axis_names),
         shape=tuple(8 for _ in axis_names),
         multiscale=False,

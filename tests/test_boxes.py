@@ -1,10 +1,11 @@
 from types import SimpleNamespace
+from typing import cast
 
 import dask.array as da
 import duckdb
 import numpy as np
 
-from mikro.api.schema import BoundSide, ColumnRole
+from mikro.api.schema import ArrayDataset, BoundSide, ColumnRole, TableDataset
 from mikro.boxes import box, box_columns, crop, label_boxes
 
 
@@ -18,7 +19,9 @@ def _mask() -> np.ndarray:
 
 def test_label_boxes_agree_across_blocks_and_carry_time() -> None:
     whole = label_boxes(_mask(), "tyx")
-    chunked = label_boxes(da.from_array(_mask(), chunks=(2, 3, 3)), "tyx")
+    # dask leaves `chunks` unannotated with a "auto" default, so it reads as str.
+    blocks = da.from_array(_mask(), chunks=(2, 3, 3))  # pyright: ignore[reportArgumentType]
+    chunked = label_boxes(blocks, "tyx")
     for key in whole:
         np.testing.assert_array_equal(whole[key], chunked[key])
     assert whole["label"].tolist() == [3, 9]
@@ -48,16 +51,23 @@ def test_a_label_crops_its_dataset_to_its_box() -> None:
         SimpleNamespace(name=c.name, role=c.role, bounds=c.bounds)
         for c in box_columns("1", "tyx")
     ]
-    table = SimpleNamespace(name="boxes", columns=columns, data=con.table("boxes"))
+    # Fakes of what box() and crop() read: a table's columns and data, a dataset's axes.
+    table = cast(
+        "TableDataset",
+        SimpleNamespace(name="boxes", columns=columns, data=con.table("boxes")),
+    )
     assert columns[0].role == ColumnRole.COORDINATE
     assert columns[1].bounds.side == BoundSide.MIN
     assert box(table, 3) == {"t": (1, 3), "y": (2, 4), "x": (5, 7)}
 
     asked = {}
-    dataset = SimpleNamespace(
-        axis_names=("t", "y", "x"),
-        shape=(4, 8, 8),
-        lens=lambda mikro, **w: asked.update(w),
+    dataset = cast(
+        "ArrayDataset",
+        SimpleNamespace(
+            axis_names=("t", "y", "x"),
+            shape=(4, 8, 8),
+            lens=lambda mikro, **w: asked.update(w),
+        ),
     )
     crop(dataset, table, 3, pad=2)
     assert asked == {"t": (0, 4), "y": (0, 6), "x": (3, 8)}

@@ -1,8 +1,11 @@
 """A table with a PARENT column is a tree; the server never walks it, so callers do."""
 
 from collections import defaultdict
-from collections.abc import Hashable, Iterable
+from collections.abc import Iterable
 from typing import Any
+
+#: A row's key in a tree table: its INDEX coordinate (an int) or its ID column (text).
+RowKey = str | int
 
 
 def _key_and_parent(table: Any) -> tuple[str, str]:  # noqa: ANN401
@@ -19,17 +22,17 @@ def _key_and_parent(table: Any) -> tuple[str, str]:  # noqa: ANN401
     return ids[0], parents[0]
 
 
-def parent_map(table: Any) -> dict[Hashable, Hashable | None]:  # noqa: ANN401
+def parent_map(table: Any) -> dict[RowKey, RowKey | None]:  # noqa: ANN401
     """Every row's key to its parent's (None for a root), read from the table's Parquet."""
     key, parent = _key_and_parent(table)
     rows = table.data.project(f'"{key}", "{parent}"').fetchall()
     return {k: p for k, p in rows}
 
 
-def subtree(table: Any, keys: Hashable | Iterable[Hashable]) -> list:  # noqa: ANN401
+def subtree(table: Any, keys: RowKey | Iterable[RowKey]) -> list[RowKey]:  # noqa: ANN401
     """``keys`` and every row below them: what "CA1 or below" means to `claimedDatasets`."""
-    start = list(keys) if isinstance(keys, list | set | frozenset | tuple) else [keys]
-    children: dict[Hashable, list] = defaultdict(list)
+    start: list[RowKey] = [keys] if isinstance(keys, str | int) else list(keys)
+    children: dict[RowKey, list[RowKey]] = defaultdict(list)
     for k, p in parent_map(table).items():
         if p is not None:
             children[p].append(k)
@@ -42,10 +45,11 @@ def subtree(table: Any, keys: Hashable | Iterable[Hashable]) -> list:  # noqa: A
     return sorted(found)
 
 
-def ancestors(table: Any, key: Hashable) -> list:  # noqa: ANN401
+def ancestors(table: Any, key: RowKey) -> list[RowKey]:  # noqa: ANN401
     """The rows above ``key``, nearest first."""
     parents = parent_map(table)
-    chain, current = [], parents.get(key)
+    chain: list[RowKey] = []
+    current = parents.get(key)
     while current is not None and current not in chain:
         chain.append(current)
         current = parents.get(current)

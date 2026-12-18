@@ -251,9 +251,13 @@ def test_related_pickers_name_the_other_argument_and_validate() -> None:
 
 
 def test_measured_with_names_the_other_argument_and_validates() -> None:
+    from arkitekt_spec.actions import CustomAssignWidgetInput
+
     from graphql import build_schema, parse, validate
     from mikro.arkitekt.widgets import measured_with, measured_with_query
 
-    assert measured_with("t1c").dependencies == ("t1c",)
+    widget = measured_with("t1c")
+    assert isinstance(widget, CustomAssignWidgetInput)
+    assert widget.dependencies == ("t1c",)
     schema = build_schema(_sdl(), assume_valid_sdl=True)
     assert validate(schema, parse(measured_with_query("t1c"))) == []
