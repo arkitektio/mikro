@@ -33,6 +33,7 @@ from mikro.scalars import (
 )
 
 from .errors import UploadError
+from .obstore import UPLOAD_CHECKSUM, part_size_for
 
 logger = logging.getLogger(__name__)
 
@@ -103,7 +104,7 @@ async def astore_array_input(
         ) from e
 
 
-def _parquet_payload(value: object) -> "tuple[object, Path | None]":
+def _parquet_payload(value: object) -> "tuple[Path | BytesIO, Path | None]":
     """What to hand ``obstore.put``, and the scratch file to delete afterwards.
 
     Four inputs, three shapes of answer (see :class:`mikro.scalars.ParquetLike`):
@@ -166,7 +167,11 @@ def _store_parquet_input(
     from mikro.io.obstore import create_s3_store
 
     store = create_s3_store(
-        endpoint_url, credentials, proxy=proxy, certificates=certificates
+        endpoint_url,
+        credentials,
+        proxy=proxy,
+        certificates=certificates,
+        checksum_algorithm=UPLOAD_CHECKSUM,
     )
 
     payload, scratch = _parquet_payload(parquet_input.value)
@@ -176,7 +181,12 @@ def _store_parquet_input(
         logger.debug(
             f"Uploading parquet to s3://{credentials.bucket}/{credentials.key} at {endpoint_url}..."
         )
-        obstore.put(store, credentials.key, payload)
+        obstore.put(
+            store,
+            credentials.key,
+            payload,
+            chunk_size=part_size_for(_remaining_bytes(payload)),
+        )
         logger.info(
             f"Successfully uploaded parquet to s3://{credentials.bucket}/{credentials.key} at {endpoint_url}"
         )
@@ -314,6 +324,7 @@ async def astore_fabriks_collection(
         credentials,
         proxy=datalayer.proxy,
         certificates=datalayer.certificates,
+        checksum_algorithm=UPLOAD_CHECKSUM,
     )
 
     try:
@@ -351,13 +362,19 @@ async def astore_media_file(
         credentials,
         proxy=datalayer.proxy,
         certificates=datalayer.certificates,
+        checksum_algorithm=UPLOAD_CHECKSUM,
     )
 
     try:
         logger.debug(
             f"Uploading file to s3://{credentials.bucket}/{credentials.key} at {endpoint_url}..."
         )
-        await obstore.put_async(store, credentials.key, file.value)
+        await obstore.put_async(
+            store,
+            credentials.key,
+            file.value,
+            chunk_size=part_size_for(_remaining_bytes(file.value)),
+        )
         logger.info(
             f"Successfully uploaded file to s3://{credentials.bucket}/{credentials.key} at {endpoint_url}"
         )
@@ -368,26 +385,12 @@ async def astore_media_file(
         ) from e
 
 
-#: Sent with every request and part of a big-file upload, so the object store verifies it.
-BIGFILE_CHECKSUM = "SHA256"
-
-
-def part_size_for(size: int) -> int:
-    """The part size mikro's digest of a ``size``-byte file is cut at (``arkitekt_datalayer.digest``).
-
-    8 MiB, doubled until the parts fit S3's 10,000. Computed here, not read off the grant, so
-    an upload to a hub that does not advertise it still has its digest verified on arrival.
-    """
-    part = 8 * 1024 * 1024
-    while size > part * 10_000:
-        part *= 2
-    return part
-
-
 def _remaining_bytes(value: object) -> int:
     """How many bytes a write will send: a buffer's length, or a file object's rest, left where it was."""
     if isinstance(value, (bytes, bytearray, memoryview)):
-        return len(value)
+        return memoryview(value).nbytes
+    if isinstance(value, Path):
+        return value.stat().st_size
     stream = cast("io.IOBase", value)
     position = stream.tell()
     end = stream.seek(0, io.SEEK_END)
@@ -409,7 +412,7 @@ async def aupload_bigfile(
         credentials,
         proxy=datalayer.proxy,
         certificates=datalayer.certificates,
-        checksum_algorithm=BIGFILE_CHECKSUM,
+        checksum_algorithm=UPLOAD_CHECKSUM,
     )
 
     try:
@@ -516,7 +519,7 @@ def _store_bigfile_via_obstore(
         credentials,
         proxy=proxy,
         certificates=certificates,
-        checksum_algorithm=BIGFILE_CHECKSUM,
+        checksum_algorithm=UPLOAD_CHECKSUM,
     )
 
     try:
@@ -551,14 +554,23 @@ def _store_media_file_via_obstore(
     from mikro.io.obstore import create_s3_store
 
     store = create_s3_store(
-        endpoint_url, credentials, proxy=proxy, certificates=certificates
+        endpoint_url,
+        credentials,
+        proxy=proxy,
+        certificates=certificates,
+        checksum_algorithm=UPLOAD_CHECKSUM,
     )
 
     try:
         logger.debug(
             f"Uploading media file (sync/obstore) to s3://{credentials.bucket}/{credentials.key} at {endpoint_url}..."
         )
-        obstore.put(store, credentials.key, file.value)
+        obstore.put(
+            store,
+            credentials.key,
+            file.value,
+            chunk_size=part_size_for(_remaining_bytes(file.value)),
+        )
         logger.info(
             f"Successfully uploaded media file (sync/obstore) to s3://{credentials.bucket}/{credentials.key} at {endpoint_url}"
         )
@@ -598,6 +610,7 @@ async def astore_konnektion_collection(
         credentials,
         proxy=datalayer.proxy,
         certificates=datalayer.certificates,
+        checksum_algorithm=UPLOAD_CHECKSUM,
     )
 
     try:
@@ -642,6 +655,7 @@ def store_fabriks_collection(
         credentials,
         proxy=datalayer.proxy,
         certificates=datalayer.certificates,
+        checksum_algorithm=UPLOAD_CHECKSUM,
     )
 
     try:
@@ -686,6 +700,7 @@ def store_konnektion_collection(
         credentials,
         proxy=datalayer.proxy,
         certificates=datalayer.certificates,
+        checksum_algorithm=UPLOAD_CHECKSUM,
     )
 
     try:
