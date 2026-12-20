@@ -42,7 +42,9 @@ services:
       RUSTFS_ADDRESS: ":9000"
       RUSTFS_SECRET_KEY: e8821a29d189789e39c9922a3bfcfb4a
       RUSTFS_ACCESS_KEY: crappygreysetter
-    image: rustfs/rustfs:latest
+    # The RustFS deployments run (lager pins one release), not upstream's :latest: a newer
+    # RustFS answers a GET of a missing key with 403 under a prefix-scoped grant.
+    image: jhnnsrs/lager:1
     ports:
     - "${RUSTFS_HOST_PORT:-6890}:9000"
   initc:
