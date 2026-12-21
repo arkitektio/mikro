@@ -791,6 +791,33 @@ class MrAcquisitionKind(str, Enum):
     THREE_D = 'THREE_D'
     __str__ = str.__str__
 
+class MrNucleus(str, Enum):
+    """The nucleus imaged, as DICOM (0018,9100) names it"""
+    H1 = 'H1'
+    H2 = 'H2'
+    HE3 = 'HE3'
+    LI7 = 'LI7'
+    C13 = 'C13'
+    O17 = 'O17'
+    F19 = 'F19'
+    NA23 = 'NA23'
+    P31 = 'P31'
+    XE129 = 'XE129'
+    __str__ = str.__str__
+
+class MrPreparation(str, Enum):
+    """How the magnetization was prepared before the excitation, as DICOM's MR Pulse Sequence and MR Modifier modules tell them apart"""
+    INVERSION = 'INVERSION'
+    SATURATION_RECOVERY = 'SATURATION_RECOVERY'
+    T2_PREPARATION = 'T2_PREPARATION'
+    FAT_SUPPRESSION = 'FAT_SUPPRESSION'
+    WATER_SUPPRESSION = 'WATER_SUPPRESSION'
+    MAGNETIZATION_TRANSFER = 'MAGNETIZATION_TRANSFER'
+    SPATIAL_SATURATION = 'SPATIAL_SATURATION'
+    TAGGING = 'TAGGING'
+    LABELLING = 'LABELLING'
+    __str__ = str.__str__
+
 class MrScanningSequence(str, Enum):
     """The MR sequence family, as DICOM (0018,0020) and BIDS `ScanningSequence` name it"""
     SPIN_ECHO = 'SPIN_ECHO'
@@ -798,6 +825,38 @@ class MrScanningSequence(str, Enum):
     GRADIENT_RECALLED = 'GRADIENT_RECALLED'
     ECHO_PLANAR = 'ECHO_PLANAR'
     RESEARCH = 'RESEARCH'
+    __str__ = str.__str__
+
+class MrSpoiling(str, Enum):
+    """How left-over transverse magnetization was destroyed, as DICOM (0018,9016) names it"""
+    RF = 'RF'
+    GRADIENT = 'GRADIENT'
+    RF_AND_GRADIENT = 'RF_AND_GRADIENT'
+    __str__ = str.__str__
+
+class MrSteadyState(str, Enum):
+    """Which magnetization a rapid sequence held in a steady state, as DICOM (0018,9017) names it"""
+    FREE_PRECESSION = 'FREE_PRECESSION'
+    TRANSVERSE = 'TRANSVERSE'
+    TIME_REVERSED = 'TIME_REVERSED'
+    LONGITUDINAL = 'LONGITUDINAL'
+    __str__ = str.__str__
+
+class MrStepKind(str, Enum):
+    """What a step of the pulse train does to the spins"""
+    PREPARE = 'PREPARE'
+    EXCITE = 'EXCITE'
+    REFOCUS = 'REFOCUS'
+    DIFFUSE = 'DIFFUSE'
+    READ = 'READ'
+    SPOIL = 'SPOIL'
+    __str__ = str.__str__
+
+class MrTrajectory(str, Enum):
+    """The path the readout took through k-space, as DICOM (0018,9032) names it"""
+    RECTILINEAR = 'RECTILINEAR'
+    RADIAL = 'RADIAL'
+    SPIRAL = 'SPIRAL'
     __str__ = str.__str__
 
 class ObjectiveImmersion(str, Enum):
@@ -1573,6 +1632,98 @@ class MirrorElementInput(BaseModel):
     band_max: Length | None = Field(validation_alias=AliasChoices('band_max', 'bandMax'), serialization_alias='bandMax', default=None)
     surfaces: Annotated[tuple['OpticalSurfaceInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrDiffuseStepInput(BaseModel):
+    """The fields a DIFFUSE step reads. Published for codegen; the wire type is the flat MrStepInput"""
+    kind: Literal['DIFFUSE'] = Field(default='DIFFUSE')
+    at: Duration | None = None
+    duration: Duration | None = None
+    component: str | None = None
+    inferred: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
+    gradient_duration: Duration | None = Field(validation_alias=AliasChoices('gradient_duration', 'gradientDuration'), serialization_alias='gradientDuration', default=None)
+    gradient_separation: Duration | None = Field(validation_alias=AliasChoices('gradient_separation', 'gradientSeparation'), serialization_alias='gradientSeparation', default=None)
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrExciteStepInput(BaseModel):
+    """The fields a EXCITE step reads. Published for codegen; the wire type is the flat MrStepInput"""
+    kind: Literal['EXCITE'] = Field(default='EXCITE')
+    at: Duration | None = None
+    duration: Duration | None = None
+    component: str | None = None
+    inferred: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
+    flip_angle: Angle | None = Field(validation_alias=AliasChoices('flip_angle', 'flipAngle'), serialization_alias='flipAngle', default=None)
+    variable_flip_angle: bool | None = Field(validation_alias=AliasChoices('variable_flip_angle', 'variableFlipAngle'), serialization_alias='variableFlipAngle', default=None)
+    thickness: Length | None = None
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrPrepareStepInput(BaseModel):
+    """The fields a PREPARE step reads. Published for codegen; the wire type is the flat MrStepInput"""
+    kind: Literal['PREPARE'] = Field(default='PREPARE')
+    at: Duration | None = None
+    duration: Duration | None = None
+    component: str | None = None
+    inferred: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
+    preparation: MrPreparation
+    flip_angle: Angle | None = Field(validation_alias=AliasChoices('flip_angle', 'flipAngle'), serialization_alias='flipAngle', default=None)
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrReadStepInput(BaseModel):
+    """The fields a READ step reads. Published for codegen; the wire type is the flat MrStepInput"""
+    kind: Literal['READ'] = Field(default='READ')
+    at: Duration | None = None
+    duration: Duration | None = None
+    component: str | None = None
+    inferred: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
+    trajectory: MrTrajectory | None = None
+    pixel_bandwidth: Frequency | None = Field(validation_alias=AliasChoices('pixel_bandwidth', 'pixelBandwidth'), serialization_alias='pixelBandwidth', default=None)
+    echo_train_length: int | None = Field(validation_alias=AliasChoices('echo_train_length', 'echoTrainLength'), serialization_alias='echoTrainLength', default=None)
+    partial_fourier: bool | None = Field(validation_alias=AliasChoices('partial_fourier', 'partialFourier'), serialization_alias='partialFourier', default=None)
+    partial_fourier_fraction: float | None = Field(validation_alias=AliasChoices('partial_fourier_fraction', 'partialFourierFraction'), serialization_alias='partialFourierFraction', default=None)
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrRefocusStepInput(BaseModel):
+    """The fields a REFOCUS step reads. Published for codegen; the wire type is the flat MrStepInput"""
+    kind: Literal['REFOCUS'] = Field(default='REFOCUS')
+    at: Duration | None = None
+    duration: Duration | None = None
+    component: str | None = None
+    inferred: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
+    flip_angle: Angle | None = Field(validation_alias=AliasChoices('flip_angle', 'flipAngle'), serialization_alias='flipAngle', default=None)
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrSpoilStepInput(BaseModel):
+    """The fields a SPOIL step reads. Published for codegen; the wire type is the flat MrStepInput"""
+    kind: Literal['SPOIL'] = Field(default='SPOIL')
+    at: Duration | None = None
+    duration: Duration | None = None
+    component: str | None = None
+    inferred: Annotated[bool | None, GraphQLDefault('False')] = None
+    'Default: False'
+    spoiling: MrSpoiling | None = None
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -4460,6 +4611,15 @@ class MrEncodingAxisInput(BaseModel):
     'Default: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class MrPulseTrainInput(BaseModel):
+    """What was done to the spins, in the order it was played: one repetition, repeated every `repetitionTime`. Its times count from the centre of the first excitation. It may not contradict the state's `echoTime`, `inversionTime` or `flipAngle`"""
+    steps: tuple['MrStepInput', ...]
+    averages: float | None = None
+    steady_state: MrSteadyState | None = Field(validation_alias=AliasChoices('steady_state', 'steadyState'), serialization_alias='steadyState', default=None)
+    without: Annotated[tuple[MrPreparation, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class MrStateInput(BaseModel):
     """The recorded MRI scanner state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after the BIDS sidecar; everything else (scanner, coils, gradients) is per-device named settings. Geometry is a transformation edge and slice timing an acquisition window: neither belongs here"""
     instrument: str | None = None
@@ -4481,10 +4641,13 @@ class MrStateInput(BaseModel):
     in_plane_acceleration: float | None = Field(validation_alias=AliasChoices('in_plane_acceleration', 'inPlaneAcceleration'), serialization_alias='inPlaneAcceleration', default=None)
     multiband_factor: int | None = Field(validation_alias=AliasChoices('multiband_factor', 'multibandFactor'), serialization_alias='multibandFactor', default=None)
     diffusion: MrDiffusionInput | None = None
+    nucleus: MrNucleus | None = None
+    pulse_train: MrPulseTrainInput | None = Field(validation_alias=AliasChoices('pulse_train', 'pulseTrain'), serialization_alias='pulseTrain', default=None)
     devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
     instrument_graph: DeviceGraphInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
+MrStepInput = Annotated[MrDiffuseStepInput | MrExciteStepInput | MrPrepareStepInput | MrReadStepInput | MrRefocusStepInput | MrSpoilStepInput, Field(discriminator='kind')]
 
 class NetworkCollectionFilter(BaseModel):
     """No documentation"""
@@ -6021,6 +6184,77 @@ class ElementState(MikroFetchable, BaseModel):
         document = 'fragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}'
         name = 'ElementState'
         type = 'ElementState'
+
+class MrPulseTrainStepsBase(BaseModel):
+    """One step of a pulse train: something done to the spins"""
+    kind: MrStepKind
+    'What it does'
+    at: Duration | None = Field(default=None)
+    "When its centre was, from the centre of the first excitation. A readout's is its echo"
+    duration: Duration | None = Field(default=None)
+    'How long it took'
+    component: str | None = Field(default=None)
+    'The part of the instrument that did it, by id'
+    inferred: bool
+    'True when no header states it and it follows from what one does'
+    model_config = ConfigDict(frozen=True)
+
+class MrPulseTrainStepsBaseMrDiffuseStep(MrPulseTrainStepsBase, BaseModel):
+    """The diffusion gradients' timing. How strong and which way is the state's `diffusion`, per volume"""
+    typename: Literal['MrDiffuseStep'] = Field(alias='__typename', default='MrDiffuseStep', exclude=True)
+    gradient_duration: Duration | None = Field(default=None, alias='gradientDuration')
+    gradient_separation: Duration | None = Field(default=None, alias='gradientSeparation')
+
+class MrPulseTrainStepsBaseMrExciteStep(MrPulseTrainStepsBase, BaseModel):
+    """Tips the magnetization: the start of the signal"""
+    typename: Literal['MrExciteStep'] = Field(alias='__typename', default='MrExciteStep', exclude=True)
+    flip_angle: Angle | None = Field(default=None, alias='flipAngle')
+    variable_flip_angle: bool | None = Field(default=None, alias='variableFlipAngle')
+    thickness: Length | None = Field(default=None)
+
+class MrPulseTrainStepsBaseMrPrepareStep(MrPulseTrainStepsBase, BaseModel):
+    """Prepares the magnetization before the excitation"""
+    typename: Literal['MrPrepareStep'] = Field(alias='__typename', default='MrPrepareStep', exclude=True)
+    preparation: MrPreparation
+    flip_angle: Angle | None = Field(default=None, alias='flipAngle')
+
+class MrPulseTrainStepsBaseMrReadStep(MrPulseTrainStepsBase, BaseModel):
+    """Reads the signal: one echo"""
+    typename: Literal['MrReadStep'] = Field(alias='__typename', default='MrReadStep', exclude=True)
+    trajectory: MrTrajectory | None = Field(default=None)
+    pixel_bandwidth: Frequency | None = Field(default=None, alias='pixelBandwidth')
+    echo_train_length: int | None = Field(default=None, alias='echoTrainLength')
+    partial_fourier: bool | None = Field(default=None, alias='partialFourier')
+    partial_fourier_fraction: float | None = Field(default=None, alias='partialFourierFraction')
+
+class MrPulseTrainStepsBaseMrRefocusStep(MrPulseTrainStepsBase, BaseModel):
+    """Turns the spins back into phase: what makes a spin echo"""
+    typename: Literal['MrRefocusStep'] = Field(alias='__typename', default='MrRefocusStep', exclude=True)
+    flip_angle: Angle | None = Field(default=None, alias='flipAngle')
+
+class MrPulseTrainStepsBaseMrSpoilStep(MrPulseTrainStepsBase, BaseModel):
+    """Destroys what transverse magnetization is left"""
+    typename: Literal['MrSpoilStep'] = Field(alias='__typename', default='MrSpoilStep', exclude=True)
+    spoiling: MrSpoiling | None = Field(default=None)
+
+class MrPulseTrainStepsBaseCatchAll(MrPulseTrainStepsBase, BaseModel):
+    """Catch all class for MrPulseTrainStepsBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class MrPulseTrain(MikroFetchable, BaseModel):
+    """What was done to the spins, in order: one repetition, repeated every `repetitionTime`"""
+    typename: Literal['MrPulseTrain'] = Field(alias='__typename', default='MrPulseTrain', exclude=True)
+    averages: float | None = Field(default=None)
+    steady_state: MrSteadyState | None = Field(default=None, alias='steadyState')
+    without: tuple[MrPreparation, ...]
+    steps: tuple[Annotated[MrPulseTrainStepsBaseMrDiffuseStep | MrPulseTrainStepsBaseMrExciteStep | MrPulseTrainStepsBaseMrPrepareStep | MrPulseTrainStepsBaseMrReadStep | MrPulseTrainStepsBaseMrRefocusStep | MrPulseTrainStepsBaseMrSpoilStep, Field(discriminator='typename')] | MrPulseTrainStepsBaseCatchAll, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for MrPulseTrain"""
+        document = 'fragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}'
+        name = 'MrPulseTrain'
+        type = 'MrPulseTrain'
 
 class CameraState(MikroFetchable, BaseModel):
     """Where a viewer's camera is in a scene, and how it is looking at it. Carries a flat cross-section view and a volumetric projection view of one position, so a single pose serves both and `Scene.preferredView` picks which is used. Every number is read against the scene's world coordinate system, whose axes carry the units"""
@@ -9732,57 +9966,6 @@ class RigState(MikroFetchable, BaseModel):
         name = 'RigState'
         type = 'RigStateGraph'
 
-class MrStatePhaseEncoding(BaseModel):
-    """A dataset axis an encoding ran along, and the sense it was traversed in"""
-    typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
-    axis: str
-    "A dataset axis name, e.g. 'y'"
-    reversed: bool
-    model_config = ConfigDict(frozen=True)
-
-class MrStateSliceEncoding(BaseModel):
-    """A dataset axis an encoding ran along, and the sense it was traversed in"""
-    typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
-    axis: str
-    "A dataset axis name, e.g. 'y'"
-    reversed: bool
-    model_config = ConfigDict(frozen=True)
-
-class MrStateDiffusion(BaseModel):
-    """The diffusion weighting of one volume"""
-    typename: Literal['MrDiffusion'] = Field(alias='__typename', default='MrDiffusion', exclude=True)
-    b_value: GenericQuantity = Field(alias='bValue')
-    direction: tuple[float, ...] | None = Field(default=None)
-    'Unit gradient direction (x, y, z) in scanner space'
-    model_config = ConfigDict(frozen=True)
-
-class MrState(MikroFetchable, BaseModel):
-    """The recorded MRI scanner state: the hardware truth at the moment of acquisition"""
-    typename: Literal['MrStateGraph'] = Field(alias='__typename', default='MrStateGraph', exclude=True)
-    field_strength: MagneticFluxDensity | None = Field(default=None, alias='fieldStrength')
-    imaging_frequency: Frequency | None = Field(default=None, alias='imagingFrequency')
-    sequence: tuple[MrScanningSequence, ...]
-    sequence_name: str | None = Field(default=None, alias='sequenceName')
-    acquisition: MrAcquisitionKind | None = Field(default=None)
-    repetition_time: Duration | None = Field(default=None, alias='repetitionTime')
-    echo_time: Duration | None = Field(default=None, alias='echoTime')
-    inversion_time: Duration | None = Field(default=None, alias='inversionTime')
-    flip_angle: Angle | None = Field(default=None, alias='flipAngle')
-    phase_encoding: MrStatePhaseEncoding | None = Field(default=None, alias='phaseEncoding')
-    slice_encoding: MrStateSliceEncoding | None = Field(default=None, alias='sliceEncoding')
-    total_readout_time: Duration | None = Field(default=None, alias='totalReadoutTime')
-    in_plane_acceleration: float | None = Field(default=None, alias='inPlaneAcceleration')
-    multiband_factor: int | None = Field(default=None, alias='multibandFactor')
-    diffusion: MrStateDiffusion | None = Field(default=None)
-    devices: tuple[DeviceState, ...]
-    model_config = ConfigDict(frozen=True)
-
-    class Meta:
-        """Meta class for MrState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
-        name = 'MrState'
-        type = 'MrStateGraph'
-
 class CtState(MikroFetchable, BaseModel):
     """The recorded CT scanner state: the hardware truth at the moment of acquisition"""
     typename: Literal['CtStateGraph'] = Field(alias='__typename', default='CtStateGraph', exclude=True)
@@ -9872,6 +10055,59 @@ class MicroscopeState(MikroFetchable, BaseModel):
         document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
         name = 'MicroscopeState'
         type = 'OptikitStateGraph'
+
+class MrStatePhaseEncoding(BaseModel):
+    """A dataset axis an encoding ran along, and the sense it was traversed in"""
+    typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
+    axis: str
+    "A dataset axis name, e.g. 'y'"
+    reversed: bool
+    model_config = ConfigDict(frozen=True)
+
+class MrStateSliceEncoding(BaseModel):
+    """A dataset axis an encoding ran along, and the sense it was traversed in"""
+    typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
+    axis: str
+    "A dataset axis name, e.g. 'y'"
+    reversed: bool
+    model_config = ConfigDict(frozen=True)
+
+class MrStateDiffusion(BaseModel):
+    """The diffusion weighting of one volume"""
+    typename: Literal['MrDiffusion'] = Field(alias='__typename', default='MrDiffusion', exclude=True)
+    b_value: GenericQuantity = Field(alias='bValue')
+    direction: tuple[float, ...] | None = Field(default=None)
+    'Unit gradient direction (x, y, z) in scanner space'
+    model_config = ConfigDict(frozen=True)
+
+class MrState(MikroFetchable, BaseModel):
+    """The recorded MRI scanner state: the hardware truth at the moment of acquisition"""
+    typename: Literal['MrStateGraph'] = Field(alias='__typename', default='MrStateGraph', exclude=True)
+    field_strength: MagneticFluxDensity | None = Field(default=None, alias='fieldStrength')
+    imaging_frequency: Frequency | None = Field(default=None, alias='imagingFrequency')
+    nucleus: MrNucleus | None = Field(default=None)
+    pulse_train: MrPulseTrain | None = Field(default=None, alias='pulseTrain')
+    sequence: tuple[MrScanningSequence, ...]
+    sequence_name: str | None = Field(default=None, alias='sequenceName')
+    acquisition: MrAcquisitionKind | None = Field(default=None)
+    repetition_time: Duration | None = Field(default=None, alias='repetitionTime')
+    echo_time: Duration | None = Field(default=None, alias='echoTime')
+    inversion_time: Duration | None = Field(default=None, alias='inversionTime')
+    flip_angle: Angle | None = Field(default=None, alias='flipAngle')
+    phase_encoding: MrStatePhaseEncoding | None = Field(default=None, alias='phaseEncoding')
+    slice_encoding: MrStateSliceEncoding | None = Field(default=None, alias='sliceEncoding')
+    total_readout_time: Duration | None = Field(default=None, alias='totalReadoutTime')
+    in_plane_acceleration: float | None = Field(default=None, alias='inPlaneAcceleration')
+    multiband_factor: int | None = Field(default=None, alias='multibandFactor')
+    diffusion: MrStateDiffusion | None = Field(default=None)
+    devices: tuple[DeviceState, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for MrState"""
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        name = 'MrState'
+        type = 'MrStateGraph'
 
 class AnimationWaypoint(MikroFetchable, BaseModel):
     """One camera pose in a tour, and how the viewer travels to it"""
@@ -11030,7 +11266,7 @@ class AnchorState(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for AnchorState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}'
         name = 'AnchorState'
         type = 'CoordinateAnchor'
 
@@ -12304,7 +12540,7 @@ class CreateCoordinateAnchorMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateCoordinateAnchor """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nmutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {\n  createCoordinateAnchor(input: $input) {\n    ...AnchorState\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nmutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {\n  createCoordinateAnchor(input: $input) {\n    ...AnchorState\n    __typename\n  }\n}'
 
 class CreateAnimationMutation(BaseModel):
     """No documentation found for this operation."""
@@ -15626,7 +15862,7 @@ class GetAnchorStatesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnchorStates """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'
 
 class GetLensAnchorStatesQueryLensBase(BaseModel):
     """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
@@ -15686,7 +15922,7 @@ class GetLensAnchorStatesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetLensAnchorStates """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {\n  lens(id: $lens) {\n    id\n    activeAnchors(within: $within) {\n      ...AnchorState\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {\n  lens(id: $lens) {\n    id\n    activeAnchors(within: $within) {\n      ...AnchorState\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAnimationQuery(BaseModel):
     """No documentation found for this operation."""
@@ -39378,6 +39614,7 @@ MeshCollectionDerivedFromInput.model_rebuild()
 MeshCollectionFilter.model_rebuild()
 MeshObjectDerivedFromInput.model_rebuild()
 MirrorElementInput.model_rebuild()
+MrPulseTrainInput.model_rebuild()
 NetworkCollectionFilter.model_rebuild()
 ObjectiveElementInput.model_rebuild()
 OptikitStateInput.model_rebuild()

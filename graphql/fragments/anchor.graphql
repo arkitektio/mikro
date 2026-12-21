@@ -98,9 +98,54 @@ fragment RigState on RigStateGraph {
   }
 }
 
+# One repetition, in the order it was played. Times count from the first excitation.
+fragment MrPulseTrain on MrPulseTrain {
+  averages
+  steadyState
+  without
+  steps {
+    __typename
+    kind
+    at
+    duration
+    component
+    inferred
+    ... on MrPrepareStep {
+      preparation
+      flipAngle
+    }
+    ... on MrExciteStep {
+      flipAngle
+      variableFlipAngle
+      thickness
+    }
+    ... on MrRefocusStep {
+      flipAngle
+    }
+    ... on MrDiffuseStep {
+      gradientDuration
+      gradientSeparation
+    }
+    ... on MrReadStep {
+      trajectory
+      pixelBandwidth
+      echoTrainLength
+      partialFourier
+      partialFourierFraction
+    }
+    ... on MrSpoilStep {
+      spoiling
+    }
+  }
+}
+
 fragment MrState on MrStateGraph {
   fieldStrength
   imagingFrequency
+  nucleus
+  pulseTrain {
+    ...MrPulseTrain
+  }
   sequence
   sequenceName
   acquisition

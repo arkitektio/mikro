@@ -15056,6 +15056,43 @@ enum MrAcquisitionKind {
   THREE_D
 }
 
+"""
+The diffusion gradients' timing. How strong and which way is the state's `diffusion`, per volume
+"""
+type MrDiffuseStep implements MrStep {
+  """What it does"""
+  kind: MrStepKind!
+
+  """
+  When its centre was, from the centre of the first excitation. A readout's is its echo
+  """
+  at: Duration
+
+  """How long it took"""
+  duration: Duration
+
+  """The part of the instrument that did it, by id"""
+  component: String
+
+  """True when no header states it and it follows from what one does"""
+  inferred: Boolean!
+  gradientDuration: Duration
+  gradientSeparation: Duration
+}
+
+"""
+The fields a DIFFUSE step reads. Published for codegen; the wire type is the flat MrStepInput
+"""
+input MrDiffuseStepInput @unionElementOf(union: "MrStepInput", discriminator: "kind", key: "DIFFUSE") {
+  at: Duration = null
+  duration: Duration = null
+  component: String = null
+  inferred: Boolean! = false
+  kind: MrStepKind! = DIFFUSE
+  gradientDuration: Duration = null
+  gradientSeparation: Duration = null
+}
+
 """The diffusion weighting of one volume"""
 type MrDiffusion {
   bValue: GenericQuantity!
@@ -15090,6 +15127,201 @@ input MrEncodingAxisInput {
   reversed: Boolean! = false
 }
 
+"""Tips the magnetization: the start of the signal"""
+type MrExciteStep implements MrStep {
+  """What it does"""
+  kind: MrStepKind!
+
+  """
+  When its centre was, from the centre of the first excitation. A readout's is its echo
+  """
+  at: Duration
+
+  """How long it took"""
+  duration: Duration
+
+  """The part of the instrument that did it, by id"""
+  component: String
+
+  """True when no header states it and it follows from what one does"""
+  inferred: Boolean!
+  flipAngle: Angle
+  variableFlipAngle: Boolean
+  thickness: Length
+}
+
+"""
+The fields a EXCITE step reads. Published for codegen; the wire type is the flat MrStepInput
+"""
+input MrExciteStepInput @unionElementOf(union: "MrStepInput", discriminator: "kind", key: "EXCITE") {
+  at: Duration = null
+  duration: Duration = null
+  component: String = null
+  inferred: Boolean! = false
+  kind: MrStepKind! = EXCITE
+  flipAngle: Angle = null
+  variableFlipAngle: Boolean = null
+  thickness: Length = null
+}
+
+"""The nucleus imaged, as DICOM (0018,9100) names it"""
+enum MrNucleus {
+  H1
+  H2
+  HE3
+  LI7
+  C13
+  O17
+  F19
+  NA23
+  P31
+  XE129
+}
+
+"""
+How the magnetization was prepared before the excitation, as DICOM's MR Pulse Sequence and MR Modifier modules tell them apart
+"""
+enum MrPreparation {
+  INVERSION
+  SATURATION_RECOVERY
+  T2_PREPARATION
+  FAT_SUPPRESSION
+  WATER_SUPPRESSION
+  MAGNETIZATION_TRANSFER
+  SPATIAL_SATURATION
+  TAGGING
+  LABELLING
+}
+
+"""Prepares the magnetization before the excitation"""
+type MrPrepareStep implements MrStep {
+  """What it does"""
+  kind: MrStepKind!
+
+  """
+  When its centre was, from the centre of the first excitation. A readout's is its echo
+  """
+  at: Duration
+
+  """How long it took"""
+  duration: Duration
+
+  """The part of the instrument that did it, by id"""
+  component: String
+
+  """True when no header states it and it follows from what one does"""
+  inferred: Boolean!
+  preparation: MrPreparation!
+  flipAngle: Angle
+}
+
+"""
+The fields a PREPARE step reads. Published for codegen; the wire type is the flat MrStepInput
+"""
+input MrPrepareStepInput @unionElementOf(union: "MrStepInput", discriminator: "kind", key: "PREPARE") {
+  at: Duration = null
+  duration: Duration = null
+  component: String = null
+  inferred: Boolean! = false
+  kind: MrStepKind! = PREPARE
+  preparation: MrPreparation!
+  flipAngle: Angle = null
+}
+
+"""
+What was done to the spins, in order: one repetition, repeated every `repetitionTime`
+"""
+type MrPulseTrain {
+  steps: [MrStep!]!
+  averages: Float
+  steadyState: MrSteadyState
+  without: [MrPreparation!]!
+}
+
+"""
+What was done to the spins, in the order it was played: one repetition, repeated every `repetitionTime`. Its times count from the centre of the first excitation. It may not contradict the state's `echoTime`, `inversionTime` or `flipAngle`
+"""
+input MrPulseTrainInput {
+  steps: [MrStepInput!]!
+  averages: Float = null
+  steadyState: MrSteadyState = null
+  without: [MrPreparation!]! = []
+}
+
+"""Reads the signal: one echo"""
+type MrReadStep implements MrStep {
+  """What it does"""
+  kind: MrStepKind!
+
+  """
+  When its centre was, from the centre of the first excitation. A readout's is its echo
+  """
+  at: Duration
+
+  """How long it took"""
+  duration: Duration
+
+  """The part of the instrument that did it, by id"""
+  component: String
+
+  """True when no header states it and it follows from what one does"""
+  inferred: Boolean!
+  trajectory: MrTrajectory
+  pixelBandwidth: Frequency
+  echoTrainLength: Int
+  partialFourier: Boolean
+  partialFourierFraction: Float
+}
+
+"""
+The fields a READ step reads. Published for codegen; the wire type is the flat MrStepInput
+"""
+input MrReadStepInput @unionElementOf(union: "MrStepInput", discriminator: "kind", key: "READ") {
+  at: Duration = null
+  duration: Duration = null
+  component: String = null
+  inferred: Boolean! = false
+  kind: MrStepKind! = READ
+  trajectory: MrTrajectory = null
+  pixelBandwidth: Frequency = null
+  echoTrainLength: Int = null
+  partialFourier: Boolean = null
+  partialFourierFraction: Float = null
+}
+
+"""Turns the spins back into phase: what makes a spin echo"""
+type MrRefocusStep implements MrStep {
+  """What it does"""
+  kind: MrStepKind!
+
+  """
+  When its centre was, from the centre of the first excitation. A readout's is its echo
+  """
+  at: Duration
+
+  """How long it took"""
+  duration: Duration
+
+  """The part of the instrument that did it, by id"""
+  component: String
+
+  """True when no header states it and it follows from what one does"""
+  inferred: Boolean!
+  flipAngle: Angle
+}
+
+"""
+The fields a REFOCUS step reads. Published for codegen; the wire type is the flat MrStepInput
+"""
+input MrRefocusStepInput @unionElementOf(union: "MrStepInput", discriminator: "kind", key: "REFOCUS") {
+  at: Duration = null
+  duration: Duration = null
+  component: String = null
+  inferred: Boolean! = false
+  kind: MrStepKind! = REFOCUS
+  flipAngle: Angle = null
+}
+
 """
 The MR sequence family, as DICOM (0018,0020) and BIDS `ScanningSequence` name it
 """
@@ -15099,6 +15331,48 @@ enum MrScanningSequence {
   GRADIENT_RECALLED
   ECHO_PLANAR
   RESEARCH
+}
+
+"""Destroys what transverse magnetization is left"""
+type MrSpoilStep implements MrStep {
+  """What it does"""
+  kind: MrStepKind!
+
+  """
+  When its centre was, from the centre of the first excitation. A readout's is its echo
+  """
+  at: Duration
+
+  """How long it took"""
+  duration: Duration
+
+  """The part of the instrument that did it, by id"""
+  component: String
+
+  """True when no header states it and it follows from what one does"""
+  inferred: Boolean!
+  spoiling: MrSpoiling
+}
+
+"""
+The fields a SPOIL step reads. Published for codegen; the wire type is the flat MrStepInput
+"""
+input MrSpoilStepInput @unionElementOf(union: "MrStepInput", discriminator: "kind", key: "SPOIL") {
+  at: Duration = null
+  duration: Duration = null
+  component: String = null
+  inferred: Boolean! = false
+  kind: MrStepKind! = SPOIL
+  spoiling: MrSpoiling = null
+}
+
+"""
+How left-over transverse magnetization was destroyed, as DICOM (0018,9016) names it
+"""
+enum MrSpoiling {
+  RF
+  GRADIENT
+  RF_AND_GRADIENT
 }
 
 """
@@ -15137,6 +15411,8 @@ type MrStateGraph {
   inPlaneAcceleration: Float
   multibandFactor: Int
   diffusion: MrDiffusion
+  nucleus: MrNucleus
+  pulseTrain: MrPulseTrain
   devices: [DeviceState!]!
 }
 
@@ -15161,8 +15437,123 @@ input MrStateInput {
   inPlaneAcceleration: Float = null
   multibandFactor: Int = null
   diffusion: MrDiffusionInput = null
+  nucleus: MrNucleus = null
+  pulseTrain: MrPulseTrainInput = null
   devices: [DeviceStateInput!]! = []
   instrumentGraph: DeviceGraphInput = null
+}
+
+"""
+Which magnetization a rapid sequence held in a steady state, as DICOM (0018,9017) names it
+"""
+enum MrSteadyState {
+  FREE_PRECESSION
+  TRANSVERSE
+  TIME_REVERSED
+  LONGITUDINAL
+}
+
+"""One step of a pulse train: something done to the spins"""
+interface MrStep {
+  """What it does"""
+  kind: MrStepKind!
+
+  """
+  When its centre was, from the centre of the first excitation. A readout's is its echo
+  """
+  at: Duration
+
+  """How long it took"""
+  duration: Duration
+
+  """The part of the instrument that did it, by id"""
+  component: String
+
+  """True when no header states it and it follows from what one does"""
+  inferred: Boolean!
+}
+
+"""
+One step of the pulse train, as a discriminated union: `kind` selects a member, and only that member's fields are read -- any other supplied field is rejected. The member inputs annotated `@unionElementOf(union: "MrStepInput")` say which fields each kind reads
+"""
+input MrStepInput {
+  """What the step does. It fixes which of the fields below are read"""
+  kind: MrStepKind!
+
+  """
+  When its centre was, from the centre of the first excitation, e.g. '-900 ms' for an inversion. A READ step's is its echo: TE
+  """
+  at: Duration = null
+
+  """How long it took"""
+  duration: Duration = null
+
+  """
+  The part of the instrument that did it, by id: a transmit coil, a gradient, a receive coil
+  """
+  component: String = null
+
+  """
+  True when no header states it and it follows from what one does, e.g. a spin echo's refocusing pulse
+  """
+  inferred: Boolean! = false
+
+  """(PREPARE) Which preparation"""
+  preparation: MrPreparation = null
+
+  """(PREPARE, EXCITE, REFOCUS) The pulse's flip angle"""
+  flipAngle: Angle = null
+
+  """(EXCITE) True when the flip angle changed between excitations"""
+  variableFlipAngle: Boolean = null
+
+  """(EXCITE) The thickness excited: a slice, or a slab"""
+  thickness: Length = null
+
+  """(DIFFUSE) How long each gradient lobe lasted (delta)"""
+  gradientDuration: Duration = null
+
+  """(DIFFUSE) The time between the lobes' leading edges (big delta)"""
+  gradientSeparation: Duration = null
+
+  """(READ) The path through k-space"""
+  trajectory: MrTrajectory = null
+
+  """(READ) The readout bandwidth per pixel, e.g. '240 Hz'"""
+  pixelBandwidth: Frequency = null
+
+  """(READ) How many k-space lines were read per excitation"""
+  echoTrainLength: Int = null
+
+  """
+  (READ) Whether only part of k-space was read and the rest completed by symmetry
+  """
+  partialFourier: Boolean = null
+
+  """(READ) The part that was read, 0.5 to 1, e.g. 0.75 for 6/8"""
+  partialFourierFraction: Float = null
+
+  """(SPOIL) How it was done"""
+  spoiling: MrSpoiling = null
+}
+
+"""What a step of the pulse train does to the spins"""
+enum MrStepKind {
+  PREPARE
+  EXCITE
+  REFOCUS
+  DIFFUSE
+  READ
+  SPOIL
+}
+
+"""
+The path the readout took through k-space, as DICOM (0018,9032) names it
+"""
+enum MrTrajectory {
+  RECTILINEAR
+  RADIAL
+  SPIRAL
 }
 
 type Mutation {
