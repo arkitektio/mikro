@@ -1,0 +1,5 @@
+mutation ExportLineage($input: ExportLineageInput!) {
+  exportLineage(input: $input) {
+    ...LineageExport
+  }
+}

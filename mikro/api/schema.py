@@ -3750,6 +3750,14 @@ class EventRuleInput(BaseModel):
     after: datetime | None = None
     before: datetime | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ExportLineageInput(BaseModel):
+    """What to sign: the lineage of some roots"""
+    roots: tuple['LineageRootInput', ...] = Field(description='The nodes to export, with everything they were made from')
+    down: Annotated[int | None, GraphQLDefault('10')] = Field(default=None, description='How many hops of what was made from them to include')
+    'How many hops of what was made from them to include\nDefault: 10'
+    up: int | None = Field(default=None, description='Ancestors more than this many hops above a root go out as stubs: named by digest, not disclosed. Null discloses all')
+    model_config = ConfigDict(frozen=True, extra='forbid')
 ExportOfInput = Annotated[AnnotationCollectionExportOfInput | DatasetExportOfInput | MeshCollectionExportOfInput | TableDatasetExportOfInput, Field(discriminator='kind')]
 
 class FeatureConditionInput(BaseModel):
@@ -9508,6 +9516,74 @@ class TransformationPart(MikroFetchable, BaseModel):
         document = 'fragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
         name = 'TransformationPart'
         type = 'TransformationPart'
+
+class LineageExport(MikroFetchable, BaseModel):
+    """One signed export of lineage. Each names the export before it, so the organization's exports form a chain"""
+    typename: Literal['LineageExport'] = Field(alias='__typename', default='LineageExport', exclude=True)
+    id: ID
+    sequence: int
+    "Its place in the organization's exports, from 1"
+    digest: str
+    "The signed manifest's digest"
+    previous: str | None = Field(default=None)
+    'The digest of the export before it'
+    roots: tuple[ID, ...]
+    'The node keys it was asked for'
+    node_count: int = Field(alias='nodeCount')
+    'How many nodes it lists, stubs included'
+    keyid: str
+    'The instance key that signed it, by RFC 7638 thumbprint'
+    envelope: Any
+    'The DSSE envelope: the manifest as signed, and the signature'
+    keys: Any
+    "This instance's public key as a JWKS. A check against these proves the bundle is intact, not who made it: for that, compare `keyid` with the hub's published keys"
+    created_at: datetime = Field(alias='createdAt')
+    'When it was signed'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for LineageExport"""
+        document = 'fragment LineageExport on LineageExport {\n  id\n  sequence\n  digest\n  previous\n  roots\n  nodeCount\n  keyid\n  envelope\n  keys\n  createdAt\n  __typename\n}'
+        name = 'LineageExport'
+        type = 'LineageExport'
+
+class LineageManifestNodes(BaseModel):
+    """One node of a lineage manifest: what would be vouched for, and its digest"""
+    typename: Literal['LineageManifestNode'] = Field(alias='__typename', default='LineageManifestNode', exclude=True)
+    key: ID
+    'Its node key, `<kind>:<id>`'
+    kind: LineageNodeKind
+    'What it is'
+    name: str
+    'Its name: signed with an export, never part of the digest'
+    depth: int
+    'Hops from the nearest root: negative above it'
+    digest: str | None = Field(default=None)
+    'Its digest, over its statement. Null while a digest it rests on is owed, or its kind has no statement yet'
+    statement: Any | None = Field(default=None)
+    'What is hashed: its kind, fields, byte digests, parents by digest and task'
+    parents: tuple[ID, ...]
+    'The node keys it was made from'
+    problems: tuple[str, ...]
+    'Why it cannot be exported as it stands. Empty when it can'
+    model_config = ConfigDict(frozen=True)
+
+class LineageManifest(MikroFetchable, BaseModel):
+    """Every node an export of some roots would list, parents first. Nothing is signed or stored"""
+    typename: Literal['LineageManifest'] = Field(alias='__typename', default='LineageManifest', exclude=True)
+    roots: tuple[ID, ...]
+    'The node keys asked for'
+    exportable: bool
+    'Whether every node has a digest and no problem'
+    nodes: tuple[LineageManifestNodes, ...]
+    'The roots, everything above them and what was asked for below'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for LineageManifest"""
+        document = 'fragment LineageManifest on LineageManifest {\n  roots\n  exportable\n  nodes {\n    key\n    kind\n    name\n    depth\n    digest\n    statement\n    parents\n    problems\n    __typename\n  }\n  __typename\n}'
+        name = 'LineageManifest'
+        type = 'LineageManifest'
 
 class ColumnOptionJoinStepTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
     """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
@@ -15346,6 +15422,19 @@ class DeleteTransformationMutation(BaseModel):
         """Meta class for DeleteTransformation """
         document = 'mutation DeleteTransformation($input: DeleteTransformationInput!) {\n  deleteTransformation(input: $input)\n}'
 
+class ExportLineageMutation(BaseModel):
+    """No documentation found for this operation."""
+    export_lineage: LineageExport = Field(alias='exportLineage')
+    "Sign the lineage of some roots with this instance's key and log it: a manifest of every node by digest, in a DSSE envelope. Refused while any node's bytes are not hashed or a digest is not final. A signed claim that this instance recorded this, not a backup"
+
+    class Arguments(BaseModel):
+        """Arguments for ExportLineage """
+        input: ExportLineageInput
+
+    class Meta:
+        """Meta class for ExportLineage """
+        document = 'fragment LineageExport on LineageExport {\n  id\n  sequence\n  digest\n  previous\n  roots\n  nodeCount\n  keyid\n  envelope\n  keys\n  createdAt\n  __typename\n}\n\nmutation ExportLineage($input: ExportLineageInput!) {\n  exportLineage(input: $input) {\n    ...LineageExport\n    __typename\n  }\n}'
+
 class GetAnchorStatesQuery(BaseModel):
     """ The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state."""
     coordinate_anchors: tuple[AnchorState, ...] = Field(alias='coordinateAnchors')
@@ -19575,6 +19664,33 @@ class GetTransformationsQuery(BaseModel):
     class Meta:
         """Meta class for GetTransformations """
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nquery GetTransformations($filters: TransformationFilter, $pagination: OffsetPaginationInput) {\n  transformations(filters: $filters, pagination: $pagination) {\n    ...Transformation\n    __typename\n  }\n}'
+
+class LineageManifestQuery(BaseModel):
+    """ What an export of these roots would vouch for, and what keeps it from being exported."""
+    lineage_manifest: LineageManifest = Field(alias='lineageManifest')
+    'What an export of some roots would vouch for: every node below them for `down` hops and everything above them, each with its statement and digest, and why any of it cannot be exported yet (bytes not hashed, a digest not final). Nothing is signed or stored'
+
+    class Arguments(BaseModel):
+        """Arguments for LineageManifest """
+        roots: list[LineageRootInput]
+        down: int | None = Field(default=None)
+
+    class Meta:
+        """Meta class for LineageManifest """
+        document = 'fragment LineageManifest on LineageManifest {\n  roots\n  exportable\n  nodes {\n    key\n    kind\n    name\n    depth\n    digest\n    statement\n    parents\n    problems\n    __typename\n  }\n  __typename\n}\n\nquery LineageManifest($roots: [LineageRootInput!]!, $down: Int) {\n  lineageManifest(roots: $roots, down: $down) {\n    ...LineageManifest\n    __typename\n  }\n}'
+
+class LineageExportsQuery(BaseModel):
+    """No documentation found for this operation."""
+    lineage_exports: tuple[LineageExport, ...] = Field(alias='lineageExports')
+    "The organization's signed lineage exports, newest first"
+
+    class Arguments(BaseModel):
+        """Arguments for LineageExports """
+        pass
+
+    class Meta:
+        """Meta class for LineageExports """
+        document = 'fragment LineageExport on LineageExport {\n  id\n  sequence\n  digest\n  previous\n  roots\n  nodeCount\n  keyid\n  envelope\n  keys\n  createdAt\n  __typename\n}\n\nquery LineageExports {\n  lineageExports {\n    ...LineageExport\n    __typename\n  }\n}'
 
 class WatchFilesSubscriptionFiles(BaseModel):
     """No documentation"""
@@ -32077,6 +32193,54 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteTransformationMutation, variables, task=task).delete_transformation
 
+    async def aexport_lineage(self, roots: Iterable[LineageRootInput], down: int | UnsetType=UNSET, up: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> LineageExport:
+        """ExportLineage 
+
+Sign the lineage of some roots with this instance's key and log it: a manifest of every node by digest, in a DSSE envelope. Refused while any node's bytes are not hashed or a digest is not final. A signed claim that this instance recorded this, not a backup
+
+Args:
+    roots: The nodes to export, with everything they were made from
+    down: How many hops of what was made from them to include
+    up: Ancestors more than this many hops above a root go out as stubs: named by digest, not disclosed. Null discloses all
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    LineageExport
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['roots'] = roots
+        if down is not UNSET:
+            _input['down'] = down
+        if up is not UNSET:
+            _input['up'] = up
+        variables['input'] = _input
+        return (await self.aexecute(ExportLineageMutation, variables, task=task)).export_lineage
+
+    def export_lineage(self, roots: Iterable[LineageRootInput], down: int | UnsetType=UNSET, up: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> LineageExport:
+        """ExportLineage 
+
+Sign the lineage of some roots with this instance's key and log it: a manifest of every node by digest, in a DSSE envelope. Refused while any node's bytes are not hashed or a digest is not final. A signed claim that this instance recorded this, not a backup
+
+Args:
+    roots: The nodes to export, with everything they were made from
+    down: How many hops of what was made from them to include
+    up: Ancestors more than this many hops above a root go out as stubs: named by digest, not disclosed. Null discloses all
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    LineageExport
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['roots'] = roots
+        if down is not UNSET:
+            _input['down'] = down
+        if up is not UNSET:
+            _input['up'] = up
+        variables['input'] = _input
+        return self.execute(ExportLineageMutation, variables, task=task).export_lineage
+
     async def aget_anchor_states(self, filters: CoordinateAnchorFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AnchorState, ...]:
         """GetAnchorStates 
  The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state.
@@ -38621,6 +38785,70 @@ Returns:
             variables['pagination'] = pagination
         return self.execute(GetTransformationsQuery, variables, task=task).transformations
 
+    async def alineage_manifest(self, roots: list[LineageRootInput], down: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> LineageManifest:
+        """LineageManifest 
+ What an export of these roots would vouch for, and what keeps it from being exported.
+
+Args:
+    roots (list[LineageRootInput]): No description
+    down (int | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    LineageManifest
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['roots'] = roots
+        if down is not UNSET:
+            variables['down'] = down
+        return (await self.aexecute(LineageManifestQuery, variables, task=task)).lineage_manifest
+
+    def lineage_manifest(self, roots: list[LineageRootInput], down: int | None | UnsetType=UNSET, task: TaskLike | None=None) -> LineageManifest:
+        """LineageManifest 
+ What an export of these roots would vouch for, and what keeps it from being exported.
+
+Args:
+    roots (list[LineageRootInput]): No description
+    down (int | None, optional): No description. 
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    LineageManifest
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['roots'] = roots
+        if down is not UNSET:
+            variables['down'] = down
+        return self.execute(LineageManifestQuery, variables, task=task).lineage_manifest
+
+    async def alineage_exports(self, task: TaskLike | None=None) -> tuple[LineageExport, ...]:
+        """LineageExports 
+
+The organization's signed lineage exports, newest first
+
+Args:
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[LineageExport]
+"""
+        variables: dict[str, builtins.object] = {}
+        return (await self.aexecute(LineageExportsQuery, variables, task=task)).lineage_exports
+
+    def lineage_exports(self, task: TaskLike | None=None) -> tuple[LineageExport, ...]:
+        """LineageExports 
+
+The organization's signed lineage exports, newest first
+
+Args:
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[LineageExport]
+"""
+        variables: dict[str, builtins.object] = {}
+        return self.execute(LineageExportsQuery, variables, task=task).lineage_exports
+
     async def awatch_files(self, folder: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> AsyncIterator[WatchFilesSubscriptionFiles]:
         """WatchFiles 
 
@@ -38744,6 +38972,7 @@ EntityFilter.model_rebuild()
 EntityKindFilter.model_rebuild()
 EventFilter.model_rebuild()
 EventRuleInput.model_rebuild()
+ExportLineageInput.model_rebuild()
 FilterElementInput.model_rebuild()
 FixtureFilter.model_rebuild()
 GridFilter.model_rebuild()

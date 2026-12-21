@@ -2724,16 +2724,21 @@ type BigFileStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/b
   How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded
   """
   sizeBytes: ByteCount
-  originalFileName: String
-  contentType: String
 
   """
-  What the bytes are: the hex SHA-256 composite over parts cut at a size that follows from the file's size (`digestAlgorithm`). Two files with the same digest and size hold the same bytes. Null while it is owed
+  What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed
   """
   digest: String
 
-  """How `digest` was computed: `sha256-composite`"""
+  """How `digest` was computed: `sha256-composite` or `sha256-manifest`"""
   digestAlgorithm: String
+
+  """
+  When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change
+  """
+  digestFinalAt: DateTime
+  originalFileName: String
+  contentType: String
 
   """
   A fingerprint of the size and three windows of the file: what a client computes before uploading, to ask whether the file may already be stored. A candidate, not a proof
@@ -8618,6 +8623,20 @@ type EventVersion {
   parameters: JSON!
 }
 
+"""What to sign: the lineage of some roots"""
+input ExportLineageInput {
+  """The nodes to export, with everything they were made from"""
+  roots: [LineageRootInput!]!
+
+  """How many hops of what was made from them to include"""
+  down: Int! = 10
+
+  """
+  Ancestors more than this many hops above a root go out as stubs: named by digest, not disclosed. Null discloses all
+  """
+  up: Int = null
+}
+
 """
 The container this file was written from, as a discriminated union: `kind` selects which sort of container is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "ExportOfInput")` say which field each kind reads. Direction is always this file -> the data it was written from
 """
@@ -8730,6 +8749,19 @@ type FabriksStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/f
   How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded
   """
   sizeBytes: ByteCount
+
+  """
+  What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed
+  """
+  digest: String
+
+  """How `digest` was computed: `sha256-composite` or `sha256-manifest`"""
+  digestAlgorithm: String
+
+  """
+  When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change
+  """
+  digestFinalAt: DateTime
   specVersion: String
   grid: JSON
   encoding: JSON
@@ -11699,6 +11731,19 @@ type KonnektionStore @key(fields: "id", resolvable: true) @identified(by: "@mikr
   How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded
   """
   sizeBytes: ByteCount
+
+  """
+  What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed
+  """
+  digest: String
+
+  """How `digest` was computed: `sha256-composite` or `sha256-manifest`"""
+  digestAlgorithm: String
+
+  """
+  When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change
+  """
+  digestFinalAt: DateTime
   specVersion: String
   grid: JSON
   encoding: JSON
@@ -11793,6 +11838,19 @@ type KulisseStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/k
   How many bytes the model holds, measured when its upload was finished. Null while unfinished
   """
   sizeBytes: ByteCount
+
+  """
+  What the bytes are (`digestAlgorithm`): the SHA-256 composite over parts cut at a size that follows from its size. Not `ref`, which is the plain SHA-256. Null while it is owed
+  """
+  digest: String
+
+  """How `digest` was computed: `sha256-composite`"""
+  digestAlgorithm: String
+
+  """
+  When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change
+  """
+  digestFinalAt: DateTime
   originalFileName: String
 
   """
@@ -13148,6 +13206,42 @@ enum LineageEdgeKind {
 }
 
 """
+One signed export of lineage. Each names the export before it, so the organization's exports form a chain
+"""
+type LineageExport @key(fields: "id", resolvable: true) {
+  id: ID!
+
+  """Its place in the organization's exports, from 1"""
+  sequence: Int!
+
+  """The signed manifest's digest"""
+  digest: String!
+
+  """The digest of the export before it"""
+  previous: String
+
+  """The node keys it was asked for"""
+  roots: [ID!]!
+
+  """How many nodes it lists, stubs included"""
+  nodeCount: Int!
+
+  """The instance key that signed it, by RFC 7638 thumbprint"""
+  keyid: String!
+
+  """The DSSE envelope: the manifest as signed, and the signature"""
+  envelope: JSON!
+
+  """When it was signed"""
+  createdAt: DateTime!
+
+  """
+  This instance's public key as a JWKS. A check against these proves the bundle is intact, not who made it: for that, compare `keyid` with the hub's published keys
+  """
+  keys: JSON!
+}
+
+"""
 The provenance component around one piece of data: every container it was computed from or that was computed from it, transitively, and the derivation edges between them. The lineage counterpart of `coordinateGraph`, and the difference is which edges are *walked*: that one crosses every edge touching a space, so a registration pulls in everything else registered into the same world -- the neighbourhood, not the provenance. This crosses derivation edges only, in both directions, because asking a source what came out of it and asking a product what went into it are the same graph read from two ends
 """
 type LineageGraph {
@@ -13203,6 +13297,53 @@ type LineageLens {
   (array lens) What it narrows, one slice per narrowed axis in array order. Empty for the whole lens and any other kind
   """
   slices: [LineageSlice!]!
+}
+
+"""
+Every node an export of some roots would list, parents first. Nothing is signed or stored
+"""
+type LineageManifest {
+  """The node keys asked for"""
+  roots: [ID!]!
+
+  """The roots, everything above them and what was asked for below"""
+  nodes: [LineageManifestNode!]!
+
+  """Whether every node has a digest and no problem"""
+  exportable: Boolean!
+}
+
+"""
+One node of a lineage manifest: what would be vouched for, and its digest
+"""
+type LineageManifestNode {
+  """Its node key, `<kind>:<id>`"""
+  key: ID!
+
+  """What it is"""
+  kind: LineageNodeKind!
+
+  """Its name: signed with an export, never part of the digest"""
+  name: String!
+
+  """Hops from the nearest root: negative above it"""
+  depth: Int!
+
+  """
+  Its digest, over its statement. Null while a digest it rests on is owed, or its kind has no statement yet
+  """
+  digest: String
+
+  """
+  What is hashed: its kind, fields, byte digests, parents by digest and task
+  """
+  statement: JSON
+
+  """The node keys it was made from"""
+  parents: [ID!]!
+
+  """Why it cannot be exported as it stands. Empty when it can"""
+  problems: [String!]!
 }
 
 """One container or file in a lineage"""
@@ -13989,6 +14130,19 @@ type MediaStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/med
   How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded
   """
   sizeBytes: ByteCount
+
+  """
+  What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed
+  """
+  digest: String
+
+  """How `digest` was computed: `sha256-composite` or `sha256-manifest`"""
+  digestAlgorithm: String
+
+  """
+  When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change
+  """
+  digestFinalAt: DateTime
   originalFileName: String
   contentType: String
 
@@ -15165,6 +15319,11 @@ type Mutation {
 
   """Delete an existing annotation"""
   deleteAnnotation(input: DeleteAnnotationInput!): ID! @auth(required_scopes: ["mikro_annotate"], any_role_of: ["mikro_editor", "mikro_annotator"])
+
+  """
+  Sign the lineage of some roots with this instance's key and log it: a manifest of every node by digest, in a DSSE envelope. Refused while any node's bytes are not hashed or a digest is not final. A signed claim that this instance recorded this, not a backup
+  """
+  exportLineage(input: ExportLineageInput!): LineageExport! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
 
   """
   Delete everything made from one object -- derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset, transitively -- and keep the object. Every row is held to its own owner and delete guards before anything goes; one refusal deletes nothing. Answers the `<kind>:<id>` keys deleted; nothing made from it deletes nothing (`preflightDeleteDerived` lists what it takes)
@@ -17296,6 +17455,19 @@ type ParquetStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/p
   How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded
   """
   sizeBytes: ByteCount
+
+  """
+  What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed
+  """
+  digest: String
+
+  """How `digest` was computed: `sha256-composite` or `sha256-manifest`"""
+  digestAlgorithm: String
+
+  """
+  When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change
+  """
+  digestFinalAt: DateTime
   originalFileName: String
   contentType: String
 
@@ -19758,6 +19930,14 @@ type Query {
   derivedLineage(start: LineageRootInput!, steps: [LineageStepInput!] = null, depth: Int! = 8, limit: Int! = 300, fanout: Int! = 50, judgedShapes: Boolean! = false): Lineage! @auth(required_scopes: ["mikro_read"])
 
   """
+  What an export of some roots would vouch for: every node below them for `down` hops and everything above them, each with its statement and digest, and why any of it cannot be exported yet (bytes not hashed, a digest not final). Nothing is signed or stored
+  """
+  lineageManifest(roots: [LineageRootInput!]!, down: Int! = 10): LineageManifest! @auth(required_scopes: ["mikro_read"])
+
+  """The organization's signed lineage exports, newest first"""
+  lineageExports: [LineageExport!]! @auth(required_scopes: ["mikro_read"])
+
+  """
   The keys apps created derived data with, per app release, with the kinds and actions behind each: the vocabulary a filter's or a lineage step's `key` names. Computed from the data on every read
   """
   derivationKeys(app: String = null, release: String = null): [DerivationKeyUse!]! @auth(required_scopes: ["mikro_read"])
@@ -19977,7 +20157,7 @@ type Query {
   fileCandidates(size: ByteCount!, sample: String!): [File!]! @auth(required_scopes: ["mikro_read"])
 
   """
-  The sets of files of this organization holding the same bytes (the same `store.digest` and size), most redundant bytes first. Files whose digest is still owed are in none: `digest_bigfiles` records it
+  The sets of files of this organization holding the same bytes (the same `store.digest` and size), most redundant bytes first. Files whose digest is still owed are in none: `digest_stores` records it
   """
   fileDuplicateGroups(pagination: OffsetPaginationInput = null): [DuplicateFileGroup!]! @auth(required_scopes: ["mikro_read"])
 
@@ -23390,6 +23570,19 @@ type SparseStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/sp
   sizeBytes: ByteCount
 
   """
+  What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed
+  """
+  digest: String
+
+  """How `digest` was computed: `sha256-composite` or `sha256-manifest`"""
+  digestAlgorithm: String
+
+  """
+  When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change
+  """
+  digestFinalAt: DateTime
+
+  """
   The version of the `sporadik` block this store was accepted under. A spec selects how every byte in the prefix is read, so an unknown one is refused rather than guessed at
   """
   spec: String
@@ -26563,6 +26756,19 @@ type ZarrStore @key(fields: "id", resolvable: true) @identified(by: "@mikro/zarr
   How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded
   """
   sizeBytes: ByteCount
+
+  """
+  What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed
+  """
+  digest: String
+
+  """How `digest` was computed: `sha256-composite` or `sha256-manifest`"""
+  digestAlgorithm: String
+
+  """
+  When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change
+  """
+  digestFinalAt: DateTime
   shape: [Int!]!
 
   """
@@ -26608,7 +26814,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | LineageExport | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

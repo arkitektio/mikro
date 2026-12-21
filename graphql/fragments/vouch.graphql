@@ -1,0 +1,28 @@
+# One signed export of lineage: the DSSE envelope and the key it was signed with.
+fragment LineageExport on LineageExport {
+  id
+  sequence
+  digest
+  previous
+  roots
+  nodeCount
+  keyid
+  envelope
+  keys
+  createdAt
+}
+
+fragment LineageManifest on LineageManifest {
+  roots
+  exportable
+  nodes {
+    key
+    kind
+    name
+    depth
+    digest
+    statement
+    parents
+    problems
+  }
+}

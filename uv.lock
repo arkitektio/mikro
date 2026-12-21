@@ -267,7 +267,7 @@ wheels = [
 
 [[package]]
 name = "arkitekt-spec"
-version = "14.0.0"
+version = "14.12.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -277,9 +277,14 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f8/b0/6b0bd85a2aaf0b2aa86ad49189fe5a74edb662fdc1c64d09c85c0de7e001/arkitekt_spec-14.0.0.tar.gz", hash = "sha256:28a3baad6915b04155d0251654dd4d47077c8bfe9eccf26bbb87faec6a0e63a2", size = 407403, upload-time = "2026-11-25T13:00:29.458Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c1/f1/cd2f593da2c58dbc2a8ba3f2e4d2849070f5f9317df9eb3f82859c7c4762/arkitekt_spec-14.12.0.tar.gz", hash = "sha256:2043c0784addf47816829bb5223c77fe25b2732ae27ab22586fd1634faa6a020", size = 445165, upload-time = "2026-12-21T18:13:40.871Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/68/ee/120a601a586dc63de70e01d2ba7a74ae89dcef00bc299f07a946542d69c7/arkitekt_spec-14.0.0-py3-none-any.whl", hash = "sha256:deb1997065fcffa3c8a26ac167a6d7c93d99ddf356f788cc807fb2aea4851d0f", size = 467387, upload-time = "2026-11-25T13:00:28.396Z" },
+    { url = "https://files.pythonhosted.org/packages/32/58/1370324768b3e83ee1f988c5efc6b14bd03442f21849a5be426e23bc39f3/arkitekt_spec-14.12.0-py3-none-any.whl", hash = "sha256:5222ce806ff158750b51aa09785f53a6bf8c06a1d1dbfc98c2522315b20e4c3b", size = 508440, upload-time = "2026-12-21T18:13:39.487Z" },
+]
+
+[package.optional-dependencies]
+vouch = [
+    { name = "cryptography" },
 ]
 
 [[package]]
@@ -1376,7 +1381,7 @@ sdist = { url = "https://files.pythonhosted.org/packages/35/b9/23259780df3097b6b
 name = "mikro"
 source = { editable = "." }
 dependencies = [
-    { name = "arkitekt-spec" },
+    { name = "arkitekt-spec", extra = ["vouch"] },
     { name = "dask" },
     { name = "fakts" },
     { name = "kanne" },
@@ -1452,7 +1457,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "arkitekt-spec", specifier = ">=14" },
+    { name = "arkitekt-spec", extras = ["vouch"], specifier = ">=14.12" },
     { name = "dask", specifier = ">=2024.12.1" },
     { name = "duckdb", marker = "extra == 'complete'", specifier = ">=1.0" },
     { name = "duckdb", marker = "extra == 'table'", specifier = ">=1.0" },

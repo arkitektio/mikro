@@ -1,0 +1,12 @@
+# What an export of these roots would vouch for, and what keeps it from being exported.
+query LineageManifest($roots: [LineageRootInput!]!, $down: Int) {
+  lineageManifest(roots: $roots, down: $down) {
+    ...LineageManifest
+  }
+}
+
+query LineageExports {
+  lineageExports {
+    ...LineageExport
+  }
+}
