@@ -193,8 +193,14 @@ class AxisType(str, Enum):
     "An enumerating axis whose positions are the values a column holds -- a condition, a genotype, a cluster id. It has no unit and no metric, exactly as an INDEX axis has none: nothing scales or offsets it, and a BY_DIMENSION passes it through with an IDENTITY part. The positions are not stored: they are whatever the values are. Never on an array's grid; declared on a coordinate system that enumerates by value."
     __str__ = str.__str__
 
+class BarcodeSymbology(str, Enum):
+    """How a label's code is drawn: DATA_MATRIX (ECC 200, the smallest: tubes), QR"""
+    DATA_MATRIX = 'DATA_MATRIX'
+    QR = 'QR'
+    __str__ = str.__str__
+
 class BehaviourType(str, Enum):
-    """What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day), RELATES, STORABLE (how kept), ORDERABLE (a vendor's offer), QUANTIFIED (each one's starting amount, drawn from by uses), IDENTIFIABLE (a person: named by pseudonym)"""
+    """What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day), RELATES, STORABLE (how kept), ORDERABLE (a vendor's offer), QUANTIFIED (each one's starting amount, drawn from by uses), IDENTIFIABLE (a person: named by pseudonym), BARCODED (each carries a code on its label)"""
     FLUORESCES = 'FLUORESCES'
     STAINS = 'STAINS'
     BINDS = 'BINDS'
@@ -205,6 +211,7 @@ class BehaviourType(str, Enum):
     ORDERABLE = 'ORDERABLE'
     QUANTIFIED = 'QUANTIFIED'
     IDENTIFIABLE = 'IDENTIFIABLE'
+    BARCODED = 'BARCODED'
     __str__ = str.__str__
 
 class Blending(str, Enum):
@@ -673,6 +680,14 @@ class InstanceVerb(str, Enum):
     MARKS = 'MARKS'
     __str__ = str.__str__
 
+class InstrumentModality(str, Enum):
+    """What an instrument images or records with: OPTICAL is a light path (optikit states name it), MR, CT and RIG are component graphs (mr, ct and rig states name them)"""
+    OPTICAL = 'OPTICAL'
+    MR = 'MR'
+    CT = 'CT'
+    RIG = 'RIG'
+    __str__ = str.__str__
+
 class KindCategory(str, Enum):
     """What a kind's entities are: SPECIMEN (measured), STRUCTURE (found in a specimen), REAGENT (applied to one)"""
     SPECIMEN = 'SPECIMEN'
@@ -789,6 +804,24 @@ class MrAcquisitionKind(str, Enum):
     """Whether the data was encoded slice by slice (TWO_D) or as a volume (THREE_D)"""
     TWO_D = 'TWO_D'
     THREE_D = 'THREE_D'
+    __str__ = str.__str__
+
+class MrCoilType(str, Enum):
+    """How a coil is built, as DICOM's Receive (0018,9043) and Transmit Coil Type (0018,9051) name it"""
+    BODY = 'BODY'
+    VOLUME = 'VOLUME'
+    SURFACE = 'SURFACE'
+    MULTICOIL = 'MULTICOIL'
+    EXTREMITY = 'EXTREMITY'
+    __str__ = str.__str__
+
+class MrComponentKind(str, Enum):
+    """What a part of an MR scanner is"""
+    SCANNER = 'SCANNER'
+    MAGNET = 'MAGNET'
+    GRADIENT = 'GRADIENT'
+    COIL = 'COIL'
+    CUSTOM = 'CUSTOM'
     __str__ = str.__str__
 
 class MrNucleus(str, Enum):
@@ -1637,6 +1670,42 @@ class MirrorElementInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class MrCoilInput(BaseModel):
+    """The fields a COIL part reads. Published for codegen; the wire type is the flat MrComponentInput"""
+    kind: Literal['COIL'] = Field(default='COIL')
+    id: ID
+    label: str | None = None
+    manufacturer: str | None = None
+    model: str | None = None
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    coil_type: MrCoilType | None = Field(validation_alias=AliasChoices('coil_type', 'coilType'), serialization_alias='coilType', default=None)
+    transmits: bool | None = None
+    receives: bool | None = None
+    channels: int | None = None
+    nuclei: Annotated[tuple[MrNucleus, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrCustomComponentInput(BaseModel):
+    """The fields a CUSTOM part reads. Published for codegen; the wire type is the flat MrComponentInput"""
+    kind: Literal['CUSTOM'] = Field(default='CUSTOM')
+    id: ID
+    label: str | None = None
+    manufacturer: str | None = None
+    model: str | None = None
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    custom_kind: str = Field(validation_alias=AliasChoices('custom_kind', 'customKind'), serialization_alias='customKind')
+    description: str | None = None
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class MrDiffuseStepInput(BaseModel):
     """The fields a DIFFUSE step reads. Published for codegen; the wire type is the flat MrStepInput"""
     kind: Literal['DIFFUSE'] = Field(default='DIFFUSE')
@@ -1663,6 +1732,36 @@ class MrExciteStepInput(BaseModel):
     flip_angle: Angle | None = Field(validation_alias=AliasChoices('flip_angle', 'flipAngle'), serialization_alias='flipAngle', default=None)
     variable_flip_angle: bool | None = Field(validation_alias=AliasChoices('variable_flip_angle', 'variableFlipAngle'), serialization_alias='variableFlipAngle', default=None)
     thickness: Length | None = None
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrGradientInput(BaseModel):
+    """The fields a GRADIENT part reads. Published for codegen; the wire type is the flat MrComponentInput"""
+    kind: Literal['GRADIENT'] = Field(default='GRADIENT')
+    id: ID
+    label: str | None = None
+    manufacturer: str | None = None
+    model: str | None = None
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    max_amplitude: GenericQuantity | None = Field(validation_alias=AliasChoices('max_amplitude', 'maxAmplitude'), serialization_alias='maxAmplitude', default=None)
+    max_slew_rate: GenericQuantity | None = Field(validation_alias=AliasChoices('max_slew_rate', 'maxSlewRate'), serialization_alias='maxSlewRate', default=None)
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrMagnetInput(BaseModel):
+    """The fields a MAGNET part reads. Published for codegen; the wire type is the flat MrComponentInput"""
+    kind: Literal['MAGNET'] = Field(default='MAGNET')
+    id: ID
+    label: str | None = None
+    manufacturer: str | None = None
+    model: str | None = None
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+    field_strength: MagneticFluxDensity | None = Field(validation_alias=AliasChoices('field_strength', 'fieldStrength'), serialization_alias='fieldStrength', default=None)
+    bore: Length | None = None
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -1710,6 +1809,19 @@ class MrRefocusStepInput(BaseModel):
     inferred: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
     flip_angle: Angle | None = Field(validation_alias=AliasChoices('flip_angle', 'flipAngle'), serialization_alias='flipAngle', default=None)
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrScannerInput(BaseModel):
+    """The fields a SCANNER part reads. Published for codegen; the wire type is the flat MrComponentInput"""
+    kind: Literal['SCANNER'] = Field(default='SCANNER')
+    id: ID
+    label: str | None = None
+    manufacturer: str | None = None
+    model: str | None = None
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -2277,6 +2389,12 @@ class AxisInput(AxisInputTrait, BaseModel):
     description: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class BarcodedInput(BaseModel):
+    """How the code on each one's label is drawn"""
+    symbology: Annotated[BarcodeSymbology | None, GraphQLDefault('DATA_MATRIX')] = Field(default=None, description='DATA_MATRIX (the smallest: tubes) or QR')
+    'DATA_MATRIX (the smallest: tubes) or QR\nDefault: DATA_MATRIX'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class BehaviourInputFluoresces(BaseModel):
     """'fluoresces' variant of the @oneOf input 'BehaviourInput'"""
     fluoresces: 'FluorescesInput'
@@ -2326,7 +2444,12 @@ class BehaviourInputIdentifiable(BaseModel):
     """Each one is a person (a specimen kind, before its first entity): the server names it by this template"""
     identifiable: 'IdentifiableInput' = Field(description='Each one is a person (a specimen kind, before its first entity): the server names it by this template')
     model_config = ConfigDict(frozen=True, extra='forbid')
-BehaviourInput = BehaviourInputFluoresces | BehaviourInputStains | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputStorable | BehaviourInputOrderable | BehaviourInputEach | BehaviourInputIdentifiable
+
+class BehaviourInputBarcoded(BaseModel):
+    """Each one carries a code on its label: a new one gets its own, unless made with a `reference`"""
+    barcoded: BarcodedInput = Field(description='Each one carries a code on its label: a new one gets its own, unless made with a `reference`')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+BehaviourInput = BehaviourInputFluoresces | BehaviourInputStains | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputStorable | BehaviourInputOrderable | BehaviourInputEach | BehaviourInputIdentifiable | BehaviourInputBarcoded
 
 class BindSetupFrameInput(BaseModel):
     """Make a space a setup's own frame: its stage, its bore"""
@@ -2879,7 +3002,7 @@ class CreateEntityInput(BaseModel):
     kind_category: KindCategory | None = Field(validation_alias=AliasChoices('kind_category', 'kindCategory'), serialization_alias='kindCategory', default=None, description='What a kind new by `kindKey` is made as')
     part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='The one thing it is part of')
     frame: ID | None = Field(default=None, description='Its own coordinate system, if it has one')
-    reference: str | None = Field(default=None, description="Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's")
+    reference: str | None = Field(default=None, description="Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's. None, of a BARCODED kind: a code of its own")
     attributes: Any | None = Field(default=None, description="Its values of what its kind declares: `{genotype: 'KO'}`")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -4597,6 +4720,7 @@ class MoveInstanceMentionInput(BaseModel):
     entity: ID | None = Field(default=None, description='The thing it now is or is about; left out, the same')
     feature: str | None = Field(default=None, description='The feature of it; left out, the same')
     model_config = ConfigDict(frozen=True, extra='forbid')
+MrComponentInput = Annotated[MrCoilInput | MrCustomComponentInput | MrGradientInput | MrMagnetInput | MrScannerInput, Field(discriminator='kind')]
 
 class MrDiffusionInput(BaseModel):
     """The diffusion weighting of one volume"""
@@ -4609,6 +4733,15 @@ class MrEncodingAxisInput(BaseModel):
     axis: str = Field(description="A dataset axis name, e.g. 'y'")
     reversed: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrHardwareInput(BaseModel):
+    """An MR scanner in typed parts: what can act on the spins and what can hear them. Stored once by its content. Keep to the hardware's identity -- the coil used and the software version belong in the state, or every series makes a new instrument"""
+    components: tuple[MrComponentInput, ...]
+    connections: Annotated[tuple[DeviceConnectionInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    groups: Annotated[tuple[DeviceComponentGroupInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrPulseTrainInput(BaseModel):
@@ -4646,6 +4779,7 @@ class MrStateInput(BaseModel):
     devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
     instrument_graph: DeviceGraphInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
+    hardware: MrHardwareInput | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 MrStepInput = Annotated[MrDiffuseStepInput | MrExciteStepInput | MrPrepareStepInput | MrReadStepInput | MrRefocusStepInput | MrSpoilStepInput, Field(discriminator='kind')]
 
@@ -8237,144 +8371,6 @@ class GridLayerHeatmapGridLayer(GridLayerBase, BaseModel):
     heatmap_lens: Annotated[GridLayerHeatmapLensBaseAnnotationLens | GridLayerHeatmapLensBaseArrayLens | GridLayerHeatmapLensBaseFixtureLens | GridLayerHeatmapLensBaseMeshLens | GridLayerHeatmapLensBaseNetworkLens | GridLayerHeatmapLensBaseSparseLens | GridLayerHeatmapLensBaseTableLens, Field(discriminator='typename')] | GridLayerHeatmapLensBaseCatchAll = Field(alias='heatmapLens')
     'The array or sparse lens whose values are drawn'
 
-class InstrumentGraphElementsBase(BaseModel):
-    """Common interface for all optical elements"""
-    id: ID
-    "The element's id, authored and unique within its instrument"
-    label: str
-    'Element label'
-    kind: ElementKind
-    'Element kind'
-    manufacturer: str | None = Field(default=None)
-    model: str | None = Field(default=None)
-    serial_number: str | None = Field(default=None, alias='serialNumber')
-    part_key: str | None = Field(default=None, alias='partKey')
-    'The part it is, as its converter keyed it; `Instrument.parts` holds the parts'
-    asset: str | None = Field(default=None)
-    'What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are'
-    model_config = ConfigDict(frozen=True)
-
-class InstrumentGraphElementsBaseApertureElement(InstrumentGraphElementsBase, BaseModel):
-    """A stop: a hole of some diameter. A pinhole with no confocal claim attached"""
-    typename: Literal['ApertureElement'] = Field(alias='__typename', default='ApertureElement', exclude=True)
-
-class InstrumentGraphElementsBaseBeamSplitterElement(InstrumentGraphElementsBase, BaseModel):
-    """Beam splitter"""
-    typename: Literal['BeamSplitterElement'] = Field(alias='__typename', default='BeamSplitterElement', exclude=True)
-
-class InstrumentGraphElementsBaseCCDElement(InstrumentGraphElementsBase, BaseModel):
-    """Detector"""
-    typename: Literal['CCDElement'] = Field(alias='__typename', default='CCDElement', exclude=True)
-
-class InstrumentGraphElementsBaseCustomElement(InstrumentGraphElementsBase, BaseModel):
-    """An element no other kind fits, named by what it is"""
-    typename: Literal['CustomElement'] = Field(alias='__typename', default='CustomElement', exclude=True)
-
-class InstrumentGraphElementsBaseDetectorElement(InstrumentGraphElementsBase, BaseModel):
-    """Detector"""
-    typename: Literal['DetectorElement'] = Field(alias='__typename', default='DetectorElement', exclude=True)
-
-class InstrumentGraphElementsBaseFilterElement(InstrumentGraphElementsBase, BaseModel):
-    """A filter"""
-    typename: Literal['FilterElement'] = Field(alias='__typename', default='FilterElement', exclude=True)
-
-class InstrumentGraphElementsBaseLampElement(InstrumentGraphElementsBase, BaseModel):
-    """Light source"""
-    typename: Literal['LampElement'] = Field(alias='__typename', default='LampElement', exclude=True)
-
-class InstrumentGraphElementsBaseLaserElement(InstrumentGraphElementsBase, BaseModel):
-    """Light source"""
-    typename: Literal['LaserElement'] = Field(alias='__typename', default='LaserElement', exclude=True)
-
-class InstrumentGraphElementsBaseLensElement(InstrumentGraphElementsBase, BaseModel):
-    """A lens"""
-    typename: Literal['LensElement'] = Field(alias='__typename', default='LensElement', exclude=True)
-
-class InstrumentGraphElementsBaseMirrorElement(InstrumentGraphElementsBase, BaseModel):
-    """Mirror"""
-    typename: Literal['MirrorElement'] = Field(alias='__typename', default='MirrorElement', exclude=True)
-
-class InstrumentGraphElementsBaseObjectiveElement(InstrumentGraphElementsBase, BaseModel):
-    """Microscope objective"""
-    typename: Literal['ObjectiveElement'] = Field(alias='__typename', default='ObjectiveElement', exclude=True)
-
-class InstrumentGraphElementsBaseOtherElement(InstrumentGraphElementsBase, BaseModel):
-    """An element no kind names"""
-    typename: Literal['OtherElement'] = Field(alias='__typename', default='OtherElement', exclude=True)
-
-class InstrumentGraphElementsBaseOtherSourceElement(InstrumentGraphElementsBase, BaseModel):
-    """Light source"""
-    typename: Literal['OtherSourceElement'] = Field(alias='__typename', default='OtherSourceElement', exclude=True)
-
-class InstrumentGraphElementsBasePinholeElement(InstrumentGraphElementsBase, BaseModel):
-    """Pinhole"""
-    typename: Literal['PinholeElement'] = Field(alias='__typename', default='PinholeElement', exclude=True)
-
-class InstrumentGraphElementsBasePolarizerElement(InstrumentGraphElementsBase, BaseModel):
-    """A polarization filter, at an angle"""
-    typename: Literal['PolarizerElement'] = Field(alias='__typename', default='PolarizerElement', exclude=True)
-
-class InstrumentGraphElementsBaseSampleElement(InstrumentGraphElementsBase, BaseModel):
-    """The sample"""
-    typename: Literal['SampleElement'] = Field(alias='__typename', default='SampleElement', exclude=True)
-
-class InstrumentGraphElementsBaseShutterElement(InstrumentGraphElementsBase, BaseModel):
-    """A blocker: open or closed. An AOTF or EOM used purely as a gate is one of these"""
-    typename: Literal['ShutterElement'] = Field(alias='__typename', default='ShutterElement', exclude=True)
-
-class InstrumentGraphElementsBaseWaveplateElement(InstrumentGraphElementsBase, BaseModel):
-    """A retarder: a fraction of a wave, at an angle"""
-    typename: Literal['WaveplateElement'] = Field(alias='__typename', default='WaveplateElement', exclude=True)
-
-class InstrumentGraphElementsBaseCatchAll(InstrumentGraphElementsBase, BaseModel):
-    """Catch all class for InstrumentGraphElementsBase"""
-    typename: str = Field(alias='__typename', exclude=True)
-
-class InstrumentGraphEdges(BaseModel):
-    """Directed edge connecting two ports"""
-    typename: Literal['LightEdge'] = Field(alias='__typename', default='LightEdge', exclude=True)
-    id: ID
-    source_element_id: ID = Field(alias='sourceElementId')
-    source_port_id: ID = Field(alias='sourcePortId')
-    target_element_id: ID = Field(alias='targetElementId')
-    target_port_id: ID = Field(alias='targetPortId')
-    model_config = ConfigDict(frozen=True)
-
-class InstrumentGraphGroups(BaseModel):
-    """Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider"""
-    typename: Literal['ElementGroup'] = Field(alias='__typename', default='ElementGroup', exclude=True)
-    name: str
-    elements: tuple[ID, ...]
-    model_config = ConfigDict(frozen=True)
-
-class InstrumentGraph(BaseModel):
-    """Optical elements and the edges between their ports: a whole instrument, or the part of it a state engaged"""
-    typename: Literal['LightpathGraph'] = Field(alias='__typename', default='LightpathGraph', exclude=True)
-    elements: tuple[Annotated[InstrumentGraphElementsBaseApertureElement | InstrumentGraphElementsBaseBeamSplitterElement | InstrumentGraphElementsBaseCCDElement | InstrumentGraphElementsBaseCustomElement | InstrumentGraphElementsBaseDetectorElement | InstrumentGraphElementsBaseFilterElement | InstrumentGraphElementsBaseLampElement | InstrumentGraphElementsBaseLaserElement | InstrumentGraphElementsBaseLensElement | InstrumentGraphElementsBaseMirrorElement | InstrumentGraphElementsBaseObjectiveElement | InstrumentGraphElementsBaseOtherElement | InstrumentGraphElementsBaseOtherSourceElement | InstrumentGraphElementsBasePinholeElement | InstrumentGraphElementsBasePolarizerElement | InstrumentGraphElementsBaseSampleElement | InstrumentGraphElementsBaseShutterElement | InstrumentGraphElementsBaseWaveplateElement, Field(discriminator='typename')] | InstrumentGraphElementsBaseCatchAll, ...]
-    edges: tuple[InstrumentGraphEdges, ...]
-    groups: tuple[InstrumentGraphGroups, ...]
-    model_config = ConfigDict(frozen=True)
-
-class Instrument(MikroFetchable, BaseModel):
-    """An instrument, stored once by content. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, RIG: a scanner's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set"""
-    typename: Literal['Instrument'] = Field(alias='__typename', default='Instrument', exclude=True)
-    id: ID
-    ref: str
-    '`sha256:` of its canonical JSON: the same hardware always gets the same ref'
-    name: str | None = Field(default=None)
-    'What the facility calls it (`updateInstrument`). Not part of its content'
-    created_at: datetime = Field(alias='createdAt')
-    'When it was first stored'
-    graph: InstrumentGraph
-    'Its light path: elements, edges and groups. Empty unless OPTICAL'
-    model_config = ConfigDict(frozen=True)
-
-    class Meta:
-        """Meta class for Instrument"""
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
-        name = 'Instrument'
-        type = 'Instrument'
-
 class PartStandsFor(BaseModel):
     """One piece of hardware -- a lens type, one detector, a laser, a microscope stand -- by the key the converter that saw it gave it (`leica:article:11506353`, `leica:serial:1L0030`). The same key in any instrument is the same part; parts found to be one are merged, keys and instruments untouched"""
     typename: Literal['Part'] = Field(alias='__typename', default='Part', exclude=True)
@@ -8410,6 +8406,88 @@ class Part(MikroFetchable, BaseModel):
         document = 'fragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}'
         name = 'Part'
         type = 'Part'
+
+class MrHardwareComponentsSettings(BaseModel):
+    """One named device setting, exactly one value slot filled"""
+    typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
+    name: str
+    quantity: GenericQuantity | None = Field(default=None)
+    number: float | None = Field(default=None)
+    text: str | None = Field(default=None)
+    flag: bool | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class MrHardwareComponentsBase(BaseModel):
+    """One part of an MR scanner"""
+    id: ID
+    'Its id in the instrument'
+    kind: MrComponentKind
+    'What it is'
+    label: str | None = Field(default=None)
+    'A display label'
+    manufacturer: str | None = Field(default=None)
+    'Its maker'
+    model: str | None = Field(default=None)
+    "The maker's model name"
+    serial_number: str | None = Field(default=None, alias='serialNumber')
+    'Its serial number'
+    model_config = ConfigDict(frozen=True)
+
+class MrHardwareComponentsBaseMrCoil(MrHardwareComponentsBase, BaseModel):
+    """A coil that transmits, receives or both"""
+    typename: Literal['MrCoil'] = Field(alias='__typename', default='MrCoil', exclude=True)
+    coil_type: MrCoilType | None = Field(default=None, alias='coilType')
+    transmits: bool | None = Field(default=None)
+    receives: bool | None = Field(default=None)
+    channels: int | None = Field(default=None)
+    nuclei: tuple[MrNucleus, ...]
+
+class MrHardwareComponentsBaseMrCustomComponent(MrHardwareComponentsBase, BaseModel):
+    """A part no other kind fits. It may have done any step"""
+    typename: Literal['MrCustomComponent'] = Field(alias='__typename', default='MrCustomComponent', exclude=True)
+    custom_kind: str = Field(alias='customKind')
+    description: str | None = Field(default=None)
+    settings: tuple[MrHardwareComponentsSettings, ...]
+
+class MrHardwareComponentsBaseMrGradient(MrHardwareComponentsBase, BaseModel):
+    """The gradient system"""
+    typename: Literal['MrGradient'] = Field(alias='__typename', default='MrGradient', exclude=True)
+    max_amplitude: GenericQuantity | None = Field(default=None, alias='maxAmplitude')
+    max_slew_rate: GenericQuantity | None = Field(default=None, alias='maxSlewRate')
+
+class MrHardwareComponentsBaseMrMagnet(MrHardwareComponentsBase, BaseModel):
+    """The static field"""
+    typename: Literal['MrMagnet'] = Field(alias='__typename', default='MrMagnet', exclude=True)
+    field_strength: MagneticFluxDensity | None = Field(default=None, alias='fieldStrength')
+    bore: Length | None = Field(default=None)
+
+class MrHardwareComponentsBaseMrScanner(MrHardwareComponentsBase, BaseModel):
+    """The system as its maker sells it: where the maker, model and serial number of a header belong"""
+    typename: Literal['MrScanner'] = Field(alias='__typename', default='MrScanner', exclude=True)
+
+class MrHardwareComponentsBaseCatchAll(MrHardwareComponentsBase, BaseModel):
+    """Catch all class for MrHardwareComponentsBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class MrHardwareGroups(BaseModel):
+    """Components of which at most one is engaged at a time"""
+    typename: Literal['DeviceComponentGroup'] = Field(alias='__typename', default='DeviceComponentGroup', exclude=True)
+    name: str
+    components: tuple[ID, ...]
+    model_config = ConfigDict(frozen=True)
+
+class MrHardware(MikroFetchable, BaseModel):
+    """An MR scanner in typed parts, their wiring and groups"""
+    typename: Literal['MrHardware'] = Field(alias='__typename', default='MrHardware', exclude=True)
+    components: tuple[Annotated[MrHardwareComponentsBaseMrCoil | MrHardwareComponentsBaseMrCustomComponent | MrHardwareComponentsBaseMrGradient | MrHardwareComponentsBaseMrMagnet | MrHardwareComponentsBaseMrScanner, Field(discriminator='typename')] | MrHardwareComponentsBaseCatchAll, ...]
+    groups: tuple[MrHardwareGroups, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for MrHardware"""
+        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}'
+        name = 'MrHardware'
+        type = 'MrHardware'
 
 class LayerScene(SceneTrait, BaseModel):
     """A composition that shows **where**: every screen axis is an axis of its world -- a place, with a time or space axis -- and each layer is placed there by the graph's edges, so refining a registration moves what is drawn. Values are drawn as appearance: an image's intensity as colour, a table's `area` as the colour or size of its points. The counterpart of a chart, which shows *how much*: there values are drawn as position. The same table lens may be drawn both ways -- nuclei at their `(y, x)` on the image here, at `(area, volume)` in a VALUES chart. If rotating the view makes sense, it is a scene. The scene carries no units of its own -- they are per-axis, on the axes of its world system"""
@@ -10664,6 +10742,148 @@ class EntityGraph(MikroFetchable, BaseModel):
         document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  entity\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  more {\n    kind\n    count\n    __typename\n  }\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  protocol {\n    id\n    name\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}'
         name = 'EntityGraph'
         type = 'EntityGraph'
+
+class InstrumentGraphElementsBase(BaseModel):
+    """Common interface for all optical elements"""
+    id: ID
+    "The element's id, authored and unique within its instrument"
+    label: str
+    'Element label'
+    kind: ElementKind
+    'Element kind'
+    manufacturer: str | None = Field(default=None)
+    model: str | None = Field(default=None)
+    serial_number: str | None = Field(default=None, alias='serialNumber')
+    part_key: str | None = Field(default=None, alias='partKey')
+    'The part it is, as its converter keyed it; `Instrument.parts` holds the parts'
+    asset: str | None = Field(default=None)
+    'What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are'
+    model_config = ConfigDict(frozen=True)
+
+class InstrumentGraphElementsBaseApertureElement(InstrumentGraphElementsBase, BaseModel):
+    """A stop: a hole of some diameter. A pinhole with no confocal claim attached"""
+    typename: Literal['ApertureElement'] = Field(alias='__typename', default='ApertureElement', exclude=True)
+
+class InstrumentGraphElementsBaseBeamSplitterElement(InstrumentGraphElementsBase, BaseModel):
+    """Beam splitter"""
+    typename: Literal['BeamSplitterElement'] = Field(alias='__typename', default='BeamSplitterElement', exclude=True)
+
+class InstrumentGraphElementsBaseCCDElement(InstrumentGraphElementsBase, BaseModel):
+    """Detector"""
+    typename: Literal['CCDElement'] = Field(alias='__typename', default='CCDElement', exclude=True)
+
+class InstrumentGraphElementsBaseCustomElement(InstrumentGraphElementsBase, BaseModel):
+    """An element no other kind fits, named by what it is"""
+    typename: Literal['CustomElement'] = Field(alias='__typename', default='CustomElement', exclude=True)
+
+class InstrumentGraphElementsBaseDetectorElement(InstrumentGraphElementsBase, BaseModel):
+    """Detector"""
+    typename: Literal['DetectorElement'] = Field(alias='__typename', default='DetectorElement', exclude=True)
+
+class InstrumentGraphElementsBaseFilterElement(InstrumentGraphElementsBase, BaseModel):
+    """A filter"""
+    typename: Literal['FilterElement'] = Field(alias='__typename', default='FilterElement', exclude=True)
+
+class InstrumentGraphElementsBaseLampElement(InstrumentGraphElementsBase, BaseModel):
+    """Light source"""
+    typename: Literal['LampElement'] = Field(alias='__typename', default='LampElement', exclude=True)
+
+class InstrumentGraphElementsBaseLaserElement(InstrumentGraphElementsBase, BaseModel):
+    """Light source"""
+    typename: Literal['LaserElement'] = Field(alias='__typename', default='LaserElement', exclude=True)
+
+class InstrumentGraphElementsBaseLensElement(InstrumentGraphElementsBase, BaseModel):
+    """A lens"""
+    typename: Literal['LensElement'] = Field(alias='__typename', default='LensElement', exclude=True)
+
+class InstrumentGraphElementsBaseMirrorElement(InstrumentGraphElementsBase, BaseModel):
+    """Mirror"""
+    typename: Literal['MirrorElement'] = Field(alias='__typename', default='MirrorElement', exclude=True)
+
+class InstrumentGraphElementsBaseObjectiveElement(InstrumentGraphElementsBase, BaseModel):
+    """Microscope objective"""
+    typename: Literal['ObjectiveElement'] = Field(alias='__typename', default='ObjectiveElement', exclude=True)
+
+class InstrumentGraphElementsBaseOtherElement(InstrumentGraphElementsBase, BaseModel):
+    """An element no kind names"""
+    typename: Literal['OtherElement'] = Field(alias='__typename', default='OtherElement', exclude=True)
+
+class InstrumentGraphElementsBaseOtherSourceElement(InstrumentGraphElementsBase, BaseModel):
+    """Light source"""
+    typename: Literal['OtherSourceElement'] = Field(alias='__typename', default='OtherSourceElement', exclude=True)
+
+class InstrumentGraphElementsBasePinholeElement(InstrumentGraphElementsBase, BaseModel):
+    """Pinhole"""
+    typename: Literal['PinholeElement'] = Field(alias='__typename', default='PinholeElement', exclude=True)
+
+class InstrumentGraphElementsBasePolarizerElement(InstrumentGraphElementsBase, BaseModel):
+    """A polarization filter, at an angle"""
+    typename: Literal['PolarizerElement'] = Field(alias='__typename', default='PolarizerElement', exclude=True)
+
+class InstrumentGraphElementsBaseSampleElement(InstrumentGraphElementsBase, BaseModel):
+    """The sample"""
+    typename: Literal['SampleElement'] = Field(alias='__typename', default='SampleElement', exclude=True)
+
+class InstrumentGraphElementsBaseShutterElement(InstrumentGraphElementsBase, BaseModel):
+    """A blocker: open or closed. An AOTF or EOM used purely as a gate is one of these"""
+    typename: Literal['ShutterElement'] = Field(alias='__typename', default='ShutterElement', exclude=True)
+
+class InstrumentGraphElementsBaseWaveplateElement(InstrumentGraphElementsBase, BaseModel):
+    """A retarder: a fraction of a wave, at an angle"""
+    typename: Literal['WaveplateElement'] = Field(alias='__typename', default='WaveplateElement', exclude=True)
+
+class InstrumentGraphElementsBaseCatchAll(InstrumentGraphElementsBase, BaseModel):
+    """Catch all class for InstrumentGraphElementsBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class InstrumentGraphEdges(BaseModel):
+    """Directed edge connecting two ports"""
+    typename: Literal['LightEdge'] = Field(alias='__typename', default='LightEdge', exclude=True)
+    id: ID
+    source_element_id: ID = Field(alias='sourceElementId')
+    source_port_id: ID = Field(alias='sourcePortId')
+    target_element_id: ID = Field(alias='targetElementId')
+    target_port_id: ID = Field(alias='targetPortId')
+    model_config = ConfigDict(frozen=True)
+
+class InstrumentGraphGroups(BaseModel):
+    """Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider"""
+    typename: Literal['ElementGroup'] = Field(alias='__typename', default='ElementGroup', exclude=True)
+    name: str
+    elements: tuple[ID, ...]
+    model_config = ConfigDict(frozen=True)
+
+class InstrumentGraph(BaseModel):
+    """Optical elements and the edges between their ports: a whole instrument, or the part of it a state engaged"""
+    typename: Literal['LightpathGraph'] = Field(alias='__typename', default='LightpathGraph', exclude=True)
+    elements: tuple[Annotated[InstrumentGraphElementsBaseApertureElement | InstrumentGraphElementsBaseBeamSplitterElement | InstrumentGraphElementsBaseCCDElement | InstrumentGraphElementsBaseCustomElement | InstrumentGraphElementsBaseDetectorElement | InstrumentGraphElementsBaseFilterElement | InstrumentGraphElementsBaseLampElement | InstrumentGraphElementsBaseLaserElement | InstrumentGraphElementsBaseLensElement | InstrumentGraphElementsBaseMirrorElement | InstrumentGraphElementsBaseObjectiveElement | InstrumentGraphElementsBaseOtherElement | InstrumentGraphElementsBaseOtherSourceElement | InstrumentGraphElementsBasePinholeElement | InstrumentGraphElementsBasePolarizerElement | InstrumentGraphElementsBaseSampleElement | InstrumentGraphElementsBaseShutterElement | InstrumentGraphElementsBaseWaveplateElement, Field(discriminator='typename')] | InstrumentGraphElementsBaseCatchAll, ...]
+    edges: tuple[InstrumentGraphEdges, ...]
+    groups: tuple[InstrumentGraphGroups, ...]
+    model_config = ConfigDict(frozen=True)
+
+class Instrument(MikroFetchable, BaseModel):
+    """An instrument, stored once by content. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, RIG: a scanner's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set"""
+    typename: Literal['Instrument'] = Field(alias='__typename', default='Instrument', exclude=True)
+    id: ID
+    ref: str
+    '`sha256:` of its canonical JSON: the same hardware always gets the same ref'
+    name: str | None = Field(default=None)
+    'What the facility calls it (`updateInstrument`). Not part of its content'
+    modality: InstrumentModality
+    'OPTICAL (a light path, `graph`), or MR, CT, RIG (components, `deviceGraph`)'
+    created_at: datetime = Field(alias='createdAt')
+    'When it was first stored'
+    mr_hardware: MrHardware | None = Field(default=None, alias='mrHardware')
+    '(MR) Its typed parts: scanner, magnet, gradients, coils. Null when it was stored in free-form parts, which `deviceGraph` holds'
+    graph: InstrumentGraph
+    'Its light path: elements, edges and groups. Empty unless OPTICAL'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Instrument"""
+        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'Instrument'
+        type = 'Instrument'
 
 class TableLensTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
     """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
@@ -14418,7 +14638,20 @@ class EnsureInstrumentMutation(BaseModel):
 
     class Meta:
         """Meta class for EnsureInstrument """
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureInstrument($input: InstrumentInput!) {\n  ensureInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureInstrument($input: InstrumentInput!) {\n  ensureInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+
+class EnsureMrInstrumentMutation(BaseModel):
+    """No documentation found for this operation."""
+    ensure_mr_instrument: Instrument = Field(alias='ensureMrInstrument')
+    "Store an MR scanner in typed parts -- magnet, gradients, coils, or CUSTOM -- by its content: the existing one when the same hardware was stored before. Name it from an mr state by its `ref`, and its parts from the pulse train's steps"
+
+    class Arguments(BaseModel):
+        """Arguments for EnsureMrInstrument """
+        input: MrHardwareInput
+
+    class Meta:
+        """Meta class for EnsureMrInstrument """
+        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureMrInstrument($input: MrHardwareInput!) {\n  ensureMrInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class UpdateInstrumentMutation(BaseModel):
     """ A label only: the ref and optics stay."""
@@ -14431,7 +14664,7 @@ class UpdateInstrumentMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateInstrument """
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateInstrument($input: UpdateInstrumentInput!) {\n  updateInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateInstrument($input: UpdateInstrumentInput!) {\n  updateInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class MergePartsMutation(BaseModel):
     """No documentation found for this operation."""
@@ -18471,7 +18704,7 @@ class GetInstrumentQuery(BaseModel):
 
     class Meta:
         """Meta class for GetInstrument """
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetInstrument($id: ID!) {\n  instrument(id: $id) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetInstrument($id: ID!) {\n  instrument(id: $id) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class SearchInstrumentsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -18485,7 +18718,7 @@ class SearchInstrumentsQuery(BaseModel):
 
     class Meta:
         """Meta class for SearchInstruments """
-        document = 'fragment Instrument on Instrument {\n  id\n  ref\n  name\n  createdAt\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery SearchInstruments($search: String, $pagination: OffsetPaginationInput) {\n  instruments(filters: { search: $search }, pagination: $pagination) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery SearchInstruments($search: String, $pagination: OffsetPaginationInput) {\n  instruments(filters: { search: $search }, pagination: $pagination) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class GetPartQuery(BaseModel):
     """No documentation found for this operation."""
@@ -23492,7 +23725,7 @@ Args:
     kind_category: What a kind new by `kindKey` is made as
     part_of: The one thing it is part of
     frame: Its own coordinate system, if it has one
-    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
+    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's. None, of a BARCODED kind: a code of its own
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -23532,7 +23765,7 @@ Args:
     kind_category: What a kind new by `kindKey` is made as
     part_of: The one thing it is part of
     frame: Its own coordinate system, if it has one
-    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
+    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's. None, of a BARCODED kind: a code of its own
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -24963,7 +25196,7 @@ Args:
     kind_category: What a kind new by `kindKey` is made as
     part_of: The one thing it is part of
     frame: Its own coordinate system, if it has one
-    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
+    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's. None, of a BARCODED kind: a code of its own
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -25002,7 +25235,7 @@ Args:
     kind_category: What a kind new by `kindKey` is made as
     part_of: The one thing it is part of
     frame: Its own coordinate system, if it has one
-    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's
+    reference: Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's. None, of a BARCODED kind: a code of its own
     attributes: Its values of what its kind declares: `{genotype: 'KO'}`
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
@@ -27485,6 +27718,54 @@ Returns:
             _input['groups'] = groups
         variables['input'] = _input
         return self.execute(EnsureInstrumentMutation, variables, task=task).ensure_instrument
+
+    async def aensure_mr_instrument(self, components: Iterable[MrComponentInput], connections: Iterable[DeviceConnectionInput] | UnsetType=UNSET, groups: Iterable[DeviceComponentGroupInput] | UnsetType=UNSET, task: TaskLike | None=None) -> Instrument:
+        """EnsureMrInstrument 
+
+Store an MR scanner in typed parts -- magnet, gradients, coils, or CUSTOM -- by its content: the existing one when the same hardware was stored before. Name it from an mr state by its `ref`, and its parts from the pulse train's steps
+
+Args:
+    components: One part of an MR scanner, as a discriminated union: `kind` selects a member, and only that member's fields are read -- any other supplied field is rejected. CUSTOM takes a part no kind fits, with free settings. The member inputs annotated `@unionElementOf(union: "MrComponentInput")` say which fields each kind reads (required) (list) (required)
+    connections: A wire between two components, e.g. headstage to amplifier channel 1 (required) (list) (required)
+    groups: Components of which at most one is engaged at a time (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Instrument
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['components'] = components
+        if connections is not UNSET:
+            _input['connections'] = connections
+        if groups is not UNSET:
+            _input['groups'] = groups
+        variables['input'] = _input
+        return (await self.aexecute(EnsureMrInstrumentMutation, variables, task=task)).ensure_mr_instrument
+
+    def ensure_mr_instrument(self, components: Iterable[MrComponentInput], connections: Iterable[DeviceConnectionInput] | UnsetType=UNSET, groups: Iterable[DeviceComponentGroupInput] | UnsetType=UNSET, task: TaskLike | None=None) -> Instrument:
+        """EnsureMrInstrument 
+
+Store an MR scanner in typed parts -- magnet, gradients, coils, or CUSTOM -- by its content: the existing one when the same hardware was stored before. Name it from an mr state by its `ref`, and its parts from the pulse train's steps
+
+Args:
+    components: One part of an MR scanner, as a discriminated union: `kind` selects a member, and only that member's fields are read -- any other supplied field is rejected. CUSTOM takes a part no kind fits, with free settings. The member inputs annotated `@unionElementOf(union: "MrComponentInput")` say which fields each kind reads (required) (list) (required)
+    connections: A wire between two components, e.g. headstage to amplifier channel 1 (required) (list) (required)
+    groups: Components of which at most one is engaged at a time (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Instrument
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['components'] = components
+        if connections is not UNSET:
+            _input['connections'] = connections
+        if groups is not UNSET:
+            _input['groups'] = groups
+        variables['input'] = _input
+        return self.execute(EnsureMrInstrumentMutation, variables, task=task).ensure_mr_instrument
 
     async def aupdate_instrument(self, id: IDCoercible, name: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Instrument:
         """UpdateInstrument 
@@ -39614,6 +39895,7 @@ MeshCollectionDerivedFromInput.model_rebuild()
 MeshCollectionFilter.model_rebuild()
 MeshObjectDerivedFromInput.model_rebuild()
 MirrorElementInput.model_rebuild()
+MrCustomComponentInput.model_rebuild()
 MrPulseTrainInput.model_rebuild()
 NetworkCollectionFilter.model_rebuild()
 ObjectiveElementInput.model_rebuild()

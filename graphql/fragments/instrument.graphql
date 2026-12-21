@@ -4,7 +4,11 @@ fragment Instrument on Instrument {
   id
   ref
   name
+  modality
   createdAt
+  mrHardware {
+    ...MrHardware
+  }
   graph {
     elements {
       id
@@ -43,5 +47,48 @@ fragment Part on Part {
   standsFor {
     id
     key
+  }
+}
+
+# An MR scanner in typed parts. A pulse train's steps name them by id.
+fragment MrHardware on MrHardware {
+  components {
+    __typename
+    id
+    kind
+    label
+    manufacturer
+    model
+    serialNumber
+    ... on MrMagnet {
+      fieldStrength
+      bore
+    }
+    ... on MrGradient {
+      maxAmplitude
+      maxSlewRate
+    }
+    ... on MrCoil {
+      coilType
+      transmits
+      receives
+      channels
+      nuclei
+    }
+    ... on MrCustomComponent {
+      customKind
+      description
+      settings {
+        name
+        quantity
+        number
+        text
+        flag
+      }
+    }
+  }
+  groups {
+    name
+    components
   }
 }
