@@ -766,6 +766,9 @@ class LineageNodeKind(str, Enum):
     ANNOTATION = 'ANNOTATION'
     ENTITY = 'ENTITY'
     ENTITY_KIND = 'ENTITY_KIND'
+    LEVEL = 'LEVEL'
+    ANCHOR = 'ANCHOR'
+    INSTRUMENT = 'INSTRUMENT'
     __str__ = str.__str__
 
 class MeshShading(str, Enum):

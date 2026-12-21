@@ -13584,6 +13584,9 @@ enum LineageNodeKind {
   ANNOTATION
   ENTITY
   ENTITY_KIND
+  LEVEL
+  ANCHOR
+  INSTRUMENT
 }
 
 """A lineage node, named"""
