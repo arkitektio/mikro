@@ -4453,6 +4453,17 @@ input CommentOrder {
   createdAt: Ordering = null
 }
 
+"""A signed bundle to take in, and the bytes uploaded for it"""
+input CommitImportInput {
+  """The bundle's DSSE envelope (its `lineage.dsse.json`)"""
+  envelope: JSON!
+
+  """
+  The stores holding the bytes of the nodes to make. A node whose bytes are not supplied is skipped
+  """
+  stores: [ImportStoreInput!]! = []
+}
+
 """
 A discrete coordinate an annotation is pinned to, e.g. a timepoint or a channel
 """
@@ -11021,6 +11032,14 @@ type ImageLayer implements Layer @key(fields: "id", resolvable: true) {
   levelPaths: [LevelPlacement!]!
 }
 
+"""What an import did with one node of a bundle"""
+enum ImportOutcome {
+  CREATED
+  HELD
+  STUB
+  SKIPPED
+}
+
 """
 A bundle checked against the organization's trusted hubs. Nothing is imported
 """
@@ -11069,11 +11088,49 @@ type ImportPlanEntry {
   held: [ID!]!
 }
 
+"""What an import made of a bundle, node by node"""
+type ImportReport {
+  """The bundle, as recorded"""
+  bundle: LineageImport!
+
+  """Every node it lists, in the bundle's order"""
+  entries: [ImportedEntry!]!
+}
+
 """What an import would do with one node of a bundle"""
 enum ImportState {
   HELD
   NEW
   STUB
+}
+
+"""Bytes uploaded for a bundle: which store holds which payload"""
+input ImportStoreInput {
+  """A byte digest a node of the bundle names (`<algorithm>:<hex>`)"""
+  payload: String!
+
+  """The store uploaded for it. Its own digest must be this one"""
+  store: ID!
+}
+
+"""One node of a bundle, after an import"""
+type ImportedEntry {
+  """Its digest, as signed"""
+  digest: String!
+
+  """
+  CREATED: made here from the bytes supplied. HELD: a local node already had its bytes. STUB: named, not disclosed. SKIPPED: not made, `reason` says why
+  """
+  outcome: ImportOutcome!
+
+  """(CREATED, HELD) The local node key"""
+  node: ID
+
+  """The name its exporter gave it"""
+  name: String
+
+  """(SKIPPED) Why it was not made"""
+  reason: String
 }
 
 """The subjects one group of a project sorted in"""
@@ -13317,6 +13374,28 @@ type LineageGraph {
 }
 
 """
+One signed bundle taken in: the envelope as it came, and whose key signed it
+"""
+type LineageImport @key(fields: "id", resolvable: true) {
+  id: ID!
+
+  """The signed manifest's digest"""
+  digest: String!
+
+  """The trusted hub whose key signed it. Null once it is no longer trusted"""
+  hub: TrustedHub
+
+  """The signing key, by thumbprint"""
+  keyid: String!
+
+  """The DSSE envelope, as it came"""
+  envelope: JSON!
+
+  """When it was taken in"""
+  createdAt: DateTime!
+}
+
+"""
 One role the lenses of a JUDGED_ON edge played, and for how many shapes. A role is its app's word, so two apps' are two entries
 """
 type LineageJudgedRole {
@@ -15382,6 +15461,11 @@ type Mutation {
 
   """Stop believing a hub"""
   untrustHub(id: ID!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_admin"])
+
+  """
+  Take in a signed bundle: check it against the trusted hubs, then make each node this organization does not hold from the stores uploaded for it, attached to what it was made from. A node already held by its bytes is attached to, never made twice. A node made must come out with the digest that was signed, or nothing is imported. For now only single-level array datasets are made; the rest is reported as skipped
+  """
+  commitImport(input: CommitImportInput!): ImportReport! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_curator"])
 
   """
   Sign the lineage of some roots with this instance's key and log it: a manifest of every node by digest, in a DSSE envelope. Refused while any node's bytes are not hashed or a digest is not final. A signed claim that this instance recorded this, not a backup
@@ -26918,7 +27002,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | LineageExport | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | TrustedHub | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | LineageExport | LineageImport | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | TrustedHub | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

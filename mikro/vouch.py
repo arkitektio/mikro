@@ -4,7 +4,10 @@
     checked = mikro.vouch.verify("analysis.lineage.zip", trusted=hub_keys)
     plan = client.plan_import(envelope=mikro.vouch.envelope_of("analysis.lineage.zip"))
 
-A bundle holds the claims, not the data: every node by digest, signed once.
+    report = client.commit_import(envelope=..., stores=[ImportStoreInput(payload=..., store=...)])
+
+A bundle holds the claims, not the data: every node by digest, signed once. ``commit_import``
+makes what is NEW from stores you uploaded: a store counts only if its bytes hash to the payload.
 """
 
 import dataclasses

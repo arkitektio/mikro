@@ -13,3 +13,9 @@ mutation TrustHub($input: TrustHubInput!) {
 mutation UntrustHub($id: ID!) {
   untrustHub(id: $id)
 }
+
+mutation CommitImport($input: CommitImportInput!) {
+  commitImport(input: $input) {
+    ...ImportReport
+  }
+}

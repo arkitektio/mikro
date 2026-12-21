@@ -53,3 +53,20 @@ fragment ImportPlan on ImportPlan {
     held
   }
 }
+
+# What an import made of a bundle, node by node.
+fragment ImportReport on ImportReport {
+  bundle {
+    id
+    digest
+    keyid
+    createdAt
+  }
+  entries {
+    digest
+    outcome
+    node
+    name
+    reason
+  }
+}

@@ -652,6 +652,14 @@ class IdentificationKind(str, Enum):
     "A table whose rows this axis' positions are -- the relation `Column.references` carries, said of the axis. Authors no edge and touches no coordinate system: a table is already in record-land, where the relation is a foreign key rather than a map between spaces. It is what lets a FIELD edge land beside it, because an axis identified this way is one the edge is not expected to supply. Valid on an INDEX axis only: a SPACE or TIME coordinate's values are positions, and a position in nanometres and a row id are different things."
     __str__ = str.__str__
 
+class ImportOutcome(str, Enum):
+    """What an import did with one node of a bundle"""
+    CREATED = 'CREATED'
+    HELD = 'HELD'
+    STUB = 'STUB'
+    SKIPPED = 'SKIPPED'
+    __str__ = str.__str__
+
 class ImportState(str, Enum):
     """What an import would do with one node of a bundle"""
     HELD = 'HELD'
@@ -2375,6 +2383,13 @@ class ColumnSummaryInput(BaseModel):
     distinct_count: int | None = Field(validation_alias=AliasChoices('distinct_count', 'distinctCount'), serialization_alias='distinctCount', default=None, description='How many distinct values the column holds')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CommitImportInput(BaseModel):
+    """A signed bundle to take in, and the bytes uploaded for it"""
+    envelope: Any = Field(description="The bundle's DSSE envelope (its `lineage.dsse.json`)")
+    stores: Annotated[tuple['ImportStoreInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='The stores holding the bytes of the nodes to make. A node whose bytes are not supplied is skipped')
+    'The stores holding the bytes of the nodes to make. A node whose bytes are not supplied is skipped\nDefault: []'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class CoordinateAnchorFilter(BaseModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -3954,6 +3969,12 @@ class IdentitySearchInput(BaseModel):
     """Find people by who they are: a custodian's search, logged"""
     name: str | None = Field(default=None, description='Every word must be a whole word of the stored name')
     identifier: 'PersonIdentifierInput | None' = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ImportStoreInput(BaseModel):
+    """Bytes uploaded for a bundle: which store holds which payload"""
+    payload: str = Field(description='A byte digest a node of the bundle names (`<algorithm>:<hex>`)')
+    store: ID = Field(description='The store uploaded for it. Its own digest must be this one')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class InGroupInput(BaseModel):
@@ -9618,6 +9639,48 @@ class TrustedHub(MikroFetchable, BaseModel):
         document = 'fragment TrustedHub on TrustedHub {\n  id\n  hub\n  name\n  keys\n  createdAt\n  __typename\n}'
         name = 'TrustedHub'
         type = 'TrustedHub'
+
+class ImportReportBundle(BaseModel):
+    """One signed bundle taken in: the envelope as it came, and whose key signed it"""
+    typename: Literal['LineageImport'] = Field(alias='__typename', default='LineageImport', exclude=True)
+    id: ID
+    digest: str
+    "The signed manifest's digest"
+    keyid: str
+    'The signing key, by thumbprint'
+    created_at: datetime = Field(alias='createdAt')
+    'When it was taken in'
+    model_config = ConfigDict(frozen=True)
+
+class ImportReportEntries(BaseModel):
+    """One node of a bundle, after an import"""
+    typename: Literal['ImportedEntry'] = Field(alias='__typename', default='ImportedEntry', exclude=True)
+    digest: str
+    'Its digest, as signed'
+    outcome: ImportOutcome
+    'CREATED: made here from the bytes supplied. HELD: a local node already had its bytes. STUB: named, not disclosed. SKIPPED: not made, `reason` says why'
+    node: ID | None = Field(default=None)
+    '(CREATED, HELD) The local node key'
+    name: str | None = Field(default=None)
+    'The name its exporter gave it'
+    reason: str | None = Field(default=None)
+    '(SKIPPED) Why it was not made'
+    model_config = ConfigDict(frozen=True)
+
+class ImportReport(MikroFetchable, BaseModel):
+    """What an import made of a bundle, node by node"""
+    typename: Literal['ImportReport'] = Field(alias='__typename', default='ImportReport', exclude=True)
+    bundle: ImportReportBundle
+    'The bundle, as recorded'
+    entries: tuple[ImportReportEntries, ...]
+    "Every node it lists, in the bundle's order"
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ImportReport"""
+        document = 'fragment ImportReport on ImportReport {\n  bundle {\n    id\n    digest\n    keyid\n    createdAt\n    __typename\n  }\n  entries {\n    digest\n    outcome\n    node\n    name\n    reason\n    __typename\n  }\n  __typename\n}'
+        name = 'ImportReport'
+        type = 'ImportReport'
 
 class ColumnOptionJoinStepTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
     """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
@@ -15534,6 +15597,19 @@ class UntrustHubMutation(BaseModel):
     class Meta:
         """Meta class for UntrustHub """
         document = 'mutation UntrustHub($id: ID!) {\n  untrustHub(id: $id)\n}'
+
+class CommitImportMutation(BaseModel):
+    """No documentation found for this operation."""
+    commit_import: ImportReport = Field(alias='commitImport')
+    'Take in a signed bundle: check it against the trusted hubs, then make each node this organization does not hold from the stores uploaded for it, attached to what it was made from. A node already held by its bytes is attached to, never made twice. A node made must come out with the digest that was signed, or nothing is imported. For now only single-level array datasets are made; the rest is reported as skipped'
+
+    class Arguments(BaseModel):
+        """Arguments for CommitImport """
+        input: CommitImportInput
+
+    class Meta:
+        """Meta class for CommitImport """
+        document = 'fragment ImportReport on ImportReport {\n  bundle {\n    id\n    digest\n    keyid\n    createdAt\n    __typename\n  }\n  entries {\n    digest\n    outcome\n    node\n    name\n    reason\n    __typename\n  }\n  __typename\n}\n\nmutation CommitImport($input: CommitImportInput!) {\n  commitImport(input: $input) {\n    ...ImportReport\n    __typename\n  }\n}'
 
 class GetAnchorStatesQuery(BaseModel):
     """ The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state."""
@@ -32443,6 +32519,48 @@ Returns:
         variables['id'] = id
         return self.execute(UntrustHubMutation, variables, task=task).untrust_hub
 
+    async def acommit_import(self, envelope: Any, stores: Iterable[ImportStoreInput] | UnsetType=UNSET, task: TaskLike | None=None) -> ImportReport:
+        """CommitImport 
+
+Take in a signed bundle: check it against the trusted hubs, then make each node this organization does not hold from the stores uploaded for it, attached to what it was made from. A node already held by its bytes is attached to, never made twice. A node made must come out with the digest that was signed, or nothing is imported. For now only single-level array datasets are made; the rest is reported as skipped
+
+Args:
+    envelope: The bundle's DSSE envelope (its `lineage.dsse.json`)
+    stores: The stores holding the bytes of the nodes to make. A node whose bytes are not supplied is skipped
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ImportReport
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['envelope'] = envelope
+        if stores is not UNSET:
+            _input['stores'] = stores
+        variables['input'] = _input
+        return (await self.aexecute(CommitImportMutation, variables, task=task)).commit_import
+
+    def commit_import(self, envelope: Any, stores: Iterable[ImportStoreInput] | UnsetType=UNSET, task: TaskLike | None=None) -> ImportReport:
+        """CommitImport 
+
+Take in a signed bundle: check it against the trusted hubs, then make each node this organization does not hold from the stores uploaded for it, attached to what it was made from. A node already held by its bytes is attached to, never made twice. A node made must come out with the digest that was signed, or nothing is imported. For now only single-level array datasets are made; the rest is reported as skipped
+
+Args:
+    envelope: The bundle's DSSE envelope (its `lineage.dsse.json`)
+    stores: The stores holding the bytes of the nodes to make. A node whose bytes are not supplied is skipped
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ImportReport
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['envelope'] = envelope
+        if stores is not UNSET:
+            _input['stores'] = stores
+        variables['input'] = _input
+        return self.execute(CommitImportMutation, variables, task=task).commit_import
+
     async def aget_anchor_states(self, filters: CoordinateAnchorFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AnchorState, ...]:
         """GetAnchorStates 
  The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state.
@@ -39174,6 +39292,7 @@ ChartLayerFilter.model_rebuild()
 ClassMentionFilter.model_rebuild()
 ColumnColorByInput.model_rebuild()
 ColumnInput.model_rebuild()
+CommitImportInput.model_rebuild()
 CoordinateAnchorFilter.model_rebuild()
 CoordinateAnchorInput.model_rebuild()
 CoordinateSystemDerivedFromInput.model_rebuild()
