@@ -26,3 +26,30 @@ fragment LineageManifest on LineageManifest {
     problems
   }
 }
+
+fragment TrustedHub on TrustedHub {
+  id
+  hub
+  name
+  keys
+  createdAt
+}
+
+# A bundle checked against the organization's trusted hubs: what is held here already.
+fragment ImportPlan on ImportPlan {
+  hub {
+    ...TrustedHub
+  }
+  service
+  organization
+  signer
+  createdAt
+  digest
+  entries {
+    digest
+    state
+    kind
+    name
+    held
+  }
+}

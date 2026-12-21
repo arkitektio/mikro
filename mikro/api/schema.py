@@ -652,6 +652,13 @@ class IdentificationKind(str, Enum):
     "A table whose rows this axis' positions are -- the relation `Column.references` carries, said of the axis. Authors no edge and touches no coordinate system: a table is already in record-land, where the relation is a foreign key rather than a map between spaces. It is what lets a FIELD edge land beside it, because an axis identified this way is one the edge is not expected to supply. Valid on an INDEX axis only: a SPACE or TIME coordinate's values are positions, and a position in nanometres and a row id are different things."
     __str__ = str.__str__
 
+class ImportState(str, Enum):
+    """What an import would do with one node of a bundle"""
+    HELD = 'HELD'
+    NEW = 'NEW'
+    STUB = 'STUB'
+    __str__ = str.__str__
+
 class InstanceVerb(str, Enum):
     """What an instance mention says about its entity: MEASURES (acquired data of a SPECIMEN, in a measurement), MARKS (where a thing is)"""
     MEASURES = 'MEASURES'
@@ -5460,6 +5467,13 @@ class TransformationFilter(BaseModel):
     output: ID | None = Field(default=None, description='Filter by the coordinate system this transformation maps to')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class TrustHubInput(BaseModel):
+    """A hub to believe: its id and its keys, as its coord publishes them"""
+    hub: str = Field(description="The hub's id, as its exports name it")
+    name: str = Field(description='What to call it')
+    keys: Any = Field(description='Its keys as a JWKS (`{keys: [...]}`), fetched from the hub itself, not from a bundle')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class UnarchiveProjectInput(BaseModel):
     """Unarchive a project: writable and listed again"""
     id: ID
@@ -9585,6 +9599,26 @@ class LineageManifest(MikroFetchable, BaseModel):
         name = 'LineageManifest'
         type = 'LineageManifest'
 
+class TrustedHub(MikroFetchable, BaseModel):
+    """A hub whose instances this organization believes, with the keys an admin pinned for it"""
+    typename: Literal['TrustedHub'] = Field(alias='__typename', default='TrustedHub', exclude=True)
+    id: ID
+    hub: str
+    "The hub's id, as its exports name it"
+    name: str
+    'What the organization calls it'
+    keys: Any
+    'Its keys, as a JWKS'
+    created_at: datetime = Field(alias='createdAt')
+    'When it was pinned'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for TrustedHub"""
+        document = 'fragment TrustedHub on TrustedHub {\n  id\n  hub\n  name\n  keys\n  createdAt\n  __typename\n}'
+        name = 'TrustedHub'
+        type = 'TrustedHub'
+
 class ColumnOptionJoinStepTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
     """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
@@ -10697,6 +10731,46 @@ class SparseArray(MikroFetchable, BaseModel):
         document = 'fragment SparseStore on SparseStore {\n  id\n  key\n  bucket\n  path\n  spec\n  shape\n  layouts {\n    path\n    encoding\n    encodingVersion\n    indexedAxis\n    indexOrder\n    nnz\n    dtype\n    chunks\n    rangeReadable\n    __typename\n  }\n  __typename\n}\n\nfragment SparseArray on SparseArray {\n  id\n  indexedAxis\n  indexedAxisName\n  path\n  store {\n    ...SparseStore\n    __typename\n  }\n  __typename\n}'
         name = 'SparseArray'
         type = 'SparseArray'
+
+class ImportPlanEntries(BaseModel):
+    """One node of a bundle, against what is held here"""
+    typename: Literal['ImportPlanEntry'] = Field(alias='__typename', default='ImportPlanEntry', exclude=True)
+    digest: str
+    'Its digest'
+    state: ImportState
+    'HELD: a local node has exactly its bytes. NEW: none does. STUB: the bundle names it without disclosing it'
+    kind: LineageNodeKind | None = Field(default=None)
+    'What it is, unless a stub or a kind unknown here'
+    name: str | None = Field(default=None)
+    'The name its exporter gave it'
+    held: tuple[ID, ...]
+    '(HELD) The local node keys holding its bytes: where what was made from it would attach'
+    model_config = ConfigDict(frozen=True)
+
+class ImportPlan(MikroFetchable, BaseModel):
+    """A bundle checked against the organization's trusted hubs. Nothing is imported"""
+    typename: Literal['ImportPlan'] = Field(alias='__typename', default='ImportPlan', exclude=True)
+    hub: TrustedHub
+    'The trusted hub whose key signed it'
+    service: str
+    'The service instance that signed it'
+    organization: str | None = Field(default=None)
+    'The organization it was exported for'
+    signer: str
+    'The signing key, by thumbprint'
+    created_at: str = Field(alias='createdAt')
+    'When it says it was signed'
+    digest: str
+    "The manifest's digest"
+    entries: tuple[ImportPlanEntries, ...]
+    'Every node it lists, parents first'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for ImportPlan"""
+        document = 'fragment TrustedHub on TrustedHub {\n  id\n  hub\n  name\n  keys\n  createdAt\n  __typename\n}\n\nfragment ImportPlan on ImportPlan {\n  hub {\n    ...TrustedHub\n    __typename\n  }\n  service\n  organization\n  signer\n  createdAt\n  digest\n  entries {\n    digest\n    state\n    kind\n    name\n    held\n    __typename\n  }\n  __typename\n}'
+        name = 'ImportPlan'
+        type = 'ImportPlan'
 
 class ColorByOptionTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
     """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
@@ -15435,6 +15509,32 @@ class ExportLineageMutation(BaseModel):
         """Meta class for ExportLineage """
         document = 'fragment LineageExport on LineageExport {\n  id\n  sequence\n  digest\n  previous\n  roots\n  nodeCount\n  keyid\n  envelope\n  keys\n  createdAt\n  __typename\n}\n\nmutation ExportLineage($input: ExportLineageInput!) {\n  exportLineage(input: $input) {\n    ...LineageExport\n    __typename\n  }\n}'
 
+class TrustHubMutation(BaseModel):
+    """No documentation found for this operation."""
+    trust_hub: TrustedHub = Field(alias='trustHub')
+    "Believe a hub: pin the keys its instances sign lineage with, replacing those pinned before. Get them from the hub itself; a bundle's own keys prove nothing"
+
+    class Arguments(BaseModel):
+        """Arguments for TrustHub """
+        input: TrustHubInput
+
+    class Meta:
+        """Meta class for TrustHub """
+        document = 'fragment TrustedHub on TrustedHub {\n  id\n  hub\n  name\n  keys\n  createdAt\n  __typename\n}\n\nmutation TrustHub($input: TrustHubInput!) {\n  trustHub(input: $input) {\n    ...TrustedHub\n    __typename\n  }\n}'
+
+class UntrustHubMutation(BaseModel):
+    """No documentation found for this operation."""
+    untrust_hub: ID = Field(alias='untrustHub')
+    'Stop believing a hub'
+
+    class Arguments(BaseModel):
+        """Arguments for UntrustHub """
+        id: ID
+
+    class Meta:
+        """Meta class for UntrustHub """
+        document = 'mutation UntrustHub($id: ID!) {\n  untrustHub(id: $id)\n}'
+
 class GetAnchorStatesQuery(BaseModel):
     """ The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state."""
     coordinate_anchors: tuple[AnchorState, ...] = Field(alias='coordinateAnchors')
@@ -19691,6 +19791,32 @@ class LineageExportsQuery(BaseModel):
     class Meta:
         """Meta class for LineageExports """
         document = 'fragment LineageExport on LineageExport {\n  id\n  sequence\n  digest\n  previous\n  roots\n  nodeCount\n  keyid\n  envelope\n  keys\n  createdAt\n  __typename\n}\n\nquery LineageExports {\n  lineageExports {\n    ...LineageExport\n    __typename\n  }\n}'
+
+class TrustedHubsQuery(BaseModel):
+    """No documentation found for this operation."""
+    trusted_hubs: tuple[TrustedHub, ...] = Field(alias='trustedHubs')
+    'The hubs whose signed lineage this organization believes'
+
+    class Arguments(BaseModel):
+        """Arguments for TrustedHubs """
+        pass
+
+    class Meta:
+        """Meta class for TrustedHubs """
+        document = 'fragment TrustedHub on TrustedHub {\n  id\n  hub\n  name\n  keys\n  createdAt\n  __typename\n}\n\nquery TrustedHubs {\n  trustedHubs {\n    ...TrustedHub\n    __typename\n  }\n}'
+
+class PlanImportQuery(BaseModel):
+    """No documentation found for this operation."""
+    plan_import: ImportPlan = Field(alias='planImport')
+    "Check a signed lineage envelope against the organization's trusted hubs and say, node by node, what is held here already (by the digest of its bytes, never by name), what is new and what is only named. Refused unless a pinned key of the hub it speaks for signed it. Nothing is imported"
+
+    class Arguments(BaseModel):
+        """Arguments for PlanImport """
+        envelope: Any
+
+    class Meta:
+        """Meta class for PlanImport """
+        document = 'fragment TrustedHub on TrustedHub {\n  id\n  hub\n  name\n  keys\n  createdAt\n  __typename\n}\n\nfragment ImportPlan on ImportPlan {\n  hub {\n    ...TrustedHub\n    __typename\n  }\n  service\n  organization\n  signer\n  createdAt\n  digest\n  entries {\n    digest\n    state\n    kind\n    name\n    held\n    __typename\n  }\n  __typename\n}\n\nquery PlanImport($envelope: JSON!) {\n  planImport(envelope: $envelope) {\n    ...ImportPlan\n    __typename\n  }\n}'
 
 class WatchFilesSubscriptionFiles(BaseModel):
     """No documentation"""
@@ -32241,6 +32367,82 @@ Returns:
         variables['input'] = _input
         return self.execute(ExportLineageMutation, variables, task=task).export_lineage
 
+    async def atrust_hub(self, hub: str, name: str, keys: Any, task: TaskLike | None=None) -> TrustedHub:
+        """TrustHub 
+
+Believe a hub: pin the keys its instances sign lineage with, replacing those pinned before. Get them from the hub itself; a bundle's own keys prove nothing
+
+Args:
+    hub: The hub's id, as its exports name it
+    name: What to call it
+    keys: Its keys as a JWKS (`{keys: [...]}`), fetched from the hub itself, not from a bundle
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    TrustedHub
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['hub'] = hub
+        _input['name'] = name
+        _input['keys'] = keys
+        variables['input'] = _input
+        return (await self.aexecute(TrustHubMutation, variables, task=task)).trust_hub
+
+    def trust_hub(self, hub: str, name: str, keys: Any, task: TaskLike | None=None) -> TrustedHub:
+        """TrustHub 
+
+Believe a hub: pin the keys its instances sign lineage with, replacing those pinned before. Get them from the hub itself; a bundle's own keys prove nothing
+
+Args:
+    hub: The hub's id, as its exports name it
+    name: What to call it
+    keys: Its keys as a JWKS (`{keys: [...]}`), fetched from the hub itself, not from a bundle
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    TrustedHub
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['hub'] = hub
+        _input['name'] = name
+        _input['keys'] = keys
+        variables['input'] = _input
+        return self.execute(TrustHubMutation, variables, task=task).trust_hub
+
+    async def auntrust_hub(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """UntrustHub 
+
+Stop believing a hub
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(UntrustHubMutation, variables, task=task)).untrust_hub
+
+    def untrust_hub(self, id: IDCoercible, task: TaskLike | None=None) -> ID:
+        """UntrustHub 
+
+Stop believing a hub
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ID
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(UntrustHubMutation, variables, task=task).untrust_hub
+
     async def aget_anchor_states(self, filters: CoordinateAnchorFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AnchorState, ...]:
         """GetAnchorStates 
  The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state.
@@ -38848,6 +39050,66 @@ Returns:
 """
         variables: dict[str, builtins.object] = {}
         return self.execute(LineageExportsQuery, variables, task=task).lineage_exports
+
+    async def atrusted_hubs(self, task: TaskLike | None=None) -> tuple[TrustedHub, ...]:
+        """TrustedHubs 
+
+The hubs whose signed lineage this organization believes
+
+Args:
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[TrustedHub]
+"""
+        variables: dict[str, builtins.object] = {}
+        return (await self.aexecute(TrustedHubsQuery, variables, task=task)).trusted_hubs
+
+    def trusted_hubs(self, task: TaskLike | None=None) -> tuple[TrustedHub, ...]:
+        """TrustedHubs 
+
+The hubs whose signed lineage this organization believes
+
+Args:
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    list[TrustedHub]
+"""
+        variables: dict[str, builtins.object] = {}
+        return self.execute(TrustedHubsQuery, variables, task=task).trusted_hubs
+
+    async def aplan_import(self, envelope: Any, task: TaskLike | None=None) -> ImportPlan:
+        """PlanImport 
+
+Check a signed lineage envelope against the organization's trusted hubs and say, node by node, what is held here already (by the digest of its bytes, never by name), what is new and what is only named. Refused unless a pinned key of the hub it speaks for signed it. Nothing is imported
+
+Args:
+    envelope (Any): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ImportPlan
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['envelope'] = envelope
+        return (await self.aexecute(PlanImportQuery, variables, task=task)).plan_import
+
+    def plan_import(self, envelope: Any, task: TaskLike | None=None) -> ImportPlan:
+        """PlanImport 
+
+Check a signed lineage envelope against the organization's trusted hubs and say, node by node, what is held here already (by the digest of its bytes, never by name), what is new and what is only named. Refused unless a pinned key of the hub it speaks for signed it. Nothing is imported
+
+Args:
+    envelope (Any): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ImportPlan
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['envelope'] = envelope
+        return self.execute(PlanImportQuery, variables, task=task).plan_import
 
     async def awatch_files(self, folder: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> AsyncIterator[WatchFilesSubscriptionFiles]:
         """WatchFiles 

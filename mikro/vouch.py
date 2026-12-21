@@ -2,6 +2,7 @@
 
     bundle = mikro.vouch.save(client.export_lineage(roots=[...]), "analysis.lineage.zip")
     checked = mikro.vouch.verify("analysis.lineage.zip", trusted=hub_keys)
+    plan = client.plan_import(envelope=mikro.vouch.envelope_of("analysis.lineage.zip"))
 
 A bundle holds the claims, not the data: every node by digest, signed once.
 """
@@ -52,3 +53,9 @@ def verify(path: str | Path, trusted: Mapping[str, Any] | None = None) -> Checke
     keys = vouch.ed25519_verifiers(trusted if trusted is not None else own)
     manifest, signer = vouch.unseal(envelope, keys)
     return Checked(manifest=manifest, signer=signer, trusted=trusted is not None)
+
+
+def envelope_of(path: str | Path) -> dict[str, Any]:
+    """A bundle's envelope, as ``plan_import`` takes it."""
+    with zipfile.ZipFile(path) as bundle:
+        return json.loads(bundle.read(ENVELOPE))

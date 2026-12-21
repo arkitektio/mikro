@@ -11021,6 +11021,61 @@ type ImageLayer implements Layer @key(fields: "id", resolvable: true) {
   levelPaths: [LevelPlacement!]!
 }
 
+"""
+A bundle checked against the organization's trusted hubs. Nothing is imported
+"""
+type ImportPlan {
+  """The trusted hub whose key signed it"""
+  hub: TrustedHub!
+
+  """The service instance that signed it"""
+  service: String!
+
+  """The organization it was exported for"""
+  organization: String
+
+  """The signing key, by thumbprint"""
+  signer: String!
+
+  """When it says it was signed"""
+  createdAt: String!
+
+  """The manifest's digest"""
+  digest: String!
+
+  """Every node it lists, parents first"""
+  entries: [ImportPlanEntry!]!
+}
+
+"""One node of a bundle, against what is held here"""
+type ImportPlanEntry {
+  """Its digest"""
+  digest: String!
+
+  """
+  HELD: a local node has exactly its bytes. NEW: none does. STUB: the bundle names it without disclosing it
+  """
+  state: ImportState!
+
+  """What it is, unless a stub or a kind unknown here"""
+  kind: LineageNodeKind
+
+  """The name its exporter gave it"""
+  name: String
+
+  """
+  (HELD) The local node keys holding its bytes: where what was made from it would attach
+  """
+  held: [ID!]!
+}
+
+"""What an import would do with one node of a bundle"""
+enum ImportState {
+  HELD
+  NEW
+  STUB
+}
+
 """The subjects one group of a project sorted in"""
 input InGroupInput {
   project: ID!
@@ -15319,6 +15374,14 @@ type Mutation {
 
   """Delete an existing annotation"""
   deleteAnnotation(input: DeleteAnnotationInput!): ID! @auth(required_scopes: ["mikro_annotate"], any_role_of: ["mikro_editor", "mikro_annotator"])
+
+  """
+  Believe a hub: pin the keys its instances sign lineage with, replacing those pinned before. Get them from the hub itself; a bundle's own keys prove nothing
+  """
+  trustHub(input: TrustHubInput!): TrustedHub! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_admin"])
+
+  """Stop believing a hub"""
+  untrustHub(id: ID!): ID! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_admin"])
 
   """
   Sign the lineage of some roots with this instance's key and log it: a manifest of every node by digest, in a DSSE envelope. Refused while any node's bytes are not hashed or a digest is not final. A signed claim that this instance recorded this, not a backup
@@ -19933,6 +19996,14 @@ type Query {
   What an export of some roots would vouch for: every node below them for `down` hops and everything above them, each with its statement and digest, and why any of it cannot be exported yet (bytes not hashed, a digest not final). Nothing is signed or stored
   """
   lineageManifest(roots: [LineageRootInput!]!, down: Int! = 10): LineageManifest! @auth(required_scopes: ["mikro_read"])
+
+  """The hubs whose signed lineage this organization believes"""
+  trustedHubs: [TrustedHub!]! @auth(required_scopes: ["mikro_read"])
+
+  """
+  Check a signed lineage envelope against the organization's trusted hubs and say, node by node, what is held here already (by the digest of its bytes, never by name), what is new and what is only named. Refused unless a pinned key of the hub it speaks for signed it. Nothing is imported
+  """
+  planImport(envelope: JSON!): ImportPlan! @auth(required_scopes: ["mikro_read"])
 
   """The organization's signed lineage exports, newest first"""
   lineageExports: [LineageExport!]! @auth(required_scopes: ["mikro_read"])
@@ -25376,6 +25447,39 @@ type Trash {
   rootModel: String!
 }
 
+"""A hub to believe: its id and its keys, as its coord publishes them"""
+input TrustHubInput {
+  """The hub's id, as its exports name it"""
+  hub: String!
+
+  """What to call it"""
+  name: String!
+
+  """
+  Its keys as a JWKS (`{keys: [...]}`), fetched from the hub itself, not from a bundle
+  """
+  keys: JSON!
+}
+
+"""
+A hub whose instances this organization believes, with the keys an admin pinned for it
+"""
+type TrustedHub @key(fields: "id", resolvable: true) {
+  id: ID!
+
+  """The hub's id, as its exports name it"""
+  hub: String!
+
+  """What the organization calls it"""
+  name: String!
+
+  """Its keys, as a JWKS"""
+  keys: JSON!
+
+  """When it was pinned"""
+  createdAt: DateTime!
+}
+
 scalar UUID
 
 """Unarchive a project: writable and listed again"""
@@ -26814,7 +26918,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | LineageExport | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | LineageExport | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | TrustedHub | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

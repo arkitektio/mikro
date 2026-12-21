@@ -10,3 +10,15 @@ query LineageExports {
     ...LineageExport
   }
 }
+
+query TrustedHubs {
+  trustedHubs {
+    ...TrustedHub
+  }
+}
+
+query PlanImport($envelope: JSON!) {
+  planImport(envelope: $envelope) {
+    ...ImportPlan
+  }
+}

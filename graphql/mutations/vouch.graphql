@@ -3,3 +3,13 @@ mutation ExportLineage($input: ExportLineageInput!) {
     ...LineageExport
   }
 }
+
+mutation TrustHub($input: TrustHubInput!) {
+  trustHub(input: $input) {
+    ...TrustedHub
+  }
+}
+
+mutation UntrustHub($id: ID!) {
+  untrustHub(id: $id)
+}
