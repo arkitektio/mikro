@@ -62,6 +62,22 @@ SCRIPTS = [
     "generator_dti_tractography.py",
     "generator_tractography_network.py",
     "generator_cell_morphology.py",
+    # One per way of making an image, sharing light_paths.py.
+    "generator_transmitted_light.py",
+    "generator_light_sheet.py",
+    "generator_sim.py",
+    "generator_sted.py",
+    "generator_flim.py",
+    "generator_two_photon.py",
+    "generator_tirf.py",
+    "generator_holography.py",
+    "generator_iscat.py",
+    "generator_srs.py",
+    "generator_brillouin.py",
+    "generator_oct.py",
+    "generator_airyscan.py",
+    "generator_minflux.py",
+    "generator_cryo_em.py",
 ]
 
 
