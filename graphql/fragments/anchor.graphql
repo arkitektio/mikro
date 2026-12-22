@@ -195,6 +195,53 @@ fragment CtState on CtStateGraph {
   }
 }
 
+fragment EmState on EmStateGraph {
+  mode
+  accelerationVoltage
+  stageBias
+  beamCurrent
+  convergenceAngle
+  defocus
+  magnification
+  cameraLength
+  workingDistance
+  dose
+  doseRate
+  dwellTime
+  exposureTime
+  frames
+  chamberPressure
+  temperature
+  stage {
+    x
+    y
+    z
+    tilt
+    secondTilt
+    rotation
+  }
+  detection {
+    signal
+    component
+    innerAngle
+    outerAngle
+    counting
+  }
+  energyWindow {
+    component
+    loss
+    width
+  }
+  removal {
+    method
+    thickness
+    component
+  }
+  devices {
+    ...DeviceState
+  }
+}
+
 # `coordinates` is `{}` for the whole container, `{"c": 1}` for one position. A spoke
 # stated on `{}` is not repeated on a pinned anchor: overlay them yourself.
 fragment AnchorState on CoordinateAnchor {
@@ -218,6 +265,12 @@ fragment AnchorState on CoordinateAnchor {
   ct {
     state {
       ...CtState
+    }
+  }
+  em {
+    wavelength
+    state {
+      ...EmState
     }
   }
   acquisitionMetadata {

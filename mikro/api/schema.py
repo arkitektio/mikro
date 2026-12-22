@@ -60,6 +60,7 @@ class AnchorSpoke(str, Enum):
     RIG = 'RIG'
     MR = 'MR'
     CT = 'CT'
+    EM = 'EM'
     ACQUISITION_WINDOW = 'ACQUISITION_WINDOW'
     ACQUISITION_METADATA = 'ACQUISITION_METADATA'
     OME_METADATA = 'OME_METADATA'
@@ -537,6 +538,81 @@ class ElementKind(str, Enum):
     CUSTOM = 'CUSTOM'
     __str__ = str.__str__
 
+class EmAberration(str, Enum):
+    """What a corrector takes away"""
+    SPHERICAL = 'SPHERICAL'
+    CHROMATIC = 'CHROMATIC'
+    __str__ = str.__str__
+
+class EmComponentKind(str, Enum):
+    """What a part of an electron microscope does to the beam"""
+    MICROSCOPE = 'MICROSCOPE'
+    SOURCE = 'SOURCE'
+    LENS = 'LENS'
+    APERTURE = 'APERTURE'
+    CORRECTOR = 'CORRECTOR'
+    MONOCHROMATOR = 'MONOCHROMATOR'
+    ENERGY_FILTER = 'ENERGY_FILTER'
+    PHASE_PLATE = 'PHASE_PLATE'
+    DETECTOR = 'DETECTOR'
+    STAGE = 'STAGE'
+    ION_COLUMN = 'ION_COLUMN'
+    CUSTOM = 'CUSTOM'
+    __str__ = str.__str__
+
+class EmDetectorType(str, Enum):
+    """How a detector turns what hits it into a signal"""
+    DIRECT_ELECTRON = 'DIRECT_ELECTRON'
+    SCINTILLATOR_CAMERA = 'SCINTILLATOR_CAMERA'
+    SCINTILLATOR = 'SCINTILLATOR'
+    SEMICONDUCTOR = 'SEMICONDUCTOR'
+    XRAY = 'XRAY'
+    FILM = 'FILM'
+    __str__ = str.__str__
+
+class EmEmitterType(str, Enum):
+    """How a source frees its electrons"""
+    THERMIONIC = 'THERMIONIC'
+    SCHOTTKY = 'SCHOTTKY'
+    COLD_FIELD = 'COLD_FIELD'
+    __str__ = str.__str__
+
+class EmLensRole(str, Enum):
+    """Where in the column a lens acts"""
+    CONDENSER = 'CONDENSER'
+    OBJECTIVE = 'OBJECTIVE'
+    PROJECTOR = 'PROJECTOR'
+    __str__ = str.__str__
+
+class EmMode(str, Enum):
+    """How the beam meets the specimen: TEM floods it, STEM scans a probe and reads what passes through, SEM scans a probe and reads what comes back"""
+    TEM = 'TEM'
+    STEM = 'STEM'
+    SEM = 'SEM'
+    __str__ = str.__str__
+
+class EmRemovalMethod(str, Enum):
+    """How a volume's sections were taken: milled or cut off the block face that is imaged, or cut first and imaged as sections"""
+    ION_BEAM = 'ION_BEAM'
+    BLOCK_FACE = 'BLOCK_FACE'
+    SERIAL_SECTIONS = 'SERIAL_SECTIONS'
+    __str__ = str.__str__
+
+class EmSignal(str, Enum):
+    """What a detector heard. The angles a STEM image was collected between tell bright field from dark field"""
+    TRANSMITTED = 'TRANSMITTED'
+    BRIGHT_FIELD = 'BRIGHT_FIELD'
+    DARK_FIELD = 'DARK_FIELD'
+    HIGH_ANGLE_DARK_FIELD = 'HIGH_ANGLE_DARK_FIELD'
+    DIFFRACTION = 'DIFFRACTION'
+    ENERGY_LOSS = 'ENERGY_LOSS'
+    SECONDARY = 'SECONDARY'
+    BACKSCATTERED = 'BACKSCATTERED'
+    XRAY = 'XRAY'
+    CATHODOLUMINESCENCE = 'CATHODOLUMINESCENCE'
+    SPECIMEN_CURRENT = 'SPECIMEN_CURRENT'
+    __str__ = str.__str__
+
 class EntityGraphEdgeKind(str, Enum):
     """What an entity graph edge says: PART_OF (part to whole), RELATION (source to target), PARTICIPATES (entity to event), MENTIONS (entity to the data about it), MADE_FROM (what an event made to what it was made from: a slice to its brain, a pup to its parents), CONTINUES (one event of an entity's life to its next; only when asked for in `include`)"""
     PART_OF = 'PART_OF'
@@ -681,10 +757,11 @@ class InstanceVerb(str, Enum):
     __str__ = str.__str__
 
 class InstrumentModality(str, Enum):
-    """What an instrument images or records with: OPTICAL is a light path (optikit states name it), MR, CT and RIG are component graphs (mr, ct and rig states name them)"""
+    """What an instrument images or records with: OPTICAL is a light path (optikit states name it), MR, CT, EM and RIG are component graphs (mr, ct, em and rig states name them)"""
     OPTICAL = 'OPTICAL'
     MR = 'MR'
     CT = 'CT'
+    EM = 'EM'
     RIG = 'RIG'
     __str__ = str.__str__
 
@@ -1521,6 +1598,183 @@ class DetectorElementInput(BaseModel):
     asset: str | None = None
     asset_pose: 'Pose3DInput | None' = Field(validation_alias=AliasChoices('asset_pose', 'assetPose'), serialization_alias='assetPose', default=None)
     nepd_w_per_sqrt_hz: float | None = Field(validation_alias=AliasChoices('nepd_w_per_sqrt_hz', 'nepdWPerSqrtHz'), serialization_alias='nepdWPerSqrtHz', default=None)
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmApertureInput(BaseModel):
+    """The fields APERTURE reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['APERTURE'] = Field(default='APERTURE')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    diameter: Length | None = Field(default=None, description="(APERTURE) The hole's diameter, e.g. '70 um'. Each hole of a strip is a part, and the strip a group")
+    role: EmLensRole | None = Field(default=None, description='(LENS, APERTURE, CORRECTOR) Where in the column it acts: an aperture by the lens it belongs to, a corrector by CONDENSER for the probe and OBJECTIVE for the image')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmCorrectorInput(BaseModel):
+    """The fields CORRECTOR reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['CORRECTOR'] = Field(default='CORRECTOR')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    corrects: tuple[EmAberration, ...] | None = Field(default=None, description='(CORRECTOR) What it takes away. Empty: not stated')
+    role: EmLensRole | None = Field(default=None, description='(LENS, APERTURE, CORRECTOR) Where in the column it acts: an aperture by the lens it belongs to, a corrector by CONDENSER for the probe and OBJECTIVE for the image')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmCustomComponentInput(BaseModel):
+    """The fields CUSTOM reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['CUSTOM'] = Field(default='CUSTOM')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    settings: tuple['SettingInput', ...] | None = Field(default=None, description='(CUSTOM) Its named settings, one value slot each')
+    custom_kind: str = Field(validation_alias=AliasChoices('custom_kind', 'customKind'), serialization_alias='customKind', description="(CUSTOM) What it is, e.g. 'gas injector' or 'beam blanker'")
+    description: str | None = Field(default=None, description='(CUSTOM) A free-form description')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmDetectorInput(BaseModel):
+    """The fields DETECTOR reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['DETECTOR'] = Field(default='DETECTOR')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    detector_type: EmDetectorType | None = Field(validation_alias=AliasChoices('detector_type', 'detectorType'), serialization_alias='detectorType', default=None, description='(DETECTOR) How it turns a hit into a signal')
+    pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None, description="(DETECTOR) The physical pixel on the chip, e.g. '5 um'. Not the image's pixel size: that is an edge")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmEnergyFilterInput(BaseModel):
+    """The fields ENERGY_FILTER reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['ENERGY_FILTER'] = Field(default='ENERGY_FILTER')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    in_column: bool | None = Field(validation_alias=AliasChoices('in_column', 'inColumn'), serialization_alias='inColumn', default=None, description='(ENERGY_FILTER) Whether it sits in the column (an omega filter) or behind it. Null: not stated')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmIonColumnInput(BaseModel):
+    """The fields ION_COLUMN reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['ION_COLUMN'] = Field(default='ION_COLUMN')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    species: str | None = Field(default=None, description="(ION_COLUMN) The ions it shoots, e.g. 'Ga'")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmLensInput(BaseModel):
+    """The fields LENS reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['LENS'] = Field(default='LENS')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    role: EmLensRole | None = Field(default=None, description='(LENS, APERTURE, CORRECTOR) Where in the column it acts: an aperture by the lens it belongs to, a corrector by CONDENSER for the probe and OBJECTIVE for the image')
+    spherical_aberration: Length | None = Field(validation_alias=AliasChoices('spherical_aberration', 'sphericalAberration'), serialization_alias='sphericalAberration', default=None, description="(LENS) Its Cs, e.g. '2.7 mm'")
+    chromatic_aberration: Length | None = Field(validation_alias=AliasChoices('chromatic_aberration', 'chromaticAberration'), serialization_alias='chromaticAberration', default=None, description="(LENS) Its Cc, e.g. '2.7 mm'")
+    focal_length: Length | None = Field(validation_alias=AliasChoices('focal_length', 'focalLength'), serialization_alias='focalLength', default=None, description='(LENS) Its focal length')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmMicroscopeInput(BaseModel):
+    """The fields MICROSCOPE reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['MICROSCOPE'] = Field(default='MICROSCOPE')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmMonochromatorInput(BaseModel):
+    """The fields MONOCHROMATOR reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['MONOCHROMATOR'] = Field(default='MONOCHROMATOR')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    energy_spread: GenericQuantity | None = Field(validation_alias=AliasChoices('energy_spread', 'energySpread'), serialization_alias='energySpread', default=None, description="(SOURCE, MONOCHROMATOR) The spread of the energies it lets out, e.g. '0.7 eV'")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmPhasePlateInput(BaseModel):
+    """The fields PHASE_PLATE reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['PHASE_PLATE'] = Field(default='PHASE_PLATE')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmSourceInput(BaseModel):
+    """The fields SOURCE reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['SOURCE'] = Field(default='SOURCE')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    emitter: EmEmitterType | None = Field(default=None, description='(SOURCE) How it frees its electrons')
+    material: str | None = Field(default=None, description="(SOURCE) What it is made of, e.g. 'LaB6'")
+    energy_spread: GenericQuantity | None = Field(validation_alias=AliasChoices('energy_spread', 'energySpread'), serialization_alias='energySpread', default=None, description="(SOURCE, MONOCHROMATOR) The spread of the energies it lets out, e.g. '0.7 eV'")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmStageInput(BaseModel):
+    """The fields STAGE reads. Published for codegen; the wire type is the flat EmComponentInput"""
+    kind: Literal['STAGE'] = Field(default='STAGE')
+    id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    max_tilt: Angle | None = Field(validation_alias=AliasChoices('max_tilt', 'maxTilt'), serialization_alias='maxTilt', default=None, description="(STAGE) How far it tilts, e.g. '70 deg'")
+    cryo: bool | None = Field(default=None, description='(STAGE) Whether it keeps the specimen cold. Null: not stated')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -3076,6 +3330,7 @@ class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
     rig: 'RigStateInput | None' = None
     mr: 'MrStateInput | None' = None
     ct: 'CtStateInput | None' = None
+    em: 'EmStateInput | None' = None
     ome_metadata: 'OmeMetadataInput | None' = Field(validation_alias=AliasChoices('ome_metadata', 'omeMetadata'), serialization_alias='omeMetadata', default=None)
     acquisition_metadata: AcquisitionMetadataInput | None = Field(validation_alias=AliasChoices('acquisition_metadata', 'acquisitionMetadata'), serialization_alias='acquisitionMetadata', default=None)
     value_histogram: 'ValueHistogramInput | None' = Field(validation_alias=AliasChoices('value_histogram', 'valueHistogram'), serialization_alias='valueHistogram', default=None)
@@ -4339,6 +4594,80 @@ class ElementStateInput(BaseModel):
     diameter: Length | None = None
     angle: Angle | None = None
     retardance: float | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+EmComponentInput = Annotated[EmApertureInput | EmCorrectorInput | EmCustomComponentInput | EmDetectorInput | EmEnergyFilterInput | EmIonColumnInput | EmLensInput | EmMicroscopeInput | EmMonochromatorInput | EmPhasePlateInput | EmSourceInput | EmStageInput, Field(discriminator='kind')]
+
+class EmDetectionInput(BaseModel):
+    """What was detected, by which detector, between which angles"""
+    signal: EmSignal | None = None
+    component: str | None = None
+    inner_angle: Angle | None = Field(validation_alias=AliasChoices('inner_angle', 'innerAngle'), serialization_alias='innerAngle', default=None)
+    outer_angle: Angle | None = Field(validation_alias=AliasChoices('outer_angle', 'outerAngle'), serialization_alias='outerAngle', default=None)
+    counting: bool | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmEnergyWindowInput(BaseModel):
+    """The energy loss an energy filter let through"""
+    component: str | None = None
+    loss: GenericQuantity | None = None
+    width: GenericQuantity | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmHardwareInput(BaseModel):
+    """An electron microscope in typed parts: what makes the beam, shapes it, filters it and detects it. Stored once by its content. Keep to the hardware's identity -- voltage, defocus and the detector used belong in the state, or every session makes a new instrument"""
+    components: tuple[EmComponentInput, ...]
+    connections: Annotated[tuple[DeviceConnectionInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    groups: Annotated[tuple[DeviceComponentGroupInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmRemovalInput(BaseModel):
+    """What was taken off between one section of a volume and the next"""
+    method: EmRemovalMethod
+    thickness: Length | None = None
+    component: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmStagePoseInput(BaseModel):
+    """Where the stage held the specimen"""
+    x: Length | None = None
+    y: Length | None = None
+    z: Length | None = None
+    tilt: Angle | None = None
+    second_tilt: Angle | None = Field(validation_alias=AliasChoices('second_tilt', 'secondTilt'), serialization_alias='secondTilt', default=None)
+    rotation: Angle | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EmStateInput(BaseModel):
+    """The recorded electron microscope state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after OSC-EM and NeXus NXem; everything else is per-device named settings. Pixel size and slice spacing are transformation edges: they do not belong here"""
+    instrument: str | None = None
+    components: Annotated[tuple[DeviceComponentStateInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    mode: EmMode | None = None
+    acceleration_voltage: ElectricPotential | None = Field(validation_alias=AliasChoices('acceleration_voltage', 'accelerationVoltage'), serialization_alias='accelerationVoltage', default=None)
+    stage_bias: ElectricPotential | None = Field(validation_alias=AliasChoices('stage_bias', 'stageBias'), serialization_alias='stageBias', default=None)
+    beam_current: ElectricCurrent | None = Field(validation_alias=AliasChoices('beam_current', 'beamCurrent'), serialization_alias='beamCurrent', default=None)
+    convergence_angle: Angle | None = Field(validation_alias=AliasChoices('convergence_angle', 'convergenceAngle'), serialization_alias='convergenceAngle', default=None)
+    defocus: Length | None = None
+    magnification: float | None = None
+    camera_length: Length | None = Field(validation_alias=AliasChoices('camera_length', 'cameraLength'), serialization_alias='cameraLength', default=None)
+    working_distance: Length | None = Field(validation_alias=AliasChoices('working_distance', 'workingDistance'), serialization_alias='workingDistance', default=None)
+    dose: GenericQuantity | None = None
+    dose_rate: GenericQuantity | None = Field(validation_alias=AliasChoices('dose_rate', 'doseRate'), serialization_alias='doseRate', default=None)
+    dwell_time: Duration | None = Field(validation_alias=AliasChoices('dwell_time', 'dwellTime'), serialization_alias='dwellTime', default=None)
+    exposure_time: Duration | None = Field(validation_alias=AliasChoices('exposure_time', 'exposureTime'), serialization_alias='exposureTime', default=None)
+    frames: int | None = None
+    chamber_pressure: GenericQuantity | None = Field(validation_alias=AliasChoices('chamber_pressure', 'chamberPressure'), serialization_alias='chamberPressure', default=None)
+    temperature: Temperature | None = None
+    stage: EmStagePoseInput | None = None
+    detection: EmDetectionInput | None = None
+    energy_window: EmEnergyWindowInput | None = Field(validation_alias=AliasChoices('energy_window', 'energyWindow'), serialization_alias='energyWindow', default=None)
+    removal: EmRemovalInput | None = None
+    devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    instrument_graph: DeviceGraphInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
+    hardware: EmHardwareInput | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EnsureEntityKindInput(BaseModel):
@@ -8329,7 +8658,7 @@ class InstanceMentionEntity(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class InstanceMentionAnchor(BaseModel):
-    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
@@ -8343,7 +8672,7 @@ class InstanceMentionAnnotation(AnnotationTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class InstanceMentionSegmentation(BaseModel):
-    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
@@ -8396,7 +8725,7 @@ class ClassMentionKind(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ClassMentionAnchor(BaseModel):
-    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
@@ -8410,7 +8739,7 @@ class ClassMentionAnnotation(AnnotationTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ClassMentionSegmentation(BaseModel):
-    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
@@ -9071,6 +9400,125 @@ class MrHardware(MikroFetchable, BaseModel):
         document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}'
         name = 'MrHardware'
         type = 'MrHardware'
+
+class EmHardwareComponentsSettings(BaseModel):
+    """One named device setting, exactly one value slot filled"""
+    typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
+    name: str
+    quantity: GenericQuantity | None = Field(default=None)
+    number: float | None = Field(default=None)
+    text: str | None = Field(default=None)
+    flag: bool | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class EmHardwareComponentsBase(BaseModel):
+    """One part of an electron microscope"""
+    id: ID
+    'Its id in the instrument'
+    kind: EmComponentKind
+    'What it is'
+    label: str | None = Field(default=None)
+    'A display label'
+    manufacturer: str | None = Field(default=None)
+    'Its maker'
+    model: str | None = Field(default=None)
+    "The maker's model name"
+    serial_number: str | None = Field(default=None, alias='serialNumber')
+    'Its serial number'
+    model_config = ConfigDict(frozen=True)
+
+class EmHardwareComponentsBaseEmAperture(EmHardwareComponentsBase, BaseModel):
+    """One hole. The holes of a strip are a group, of which one is engaged"""
+    typename: Literal['EmAperture'] = Field(alias='__typename', default='EmAperture', exclude=True)
+    role: EmLensRole | None = Field(default=None)
+    diameter: Length | None = Field(default=None)
+
+class EmHardwareComponentsBaseEmCorrector(EmHardwareComponentsBase, BaseModel):
+    """What takes a lens's aberrations away"""
+    typename: Literal['EmCorrector'] = Field(alias='__typename', default='EmCorrector', exclude=True)
+    role: EmLensRole | None = Field(default=None)
+    corrects: tuple[EmAberration, ...]
+
+class EmHardwareComponentsBaseEmCustomComponent(EmHardwareComponentsBase, BaseModel):
+    """A part no other kind fits"""
+    typename: Literal['EmCustomComponent'] = Field(alias='__typename', default='EmCustomComponent', exclude=True)
+    custom_kind: str = Field(alias='customKind')
+    description: str | None = Field(default=None)
+    settings: tuple[EmHardwareComponentsSettings, ...]
+
+class EmHardwareComponentsBaseEmDetector(EmHardwareComponentsBase, BaseModel):
+    """A detector"""
+    typename: Literal['EmDetector'] = Field(alias='__typename', default='EmDetector', exclude=True)
+    detector_type: EmDetectorType | None = Field(default=None, alias='detectorType')
+    pixel_size: Length | None = Field(default=None, alias='pixelSize')
+
+class EmHardwareComponentsBaseEmEnergyFilter(EmHardwareComponentsBase, BaseModel):
+    """What sorts the electrons by the energy they lost"""
+    typename: Literal['EmEnergyFilter'] = Field(alias='__typename', default='EmEnergyFilter', exclude=True)
+    in_column: bool | None = Field(default=None, alias='inColumn')
+
+class EmHardwareComponentsBaseEmIonColumn(EmHardwareComponentsBase, BaseModel):
+    """The focused ion beam of a FIB-SEM"""
+    typename: Literal['EmIonColumn'] = Field(alias='__typename', default='EmIonColumn', exclude=True)
+    species: str | None = Field(default=None)
+
+class EmHardwareComponentsBaseEmLens(EmHardwareComponentsBase, BaseModel):
+    """A magnetic lens"""
+    typename: Literal['EmLens'] = Field(alias='__typename', default='EmLens', exclude=True)
+    role: EmLensRole | None = Field(default=None)
+    spherical_aberration: Length | None = Field(default=None, alias='sphericalAberration')
+    chromatic_aberration: Length | None = Field(default=None, alias='chromaticAberration')
+    focal_length: Length | None = Field(default=None, alias='focalLength')
+
+class EmHardwareComponentsBaseEmMicroscope(EmHardwareComponentsBase, BaseModel):
+    """The system as its maker sells it: where the maker, model and serial number of a header belong"""
+    typename: Literal['EmMicroscope'] = Field(alias='__typename', default='EmMicroscope', exclude=True)
+
+class EmHardwareComponentsBaseEmMonochromator(EmHardwareComponentsBase, BaseModel):
+    """What narrows the beam's energies"""
+    typename: Literal['EmMonochromator'] = Field(alias='__typename', default='EmMonochromator', exclude=True)
+    energy_spread: GenericQuantity | None = Field(default=None, alias='energySpread')
+
+class EmHardwareComponentsBaseEmPhasePlate(EmHardwareComponentsBase, BaseModel):
+    """What shifts the phase of the electrons that did not scatter"""
+    typename: Literal['EmPhasePlate'] = Field(alias='__typename', default='EmPhasePlate', exclude=True)
+
+class EmHardwareComponentsBaseEmSource(EmHardwareComponentsBase, BaseModel):
+    """What frees the electrons"""
+    typename: Literal['EmSource'] = Field(alias='__typename', default='EmSource', exclude=True)
+    emitter: EmEmitterType | None = Field(default=None)
+    material: str | None = Field(default=None)
+    energy_spread: GenericQuantity | None = Field(default=None, alias='energySpread')
+
+class EmHardwareComponentsBaseEmStage(EmHardwareComponentsBase, BaseModel):
+    """What holds the specimen"""
+    typename: Literal['EmStage'] = Field(alias='__typename', default='EmStage', exclude=True)
+    max_tilt: Angle | None = Field(default=None, alias='maxTilt')
+    cryo: bool | None = Field(default=None)
+
+class EmHardwareComponentsBaseCatchAll(EmHardwareComponentsBase, BaseModel):
+    """Catch all class for EmHardwareComponentsBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class EmHardwareGroups(BaseModel):
+    """Components of which at most one is engaged at a time"""
+    typename: Literal['DeviceComponentGroup'] = Field(alias='__typename', default='DeviceComponentGroup', exclude=True)
+    name: str
+    components: tuple[ID, ...]
+    model_config = ConfigDict(frozen=True)
+
+class EmHardware(MikroFetchable, BaseModel):
+    """An electron microscope in typed parts, their order in the beam and groups"""
+    typename: Literal['EmHardware'] = Field(alias='__typename', default='EmHardware', exclude=True)
+    components: tuple[Annotated[EmHardwareComponentsBaseEmAperture | EmHardwareComponentsBaseEmCorrector | EmHardwareComponentsBaseEmCustomComponent | EmHardwareComponentsBaseEmDetector | EmHardwareComponentsBaseEmEnergyFilter | EmHardwareComponentsBaseEmIonColumn | EmHardwareComponentsBaseEmLens | EmHardwareComponentsBaseEmMicroscope | EmHardwareComponentsBaseEmMonochromator | EmHardwareComponentsBaseEmPhasePlate | EmHardwareComponentsBaseEmSource | EmHardwareComponentsBaseEmStage, Field(discriminator='typename')] | EmHardwareComponentsBaseCatchAll, ...]
+    groups: tuple[EmHardwareGroups, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for EmHardware"""
+        document = 'fragment EmHardware on EmHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on EmSource {\n      emitter\n      material\n      energySpread\n    }\n    ... on EmLens {\n      role\n      sphericalAberration\n      chromaticAberration\n      focalLength\n    }\n    ... on EmAperture {\n      role\n      diameter\n    }\n    ... on EmCorrector {\n      role\n      corrects\n    }\n    ... on EmMonochromator {\n      energySpread\n    }\n    ... on EmEnergyFilter {\n      inColumn\n    }\n    ... on EmDetector {\n      detectorType\n      pixelSize\n    }\n    ... on EmStage {\n      maxTilt\n      cryo\n    }\n    ... on EmIonColumn {\n      species\n    }\n    ... on EmCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}'
+        name = 'EmHardware'
+        type = 'EmHardware'
 
 class LayerScene(SceneTrait, BaseModel):
     """A composition that shows **where**: every screen axis is an axis of its world -- a place, with a time or space axis -- and each layer is placed there by the graph's edges, so refining a registration moves what is drawn. Values are drawn as appearance: an image's intensity as colour, a table's `area` as the colour or size of its points. The counterpart of a chart, which shows *how much*: there values are drawn as position. The same table lens may be drawn both ways -- nuclei at their `(y, x)` on the image here, at `(area, volume)` in a VALUES chart. If rotating the view makes sense, it is a scene. The scene carries no units of its own -- they are per-axis, on the axes of its world system"""
@@ -10654,6 +11102,75 @@ class CtState(MikroFetchable, BaseModel):
         name = 'CtState'
         type = 'CtStateGraph'
 
+class EmStateStage(BaseModel):
+    """Where the stage held the specimen"""
+    typename: Literal['EmStagePose'] = Field(alias='__typename', default='EmStagePose', exclude=True)
+    x: Length | None = Field(default=None)
+    y: Length | None = Field(default=None)
+    z: Length | None = Field(default=None)
+    tilt: Angle | None = Field(default=None)
+    second_tilt: Angle | None = Field(default=None, alias='secondTilt')
+    rotation: Angle | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class EmStateDetection(BaseModel):
+    """What was detected, by which detector, between which angles"""
+    typename: Literal['EmDetection'] = Field(alias='__typename', default='EmDetection', exclude=True)
+    signal: EmSignal | None = Field(default=None)
+    component: str | None = Field(default=None)
+    inner_angle: Angle | None = Field(default=None, alias='innerAngle')
+    outer_angle: Angle | None = Field(default=None, alias='outerAngle')
+    counting: bool | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class EmStateEnergyWindow(BaseModel):
+    """The energy loss an energy filter let through"""
+    typename: Literal['EmEnergyWindow'] = Field(alias='__typename', default='EmEnergyWindow', exclude=True)
+    component: str | None = Field(default=None)
+    loss: GenericQuantity | None = Field(default=None)
+    width: GenericQuantity | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class EmStateRemoval(BaseModel):
+    """What was taken off between one section of a volume and the next"""
+    typename: Literal['EmRemoval'] = Field(alias='__typename', default='EmRemoval', exclude=True)
+    method: EmRemovalMethod
+    thickness: Length | None = Field(default=None)
+    component: str | None = Field(default=None)
+    model_config = ConfigDict(frozen=True)
+
+class EmState(MikroFetchable, BaseModel):
+    """The recorded electron microscope state: the hardware truth at the moment of acquisition"""
+    typename: Literal['EmStateGraph'] = Field(alias='__typename', default='EmStateGraph', exclude=True)
+    mode: EmMode | None = Field(default=None)
+    acceleration_voltage: ElectricPotential | None = Field(default=None, alias='accelerationVoltage')
+    stage_bias: ElectricPotential | None = Field(default=None, alias='stageBias')
+    beam_current: ElectricCurrent | None = Field(default=None, alias='beamCurrent')
+    convergence_angle: Angle | None = Field(default=None, alias='convergenceAngle')
+    defocus: Length | None = Field(default=None)
+    magnification: float | None = Field(default=None)
+    camera_length: Length | None = Field(default=None, alias='cameraLength')
+    working_distance: Length | None = Field(default=None, alias='workingDistance')
+    dose: GenericQuantity | None = Field(default=None)
+    dose_rate: GenericQuantity | None = Field(default=None, alias='doseRate')
+    dwell_time: Duration | None = Field(default=None, alias='dwellTime')
+    exposure_time: Duration | None = Field(default=None, alias='exposureTime')
+    frames: int | None = Field(default=None)
+    chamber_pressure: GenericQuantity | None = Field(default=None, alias='chamberPressure')
+    temperature: Temperature | None = Field(default=None)
+    stage: EmStateStage | None = Field(default=None)
+    detection: EmStateDetection | None = Field(default=None)
+    energy_window: EmStateEnergyWindow | None = Field(default=None, alias='energyWindow')
+    removal: EmStateRemoval | None = Field(default=None)
+    devices: tuple[DeviceState, ...]
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for EmState"""
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        name = 'EmState'
+        type = 'EmStateGraph'
+
 class MicroscopeStateBeams(BaseModel):
     """The light on one edge of the instrument"""
     typename: Literal['EdgeBeam'] = Field(alias='__typename', default='EdgeBeam', exclude=True)
@@ -11445,7 +11962,7 @@ class InstrumentGraph(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class Instrument(MikroFetchable, BaseModel):
-    """An instrument, stored once by content. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, RIG: a scanner's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set"""
+    """An instrument, stored once by content. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, EM, RIG: a scanner's, electron microscope's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set"""
     typename: Literal['Instrument'] = Field(alias='__typename', default='Instrument', exclude=True)
     id: ID
     ref: str
@@ -11453,18 +11970,20 @@ class Instrument(MikroFetchable, BaseModel):
     name: str | None = Field(default=None)
     'What the facility calls it (`updateInstrument`). Not part of its content'
     modality: InstrumentModality
-    'OPTICAL (a light path, `graph`), or MR, CT, RIG (components, `deviceGraph`)'
+    'OPTICAL (a light path, `graph`), or MR, CT, EM, RIG (components, `deviceGraph`)'
     created_at: datetime = Field(alias='createdAt')
     'When it was first stored'
     mr_hardware: MrHardware | None = Field(default=None, alias='mrHardware')
     '(MR) Its typed parts: scanner, magnet, gradients, coils. Null when it was stored in free-form parts, which `deviceGraph` holds'
+    em_hardware: EmHardware | None = Field(default=None, alias='emHardware')
+    '(EM) Its typed parts: source, lenses, apertures, energy filter, detectors, stage. Null when it was stored in free-form parts, which `deviceGraph` holds'
     graph: InstrumentGraph
     'Its light path: elements, edges and groups. Empty unless OPTICAL'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for Instrument"""
-        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment EmHardware on EmHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on EmSource {\n      emitter\n      material\n      energySpread\n    }\n    ... on EmLens {\n      role\n      sphericalAberration\n      chromaticAberration\n      focalLength\n    }\n    ... on EmAperture {\n      role\n      diameter\n    }\n    ... on EmCorrector {\n      role\n      corrects\n    }\n    ... on EmMonochromator {\n      energySpread\n    }\n    ... on EmEnergyFilter {\n      inColumn\n    }\n    ... on EmDetector {\n      detectorType\n      pixelSize\n    }\n    ... on EmStage {\n      maxTilt\n      cryo\n    }\n    ... on EmIonColumn {\n      species\n    }\n    ... on EmCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  emHardware {\n    ...EmHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
         name = 'Instrument'
         type = 'Instrument'
 
@@ -12013,6 +12532,15 @@ class AnchorStateCt(BaseModel):
     'The recorded scanner state: tube, exposure and reconstruction as quantities, everything else as per-device named settings'
     model_config = ConfigDict(frozen=True)
 
+class AnchorStateEm(BaseModel):
+    """The hardware truth: the recorded electron microscope state pinned to a coordinate anchor"""
+    typename: Literal['EmState'] = Field(alias='__typename', default='EmState', exclude=True)
+    wavelength: GenericQuantity | None = Field(default=None)
+    "The electrons' wavelength at the specimen, calculated from the voltages. Null when none is stated"
+    state: EmState
+    'The recorded microscope state: voltage, dose, lenses, detection and stage as quantities, everything else as per-device named settings'
+    model_config = ConfigDict(frozen=True)
+
 class AnchorStateAcquisitionMetadata(BaseModel):
     """The file truth: what the source format said, pinned to a coordinate anchor and kept as it said it"""
     typename: Literal['AcquisitionMetadata'] = Field(alias='__typename', default='AcquisitionMetadata', exclude=True)
@@ -12043,7 +12571,7 @@ class AnchorStatePositionLabel(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class AnchorState(MikroFetchable, BaseModel):
-    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
@@ -12057,6 +12585,8 @@ class AnchorState(MikroFetchable, BaseModel):
     'The MRI scanner state recorded at this coordinate'
     ct: AnchorStateCt | None = Field(default=None)
     'The CT scanner state recorded at this coordinate'
+    em: AnchorStateEm | None = Field(default=None)
+    'The electron microscope state recorded at this coordinate'
     acquisition_metadata: AnchorStateAcquisitionMetadata | None = Field(default=None, alias='acquisitionMetadata')
     'What the source format said at this coordinate (a DICOM header, a BIDS sidecar, an ABF header), as it said it'
     acquisition_window: AnchorStateAcquisitionWindow | None = Field(default=None, alias='acquisitionWindow')
@@ -12069,7 +12599,7 @@ class AnchorState(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for AnchorState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}'
         name = 'AnchorState'
         type = 'CoordinateAnchor'
 
@@ -13335,7 +13865,7 @@ class CreateCoordinateAnchorMutation(BaseModel):
     """ Attach spokes after ingest. An anchor already at these coordinates is reused, and a
  spoke stated again replaces the earlier one."""
     create_coordinate_anchor: AnchorState = Field(alias='createCoordinateAnchor')
-    'Attach metadata spokes to an array, table or sparse dataset after ingest: a microscope, rig, MRI or CT scanner state, OME or acquisition metadata, a value histogram, a channel label or a light path, pinned to some of its coordinates. Get-or-create on (container, coordinates): a second call at the same coordinates adds its spokes to the one anchor, and a spoke stated twice is replaced'
+    'Attach metadata spokes to an array, table or sparse dataset after ingest: a microscope, rig, MRI or CT scanner or electron microscope state, OME or acquisition metadata, a value histogram, a channel label or a light path, pinned to some of its coordinates. Get-or-create on (container, coordinates): a second call at the same coordinates adds its spokes to the one anchor, and a spoke stated twice is replaced'
 
     class Arguments(BaseModel):
         """Arguments for CreateCoordinateAnchor """
@@ -13343,7 +13873,7 @@ class CreateCoordinateAnchorMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateCoordinateAnchor """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nmutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {\n  createCoordinateAnchor(input: $input) {\n    ...AnchorState\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nmutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {\n  createCoordinateAnchor(input: $input) {\n    ...AnchorState\n    __typename\n  }\n}'
 
 class CreateAnimationMutation(BaseModel):
     """No documentation found for this operation."""
@@ -15221,7 +15751,7 @@ class EnsureInstrumentMutation(BaseModel):
 
     class Meta:
         """Meta class for EnsureInstrument """
-        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureInstrument($input: InstrumentInput!) {\n  ensureInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment EmHardware on EmHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on EmSource {\n      emitter\n      material\n      energySpread\n    }\n    ... on EmLens {\n      role\n      sphericalAberration\n      chromaticAberration\n      focalLength\n    }\n    ... on EmAperture {\n      role\n      diameter\n    }\n    ... on EmCorrector {\n      role\n      corrects\n    }\n    ... on EmMonochromator {\n      energySpread\n    }\n    ... on EmEnergyFilter {\n      inColumn\n    }\n    ... on EmDetector {\n      detectorType\n      pixelSize\n    }\n    ... on EmStage {\n      maxTilt\n      cryo\n    }\n    ... on EmIonColumn {\n      species\n    }\n    ... on EmCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  emHardware {\n    ...EmHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureInstrument($input: InstrumentInput!) {\n  ensureInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class EnsureMrInstrumentMutation(BaseModel):
     """No documentation found for this operation."""
@@ -15234,7 +15764,20 @@ class EnsureMrInstrumentMutation(BaseModel):
 
     class Meta:
         """Meta class for EnsureMrInstrument """
-        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureMrInstrument($input: MrHardwareInput!) {\n  ensureMrInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment EmHardware on EmHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on EmSource {\n      emitter\n      material\n      energySpread\n    }\n    ... on EmLens {\n      role\n      sphericalAberration\n      chromaticAberration\n      focalLength\n    }\n    ... on EmAperture {\n      role\n      diameter\n    }\n    ... on EmCorrector {\n      role\n      corrects\n    }\n    ... on EmMonochromator {\n      energySpread\n    }\n    ... on EmEnergyFilter {\n      inColumn\n    }\n    ... on EmDetector {\n      detectorType\n      pixelSize\n    }\n    ... on EmStage {\n      maxTilt\n      cryo\n    }\n    ... on EmIonColumn {\n      species\n    }\n    ... on EmCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  emHardware {\n    ...EmHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureMrInstrument($input: MrHardwareInput!) {\n  ensureMrInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+
+class EnsureEmInstrumentMutation(BaseModel):
+    """No documentation found for this operation."""
+    ensure_em_instrument: Instrument = Field(alias='ensureEmInstrument')
+    'Store an electron microscope in typed parts -- source, lenses, apertures, energy filter, detectors, stage, or CUSTOM -- by its content: the existing one when the same hardware was stored before. Name it from an em state by its `ref`'
+
+    class Arguments(BaseModel):
+        """Arguments for EnsureEmInstrument """
+        input: EmHardwareInput
+
+    class Meta:
+        """Meta class for EnsureEmInstrument """
+        document = 'fragment EmHardware on EmHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on EmSource {\n      emitter\n      material\n      energySpread\n    }\n    ... on EmLens {\n      role\n      sphericalAberration\n      chromaticAberration\n      focalLength\n    }\n    ... on EmAperture {\n      role\n      diameter\n    }\n    ... on EmCorrector {\n      role\n      corrects\n    }\n    ... on EmMonochromator {\n      energySpread\n    }\n    ... on EmEnergyFilter {\n      inColumn\n    }\n    ... on EmDetector {\n      detectorType\n      pixelSize\n    }\n    ... on EmStage {\n      maxTilt\n      cryo\n    }\n    ... on EmIonColumn {\n      species\n    }\n    ... on EmCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  emHardware {\n    ...EmHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation EnsureEmInstrument($input: EmHardwareInput!) {\n  ensureEmInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class UpdateInstrumentMutation(BaseModel):
     """ A label only: the ref and optics stay."""
@@ -15247,7 +15790,7 @@ class UpdateInstrumentMutation(BaseModel):
 
     class Meta:
         """Meta class for UpdateInstrument """
-        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateInstrument($input: UpdateInstrumentInput!) {\n  updateInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment EmHardware on EmHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on EmSource {\n      emitter\n      material\n      energySpread\n    }\n    ... on EmLens {\n      role\n      sphericalAberration\n      chromaticAberration\n      focalLength\n    }\n    ... on EmAperture {\n      role\n      diameter\n    }\n    ... on EmCorrector {\n      role\n      corrects\n    }\n    ... on EmMonochromator {\n      energySpread\n    }\n    ... on EmEnergyFilter {\n      inColumn\n    }\n    ... on EmDetector {\n      detectorType\n      pixelSize\n    }\n    ... on EmStage {\n      maxTilt\n      cryo\n    }\n    ... on EmIonColumn {\n      species\n    }\n    ... on EmCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  emHardware {\n    ...EmHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation UpdateInstrument($input: UpdateInstrumentInput!) {\n  updateInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class MergePartsMutation(BaseModel):
     """No documentation found for this operation."""
@@ -16678,7 +17221,7 @@ class GetAnchorStatesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnchorStates """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'
 
 class GetLensAnchorStatesQueryLensBase(BaseModel):
     """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
@@ -16738,7 +17281,7 @@ class GetLensAnchorStatesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetLensAnchorStates """
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {\n  lens(id: $lens) {\n    id\n    activeAnchors(within: $within) {\n      ...AnchorState\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {\n  lens(id: $lens) {\n    id\n    activeAnchors(within: $within) {\n      ...AnchorState\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAnimationQuery(BaseModel):
     """No documentation found for this operation."""
@@ -18768,7 +19311,7 @@ class ChannelLabellingQueryChannelLabellingEntities(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChannelLabellingQueryChannelLabellingChannelsAnchor(BaseModel):
-    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
@@ -19287,7 +19830,7 @@ class GetInstrumentQuery(BaseModel):
 
     class Meta:
         """Meta class for GetInstrument """
-        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetInstrument($id: ID!) {\n  instrument(id: $id) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment EmHardware on EmHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on EmSource {\n      emitter\n      material\n      energySpread\n    }\n    ... on EmLens {\n      role\n      sphericalAberration\n      chromaticAberration\n      focalLength\n    }\n    ... on EmAperture {\n      role\n      diameter\n    }\n    ... on EmCorrector {\n      role\n      corrects\n    }\n    ... on EmMonochromator {\n      energySpread\n    }\n    ... on EmEnergyFilter {\n      inColumn\n    }\n    ... on EmDetector {\n      detectorType\n      pixelSize\n    }\n    ... on EmStage {\n      maxTilt\n      cryo\n    }\n    ... on EmIonColumn {\n      species\n    }\n    ... on EmCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  emHardware {\n    ...EmHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery GetInstrument($id: ID!) {\n  instrument(id: $id) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class SearchInstrumentsQuery(BaseModel):
     """No documentation found for this operation."""
@@ -19301,7 +19844,7 @@ class SearchInstrumentsQuery(BaseModel):
 
     class Meta:
         """Meta class for SearchInstruments """
-        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery SearchInstruments($search: String, $pagination: OffsetPaginationInput) {\n  instruments(filters: { search: $search }, pagination: $pagination) {\n    ...Instrument\n    __typename\n  }\n}'
+        document = 'fragment EmHardware on EmHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on EmSource {\n      emitter\n      material\n      energySpread\n    }\n    ... on EmLens {\n      role\n      sphericalAberration\n      chromaticAberration\n      focalLength\n    }\n    ... on EmAperture {\n      role\n      diameter\n    }\n    ... on EmCorrector {\n      role\n      corrects\n    }\n    ... on EmMonochromator {\n      energySpread\n    }\n    ... on EmEnergyFilter {\n      inColumn\n    }\n    ... on EmDetector {\n      detectorType\n      pixelSize\n    }\n    ... on EmStage {\n      maxTilt\n      cryo\n    }\n    ... on EmIonColumn {\n      species\n    }\n    ... on EmCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  emHardware {\n    ...EmHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery SearchInstruments($search: String, $pagination: OffsetPaginationInput) {\n  instruments(filters: { search: $search }, pagination: $pagination) {\n    ...Instrument\n    __typename\n  }\n}'
 
 class GetPartQuery(BaseModel):
     """No documentation found for this operation."""
@@ -28349,6 +28892,54 @@ Returns:
             _input['groups'] = groups
         variables['input'] = _input
         return self.execute(EnsureMrInstrumentMutation, variables, task=task).ensure_mr_instrument
+
+    async def aensure_em_instrument(self, components: Iterable[EmComponentInput], connections: Iterable[DeviceConnectionInput] | UnsetType=UNSET, groups: Iterable[DeviceComponentGroupInput] | UnsetType=UNSET, task: TaskLike | None=None) -> Instrument:
+        """EnsureEmInstrument 
+
+Store an electron microscope in typed parts -- source, lenses, apertures, energy filter, detectors, stage, or CUSTOM -- by its content: the existing one when the same hardware was stored before. Name it from an em state by its `ref`
+
+Args:
+    components: One part of an electron microscope, as a discriminated union: `kind` selects a member, and only that member's fields are read -- any other supplied field is rejected. CUSTOM takes a part no kind fits, with free settings. The member inputs annotated `@unionElementOf(union: "EmComponentInput")` say which fields each kind reads (required) (list) (required)
+    connections: A wire between two components, e.g. headstage to amplifier channel 1 (required) (list) (required)
+    groups: Components of which at most one is engaged at a time (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Instrument
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['components'] = components
+        if connections is not UNSET:
+            _input['connections'] = connections
+        if groups is not UNSET:
+            _input['groups'] = groups
+        variables['input'] = _input
+        return (await self.aexecute(EnsureEmInstrumentMutation, variables, task=task)).ensure_em_instrument
+
+    def ensure_em_instrument(self, components: Iterable[EmComponentInput], connections: Iterable[DeviceConnectionInput] | UnsetType=UNSET, groups: Iterable[DeviceComponentGroupInput] | UnsetType=UNSET, task: TaskLike | None=None) -> Instrument:
+        """EnsureEmInstrument 
+
+Store an electron microscope in typed parts -- source, lenses, apertures, energy filter, detectors, stage, or CUSTOM -- by its content: the existing one when the same hardware was stored before. Name it from an em state by its `ref`
+
+Args:
+    components: One part of an electron microscope, as a discriminated union: `kind` selects a member, and only that member's fields are read -- any other supplied field is rejected. CUSTOM takes a part no kind fits, with free settings. The member inputs annotated `@unionElementOf(union: "EmComponentInput")` say which fields each kind reads (required) (list) (required)
+    connections: A wire between two components, e.g. headstage to amplifier channel 1 (required) (list) (required)
+    groups: Components of which at most one is engaged at a time (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    Instrument
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['components'] = components
+        if connections is not UNSET:
+            _input['connections'] = connections
+        if groups is not UNSET:
+            _input['groups'] = groups
+        variables['input'] = _input
+        return self.execute(EnsureEmInstrumentMutation, variables, task=task).ensure_em_instrument
 
     async def aupdate_instrument(self, id: IDCoercible, name: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Instrument:
         """UpdateInstrument 
@@ -40454,6 +41045,7 @@ DeviceStateInput.model_rebuild()
 DimensionPartInput.model_rebuild()
 ElementConfigInput.model_rebuild()
 ElementStateInput.model_rebuild()
+EmCustomComponentInput.model_rebuild()
 EnsureEntityKindInput.model_rebuild()
 EntityFilter.model_rebuild()
 EntityKindFilter.model_rebuild()

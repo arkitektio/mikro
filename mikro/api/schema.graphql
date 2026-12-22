@@ -263,6 +263,7 @@ enum AnchorSpoke {
   RIG
   MR
   CT
+  EM
   ACQUISITION_WINDOW
   ACQUISITION_METADATA
   OME_METADATA
@@ -4539,7 +4540,7 @@ type Coordinate {
 }
 
 """
-The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set
+The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set
 """
 type CoordinateAnchor @key(fields: "id", resolvable: true) @identified(by: "@mikro/coordinateanchor") {
   id: ID!
@@ -4564,6 +4565,9 @@ type CoordinateAnchor @key(fields: "id", resolvable: true) @identified(by: "@mik
 
   """The CT scanner state recorded at this coordinate"""
   ct: CtState
+
+  """The electron microscope state recorded at this coordinate"""
+  em: EmState
   valueHistogram: ValueHistogram
 
   """The channel label ingest recorded at this coordinate"""
@@ -4648,6 +4652,7 @@ input CoordinateAnchorInput {
   rig: RigStateInput = null
   mr: MrStateInput = null
   ct: CtStateInput = null
+  em: EmStateInput = null
   omeMetadata: OmeMetadataInput = null
   acquisitionMetadata: AcquisitionMetadataInput = null
   valueHistogram: ValueHistogramInput = null
@@ -7405,7 +7410,7 @@ input DeviceGraphInput {
 }
 
 """
-An MR, CT or rig instrument: its components, their wiring and its groups. Stored once by its content; an mr, ct or rig state names it and says how it was set
+An MR, CT, EM or rig instrument: its components, their wiring and its groups. Stored once by its content; an mr, ct, em or rig state names it and says how it was set
 """
 input DeviceInstrumentInput {
   components: [DeviceComponentInput!]! = []
@@ -7961,6 +7966,1003 @@ input ElementStateInput {
   diameter: Length = null
   angle: Angle = null
   retardance: Float = null
+}
+
+"""What a corrector takes away"""
+enum EmAberration {
+  SPHERICAL
+  CHROMATIC
+}
+
+"""One hole. The holes of a strip are a group, of which one is engaged"""
+type EmAperture implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+  diameter: Length
+  role: EmLensRole
+}
+
+"""
+The fields APERTURE reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmApertureInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "APERTURE") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+
+  """
+  (APERTURE) The hole's diameter, e.g. '70 um'. Each hole of a strip is a part, and the strip a group
+  """
+  diameter: Length = null
+
+  """
+  (LENS, APERTURE, CORRECTOR) Where in the column it acts: an aperture by the lens it belongs to, a corrector by CONDENSER for the probe and OBJECTIVE for the image
+  """
+  role: EmLensRole = null
+}
+
+"""One part of an electron microscope"""
+interface EmComponent {
+  """Its id in the instrument"""
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+}
+
+"""
+One part of an electron microscope, as a discriminated union: `kind` selects a member, and only that member's fields are read -- any other supplied field is rejected. CUSTOM takes a part no kind fits, with free settings. The member inputs annotated `@unionElementOf(union: "EmComponentInput")` say which fields each kind reads
+"""
+input EmComponentInput {
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+
+  """(SOURCE) How it frees its electrons"""
+  emitter: EmEmitterType = null
+
+  """(SOURCE) What it is made of, e.g. 'LaB6'"""
+  material: String = null
+
+  """
+  (SOURCE, MONOCHROMATOR) The spread of the energies it lets out, e.g. '0.7 eV'
+  """
+  energySpread: GenericQuantity = null
+
+  """
+  (LENS, APERTURE, CORRECTOR) Where in the column it acts: an aperture by the lens it belongs to, a corrector by CONDENSER for the probe and OBJECTIVE for the image
+  """
+  role: EmLensRole = null
+
+  """(LENS) Its Cs, e.g. '2.7 mm'"""
+  sphericalAberration: Length = null
+
+  """(LENS) Its Cc, e.g. '2.7 mm'"""
+  chromaticAberration: Length = null
+
+  """(LENS) Its focal length"""
+  focalLength: Length = null
+
+  """
+  (APERTURE) The hole's diameter, e.g. '70 um'. Each hole of a strip is a part, and the strip a group
+  """
+  diameter: Length = null
+
+  """(CORRECTOR) What it takes away. Empty: not stated"""
+  corrects: [EmAberration!] = null
+
+  """
+  (ENERGY_FILTER) Whether it sits in the column (an omega filter) or behind it. Null: not stated
+  """
+  inColumn: Boolean = null
+
+  """(DETECTOR) How it turns a hit into a signal"""
+  detectorType: EmDetectorType = null
+
+  """
+  (DETECTOR) The physical pixel on the chip, e.g. '5 um'. Not the image's pixel size: that is an edge
+  """
+  pixelSize: Length = null
+
+  """(STAGE) How far it tilts, e.g. '70 deg'"""
+  maxTilt: Angle = null
+
+  """(STAGE) Whether it keeps the specimen cold. Null: not stated"""
+  cryo: Boolean = null
+
+  """(ION_COLUMN) The ions it shoots, e.g. 'Ga'"""
+  species: String = null
+
+  """(CUSTOM) What it is, e.g. 'gas injector' or 'beam blanker'"""
+  customKind: String = null
+
+  """(CUSTOM) A free-form description"""
+  description: String = null
+
+  """(CUSTOM) Its named settings, one value slot each"""
+  settings: [SettingInput!] = null
+}
+
+"""What a part of an electron microscope does to the beam"""
+enum EmComponentKind {
+  MICROSCOPE
+  SOURCE
+  LENS
+  APERTURE
+  CORRECTOR
+  MONOCHROMATOR
+  ENERGY_FILTER
+  PHASE_PLATE
+  DETECTOR
+  STAGE
+  ION_COLUMN
+  CUSTOM
+}
+
+"""What takes a lens's aberrations away"""
+type EmCorrector implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+  corrects: [EmAberration!]!
+  role: EmLensRole
+}
+
+"""
+The fields CORRECTOR reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmCorrectorInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "CORRECTOR") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+
+  """(CORRECTOR) What it takes away. Empty: not stated"""
+  corrects: [EmAberration!] = null
+
+  """
+  (LENS, APERTURE, CORRECTOR) Where in the column it acts: an aperture by the lens it belongs to, a corrector by CONDENSER for the probe and OBJECTIVE for the image
+  """
+  role: EmLensRole = null
+}
+
+"""A part no other kind fits"""
+type EmCustomComponent implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+  settings: [Setting!]!
+  customKind: String!
+  description: String
+}
+
+"""
+The fields CUSTOM reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmCustomComponentInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "CUSTOM") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+
+  """(CUSTOM) Its named settings, one value slot each"""
+  settings: [SettingInput!] = null
+
+  """(CUSTOM) What it is, e.g. 'gas injector' or 'beam blanker'"""
+  customKind: String!
+
+  """(CUSTOM) A free-form description"""
+  description: String = null
+}
+
+"""What was detected, by which detector, between which angles"""
+type EmDetection {
+  signal: EmSignal
+  component: String
+  innerAngle: Angle
+  outerAngle: Angle
+  counting: Boolean
+}
+
+"""What was detected, by which detector, between which angles"""
+input EmDetectionInput {
+  signal: EmSignal = null
+  component: String = null
+  innerAngle: Angle = null
+  outerAngle: Angle = null
+  counting: Boolean = null
+}
+
+"""A detector"""
+type EmDetector implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+  detectorType: EmDetectorType
+  pixelSize: Length
+}
+
+"""
+The fields DETECTOR reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmDetectorInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "DETECTOR") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+
+  """(DETECTOR) How it turns a hit into a signal"""
+  detectorType: EmDetectorType = null
+
+  """
+  (DETECTOR) The physical pixel on the chip, e.g. '5 um'. Not the image's pixel size: that is an edge
+  """
+  pixelSize: Length = null
+}
+
+"""How a detector turns what hits it into a signal"""
+enum EmDetectorType {
+  DIRECT_ELECTRON
+  SCINTILLATOR_CAMERA
+  SCINTILLATOR
+  SEMICONDUCTOR
+  XRAY
+  FILM
+}
+
+"""How a source frees its electrons"""
+enum EmEmitterType {
+  THERMIONIC
+  SCHOTTKY
+  COLD_FIELD
+}
+
+"""What sorts the electrons by the energy they lost"""
+type EmEnergyFilter implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+  inColumn: Boolean
+}
+
+"""
+The fields ENERGY_FILTER reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmEnergyFilterInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "ENERGY_FILTER") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+
+  """
+  (ENERGY_FILTER) Whether it sits in the column (an omega filter) or behind it. Null: not stated
+  """
+  inColumn: Boolean = null
+}
+
+"""The energy loss an energy filter let through"""
+type EmEnergyWindow {
+  component: String
+  loss: GenericQuantity
+  width: GenericQuantity
+}
+
+"""The energy loss an energy filter let through"""
+input EmEnergyWindowInput {
+  component: String = null
+  loss: GenericQuantity = null
+  width: GenericQuantity = null
+}
+
+"""
+An electron microscope in typed parts, their order in the beam and groups
+"""
+type EmHardware {
+  components: [EmComponent!]!
+  connections: [DeviceConnection!]!
+  groups: [DeviceComponentGroup!]!
+}
+
+"""
+An electron microscope in typed parts: what makes the beam, shapes it, filters it and detects it. Stored once by its content. Keep to the hardware's identity -- voltage, defocus and the detector used belong in the state, or every session makes a new instrument
+"""
+input EmHardwareInput {
+  components: [EmComponentInput!]!
+  connections: [DeviceConnectionInput!]! = []
+  groups: [DeviceComponentGroupInput!]! = []
+}
+
+"""The focused ion beam of a FIB-SEM"""
+type EmIonColumn implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+  species: String
+}
+
+"""
+The fields ION_COLUMN reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmIonColumnInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "ION_COLUMN") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+
+  """(ION_COLUMN) The ions it shoots, e.g. 'Ga'"""
+  species: String = null
+}
+
+"""A magnetic lens"""
+type EmLens implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+  role: EmLensRole
+  sphericalAberration: Length
+  chromaticAberration: Length
+  focalLength: Length
+}
+
+"""
+The fields LENS reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmLensInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "LENS") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+
+  """
+  (LENS, APERTURE, CORRECTOR) Where in the column it acts: an aperture by the lens it belongs to, a corrector by CONDENSER for the probe and OBJECTIVE for the image
+  """
+  role: EmLensRole = null
+
+  """(LENS) Its Cs, e.g. '2.7 mm'"""
+  sphericalAberration: Length = null
+
+  """(LENS) Its Cc, e.g. '2.7 mm'"""
+  chromaticAberration: Length = null
+
+  """(LENS) Its focal length"""
+  focalLength: Length = null
+}
+
+"""Where in the column a lens acts"""
+enum EmLensRole {
+  CONDENSER
+  OBJECTIVE
+  PROJECTOR
+}
+
+"""
+The system as its maker sells it: where the maker, model and serial number of a header belong
+"""
+type EmMicroscope implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+}
+
+"""
+The fields MICROSCOPE reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmMicroscopeInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "MICROSCOPE") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+}
+
+"""
+How the beam meets the specimen: TEM floods it, STEM scans a probe and reads what passes through, SEM scans a probe and reads what comes back
+"""
+enum EmMode {
+  TEM
+  STEM
+  SEM
+}
+
+"""What narrows the beam's energies"""
+type EmMonochromator implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+  energySpread: GenericQuantity
+}
+
+"""
+The fields MONOCHROMATOR reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmMonochromatorInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "MONOCHROMATOR") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+
+  """
+  (SOURCE, MONOCHROMATOR) The spread of the energies it lets out, e.g. '0.7 eV'
+  """
+  energySpread: GenericQuantity = null
+}
+
+"""What shifts the phase of the electrons that did not scatter"""
+type EmPhasePlate implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+}
+
+"""
+The fields PHASE_PLATE reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmPhasePlateInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "PHASE_PLATE") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+}
+
+"""What was taken off between one section of a volume and the next"""
+type EmRemoval {
+  method: EmRemovalMethod!
+  thickness: Length
+  component: String
+}
+
+"""What was taken off between one section of a volume and the next"""
+input EmRemovalInput {
+  method: EmRemovalMethod!
+  thickness: Length = null
+  component: String = null
+}
+
+"""
+How a volume's sections were taken: milled or cut off the block face that is imaged, or cut first and imaged as sections
+"""
+enum EmRemovalMethod {
+  ION_BEAM
+  BLOCK_FACE
+  SERIAL_SECTIONS
+}
+
+"""
+What a detector heard. The angles a STEM image was collected between tell bright field from dark field
+"""
+enum EmSignal {
+  TRANSMITTED
+  BRIGHT_FIELD
+  DARK_FIELD
+  HIGH_ANGLE_DARK_FIELD
+  DIFFRACTION
+  ENERGY_LOSS
+  SECONDARY
+  BACKSCATTERED
+  XRAY
+  CATHODOLUMINESCENCE
+  SPECIMEN_CURRENT
+}
+
+"""What frees the electrons"""
+type EmSource implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+  emitter: EmEmitterType
+  material: String
+  energySpread: GenericQuantity
+}
+
+"""
+The fields SOURCE reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmSourceInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "SOURCE") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+
+  """(SOURCE) How it frees its electrons"""
+  emitter: EmEmitterType = null
+
+  """(SOURCE) What it is made of, e.g. 'LaB6'"""
+  material: String = null
+
+  """
+  (SOURCE, MONOCHROMATOR) The spread of the energies it lets out, e.g. '0.7 eV'
+  """
+  energySpread: GenericQuantity = null
+}
+
+"""What holds the specimen"""
+type EmStage implements EmComponent {
+  id: ID!
+
+  """What it is"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String
+
+  """Its maker"""
+  manufacturer: String
+
+  """The maker's model name"""
+  model: String
+
+  """Its serial number"""
+  serialNumber: String
+  maxTilt: Angle
+  cryo: Boolean
+}
+
+"""
+The fields STAGE reads. Published for codegen; the wire type is the flat EmComponentInput
+"""
+input EmStageInput @unionElementOf(union: "EmComponentInput", discriminator: "kind", key: "STAGE") {
+  """
+  Its id in the instrument, authored, e.g. 'haadf'. A state names it by this
+  """
+  id: ID!
+
+  """What the part is. It fixes which of the fields below are read"""
+  kind: EmComponentKind!
+
+  """A display label"""
+  label: String = null
+
+  """Its maker"""
+  manufacturer: String = null
+
+  """The maker's model name"""
+  model: String = null
+
+  """Its serial number"""
+  serialNumber: String = null
+
+  """(STAGE) How far it tilts, e.g. '70 deg'"""
+  maxTilt: Angle = null
+
+  """(STAGE) Whether it keeps the specimen cold. Null: not stated"""
+  cryo: Boolean = null
+}
+
+"""Where the stage held the specimen"""
+type EmStagePose {
+  x: Length
+  y: Length
+  z: Length
+  tilt: Angle
+  secondTilt: Angle
+  rotation: Angle
+}
+
+"""Where the stage held the specimen"""
+input EmStagePoseInput {
+  x: Length = null
+  y: Length = null
+  z: Length = null
+  tilt: Angle = null
+  secondTilt: Angle = null
+  rotation: Angle = null
+}
+
+"""
+The hardware truth: the recorded electron microscope state pinned to a coordinate anchor
+"""
+type EmState @key(fields: "id", resolvable: true) {
+  id: ID!
+
+  """
+  The recorded microscope state: voltage, dose, lenses, detection and stage as quantities, everything else as per-device named settings
+  """
+  state: EmStateGraph!
+
+  """
+  The electrons' wavelength at the specimen, calculated from the voltages. Null when none is stated
+  """
+  wavelength: GenericQuantity
+
+  """The instrument the state names, null when it names none"""
+  instrument: Instrument
+}
+
+"""
+The recorded electron microscope state: the hardware truth at the moment of acquisition
+"""
+type EmStateGraph {
+  instrument: String
+  components: [DeviceComponentState!]!
+  mode: EmMode
+  accelerationVoltage: ElectricPotential
+  stageBias: ElectricPotential
+  beamCurrent: ElectricCurrent
+  convergenceAngle: Angle
+  defocus: Length
+  magnification: Float
+  cameraLength: Length
+  workingDistance: Length
+  dose: GenericQuantity
+  doseRate: GenericQuantity
+  dwellTime: Duration
+  exposureTime: Duration
+  frames: Int
+  chamberPressure: GenericQuantity
+  temperature: Temperature
+  stage: EmStagePose
+  detection: EmDetection
+  energyWindow: EmEnergyWindow
+  removal: EmRemoval
+  devices: [DeviceState!]!
+}
+
+"""
+The recorded electron microscope state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after OSC-EM and NeXus NXem; everything else is per-device named settings. Pixel size and slice spacing are transformation edges: they do not belong here
+"""
+input EmStateInput {
+  instrument: String = null
+  components: [DeviceComponentStateInput!]! = []
+  mode: EmMode = null
+  accelerationVoltage: ElectricPotential = null
+  stageBias: ElectricPotential = null
+  beamCurrent: ElectricCurrent = null
+  convergenceAngle: Angle = null
+  defocus: Length = null
+  magnification: Float = null
+  cameraLength: Length = null
+  workingDistance: Length = null
+  dose: GenericQuantity = null
+  doseRate: GenericQuantity = null
+  dwellTime: Duration = null
+  exposureTime: Duration = null
+  frames: Int = null
+  chamberPressure: GenericQuantity = null
+  temperature: Temperature = null
+  stage: EmStagePoseInput = null
+  detection: EmDetectionInput = null
+  energyWindow: EmEnergyWindowInput = null
+  removal: EmRemovalInput = null
+  devices: [DeviceStateInput!]! = []
+  instrumentGraph: DeviceGraphInput = null
+  hardware: EmHardwareInput = null
 }
 
 """
@@ -11691,7 +12693,7 @@ enum InstanceVerb {
 }
 
 """
-An instrument, stored once by content. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, RIG: a scanner's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set
+An instrument, stored once by content. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, EM, RIG: a scanner's, electron microscope's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set
 """
 type Instrument @key(fields: "id", resolvable: true) {
   id: ID!
@@ -11702,7 +12704,7 @@ type Instrument @key(fields: "id", resolvable: true) {
   ref: String!
 
   """
-  OPTICAL (a light path, `graph`), or MR, CT, RIG (components, `deviceGraph`)
+  OPTICAL (a light path, `graph`), or MR, CT, EM, RIG (components, `deviceGraph`)
   """
   modality: InstrumentModality!
 
@@ -11740,6 +12742,11 @@ type Instrument @key(fields: "id", resolvable: true) {
   (MR) Its typed parts: scanner, magnet, gradients, coils. Null when it was stored in free-form parts, which `deviceGraph` holds
   """
   mrHardware: MrHardware
+
+  """
+  (EM) Its typed parts: source, lenses, apertures, energy filter, detectors, stage. Null when it was stored in free-form parts, which `deviceGraph` holds
+  """
+  emHardware: EmHardware
 
   """
   The array datasets acquired on it: a state of its modality at one of their anchors names it. Newest first
@@ -11794,12 +12801,13 @@ input InstrumentInput {
 }
 
 """
-What an instrument images or records with: OPTICAL is a light path (optikit states name it), MR, CT and RIG are component graphs (mr, ct and rig states name them)
+What an instrument images or records with: OPTICAL is a light path (optikit states name it), MR, CT, EM and RIG are component graphs (mr, ct, em and rig states name them)
 """
 enum InstrumentModality {
   OPTICAL
   MR
   CT
+  EM
   RIG
 }
 
@@ -16789,7 +17797,7 @@ type Mutation {
   createPhasorCalibration(input: CreatePhasorCalibrationInput!): PhasorCalibration! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Attach metadata spokes to an array, table or sparse dataset after ingest: a microscope, rig, MRI or CT scanner state, OME or acquisition metadata, a value histogram, a channel label or a light path, pinned to some of its coordinates. Get-or-create on (container, coordinates): a second call at the same coordinates adds its spokes to the one anchor, and a spoke stated twice is replaced
+  Attach metadata spokes to an array, table or sparse dataset after ingest: a microscope, rig, MRI or CT scanner or electron microscope state, OME or acquisition metadata, a value histogram, a channel label or a light path, pinned to some of its coordinates. Get-or-create on (container, coordinates): a second call at the same coordinates adds its spokes to the one anchor, and a spoke stated twice is replaced
   """
   createCoordinateAnchor(input: CreateCoordinateAnchorInput!): CoordinateAnchor! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
@@ -17466,7 +18474,7 @@ type Mutation {
   ensureInstrument(input: InstrumentInput!): Instrument! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
-  Store an MR, CT or rig instrument -- its components, wiring and groups -- by its content: the existing one when the same hardware was stored before. Name it from an mr, ct or rig state by its `ref`
+  Store an MR, CT, EM or rig instrument -- its components, wiring and groups -- by its content: the existing one when the same hardware was stored before. Name it from an mr, ct, em or rig state by its `ref`
   """
   ensureDeviceInstrument(input: DeviceInstrumentInput!): Instrument! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
@@ -17474,6 +18482,11 @@ type Mutation {
   Store an MR scanner in typed parts -- magnet, gradients, coils, or CUSTOM -- by its content: the existing one when the same hardware was stored before. Name it from an mr state by its `ref`, and its parts from the pulse train's steps
   """
   ensureMrInstrument(input: MrHardwareInput!): Instrument! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
+  Store an electron microscope in typed parts -- source, lenses, apertures, energy filter, detectors, stage, or CUSTOM -- by its content: the existing one when the same hardware was stored before. Name it from an em state by its `ref`
+  """
+  ensureEmInstrument(input: EmHardwareInput!): Instrument! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
   Make a setup -- a physical setup whose instruments are revisions of each other, e.g. 'Prisma, room 0.12' -- and group instruments in it
@@ -29585,7 +30598,7 @@ type ZarrUploadGrant {
 
 scalar _Any
 
-union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | LineageExport | LineageImport | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SetupPart | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | TrustedHub | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
+union _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | EmState | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | LineageExport | LineageImport | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SetupPart | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | TrustedHub | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore
 
 type _Service {
   sdl: String!

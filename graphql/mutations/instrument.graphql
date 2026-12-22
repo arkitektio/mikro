@@ -11,6 +11,12 @@ mutation EnsureMrInstrument($input: MrHardwareInput!) {
   }
 }
 
+mutation EnsureEmInstrument($input: EmHardwareInput!) {
+  ensureEmInstrument(input: $input) {
+    ...Instrument
+  }
+}
+
 # A label only: the ref and optics stay.
 mutation UpdateInstrument($input: UpdateInstrumentInput!) {
   updateInstrument(input: $input) {

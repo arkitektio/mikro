@@ -9,6 +9,9 @@ fragment Instrument on Instrument {
   mrHardware {
     ...MrHardware
   }
+  emHardware {
+    ...EmHardware
+  }
   graph {
     elements {
       id
@@ -76,6 +79,70 @@ fragment MrHardware on MrHardware {
       nuclei
     }
     ... on MrCustomComponent {
+      customKind
+      description
+      settings {
+        name
+        quantity
+        number
+        text
+        flag
+      }
+    }
+  }
+  groups {
+    name
+    components
+  }
+}
+
+# An electron microscope in typed parts. A state names its detector, filter and ion column by id.
+fragment EmHardware on EmHardware {
+  components {
+    __typename
+    id
+    kind
+    label
+    manufacturer
+    model
+    serialNumber
+    ... on EmSource {
+      emitter
+      material
+      energySpread
+    }
+    ... on EmLens {
+      role
+      sphericalAberration
+      chromaticAberration
+      focalLength
+    }
+    ... on EmAperture {
+      role
+      diameter
+    }
+    ... on EmCorrector {
+      role
+      corrects
+    }
+    ... on EmMonochromator {
+      energySpread
+    }
+    ... on EmEnergyFilter {
+      inColumn
+    }
+    ... on EmDetector {
+      detectorType
+      pixelSize
+    }
+    ... on EmStage {
+      maxTilt
+      cryo
+    }
+    ... on EmIonColumn {
+      species
+    }
+    ... on EmCustomComponent {
       customKind
       description
       settings {
