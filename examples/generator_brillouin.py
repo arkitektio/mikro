@@ -12,22 +12,18 @@ from __future__ import annotations
 
 import numpy as np
 import xarray as xr
-from kanne.scalars import Angle, Frequency, Length
 from light_paths import (
     ILLUMINATION,
     MICROMETER,
     SCATTER,
     Study,
-    beam,
     check,
     connected,
     counted,
     laser,
-    light_path,
     objective,
     stage,
 )
-from rath.scalars import ID
 
 from mikro import Unit
 from mikro.api.schema import (
@@ -35,6 +31,8 @@ from mikro.api.schema import (
     AxisType,
     ColorMap,
     DisperserNominalInput,
+    LightPathEdgeInput,
+    LightPathInput,
     PathBeamSplitterInput,
     PathCameraInput,
     PathDisperserInput,
@@ -85,31 +83,31 @@ def fitted(spectra: np.ndarray) -> np.ndarray:
     return FIRST + STEP * (top - slope / (2 * bend))
 
 
-PATH = light_path(
-    [
+PATH = LightPathInput(
+    elements=[
         laser("660 nm"),
         PathBeamSplitterInput(
-            id=ID("splitter"), nominal=SplitterNominalInput(reflects=0.5)
+            id="splitter", nominal=SplitterNominalInput(reflects=0.5)
         ),
-        PathScannerInput(id=ID("scanner")),
+        PathScannerInput(id="scanner"),
         objective(40, 0.95),
         stage(),
-        PathPinholeInput(
-            id=ID("pinhole"), config=ApertureConfigInput(diameter=Length("50 um"))
-        ),
+        PathPinholeInput(id="pinhole", config=ApertureConfigInput(diameter="50 um")),
         PathDisperserInput(
-            id=ID("vipa"),
-            nominal=DisperserNominalInput(free_spectral_range=Frequency("30 GHz")),
+            id="vipa",
+            nominal=DisperserNominalInput(free_spectral_range="30 GHz"),
         ),
-        PathCameraInput(id=ID("spectrometer-camera")),
+        PathCameraInput(id="spectrometer-camera"),
     ],
-    beam(
-        ["laser", "splitter", "scanner", "objective", "stage"],
-        ILLUMINATION,
-        incidence=Angle("0 deg"),
-    ),
-    beam(
-        [
+    edges=[
+        ("laser", "splitter", "scanner", "objective", ILLUMINATION),
+        LightPathEdgeInput(
+            source="objective",
+            target="stage",
+            roles=ILLUMINATION,
+            incidence="0 deg",
+        ),
+        (
             "stage",
             "objective",
             "scanner",
@@ -117,9 +115,9 @@ PATH = light_path(
             "pinhole",
             "vipa",
             "spectrometer-camera",
-        ],
-        SCATTER,
-    ),
+            SCATTER,
+        ),
+    ],
 )
 
 

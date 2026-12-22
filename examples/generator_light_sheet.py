@@ -12,30 +12,28 @@ from __future__ import annotations
 
 import numpy as np
 import xarray as xr
-from kanne.scalars import Angle, Length, Power
 from light_paths import (
     EMISSION,
     EXCITATION,
     MICROMETER,
     Study,
     bandpass,
-    beam,
     camera,
     check,
     connected,
     counted,
     laser,
-    light_path,
     objective,
     stage,
     tube_lens,
 )
-from rath.scalars import ID
 from scipy.ndimage import gaussian_filter
 
 from mikro.api.schema import (
     ColorMap,
     LensNominalInput,
+    LightPathEdgeInput,
+    LightPathInput,
     PathLensInput,
     SourceConfigInput,
 )
@@ -76,17 +74,17 @@ def imaged(volume: np.ndarray, sheet_um: float | None) -> np.ndarray:
     return seen
 
 
-PATH = light_path(
-    [
+PATH = LightPathInput(
+    elements=[
         laser(
             "488 nm",
-            config=SourceConfigInput(power=Power("2 mW")),
+            config=SourceConfigInput(power="2 mW"),
         ),
         PathLensInput(
-            id=ID("cylinder"),
+            id="cylinder",
             label="Cylindrical lens",
             behaviour="example/cylindrical-lens",
-            nominal=LensNominalInput(focal_length=Length("50 mm")),
+            nominal=LensNominalInput(focal_length="50 mm"),
         ),
         objective(10, 0.3, name="illumination-objective"),
         stage(),
@@ -95,15 +93,19 @@ PATH = light_path(
         tube_lens(),
         camera(),
     ],
-    beam(
-        ["laser", "cylinder", "illumination-objective", "stage"],
-        EXCITATION,
-        incidence=Angle("90 deg"),
-        thickness=Length(f"{SHEET_UM} um"),
-        field=Length("400 um"),
-        medium="water",
-    ),
-    beam(["stage", "detection-objective", "filter", "tube-lens", "camera"], EMISSION),
+    edges=[
+        ("laser", "cylinder", "illumination-objective", EXCITATION),
+        LightPathEdgeInput(
+            source="illumination-objective",
+            target="stage",
+            roles=EXCITATION,
+            incidence="90 deg",
+            thickness=f"{SHEET_UM} um",
+            field="400 um",
+            medium="water",
+        ),
+        ("stage", "detection-objective", "filter", "tube-lens", "camera", EMISSION),
+    ],
 )
 
 

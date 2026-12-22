@@ -12,24 +12,20 @@ from __future__ import annotations
 
 import numpy as np
 import xarray as xr
-from kanne.scalars import Duration, Frequency, GenericQuantity
 from light_paths import (
     EMISSION,
     EXCITATION,
     MICROMETER,
     Study,
     bandpass,
-    beam,
     check,
     connected,
     counted,
     filaments,
     laser,
-    light_path,
     objective,
     stage,
 )
-from rath.scalars import ID
 from scipy.ndimage import gaussian_filter
 
 from mikro import Unit
@@ -37,6 +33,7 @@ from mikro.api.schema import (
     AxisType,
     ColorMap,
     DetectorConfigInput,
+    LightPathInput,
     PathDetectorInput,
     PathScannerInput,
     PhasorColorMode,
@@ -69,30 +66,28 @@ def phase_lifetime(histogram: np.ndarray) -> np.ndarray:
     return np.tan(np.angle(phasor)) / omega
 
 
-PATH = light_path(
-    [
+PATH = LightPathInput(
+    elements=[
         laser(
             "485 nm",
-            config=SourceConfigInput(
-                repetition_rate=Frequency("80 MHz"), pulse_width=Duration("90 ps")
-            ),
+            config=SourceConfigInput(repetition_rate="80 MHz", pulse_width="90 ps"),
         ),
-        PathScannerInput(
-            id=ID("scanner"), config=ScannerConfigInput(dwell_time=Duration("20 us"))
-        ),
+        PathScannerInput(id="scanner", config=ScannerConfigInput(dwell_time="20 us")),
         objective(60, 1.2, "water"),
         stage(),
         bandpass("500 nm", "550 nm"),
         PathDetectorInput(
-            id=ID("spad"),
+            id="spad",
             config=DetectorConfigInput(
-                time_resolution=Duration(f"{BIN_NS * 1000:.4f} ps"),
-                dead_time=Duration("80 ns"),
+                time_resolution=f"{BIN_NS * 1000:.4f} ps",
+                dead_time="80 ns",
             ),
         ),
     ],
-    beam(["laser", "scanner", "objective", "stage"], EXCITATION),
-    beam(["stage", "objective", "scanner", "filter", "spad"], EMISSION),
+    edges=[
+        ("laser", "scanner", "objective", "stage", EXCITATION),
+        ("stage", "objective", "scanner", "filter", "spad", EMISSION),
+    ],
 )
 
 
@@ -131,8 +126,8 @@ if __name__ == "__main__":
             harmonic=1,
             transfer=PhasorTransferInput(
                 mode=PhasorColorMode.PHASE,
-                min=GenericQuantity("0.5 ns"),
-                max=GenericQuantity("4 ns"),
+                min="0.5 ns",
+                max="4 ns",
                 colormap=ColorMap.RAINBOW,
                 weight_by_intensity=True,
                 intensity=TransferFunctionInput(colormap=ColorMap.GREY),

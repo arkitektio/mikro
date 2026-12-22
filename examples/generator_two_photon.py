@@ -13,28 +13,25 @@ from __future__ import annotations
 
 import numpy as np
 import xarray as xr
-from kanne.scalars import Duration, Frequency, Length, Power
 from light_paths import (
     EMISSION,
     EXCITATION,
     MICROMETER,
     Study,
     bandpass,
-    beam,
     check,
     connected,
     counted,
     filaments,
-    light_path,
     objective,
     stage,
 )
-from rath.scalars import ID
 from scipy.ndimage import gaussian_filter
 
 from mikro.api.schema import (
     ColorMap,
     LensNominalInput,
+    LightPathEdgeInput,
     LightPathElementInput,
     LightPathInput,
     PathDetectorInput,
@@ -43,7 +40,6 @@ from mikro.api.schema import (
     PathScannerInput,
     SourceConfigInput,
     SourceNominalInput,
-    SpectrumInput,
 )
 
 RNG = np.random.default_rng(16)
@@ -65,35 +61,41 @@ def path(harmonic: bool) -> LightPathInput:
     """How the light went for the dye, or for the second harmonic."""
     elements: list[LightPathElementInput] = [
         PathLaserInput(
-            id=ID("laser"),
-            nominal=SourceNominalInput(
-                tunable=SpectrumInput(min=Length("680 nm"), max=Length("1300 nm"))
-            ),
+            id="laser",
+            nominal=SourceNominalInput(tunable=("680 nm", "1300 nm")),
             config=SourceConfigInput(
-                wavelength=Length("920 nm"),
-                power=Power("30 mW"),
-                repetition_rate=Frequency("80 MHz"),
-                pulse_width=Duration("120 fs"),
+                wavelength="920 nm",
+                power="30 mW",
+                repetition_rate="80 MHz",
+                pulse_width="120 fs",
             ),
         ),
-        PathScannerInput(id=ID("scanner")),
+        PathScannerInput(id="scanner"),
         objective(20, 1.0, "water"),
         stage(),
     ]
-    excitation = beam(["laser", "scanner", "objective", "stage"], EXCITATION, photons=2)
     if harmonic:
         elements += [
             PathLensInput(
-                id=ID("condenser"), nominal=LensNominalInput(numerical_aperture=0.9)
+                id="condenser", nominal=LensNominalInput(numerical_aperture=0.9)
             ),
             bandpass("450 nm", "470 nm"),
-            PathDetectorInput(id=ID("pmt-forward")),
+            PathDetectorInput(id="pmt-forward"),
         ]
         after = ["stage", "condenser", "filter", "pmt-forward"]
     else:
-        elements += [bandpass("500 nm", "550 nm"), PathDetectorInput(id=ID("pmt"))]
+        elements += [bandpass("500 nm", "550 nm"), PathDetectorInput(id="pmt")]
         after = ["stage", "objective", "filter", "pmt"]
-    return light_path(elements, excitation, beam(after, EMISSION))
+    return LightPathInput(
+        elements=elements,
+        edges=[
+            ("laser", "scanner", "objective", EXCITATION),
+            LightPathEdgeInput(
+                source="objective", target="stage", roles=EXCITATION, photons=2
+            ),
+            (*after, EMISSION),
+        ],
+    )
 
 
 if __name__ == "__main__":

@@ -13,23 +13,19 @@ from __future__ import annotations
 
 import numpy as np
 import xarray as xr
-from kanne.scalars import Duration, Frequency, Length
 from light_paths import (
     EXCITATION,
     ILLUMINATION,
     MICROMETER,
     Study,
     bandpass,
-    beam,
     check,
     connected,
     counted,
     laser,
-    light_path,
     objective,
     stage,
 )
-from rath.scalars import ID
 from scipy.ndimage import gaussian_filter
 
 from mikro import Unit
@@ -47,7 +43,6 @@ from mikro.api.schema import (
     PathScannerInput,
     SourceConfigInput,
     SourceNominalInput,
-    SpectrumInput,
 )
 
 RNG = np.random.default_rng(20)
@@ -56,7 +51,7 @@ PIXEL_UM = 0.25
 FIRST, STEP, COUNT = 2800.0, 10.0, 21  # the Raman shifts, in 1/cm
 SHIFTS = FIRST + STEP * np.arange(COUNT)
 STOKES_NM = 1031.0
-PULSE = Duration("2 ps")
+PULSE = "2 ps"
 
 
 def pump_nm(shift: float) -> float:
@@ -73,39 +68,39 @@ def spectra() -> np.ndarray:
 
 def path(shift: float) -> LightPathInput:
     """How the light went at one Raman shift."""
-    return light_path(
-        [
+    return LightPathInput(
+        elements=[
             PathLaserInput(
-                id=ID("pump"),
-                nominal=SourceNominalInput(
-                    tunable=SpectrumInput(min=Length("700 nm"), max=Length("990 nm"))
-                ),
+                id="pump",
+                nominal=SourceNominalInput(tunable=("700 nm", "990 nm")),
                 config=SourceConfigInput(
-                    wavelength=Length(f"{pump_nm(shift):.2f} nm"), pulse_width=PULSE
+                    wavelength=f"{pump_nm(shift):.2f} nm", pulse_width=PULSE
                 ),
             ),
             laser(
                 f"{STOKES_NM} nm", "stokes", config=SourceConfigInput(pulse_width=PULSE)
             ),
             PathModulatorInput(
-                id=ID("eom"),
+                id="eom",
                 label="Stokes modulation",
-                config=ModulatorConfigInput(frequency=Frequency("20 MHz")),
+                config=ModulatorConfigInput(frequency="20 MHz"),
             ),
-            PathBeamSplitterInput(id=ID("combiner")),
-            PathScannerInput(id=ID("scanner")),
+            PathBeamSplitterInput(id="combiner"),
+            PathScannerInput(id="scanner"),
             objective(25, 1.05, "water"),
             stage(),
             PathLensInput(
-                id=ID("condenser"), nominal=LensNominalInput(numerical_aperture=1.4)
+                id="condenser", nominal=LensNominalInput(numerical_aperture=1.4)
             ),
             bandpass("700 nm", "990 nm"),  # the pump passes, the Stokes beam does not
-            PathDetectorInput(id=ID("photodiode"), label="Photodiode and lock-in"),
+            PathDetectorInput(id="photodiode", label="Photodiode and lock-in"),
         ],
-        beam(["pump", "combiner"], EXCITATION),
-        beam(["stokes", "eom", "combiner"], EXCITATION),
-        beam(["combiner", "scanner", "objective", "stage"], EXCITATION),
-        beam(["stage", "condenser", "filter", "photodiode"], ILLUMINATION),
+        edges=[
+            ("pump", "combiner", EXCITATION),
+            ("stokes", "eom", "combiner", EXCITATION),
+            ("combiner", "scanner", "objective", "stage", EXCITATION),
+            ("stage", "condenser", "filter", "photodiode", ILLUMINATION),
+        ],
     )
 
 

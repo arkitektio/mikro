@@ -22,9 +22,9 @@ upload nothing). Together they exercise every layer kind the API offers.
 ### How the image was made
 
 These fifteen are about the light path: what the light went through, what it was for, and
-how each piece was set. They are short, and share `light_paths.py`, which writes a path as
-beams (`beam(["stage", "objective", "filter", "camera"], EMISSION)`), uploads, and reads the
-path back.
+how each piece was set. They are short, and share `light_paths.py`, which has the common parts, uploads, and reads
+the path back. The light's way is written as beams, the elements it passed and what it was
+for: `edges=[("stage", "objective", "filter", "camera", LightRole.EMISSION)]`.
 
 | Script | Modality | What its light path says |
 |---|---|---|

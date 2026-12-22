@@ -12,24 +12,20 @@ from __future__ import annotations
 
 import numpy as np
 import xarray as xr
-from kanne.scalars import Duration, Frequency, Length, Power
 from light_paths import (
     DEPLETION,
     EMISSION,
     EXCITATION,
     Study,
     bandpass,
-    beam,
     check,
     connected,
     counted,
     filaments,
     laser,
-    light_path,
     objective,
     stage,
 )
-from rath.scalars import ID
 from scipy.signal import fftconvolve
 
 from mikro.api.schema import (
@@ -47,6 +43,7 @@ from mikro.api.schema import (
     ScannerConfigInput,
     SourceConfigInput,
 )
+from mikro.scalars import Beam
 
 RNG = np.random.default_rng(14)
 SHAPE = (240, 300)
@@ -81,36 +78,34 @@ def path(depleted: bool) -> LightPathInput:
             "640 nm",
             "excitation-laser",
             config=SourceConfigInput(
-                power=Power("5 uW"),
-                repetition_rate=Frequency("40 MHz"),
-                pulse_width=Duration("100 ps"),
+                power="5 uW",
+                repetition_rate="40 MHz",
+                pulse_width="100 ps",
             ),
         ),
-        PathScannerInput(
-            id=ID("scanner"), config=ScannerConfigInput(dwell_time=Duration("10 us"))
-        ),
+        PathScannerInput(id="scanner", config=ScannerConfigInput(dwell_time="10 us")),
         objective(100, NA, immersion="oil"),
         stage(),
-        PathPinholeInput(
-            id=ID("pinhole"), config=ApertureConfigInput(diameter=Length("50 um"))
-        ),
+        PathPinholeInput(id="pinhole", config=ApertureConfigInput(diameter="50 um")),
         bandpass("650 nm", "720 nm"),
         PathDetectorInput(
-            id=ID("apd"),
+            id="apd",
             config=DetectorConfigInput(
-                gate=DetectorGateInput(delay=Duration("750 ps"), width=Duration("8 ns"))
+                gate=DetectorGateInput(delay="750 ps", width="8 ns")
             )
             if depleted
             else None,
         ),
     ]
-    edges = [
-        *beam(["excitation-laser", "scanner"], EXCITATION),
-        *beam(
-            ["scanner", "objective", "stage"],
+    edges: list[Beam] = [
+        ("excitation-laser", "scanner", EXCITATION),
+        (
+            "scanner",
+            "objective",
+            "stage",
             *((EXCITATION, DEPLETION) if depleted else (EXCITATION,)),
         ),
-        *beam(["stage", "objective", "scanner", "pinhole", "filter", "apd"], EMISSION),
+        ("stage", "objective", "scanner", "pinhole", "filter", "apd", EMISSION),
     ]
     if depleted:
         elements += [
@@ -118,18 +113,18 @@ def path(depleted: bool) -> LightPathInput:
                 "775 nm",
                 "depletion-laser",
                 config=SourceConfigInput(
-                    power=Power("150 mW"),
-                    repetition_rate=Frequency("40 MHz"),
-                    pulse_width=Duration("600 ps"),
-                    pulse_delay=Duration("150 ps"),
+                    power="150 mW",
+                    repetition_rate="40 MHz",
+                    pulse_width="600 ps",
+                    pulse_delay="150 ps",
                 ),
             ),
             PathModulatorInput(
-                id=ID("vortex"), nominal=ModulatorNominalInput(vortex_charge=1)
+                id="vortex", nominal=ModulatorNominalInput(vortex_charge=1)
             ),
         ]
-        edges += beam(["depletion-laser", "vortex", "scanner"], DEPLETION)
-    return light_path(elements, edges)
+        edges.append(("depletion-laser", "vortex", "scanner", DEPLETION))
+    return LightPathInput(elements=elements, edges=edges)
 
 
 if __name__ == "__main__":

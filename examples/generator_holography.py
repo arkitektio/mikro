@@ -16,22 +16,21 @@ from light_paths import (
     ILLUMINATION,
     REFERENCE,
     Study,
-    beam,
     camera,
     check,
     connected,
     counted,
     laser,
-    light_path,
     objective,
     radial_frequency,
     stage,
     tube_lens,
 )
-from rath.scalars import ID
 
 from mikro.api.schema import (
     ColorMap,
+    LightPathEdgeInput,
+    LightPathInput,
     PathBeamSplitterInput,
     PathMirrorInput,
     PathVia,
@@ -69,33 +68,39 @@ def passed(wave: np.ndarray) -> np.ndarray:
     return np.fft.ifft2(spectrum)
 
 
-PATH = light_path(
-    [
+PATH = LightPathInput(
+    elements=[
         laser("532 nm"),
         PathBeamSplitterInput(
-            id=ID("splitter"), nominal=SplitterNominalInput(reflects=0.5)
+            id="splitter", nominal=SplitterNominalInput(reflects=0.5)
         ),
         stage(),
         objective(40, 0.65),
         tube_lens(),
-        PathMirrorInput(id=ID("reference-mirror")),
+        PathMirrorInput(id="reference-mirror"),
         PathBeamSplitterInput(
-            id=ID("combiner"), nominal=SplitterNominalInput(reflects=0.5)
+            id="combiner", nominal=SplitterNominalInput(reflects=0.5)
         ),
         camera("5 um"),
     ],
-    beam(["laser", "splitter"], ILLUMINATION, REFERENCE),
-    beam(
-        ["splitter", "stage", "objective", "tube-lens", "combiner"],
-        ILLUMINATION,
-        via={"splitter": PathVia.TRANSMITTED},
-    ),
-    beam(
-        ["splitter", "reference-mirror", "combiner"],
-        REFERENCE,
-        via={"splitter": PathVia.REFLECTED},
-    ),
-    beam(["combiner", "camera"], ILLUMINATION, REFERENCE),
+    edges=[
+        ("laser", "splitter", ILLUMINATION, REFERENCE),
+        LightPathEdgeInput(
+            source="splitter",
+            target="stage",
+            roles=ILLUMINATION,
+            via=PathVia.TRANSMITTED,
+        ),
+        ("stage", "objective", "tube-lens", "combiner", ILLUMINATION),
+        LightPathEdgeInput(
+            source="splitter",
+            target="reference-mirror",
+            roles=REFERENCE,
+            via=PathVia.REFLECTED,
+        ),
+        ("reference-mirror", "combiner", REFERENCE),
+        ("combiner", "camera", ILLUMINATION, REFERENCE),
+    ],
 )
 
 

@@ -18,23 +18,21 @@ from light_paths import (
     REFERENCE,
     SCATTER,
     Study,
-    beam,
     camera,
     check,
     connected,
     counted,
     laser,
-    light_path,
     objective,
     stage,
     tube_lens,
 )
-from rath.scalars import ID
 from scipy.ndimage import gaussian_filter
 
 from mikro import Unit
 from mikro.api.schema import (
     AxisType,
+    LightPathInput,
     PathBeamSplitterInput,
     SplitterNominalInput,
     ValueRelation,
@@ -49,19 +47,21 @@ LANDS = FRAMES // 2  # every particle lands in this frame
 DIAMETERS_NM = (20, 26, 32, 40)
 DIP_AT_40_NM = 0.06
 
-PATH = light_path(
-    [
+PATH = LightPathInput(
+    elements=[
         laser("525 nm"),
         PathBeamSplitterInput(
-            id=ID("splitter"), nominal=SplitterNominalInput(reflects=0.5)
+            id="splitter", nominal=SplitterNominalInput(reflects=0.5)
         ),
         objective(100, 1.3, "oil"),
         stage(),
         tube_lens(),
         camera(),
     ],
-    beam(["laser", "splitter", "objective", "stage"], ILLUMINATION),
-    beam(["stage", "objective", "splitter", "tube-lens", "camera"], SCATTER, REFERENCE),
+    edges=[
+        ("laser", "splitter", "objective", "stage", ILLUMINATION),
+        ("stage", "objective", "splitter", "tube-lens", "camera", SCATTER, REFERENCE),
+    ],
 )
 
 

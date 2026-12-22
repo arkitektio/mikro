@@ -13,14 +13,10 @@ from __future__ import annotations
 import numpy as np
 import xarray as xr
 from kanne.scalars import (
-    Duration,
     ElectricPotential,
-    GenericQuantity,
-    Length,
     Temperature,
 )
 from light_paths import check, connected, counted, radial_frequency
-from rath.scalars import ID
 from scipy.ndimage import gaussian_filter
 
 from mikro import Unit, create_space
@@ -50,10 +46,10 @@ DOSE = 40.0  # electrons per square angstrom
 STATE = EmStateInput(
     mode=EmMode.TEM,
     acceleration_voltage=ElectricPotential("300 kV"),
-    defocus=Length("1.5 um"),
+    defocus="1.5 um",
     magnification=130000,
-    dose=GenericQuantity(f"{DOSE} e/angstrom**2"),
-    exposure_time=Duration("2 s"),
+    dose=f"{DOSE} e/angstrom**2",
+    exposure_time="2 s",
     frames=40,
     temperature=Temperature("80 K"),
     detection=EmDetectionInput(
@@ -61,16 +57,16 @@ STATE = EmStateInput(
     ),
     hardware=EmHardwareInput(
         components=(
-            EmSourceInput(id=ID("gun"), emitter=EmEmitterType.COLD_FIELD),
+            EmSourceInput(id="gun", emitter=EmEmitterType.COLD_FIELD),
             EmLensInput(
-                id=ID("objective"),
+                id="objective",
                 role=EmLensRole.OBJECTIVE,
-                spherical_aberration=Length("2.7 mm"),
+                spherical_aberration="2.7 mm",
             ),
             EmDetectorInput(
-                id=ID("camera"),
+                id="camera",
                 detector_type=EmDetectorType.DIRECT_ELECTRON,
-                pixel_size=Length("5 um"),
+                pixel_size="5 um",
             ),
         )
     ),

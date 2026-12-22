@@ -17,23 +17,21 @@ from light_paths import (
     EXCITATION,
     Study,
     bandpass,
-    beam,
     check,
     connected,
     counted,
     filaments,
     laser,
-    light_path,
     objective,
     stage,
 )
-from rath.scalars import ID
 from scipy.ndimage import fourier_gaussian, fourier_shift
 
 from mikro.api.schema import (
     AxisType,
     ColorMap,
     DetectorNominalInput,
+    LightPathInput,
     PathDetectorInput,
     PathScannerInput,
     ValueRelation,
@@ -92,19 +90,21 @@ def width(image: np.ndarray) -> float:
     return float(np.sqrt((line * (x - centre) ** 2).sum() / line.sum())) * PIXEL_NM
 
 
-PATH = light_path(
-    [
+PATH = LightPathInput(
+    elements=[
         laser("488 nm"),
-        PathScannerInput(id=ID("scanner")),
+        PathScannerInput(id="scanner"),
         objective(63, 1.4, "oil"),
         stage(),
         bandpass("500 nm", "550 nm"),
         PathDetectorInput(
-            id=ID("array"), nominal=DetectorNominalInput(elements=len(elements()))
+            id="array", nominal=DetectorNominalInput(elements=len(elements()))
         ),
     ],
-    beam(["laser", "scanner", "objective", "stage"], EXCITATION),
-    beam(["stage", "objective", "scanner", "filter", "array"], EMISSION),
+    edges=[
+        ("laser", "scanner", "objective", "stage", EXCITATION),
+        ("stage", "objective", "scanner", "filter", "array", EMISSION),
+    ],
 )
 
 

@@ -14,26 +14,22 @@ from __future__ import annotations
 
 import numpy as np
 import xarray as xr
-from kanne.scalars import Angle, Length
 from light_paths import (
     EMISSION,
     EXCITATION,
     Study,
     bandpass,
-    beam,
     camera,
     check,
     connected,
     counted,
     filaments,
     laser,
-    light_path,
     objective,
     radial_frequency,
     stage,
     tube_lens,
 )
-from rath.scalars import ID
 
 from mikro.api.schema import (
     AxisType,
@@ -130,16 +126,16 @@ def reconstruct(frames: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 def path(angle: float, phase: float) -> LightPathInput:
     """How the light went for one raw frame."""
-    return light_path(
-        [
+    return LightPathInput(
+        elements=[
             laser("488 nm"),
             PathModulatorInput(
-                id=ID("slm"),
+                id="slm",
                 label="Stripe pattern",
                 config=ModulatorConfigInput(
-                    period=Length(f"{PERIOD_UM * 1000:.0f} nm"),
-                    angle=Angle(f"{angle} deg"),
-                    phase=Angle(f"{phase} deg"),
+                    period=f"{PERIOD_UM * 1000:.0f} nm",
+                    angle=f"{angle} deg",
+                    phase=f"{phase} deg",
                 ),
             ),
             objective(100, 1.49, immersion="oil"),
@@ -148,8 +144,10 @@ def path(angle: float, phase: float) -> LightPathInput:
             tube_lens(),
             camera(),
         ],
-        beam(["laser", "slm", "objective", "stage"], EXCITATION),
-        beam(["stage", "objective", "filter", "tube-lens", "camera"], EMISSION),
+        edges=[
+            ("laser", "slm", "objective", "stage", EXCITATION),
+            ("stage", "objective", "filter", "tube-lens", "camera", EMISSION),
+        ],
     )
 
 

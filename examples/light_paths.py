@@ -1,35 +1,23 @@
 """What the light path examples share. Not an example itself.
 
-A light path is written as beams: the stations the light passed, in order, and what it was
-for. The station called ``stage`` holds the sample; what is only true there (a sheet's
-thickness, the angle of incidence, two photons at once) is given to the beam and lands on
-the edge that touches it::
-
-    light_path(
-        [laser, objective(20, 1.0, "water"), stage(), filter, pmt],
-        beam(["laser", "objective", "stage"], EXCITATION, photons=2),
-        beam(["stage", "objective", "filter", "pmt"], EMISSION),
-    )
+Parts every example has: the lenses of a 200 mm microscope, and a stage called ``stage``
+that holds the sample.
 """
 
 from __future__ import annotations
 
 import sys
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from itertools import pairwise
 from typing import Any
 
 import numpy as np
 import xarray as xr
-from kanne.scalars import Length
-from rath.scalars import ID
 
 from mikro import Mikro, Unit, create_space, dataset_arrays
 from mikro.api.schema import (
     AnchorState,
     ArrayDataset,
-    AxisAnchorInput,
     AxisInput,
     AxisType,
     CameraNominalInput,
@@ -37,14 +25,10 @@ from mikro.api.schema import (
     CoordinateAnchorInput,
     DerivedFromInput,
     FilterNominalInput,
-    LabelInput,
     LensNominalInput,
-    LightPathEdgeInput,
-    LightPathElementInput,
     LightPathInput,
     LightRole,
     ObjectiveNominalInput,
-    OptikitStateInput,
     PathCameraInput,
     PathFilterInput,
     PathLaserInput,
@@ -52,11 +36,9 @@ from mikro.api.schema import (
     PathObjectiveInput,
     PathSampleInput,
     PathStageInput,
-    PathVia,
     PhysicalAxisInput,
     SourceConfigInput,
     SourceNominalInput,
-    SpectrumInput,
 )
 from mikro.scalars import DerivationKey
 
@@ -73,37 +55,9 @@ MICROMETER = Unit("micrometer")
 # --------------------------------------------------------------------------- #
 # Writing a path
 # --------------------------------------------------------------------------- #
-def light_path(
-    elements: Iterable[LightPathElementInput], *beams: Iterable[LightPathEdgeInput]
-) -> LightPathInput:
-    """What the light met, and the ways it went."""
-    return LightPathInput(
-        elements=tuple(elements), edges=tuple(edge for way in beams for edge in way)
-    )
-
-
-def beam(
-    stops: Sequence[str],
-    *roles: LightRole,
-    via: Mapping[str, PathVia] | None = None,
-    **at_sample: Any,  # noqa: ANN401
-) -> list[LightPathEdgeInput]:
-    """The edges along `stops`. `via` says how the light left a splitter."""
-    return [
-        LightPathEdgeInput(
-            source=ID(source),
-            target=ID(target),
-            roles=roles,
-            via=(via or {}).get(source),
-            **(at_sample if "stage" in (source, target) else {}),
-        )
-        for source, target in pairwise(stops)
-    ]
-
-
 def stage() -> PathStageInput:
     """The stage, with the sample on it."""
-    return PathStageInput(id=ID("stage"), holds=PathSampleInput(id=ID("sample")))
+    return PathStageInput(id="stage", holds=PathSampleInput(id="sample"))
 
 
 def objective(
@@ -114,12 +68,12 @@ def objective(
 ) -> PathObjectiveInput:
     """An objective engraved for a 200 mm tube lens."""
     return PathObjectiveInput(
-        id=ID(name),
+        id=name,
         nominal=ObjectiveNominalInput(
             magnification=magnification,
             numerical_aperture=numerical_aperture,
             immersion=immersion,
-            design_tube_length=Length("200 mm"),
+            design_tube_length="200 mm",
         ),
     )
 
@@ -131,8 +85,8 @@ def laser(
 ) -> PathLaserInput:
     """A laser of one line."""
     return PathLaserInput(
-        id=ID(name),
-        nominal=SourceNominalInput(wavelength=Length(wavelength)),
+        id=name,
+        nominal=SourceNominalInput(wavelength=wavelength),
         config=config,
     )
 
@@ -140,27 +94,23 @@ def laser(
 def tube_lens() -> PathLensInput:
     """The 200 mm lens that makes the camera's image."""
     return PathLensInput(
-        id=ID("tube-lens"), nominal=LensNominalInput(focal_length=Length("200 mm"))
+        id="tube-lens", nominal=LensNominalInput(focal_length="200 mm")
     )
 
 
 def camera(pixel: str = "6.5 um") -> PathCameraInput:
     """A camera with pixels of this size."""
-    return PathCameraInput(
-        id=ID("camera"), nominal=CameraNominalInput(pixel_size=Length(pixel))
-    )
+    return PathCameraInput(id="camera", nominal=CameraNominalInput(pixel_size=pixel))
 
 
 def bandpass(shortest: str, longest: str) -> PathFilterInput:
     """The filter in front of the detector."""
-    return PathFilterInput(id=ID("filter"), nominal=passes(shortest, longest))
+    return PathFilterInput(id="filter", nominal=passes(shortest, longest))
 
 
 def passes(shortest: str, longest: str) -> FilterNominalInput:
     """A bandpass filter's window."""
-    return FilterNominalInput(
-        bands=(SpectrumInput(min=Length(shortest), max=Length(longest)),)
-    )
+    return FilterNominalInput(bands=[(shortest, longest)])
 
 
 # --------------------------------------------------------------------------- #
@@ -255,11 +205,9 @@ class Study:
         paths = [path] if isinstance(path, LightPathInput) else list(path)
         anchors = [
             CoordinateAnchorInput(
-                axis_anchors=()
-                if isinstance(path, LightPathInput)
-                else (AxisAnchorInput(axis=first, value=index),),
-                microscope=OptikitStateInput(light_path=one),
-                label=LabelInput(label=labels[index]) if labels else None,
+                axis_anchors={} if isinstance(path, LightPathInput) else {first: index},
+                microscope=one,
+                label=labels[index] if labels else None,
             )
             for index, one in enumerate(paths)
         ]

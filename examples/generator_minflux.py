@@ -12,23 +12,19 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from kanne.scalars import Duration, Length
 from light_paths import (
     EMISSION,
     EXCITATION,
     MICROMETER,
     Study,
     bandpass,
-    beam,
     check,
     connected,
     laser,
-    light_path,
     objective,
     same_path,
     stage,
 )
-from rath.scalars import ID
 
 from mikro.api.schema import (
     ApertureConfigInput,
@@ -40,6 +36,7 @@ from mikro.api.schema import (
     CoordinateAnchorFilter,
     CoordinateAnchorInput,
     IDFilterLookup,
+    LightPathInput,
     ModulatorNominalInput,
     OptikitStateInput,
     PathDetectorInput,
@@ -82,25 +79,21 @@ def located(molecules: np.ndarray) -> np.ndarray:
     return guess
 
 
-PATH = light_path(
-    [
+PATH = LightPathInput(
+    elements=[
         laser("640 nm"),
-        PathModulatorInput(
-            id=ID("vortex"), nominal=ModulatorNominalInput(vortex_charge=1)
-        ),
-        PathScannerInput(
-            id=ID("scanner"), config=ScannerConfigInput(dwell_time=Duration("100 us"))
-        ),
+        PathModulatorInput(id="vortex", nominal=ModulatorNominalInput(vortex_charge=1)),
+        PathScannerInput(id="scanner", config=ScannerConfigInput(dwell_time="100 us")),
         objective(100, 1.4, "oil"),
         stage(),
-        PathPinholeInput(
-            id=ID("pinhole"), config=ApertureConfigInput(diameter=Length("50 um"))
-        ),
+        PathPinholeInput(id="pinhole", config=ApertureConfigInput(diameter="50 um")),
         bandpass("650 nm", "720 nm"),
-        PathDetectorInput(id=ID("apd")),
+        PathDetectorInput(id="apd"),
     ],
-    beam(["laser", "vortex", "scanner", "objective", "stage"], EXCITATION),
-    beam(["stage", "objective", "scanner", "pinhole", "filter", "apd"], EMISSION),
+    edges=[
+        ("laser", "vortex", "scanner", "objective", "stage", EXCITATION),
+        ("stage", "objective", "scanner", "pinhole", "filter", "apd", EMISSION),
+    ],
 )
 
 

@@ -15,23 +15,19 @@ from __future__ import annotations
 
 import numpy as np
 import xarray as xr
-from kanne.scalars import Length
 from light_paths import (
     ILLUMINATION,
     SCATTER,
     Study,
-    beam,
     camera,
     check,
     connected,
     counted,
-    light_path,
     objective,
     radial_frequency,
     stage,
     tube_lens,
 )
-from rath.scalars import ID
 from scipy.ndimage import gaussian_filter
 
 from mikro.api.schema import (
@@ -92,36 +88,37 @@ def path(method: str) -> LightPathInput:
     if method == "phase contrast":
         after.append(
             PathModulatorInput(
-                id=ID("phase-ring"), nominal=ModulatorNominalInput(retardance=0.25)
+                id="phase-ring", nominal=ModulatorNominalInput(retardance=0.25)
             )
         )
     after += [
         tube_lens(),
         camera(),
     ]
-    return light_path(
-        [
-            PathLampInput(
-                id=ID("lamp"), nominal=SourceNominalInput(lamp_type="halogen")
-            ),
+    return LightPathInput(
+        elements=[
+            PathLampInput(id="lamp", nominal=SourceNominalInput(lamp_type="halogen")),
             PathApertureInput(
-                id=ID("stop"),
+                id="stop",
                 config=ApertureConfigInput(
-                    diameter=Length(outer),
-                    inner_diameter=Length(inner) if inner else None,
+                    diameter=outer,
+                    inner_diameter=inner if inner else None,
                 ),
             ),
             PathLensInput(
-                id=ID("condenser"), nominal=LensNominalInput(numerical_aperture=0.9)
+                id="condenser", nominal=LensNominalInput(numerical_aperture=0.9)
             ),
             stage(),
             *after,
         ],
-        beam(["lamp", "stop", "condenser", "stage"], ILLUMINATION),
-        beam(
-            ["stage", *(element.id for element in after)],
-            SCATTER if method == "dark field" else ILLUMINATION,
-        ),
+        edges=[
+            ("lamp", "stop", "condenser", "stage", ILLUMINATION),
+            (
+                "stage",
+                *(element.id for element in after),
+                SCATTER if method == "dark field" else ILLUMINATION,
+            ),
+        ],
     )
 
 

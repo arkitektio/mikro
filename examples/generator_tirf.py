@@ -11,26 +11,23 @@ from __future__ import annotations
 
 import numpy as np
 import xarray as xr
-from kanne.scalars import Angle
 from light_paths import (
     EMISSION,
     EXCITATION,
     Study,
     bandpass,
-    beam,
     camera,
     check,
     connected,
     counted,
     laser,
-    light_path,
     objective,
     stage,
     tube_lens,
 )
 from scipy.ndimage import gaussian_filter
 
-from mikro.api.schema import ColorMap, LightPathInput
+from mikro.api.schema import ColorMap, LightPathEdgeInput, LightPathInput
 
 RNG = np.random.default_rng(17)
 SPACING = 18  # pixels between vesicles
@@ -49,8 +46,8 @@ def reach_nm(angle: float) -> float:
 
 def path(angle: float) -> LightPathInput:
     """The same microscope, the laser arriving at another angle."""
-    return light_path(
-        [
+    return LightPathInput(
+        elements=[
             laser("488 nm"),
             objective(60, 1.49, "oil"),
             stage(),
@@ -58,13 +55,17 @@ def path(angle: float) -> LightPathInput:
             tube_lens(),
             camera(),
         ],
-        beam(
-            ["laser", "objective", "stage"],
-            EXCITATION,
-            incidence=Angle(f"{angle} deg"),
-            medium="glass",
-        ),
-        beam(["stage", "objective", "filter", "tube-lens", "camera"], EMISSION),
+        edges=[
+            ("laser", "objective", EXCITATION),
+            LightPathEdgeInput(
+                source="objective",
+                target="stage",
+                roles=EXCITATION,
+                incidence=f"{angle} deg",
+                medium="glass",
+            ),
+            ("stage", "objective", "filter", "tube-lens", "camera", EMISSION),
+        ],
     )
 
 

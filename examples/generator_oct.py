@@ -14,25 +14,23 @@ from __future__ import annotations
 
 import numpy as np
 import xarray as xr
-from kanne.scalars import Length
 from light_paths import (
     ILLUMINATION,
     MICROMETER,
     REFERENCE,
     SCATTER,
     Study,
-    beam,
     check,
     connected,
-    light_path,
     objective,
     stage,
 )
-from rath.scalars import ID
 from scipy.ndimage import gaussian_filter
 
 from mikro.api.schema import (
     DisperserNominalInput,
+    LightPathEdgeInput,
+    LightPathInput,
     PathBeamSplitterInput,
     PathCameraInput,
     PathDisperserInput,
@@ -76,42 +74,48 @@ def skin() -> np.ndarray:
     return 20 * np.log10(seen / seen.max() + 1e-5).transpose(0, 2, 1)
 
 
-PATH = light_path(
-    [
+PATH = LightPathInput(
+    elements=[
         PathLampInput(
-            id=ID("source"),
+            id="source",
             nominal=SourceNominalInput(
-                wavelength=Length("840 nm"),
-                bandwidth=Length("50 nm"),
+                wavelength="840 nm",
+                bandwidth="50 nm",
                 lamp_type="superluminescent diode",
             ),
         ),
         PathBeamSplitterInput(
-            id=ID("splitter"), nominal=SplitterNominalInput(reflects=0.5)
+            id="splitter", nominal=SplitterNominalInput(reflects=0.5)
         ),
-        PathMirrorInput(id=ID("reference-mirror")),
-        PathScannerInput(id=ID("scanner")),
+        PathMirrorInput(id="reference-mirror"),
+        PathScannerInput(id="scanner"),
         objective(5, 0.055),
         stage(),
         PathDisperserInput(
-            id=ID("grating"),
-            nominal=DisperserNominalInput(line_spacing=Length("0.833 um")),
+            id="grating",
+            nominal=DisperserNominalInput(line_spacing="0.833 um"),
         ),
-        PathCameraInput(id=ID("line-camera")),
+        PathCameraInput(id="line-camera"),
     ],
-    beam(["source", "splitter"], ILLUMINATION, REFERENCE),
-    beam(
-        ["splitter", "scanner", "objective", "stage"],
-        ILLUMINATION,
-        via={"splitter": PathVia.TRANSMITTED},
-    ),
-    beam(
-        ["splitter", "reference-mirror", "splitter"],
-        REFERENCE,
-        via={"splitter": PathVia.REFLECTED},
-    ),
-    beam(["stage", "objective", "scanner", "splitter"], SCATTER),
-    beam(["splitter", "grating", "line-camera"], SCATTER, REFERENCE),
+    edges=[
+        ("source", "splitter", ILLUMINATION, REFERENCE),
+        LightPathEdgeInput(
+            source="splitter",
+            target="scanner",
+            roles=ILLUMINATION,
+            via=PathVia.TRANSMITTED,
+        ),
+        ("scanner", "objective", "stage", ILLUMINATION),
+        LightPathEdgeInput(
+            source="splitter",
+            target="reference-mirror",
+            roles=REFERENCE,
+            via=PathVia.REFLECTED,
+        ),
+        ("reference-mirror", "splitter", REFERENCE),
+        ("stage", "objective", "scanner", "splitter", SCATTER),
+        ("splitter", "grating", "line-camera", SCATTER, REFERENCE),
+    ],
 )
 
 
