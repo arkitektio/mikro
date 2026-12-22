@@ -18,10 +18,18 @@ import os
 import shutil
 import weakref
 from collections import OrderedDict
-from collections.abc import Callable, Generator, Hashable, Mapping, Sequence
+from collections.abc import (
+    Callable,
+    Generator,
+    Hashable,
+    Iterable,
+    Mapping,
+    Sequence,
+)
 from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
+from itertools import pairwise
 from typing import (
     IO,
     TYPE_CHECKING,
@@ -1684,7 +1692,117 @@ class ValueHistogramInputTrait(BaseModel):
         )
 
 
-class CoordinateAnchorInputTrait(BaseModel):
+def _with(
+    value: object, field: str, coerce: Callable[[object], object], alias: str = ""
+) -> object:
+    """``value`` with one field coerced, under whichever of its names it was given."""
+    if not isinstance(value, Mapping):
+        return value
+    return {
+        key: coerce(given) if key in (field, alias or field) else given
+        for key, given in value.items()
+    }
+
+
+class RangeInputTrait(BaseModel):
+    """Lets a ``min``/``max`` input be given as a pair: ``("500 nm", "550 nm")``."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_pair(cls, value: object) -> object:
+        if isinstance(value, (tuple, list)) and len(value) == 2:
+            return {"min": value[0], "max": value[1]}
+        return value
+
+
+class LabelInputTrait(BaseModel):
+    """Lets a label be given as its text."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_text(cls, value: object) -> object:
+        return {"label": value} if isinstance(value, str) else value
+
+
+def _axis_positions(value: object) -> object:
+    if not isinstance(value, Mapping):
+        return value
+    return [{"axis": axis_name(axis), "value": at} for axis, at in value.items()]
+
+
+class AxisAnchorsInputTrait(BaseModel):
+    """Lets a position be given as a mapping: ``axis_anchors={"c": 0}``."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_positions(cls, value: object) -> object:
+        return _with(value, "axis_anchors", _axis_positions, "axisAnchors")
+
+
+class OptikitStateInputTrait(BaseModel):
+    """Lets a microscope be given as its light path, where nothing else is known."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_path(cls, value: object) -> object:
+        from mikro.api.schema import LightPathInput
+
+        return {"light_path": value} if isinstance(value, LightPathInput) else value
+
+
+class LightPathEdgeInputTrait(BaseModel):
+    """Lets the light's one role be given alone: ``roles=LightRole.EXCITATION``."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_role(cls, value: object) -> object:
+        return _with(
+            value, "roles", lambda role: (role,) if isinstance(role, str) else role
+        )
+
+
+def _edges_along(beam: Sequence[object]) -> list[object]:
+    """One edge per step of a beam: its stations in order, and what the light was for."""
+    from mikro.api.schema import LightRole
+
+    roles = [stop for stop in beam if isinstance(stop, LightRole)]
+    stops = [stop for stop in beam if not isinstance(stop, LightRole)]
+    if len(stops) < 2:
+        raise ValueError(f"a beam passes at least two elements, got {beam!r}")
+    return [
+        {"source": source, "target": target, **({"roles": roles} if roles else {})}
+        for source, target in pairwise(stops)
+    ]
+
+
+def _edges(value: object) -> object:
+    if isinstance(value, (str, Mapping)) or not isinstance(value, Iterable):
+        return value
+    edges: list[object] = []
+    for edge in value:
+        edges += _edges_along(edge) if isinstance(edge, (tuple, list)) else [edge]
+    return edges
+
+
+class LightPathInputTrait(BaseModel):
+    """Lets edges be given as beams: the elements a light passed, and what it was for.
+
+    A beam of n elements is n - 1 edges. Anything only one step has (two photons at the
+    sample, a sheet's thickness) takes a ``LightPathEdgeInput``; both go in one list::
+
+        edges=[
+            ("laser", "objective", "stage", LightRole.EXCITATION),
+            ("stage", "objective", "filter", "camera", LightRole.EMISSION),
+        ]
+    """
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_beams(cls, value: object) -> object:
+        return _with(value, "edges", _edges)
+
+
+class CoordinateAnchorInputTrait(AxisAnchorsInputTrait):
     """Convenience constructors for coordinate anchors."""
 
     @classmethod

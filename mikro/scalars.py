@@ -25,8 +25,11 @@ if TYPE_CHECKING:
     import pyarrow as pa
     import xarray as xr
     from fabriks import MeshCollection
+    from kanne.scalars import LengthCoercible
     from konnektion import NetworkCollection
+    from rath.scalars import IDCoercible
 
+    from mikro.api.schema import LightPathInput, LightRole
     from mikro.io.chunking import ChunkLayout
 
 OneDArray = NDArray[np.generic]
@@ -48,6 +51,28 @@ the ``axes`` it is declared with, in order; or anything carrying its own names -
 
 AxisName: TypeAlias = Hashable
 """An axis given by its name alone: any hashable, as xarray types its dims (see :func:`axis_name`)."""
+
+
+AxisPositions: TypeAlias = Mapping[str, int]
+"""One position on some axes, ``{"c": 0}``, in place of a list of axis anchors."""
+
+LengthRange: TypeAlias = "tuple[LengthCoercible, LengthCoercible]"
+"""The shortest and the longest, ``("500 nm", "550 nm")``, in place of a spectrum."""
+
+NumberRange: TypeAlias = "tuple[float | None, float | None]"
+"""The least and the most, in place of a readout range; None leaves a side open."""
+
+Corners: TypeAlias = tuple[Sequence[float], Sequence[float]]
+"""The least and the greatest corner, in place of a bounding box."""
+
+Beam: TypeAlias = "tuple[IDCoercible | LightRole, ...]"
+"""The elements a light passed, in order, and what it was for, in place of its edges."""
+
+LightPathCoercible: TypeAlias = "LightPathInput"
+"""A light path, in place of a microscope of which nothing else is known."""
+
+RoleCoercible: TypeAlias = "LightRole"
+"""One role, in place of a tuple of it."""
 
 
 def axis_name(name: AxisName) -> str:

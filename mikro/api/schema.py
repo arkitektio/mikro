@@ -2,14 +2,14 @@ import builtins
 from collections.abc import AsyncIterator, Iterable, Iterator
 from datetime import date, datetime
 from enum import Enum
-from kanne.scalars import Angle, Capacitance, Duration, ElectricCharge, ElectricCurrent, ElectricPotential, ElectricalResistance, Frequency, GenericQuantity, Length, MagneticFluxDensity, Power, Temperature, Unit
+from kanne.scalars import Angle, AngleCoercible, Capacitance, CapacitanceCoercible, Duration, DurationCoercible, ElectricCharge, ElectricChargeCoercible, ElectricCurrent, ElectricCurrentCoercible, ElectricPotential, ElectricPotentialCoercible, ElectricalResistance, ElectricalResistanceCoercible, Frequency, FrequencyCoercible, GenericQuantity, GenericQuantityCoercible, Length, LengthCoercible, MagneticFluxDensity, MagneticFluxDensityCoercible, Power, PowerCoercible, Temperature, TemperatureCoercible, Unit
 from kursiv import Descendants, DescendantsCoercible
-from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, ByteCount, ByteCountCoercible, DerivationKey, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, ParquetCoercible, ParquetLike, RGBAColor, SporadikCoercible, SporadikLike, ThreeDVector
-from mikro.traits import AnnotationTrait, AxisInputTrait, ChartTrait, CoordinateAnchorInputTrait, CoordinateSystemTrait, CreateADatasetTrait, CreateSparseDatasetTrait, CreateTableDatasetTrait, DataArrayTrait, DatasetTrait, FileTrait, GraphColorByInputTrait, GridTrait, HasDownloadAccessor, HasMediaDownloadAccessor, HasParquestStoreTrait, HasParquetStoreAccesor, HasZarrStoreAccessor, Lensable, MeshCollectionTrait, MikroFetchable, NetworkCollectionTrait, RGBAColorInputTrait, SceneTrait, SparseAxisInputTrait, SparseColorByInputTrait, SparseDatasetTrait, TableDatasetLensTrait, TransformationTrait, ValueHistogramInputTrait
+from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, AxisPositions, Beam, ByteCount, ByteCountCoercible, Corners, DerivationKey, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, LengthRange, LightPathCoercible, NumberRange, ParquetCoercible, ParquetLike, RGBAColor, RoleCoercible, SporadikCoercible, SporadikLike, ThreeDVector
+from mikro.traits import AnnotationTrait, AxisAnchorsInputTrait, AxisInputTrait, ChartTrait, CoordinateAnchorInputTrait, CoordinateSystemTrait, CreateADatasetTrait, CreateSparseDatasetTrait, CreateTableDatasetTrait, DataArrayTrait, DatasetTrait, FileTrait, GraphColorByInputTrait, GridTrait, HasDownloadAccessor, HasMediaDownloadAccessor, HasParquestStoreTrait, HasParquetStoreAccesor, HasZarrStoreAccessor, LabelInputTrait, Lensable, LightPathEdgeInputTrait, LightPathInputTrait, MeshCollectionTrait, MikroFetchable, NetworkCollectionTrait, OptikitStateInputTrait, RGBAColorInputTrait, RangeInputTrait, SceneTrait, SparseAxisInputTrait, SparseColorByInputTrait, SparseDatasetTrait, TableDatasetLensTrait, TransformationTrait, ValueHistogramInputTrait
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from rath.task import TaskLike
-from typing import Annotated, Any, ClassVar, Literal
+from typing import Annotated, Any, ClassVar, Literal, TYPE_CHECKING, TypeVar
 
 class Deprecated:
     """Marks a field as deprecated, carrying the GraphQL deprecation reason."""
@@ -46,6 +46,21 @@ class UnsetType:
     def __bool__(self) -> bool:
         return False
 UNSET = UnsetType()
+if TYPE_CHECKING:
+    _Init = TypeVar('_Init')
+
+    def _signature_only(init: _Init) -> _Init:
+        ...
+else:
+
+    class _signature_only:
+        """A constructor for type checkers to read: it takes itself out of its class, which keeps the constructor it inherits."""
+
+        def __init__(self, init: object) -> None:
+            pass
+
+        def __set_name__(self, owner: type, name: str) -> None:
+            delattr(owner, name)
 
 class AllocationStatus(str, Enum):
     """Where a subject stands in a project's groups"""
@@ -1383,6 +1398,10 @@ class AffineTransformInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['AFFINE']"='AFFINE', affine: 'Iterable[Iterable[float]]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AnnotationCollectionDerivedFromInput(BaseModel):
@@ -1396,6 +1415,10 @@ class AnnotationCollectionDerivedFromInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['ANNOTATION_COLLECTION']"='ANNOTATION_COLLECTION', transform: 'TransformInput | None'=None, value_relation: 'ValueRelation | None'=None, role: 'str | None'=None, annotation_collection: 'IDCoercible', labels: 'Iterable[ShapeLabelInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AnnotationCollectionExportOfInput(BaseModel):
@@ -1407,6 +1430,10 @@ class AnnotationCollectionExportOfInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['ANNOTATION_COLLECTION']"='ANNOTATION_COLLECTION', series_identifier: 'str | None'=None, value_relation: 'ValueRelation | None'=None, annotation_collection: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AnnotationCollectionIdentifiesInput(BaseModel):
@@ -1418,6 +1445,10 @@ class AnnotationCollectionIdentifiesInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['ANNOTATION_COLLECTION']"='ANNOTATION_COLLECTION', name: 'str | None'=None, validity: 'PlacementValidity | None'=None, annotation_collection: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AnnotationDerivedFromInput(BaseModel):
@@ -1430,6 +1461,10 @@ class AnnotationDerivedFromInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['ANNOTATION']"='ANNOTATION', transform: 'TransformInput | None'=None, value_relation: 'ValueRelation | None'=None, role: 'str | None'=None, annotation: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ApertureElementInput(BaseModel):
@@ -1449,6 +1484,10 @@ class ApertureElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['APERTURE']"='APERTURE', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BeamSplitterElementInput(BaseModel):
@@ -1474,6 +1513,10 @@ class BeamSplitterElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['BEAM_SPLITTER']"='BEAM_SPLITTER', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, r_fraction: 'float | None'=None, t_fraction: 'float | None'=None, band_min: 'LengthCoercible | None'=None, band_max: 'LengthCoercible | None'=None, surfaces: 'Iterable[OpticalSurfaceInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ByDimensionTransformInput(BaseModel):
@@ -1483,6 +1526,10 @@ class ByDimensionTransformInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['BY_DIMENSION']"='BY_DIMENSION', parts: 'Iterable[DimensionPartInput]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CCDElementInput(BaseModel):
@@ -1504,6 +1551,10 @@ class CCDElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CCD']"='CCD', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, pixel_size: 'LengthCoercible | None'=None, resolution: 'Iterable[int] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ColumnColorByInput(BaseModel):
@@ -1520,6 +1571,10 @@ class ColumnColorByInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['COLUMN']"='COLUMN', colormap: 'ColorMap | None'=None, min: 'float | None'=None, max: 'float | None'=None, label: 'str | None'=None, table: 'IDCoercible', column: 'str', join_path: 'Iterable[JoinStepInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CoordinateSystemDerivedFromInput(BaseModel):
@@ -1532,6 +1587,10 @@ class CoordinateSystemDerivedFromInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['COORDINATE_SYSTEM']"='COORDINATE_SYSTEM', transform: 'TransformInput | None'=None, value_relation: 'ValueRelation | None'=None, role: 'str | None'=None, coordinate_system: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CustomElementInput(BaseModel):
@@ -1557,6 +1616,10 @@ class CustomElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, custom_kind: 'str', description: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, surfaces: 'Iterable[OpticalSurfaceInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DatasetDerivedFromInput(BaseModel):
@@ -1569,6 +1632,10 @@ class DatasetDerivedFromInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['DATASET']"='DATASET', transform: 'TransformInput | None'=None, value_relation: 'ValueRelation | None'=None, role: 'str | None'=None, dataset: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DatasetExportOfInput(BaseModel):
@@ -1580,6 +1647,10 @@ class DatasetExportOfInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['DATASET']"='DATASET', series_identifier: 'str | None'=None, value_relation: 'ValueRelation | None'=None, dataset: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DatasetIdentifiesInput(BaseModel):
@@ -1591,6 +1662,10 @@ class DatasetIdentifiesInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['DATASET']"='DATASET', name: 'str | None'=None, validity: 'PlacementValidity | None'=None, dataset: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DetectorElementInput(BaseModel):
@@ -1611,6 +1686,10 @@ class DetectorElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, nepd_w_per_sqrt_hz: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmApertureInput(BaseModel):
@@ -1626,6 +1705,10 @@ class EmApertureInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['APERTURE']"='APERTURE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, diameter: 'LengthCoercible | None'=None, role: 'EmLensRole | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmCorrectorInput(BaseModel):
@@ -1641,6 +1724,10 @@ class EmCorrectorInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CORRECTOR']"='CORRECTOR', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, corrects: 'Iterable[EmAberration] | None'=None, role: 'EmLensRole | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmCustomComponentInput(BaseModel):
@@ -1657,6 +1744,10 @@ class EmCustomComponentInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmDetectorInput(BaseModel):
@@ -1672,6 +1763,10 @@ class EmDetectorInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, detector_type: 'EmDetectorType | None'=None, pixel_size: 'LengthCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmEnergyFilterInput(BaseModel):
@@ -1686,6 +1781,10 @@ class EmEnergyFilterInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['ENERGY_FILTER']"='ENERGY_FILTER', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, in_column: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmIonColumnInput(BaseModel):
@@ -1700,6 +1799,10 @@ class EmIonColumnInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['ION_COLUMN']"='ION_COLUMN', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, species: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmLensInput(BaseModel):
@@ -1717,6 +1820,10 @@ class EmLensInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LENS']"='LENS', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, role: 'EmLensRole | None'=None, spherical_aberration: 'LengthCoercible | None'=None, chromatic_aberration: 'LengthCoercible | None'=None, focal_length: 'LengthCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmMicroscopeInput(BaseModel):
@@ -1730,6 +1837,10 @@ class EmMicroscopeInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MICROSCOPE']"='MICROSCOPE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmMonochromatorInput(BaseModel):
@@ -1744,6 +1855,10 @@ class EmMonochromatorInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MONOCHROMATOR']"='MONOCHROMATOR', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, energy_spread: 'GenericQuantityCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmPhasePlateInput(BaseModel):
@@ -1757,6 +1872,10 @@ class EmPhasePlateInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['PHASE_PLATE']"='PHASE_PLATE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmSourceInput(BaseModel):
@@ -1773,6 +1892,10 @@ class EmSourceInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SOURCE']"='SOURCE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, emitter: 'EmEmitterType | None'=None, material: 'str | None'=None, energy_spread: 'GenericQuantityCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmStageInput(BaseModel):
@@ -1788,6 +1911,10 @@ class EmStageInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['STAGE']"='STAGE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, max_tilt: 'AngleCoercible | None'=None, cryo: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FilterElementInput(BaseModel):
@@ -1812,6 +1939,10 @@ class FilterElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['FILTER']"='FILTER', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, description: 'str | None'=None, filter_kind: 'FilterKind | None'=None, transmittance: 'float | None'=None, surfaces: 'Iterable[OpticalSurfaceInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class GraphColorByInput(GraphColorByInputTrait, BaseModel):
@@ -1856,6 +1987,10 @@ class LampElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LAMP']"='LAMP', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, channel: 'ChannelKind | None'=None, lamp_type: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LaserElementInput(BaseModel):
@@ -1882,6 +2017,10 @@ class LaserElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LASER']"='LASER', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, nominal_wavelength: 'LengthCoercible', channel: 'ChannelKind | None'=None, laser_medium: 'str | None'=None, pulse_kind: 'PulseKind | None'=None, repetition_rate: 'FrequencyCoercible | None'=None, has_pockels_cell: 'bool | None'=None, has_q_switch: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LensDerivedFromInput(BaseModel):
@@ -1894,6 +2033,10 @@ class LensDerivedFromInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LENS']"='LENS', transform: 'TransformInput | None'=None, value_relation: 'ValueRelation | None'=None, role: 'str | None'=None, lens: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LensElementInput(BaseModel):
@@ -1916,6 +2059,10 @@ class LensElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LENS']"='LENS', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, focal_length: 'LengthCoercible | None'=None, surfaces: 'Iterable[OpticalSurfaceInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MapAxisTransformInput(BaseModel):
@@ -1926,6 +2073,10 @@ class MapAxisTransformInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MAP_AXIS']"='MAP_AXIS', input_axes: 'Iterable[str]', output_axes: 'Iterable[str]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeshCollectionDerivedFromInput(BaseModel):
@@ -1938,6 +2089,10 @@ class MeshCollectionDerivedFromInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MESH_COLLECTION']"='MESH_COLLECTION', transform: 'TransformInput | None'=None, value_relation: 'ValueRelation | None'=None, role: 'str | None'=None, mesh_collection: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeshCollectionExportOfInput(BaseModel):
@@ -1949,6 +2104,10 @@ class MeshCollectionExportOfInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MESH_COLLECTION']"='MESH_COLLECTION', series_identifier: 'str | None'=None, value_relation: 'ValueRelation | None'=None, mesh_collection: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeshCollectionIdentifiesInput(BaseModel):
@@ -1960,6 +2119,10 @@ class MeshCollectionIdentifiesInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MESH_COLLECTION']"='MESH_COLLECTION', name: 'str | None'=None, validity: 'PlacementValidity | None'=None, mesh_collection: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeshObjectDerivedFromInput(BaseModel):
@@ -1973,6 +2136,10 @@ class MeshObjectDerivedFromInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MESH_OBJECT']"='MESH_OBJECT', transform: 'TransformInput | None'=None, value_relation: 'ValueRelation | None'=None, role: 'str | None'=None, mesh_collection: 'IDCoercible', mesh_object: 'int') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MirrorElementInput(BaseModel):
@@ -1997,6 +2164,10 @@ class MirrorElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MIRROR']"='MIRROR', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, angle_deg: 'float | None'=None, band_min: 'LengthCoercible | None'=None, band_max: 'LengthCoercible | None'=None, surfaces: 'Iterable[OpticalSurfaceInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrCoilInput(BaseModel):
@@ -2016,6 +2187,10 @@ class MrCoilInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['COIL']"='COIL', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, coil_type: 'MrCoilType | None'=None, transmits: 'bool | None'=None, receives: 'bool | None'=None, channels: 'int | None'=None, nuclei: 'Iterable[MrNucleus] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrCustomComponentInput(BaseModel):
@@ -2033,6 +2208,10 @@ class MrCustomComponentInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrDiffuseStepInput(BaseModel):
@@ -2048,6 +2227,10 @@ class MrDiffuseStepInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['DIFFUSE']"='DIFFUSE', at: 'DurationCoercible | None'=None, duration: 'DurationCoercible | None'=None, component: 'str | None'=None, inferred: 'bool | None'=None, gradient_duration: 'DurationCoercible | None'=None, gradient_separation: 'DurationCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrExciteStepInput(BaseModel):
@@ -2064,6 +2247,10 @@ class MrExciteStepInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['EXCITE']"='EXCITE', at: 'DurationCoercible | None'=None, duration: 'DurationCoercible | None'=None, component: 'str | None'=None, inferred: 'bool | None'=None, flip_angle: 'AngleCoercible | None'=None, variable_flip_angle: 'bool | None'=None, thickness: 'LengthCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrGradientInput(BaseModel):
@@ -2079,6 +2266,10 @@ class MrGradientInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['GRADIENT']"='GRADIENT', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, max_amplitude: 'GenericQuantityCoercible | None'=None, max_slew_rate: 'GenericQuantityCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrMagnetInput(BaseModel):
@@ -2094,6 +2285,10 @@ class MrMagnetInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MAGNET']"='MAGNET', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, field_strength: 'MagneticFluxDensityCoercible | None'=None, bore: 'LengthCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrPrepareStepInput(BaseModel):
@@ -2109,6 +2304,10 @@ class MrPrepareStepInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['PREPARE']"='PREPARE', at: 'DurationCoercible | None'=None, duration: 'DurationCoercible | None'=None, component: 'str | None'=None, inferred: 'bool | None'=None, preparation: 'MrPreparation', flip_angle: 'AngleCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrReadStepInput(BaseModel):
@@ -2127,6 +2326,10 @@ class MrReadStepInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['READ']"='READ', at: 'DurationCoercible | None'=None, duration: 'DurationCoercible | None'=None, component: 'str | None'=None, inferred: 'bool | None'=None, trajectory: 'MrTrajectory | None'=None, pixel_bandwidth: 'FrequencyCoercible | None'=None, echo_train_length: 'int | None'=None, partial_fourier: 'bool | None'=None, partial_fourier_fraction: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrRefocusStepInput(BaseModel):
@@ -2141,6 +2344,10 @@ class MrRefocusStepInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['REFOCUS']"='REFOCUS', at: 'DurationCoercible | None'=None, duration: 'DurationCoercible | None'=None, component: 'str | None'=None, inferred: 'bool | None'=None, flip_angle: 'AngleCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrScannerInput(BaseModel):
@@ -2154,6 +2361,10 @@ class MrScannerInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SCANNER']"='SCANNER', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrSpoilStepInput(BaseModel):
@@ -2168,6 +2379,10 @@ class MrSpoilStepInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SPOIL']"='SPOIL', at: 'DurationCoercible | None'=None, duration: 'DurationCoercible | None'=None, component: 'str | None'=None, inferred: 'bool | None'=None, spoiling: 'MrSpoiling | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class NetworkCollectionIdentifiesInput(BaseModel):
@@ -2179,6 +2394,10 @@ class NetworkCollectionIdentifiesInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['NETWORK_COLLECTION']"='NETWORK_COLLECTION', name: 'str | None'=None, validity: 'PlacementValidity | None'=None, network_collection: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class NetworkCollectionNodesIdentifiesInput(BaseModel):
@@ -2188,6 +2407,10 @@ class NetworkCollectionNodesIdentifiesInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['NETWORK_COLLECTION_NODES']"='NETWORK_COLLECTION_NODES', network_collection: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ObjectiveElementInput(BaseModel):
@@ -2215,6 +2438,10 @@ class ObjectiveElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['OBJECTIVE']"='OBJECTIVE', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, magnification: 'float | None'=None, numerical_aperture: 'float | None'=None, brand: 'str | None'=None, working_distance: 'LengthCoercible | None'=None, immersion_medium: 'ObjectiveImmersion | None'=None, iris: 'bool | None'=None, surfaces: 'Iterable[OpticalSurfaceInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class OtherElementInput(BaseModel):
@@ -2235,6 +2462,10 @@ class OtherElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['OTHER']"='OTHER', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, description: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class OtherSourceElementInput(BaseModel):
@@ -2256,6 +2487,10 @@ class OtherSourceElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['OTHER_SOURCE']"='OTHER_SOURCE', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, channel: 'ChannelKind | None'=None, lamp_type: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathApertureInput(BaseModel):
@@ -2271,6 +2506,10 @@ class PathApertureInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['APERTURE']"='APERTURE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, config: 'ApertureConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathBeamSplitterInput(BaseModel):
@@ -2286,6 +2525,10 @@ class PathBeamSplitterInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['BEAM_SPLITTER']"='BEAM_SPLITTER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'SplitterNominalInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathCameraInput(BaseModel):
@@ -2302,6 +2545,10 @@ class PathCameraInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CCD']"='CCD', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'CameraNominalInput | None'=None, config: 'DetectorConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathChangerInput(BaseModel):
@@ -2319,6 +2566,10 @@ class PathChangerInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CHANGER']"='CHANGER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, slot: 'str | None'=None, active: 'LightPathElementInput | None'=None, empty: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathCustomInput(BaseModel):
@@ -2335,6 +2586,10 @@ class PathCustomInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, custom_kind: 'str', config: 'CustomConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathDetectorInput(BaseModel):
@@ -2351,6 +2606,10 @@ class PathDetectorInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'DetectorNominalInput | None'=None, config: 'DetectorConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathDisperserInput(BaseModel):
@@ -2366,6 +2625,10 @@ class PathDisperserInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['DISPERSER']"='DISPERSER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'DisperserNominalInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathFilterInput(BaseModel):
@@ -2382,6 +2645,10 @@ class PathFilterInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['FILTER']"='FILTER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'FilterNominalInput | None'=None, config: 'FilterConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathLampInput(BaseModel):
@@ -2398,6 +2665,10 @@ class PathLampInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LAMP']"='LAMP', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'SourceNominalInput | None'=None, config: 'SourceConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathLaserInput(BaseModel):
@@ -2414,6 +2685,10 @@ class PathLaserInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LASER']"='LASER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'SourceNominalInput | None'=None, config: 'SourceConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathLensInput(BaseModel):
@@ -2429,6 +2704,10 @@ class PathLensInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LENS']"='LENS', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'LensNominalInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathMirrorInput(BaseModel):
@@ -2443,6 +2722,10 @@ class PathMirrorInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MIRROR']"='MIRROR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathModulatorInput(BaseModel):
@@ -2459,6 +2742,10 @@ class PathModulatorInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MODULATOR']"='MODULATOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ModulatorNominalInput | None'=None, config: 'ModulatorConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathObjectiveInput(BaseModel):
@@ -2475,6 +2762,10 @@ class PathObjectiveInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['OBJECTIVE']"='OBJECTIVE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ObjectiveNominalInput | None'=None, config: 'ObjectiveConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathPinholeInput(BaseModel):
@@ -2490,6 +2781,10 @@ class PathPinholeInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['PINHOLE']"='PINHOLE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, config: 'ApertureConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathPolarizerInput(BaseModel):
@@ -2505,6 +2800,10 @@ class PathPolarizerInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['POLARIZER']"='POLARIZER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, config: 'RotationConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathSampleInput(BaseModel):
@@ -2520,6 +2819,10 @@ class PathSampleInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SAMPLE']"='SAMPLE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, config: 'SampleConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathScannerInput(BaseModel):
@@ -2535,6 +2838,10 @@ class PathScannerInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SCANNER']"='SCANNER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, config: 'ScannerConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathStageInput(BaseModel):
@@ -2551,6 +2858,10 @@ class PathStageInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['STAGE']"='STAGE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, holds: 'PathSampleInput | None'=None, config: 'StageConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PathWaveplateInput(BaseModel):
@@ -2567,6 +2878,10 @@ class PathWaveplateInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['WAVEPLATE']"='WAVEPLATE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'WaveplateNominalInput | None'=None, config: 'RotationConfigInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PinholeElementInput(BaseModel):
@@ -2586,6 +2901,10 @@ class PinholeElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['PINHOLE']"='PINHOLE', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PolarizerElementInput(BaseModel):
@@ -2606,6 +2925,10 @@ class PolarizerElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['POLARIZER']"='POLARIZER', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, extinction_ratio: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RotationTransformInput(BaseModel):
@@ -2615,6 +2938,10 @@ class RotationTransformInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['ROTATION']"='ROTATION', affine: 'Iterable[Iterable[float]]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SampleElementInput(BaseModel):
@@ -2635,6 +2962,10 @@ class SampleElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SAMPLE']"='SAMPLE', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, description: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScaleTransformInput(BaseModel):
@@ -2644,6 +2975,10 @@ class ScaleTransformInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SCALE']"='SCALE', scale: 'Iterable[float]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ShutterElementInput(BaseModel):
@@ -2664,6 +2999,10 @@ class ShutterElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SHUTTER']"='SHUTTER', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, shutter_type: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SparseColorByInput(SparseColorByInputTrait, BaseModel):
@@ -2677,6 +3016,10 @@ class SparseColorByInput(SparseColorByInputTrait, BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SPARSE']"='SPARSE', colormap: 'ColorMap | None'=None, min: 'float | None'=None, max: 'float | None'=None, label: 'str | None'=None, lens: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class StatedPinholeInput(BaseModel):
@@ -2691,6 +3034,10 @@ class StatedPinholeInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['PINHOLE_AIRY']"='PINHOLE_AIRY', trust: 'StatedTrust | None'=None, basis: 'StatedBasis | None'=None, pinhole: 'IDCoercible', airy: 'float', wavelength: 'LengthCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class StatedPixelSizeInput(BaseModel):
@@ -2705,6 +3052,10 @@ class StatedPixelSizeInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['PIXEL_SIZE']"='PIXEL_SIZE', trust: 'StatedTrust | None'=None, basis: 'StatedBasis | None'=None, detector: 'IDCoercible', x: 'LengthCoercible', y: 'LengthCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class TableDatasetDerivedFromInput(BaseModel):
@@ -2717,6 +3068,10 @@ class TableDatasetDerivedFromInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['TABLE_DATASET']"='TABLE_DATASET', transform: 'TransformInput | None'=None, value_relation: 'ValueRelation | None'=None, role: 'str | None'=None, table_dataset: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class TableDatasetExportOfInput(BaseModel):
@@ -2728,6 +3083,10 @@ class TableDatasetExportOfInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['TABLE_DATASET']"='TABLE_DATASET', series_identifier: 'str | None'=None, value_relation: 'ValueRelation | None'=None, table_dataset: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class TableIdentifiesInput(BaseModel):
@@ -2737,6 +3096,10 @@ class TableIdentifiesInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['TABLE']"='TABLE', table: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class TranslationTransformInput(BaseModel):
@@ -2746,6 +3109,10 @@ class TranslationTransformInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['TRANSLATION']"='TRANSLATION', translation: 'Iterable[float]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UnmappableTransformInput(BaseModel):
@@ -2776,6 +3143,10 @@ class WaveplateElementInput(BaseModel):
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['WAVEPLATE']"='WAVEPLATE', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, retardance: 'float | None'=None, design_wavelength: 'LengthCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AcquisitionMetadataInput(BaseModel):
@@ -2796,6 +3167,10 @@ class AddAtlasVolumeInput(BaseModel):
     dataset: ID
     role: VolumeRole
     resolution: float | None = Field(default=None, description="Voxel size in the frame's length unit")
+
+    @_signature_only
+    def __init__(self, *, atlas: 'IDCoercible', dataset: 'IDCoercible', role: 'VolumeRole', resolution: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AddManyToCollaborationInput(BaseModel):
@@ -2803,6 +3178,10 @@ class AddManyToCollaborationInput(BaseModel):
     collaboration: ID = Field(description="The collaboration's key (lok's)")
     objects: tuple['CollaborationObjectRef', ...] = Field(description='What to put in; a whole before its parts')
     name: str | None = Field(default=None, description="The collaboration's name, kept here when these are the first things put in")
+
+    @_signature_only
+    def __init__(self, *, collaboration: 'IDCoercible', objects: 'Iterable[CollaborationObjectRef]', name: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AdmittedByInput(BaseModel):
@@ -2810,6 +3189,10 @@ class AdmittedByInput(BaseModel):
     kinds: tuple[ID, ...] | None = None
     categories: tuple[KindCategory, ...] | None = None
     tags: tuple[str, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, kinds: 'Iterable[IDCoercible] | None'=None, categories: 'Iterable[KindCategory] | None'=None, tags: 'Iterable[str] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AmountInput(BaseModel):
@@ -2839,6 +3222,10 @@ class AnimationFilter(BaseModel):
     not_: 'AnimationFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     scene: ID | None = Field(default=None, description='Filter by the scene this tour flies through')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, and_: 'AnimationFilter | None'=None, or_: 'AnimationFilter | None'=None, not_: 'AnimationFilter | None'=None, distinct: 'bool | None'=None, scene: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AnimationWaypointInput(BaseModel):
@@ -2872,6 +3259,10 @@ class AnnotationCollectionFilter(BaseModel):
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None, description="Filter by the coordinate system the annotations are drawn in (the collection's own)")
     dataset: ID | None = Field(default=None, description='Filter by the dataset the shapes are drawn over, following the derivation edge')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, and_: 'AnnotationCollectionFilter | None'=None, or_: 'AnnotationCollectionFilter | None'=None, not_: 'AnnotationCollectionFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, folder: 'IDCoercible | None'=None, folders: 'Iterable[IDCoercible] | None'=None, scene: 'IDCoercible | None'=None, coordinate_system: 'IDCoercible | None'=None, dataset: 'IDCoercible | None'=None, search: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AnnotationFilter(BaseModel):
@@ -2904,6 +3295,10 @@ class AnnotationFilter(BaseModel):
     pinned_to: tuple['CoordinateInput', ...] | None = Field(validation_alias=AliasChoices('pinned_to', 'pinnedTo'), serialization_alias='pinnedTo', default=None, description="Filter to annotations pinned to every one of these coordinates, e.g. [{name: 't', value: 3}]. GIN-backed containment on the stored coordinate dict; an annotation that spans a coordinate does not match a pin on it")
     intersects: 'BoundingBoxInput | None' = Field(default=None, description='Filter to annotations whose intrinsic bounding box overlaps this box (GiST-backed). Only meaningful within one frame: pass `collection` or `coordinateSystem` alongside, and bound every axis of that frame -- a box of lower rank is refused rather than zero-filled on the missing coordinates')
     contains_point: tuple[float, ...] | None = Field(validation_alias=AliasChoices('contains_point', 'containsPoint'), serialization_alias='containsPoint', default=None, description='Filter to annotations whose intrinsic bounding box contains this point (GiST-backed). Only meaningful within one frame: pass `collection` or `coordinateSystem` alongside')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, description: 'StrFilterLookup | None'=None, kind: 'AnnotationKindChoices | None'=None, and_: 'AnnotationFilter | None'=None, or_: 'AnnotationFilter | None'=None, not_: 'AnnotationFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, collection: 'IDCoercible | None'=None, indices: 'Iterable[int] | None'=None, coordinate_system: 'IDCoercible | None'=None, judged_on: 'IDCoercible | None'=None, judged_as: 'JudgedAsInput | None'=None, origin: 'Origin | None'=None, related_to: 'AnnotationRelationInput | None'=None, dataset: 'IDCoercible | None'=None, search: 'str | None'=None, pinned_to: 'Iterable[CoordinateInput] | None'=None, intersects: 'BoundingBoxInput | Corners | None'=None, contains_point: 'Iterable[float] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AnnotationRelationInput(BaseModel):
@@ -2912,6 +3307,10 @@ class AnnotationRelationInput(BaseModel):
     dataset: ID | None = None
     relation: Annotated[AnnotationLensRelation | None, GraphQLDefault('OVERLAPS')] = None
     'Default: OVERLAPS'
+
+    @_signature_only
+    def __init__(self, *, lens: 'IDCoercible | None'=None, dataset: 'IDCoercible | None'=None, relation: 'AnnotationLensRelation | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AnnotationSourceInput(BaseModel):
@@ -2921,6 +3320,10 @@ class AnnotationSourceInput(BaseModel):
     lens: ID | None = None
     role: str | None = None
     reason: str | None = None
+
+    @_signature_only
+    def __init__(self, *, annotation: 'IDCoercible | None'=None, relation: 'AnnotationRelation | None'=None, lens: 'IDCoercible | None'=None, role: 'str | None'=None, reason: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AnnotationSpecInput(BaseModel):
@@ -2937,12 +3340,20 @@ class AnnotationSpecInput(BaseModel):
     derived_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
     judged_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     index: int | None = None
+
+    @_signature_only
+    def __init__(self, *, kind: 'AnnotationKind', vectors: 'Iterable[ThreeDVector]', stroke_color: 'Iterable[int] | None'=None, fill_color: 'Iterable[int] | None'=None, name: 'str | None'=None, description: 'str | None'=None, coordinates: 'Iterable[CoordinateInput] | None'=None, stroke_width: 'float | None'=None, filled: 'bool | None'=None, derived_from: 'Iterable[AnnotationSourceInput] | None'=None, judged_from: 'Iterable[AnnotationSourceInput] | None'=None, index: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ApertureConfigInput(BaseModel):
     """What PINHOLE was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     diameter: Length | None = Field(default=None, description='Pinhole or aperture diameter')
     inner_diameter: Length | None = Field(validation_alias=AliasChoices('inner_diameter', 'innerDiameter'), serialization_alias='innerDiameter', default=None, description='Up to where a ring stop blocks the light: dark field, phase contrast')
+
+    @_signature_only
+    def __init__(self, *, diameter: 'LengthCoercible | None'=None, inner_diameter: 'LengthCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ApplyScheduleInput(BaseModel):
@@ -2952,12 +3363,20 @@ class ApplyScheduleInput(BaseModel):
     start: datetime | None = None
     assignee: ID | None = None
     project: ID | None = None
+
+    @_signature_only
+    def __init__(self, *, template: 'IDCoercible', entities: 'Iterable[IDCoercible]', start: 'datetime | None'=None, assignee: 'IDCoercible | None'=None, project: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ArchiveProjectInput(BaseModel):
     """Archive a project: read-only and out of lists until unarchived"""
     id: ID
     reason: str | None = Field(default=None, description='Why: the work ended, the project moved, ...')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', reason: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ArrayDatasetFilter(BaseModel):
@@ -3008,6 +3427,10 @@ class ArrayDatasetFilter(BaseModel):
     acquired_before: datetime | None = Field(validation_alias=AliasChoices('acquired_before', 'acquiredBefore'), serialization_alias='acquiredBefore', default=None, description='Filter to datasets acquired, at least in part, before this moment: their `acquisitionStart` is at or before it. With `acquiredAfter`, the datasets whose acquisition overlaps the window. A dataset with no stated acquisition time never matches')
     has_derivation_conflicts: bool | None = Field(validation_alias=AliasChoices('has_derivation_conflicts', 'hasDerivationConflicts'), serialization_alias='hasDerivationConflicts', default=None, description="Filter by whether the dataset's anchors contradict each other: true finds the nonsensical metadata (`derivationConflicts`), false the consistent")
     has_default_scene: bool | None = Field(validation_alias=AliasChoices('has_default_scene', 'hasDefaultScene'), serialization_alias='hasDefaultScene', default=None, description='Filter by whether the dataset nominates a scene to open (through its whole lens). False finds the ones with no thumbnail')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, description: 'StrFilterLookup | None'=None, and_: 'ArrayDatasetFilter | None'=None, or_: 'ArrayDatasetFilter | None'=None, not_: 'ArrayDatasetFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, instrument: 'IDCoercible | None'=None, part: 'IDCoercible | None'=None, setup: 'IDCoercible | None'=None, fits: 'Iterable[FitsConstraintInput] | None'=None, folder: 'IDCoercible | None'=None, folders: 'Iterable[IDCoercible] | None'=None, spec: 'Iterable[ArrayDatasetSpec] | None'=None, has_axis_types: 'Iterable[AxisType] | None'=None, axes: 'Iterable[AxisConstraintInput] | None'=None, multiscale: 'bool | None'=None, has_physical_space: 'bool | None'=None, scene: 'IDCoercible | None'=None, placeable_in: 'IDCoercible | None'=None, derived_from: 'IDCoercible | None'=None, descendant_of: 'DescendantOfInput | None'=None, segmentation: 'SegmentationKind | None'=None, labelled_by: 'AnnotationKind | None'=None, not_derived: 'bool | None'=None, source_file: 'IDCoercible | None'=None, source_series_identifier: 'str | None'=None, has_source_file: 'bool | None'=None, acquired_after: 'datetime | None'=None, acquired_before: 'datetime | None'=None, has_derivation_conflicts: 'bool | None'=None, has_default_scene: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AtlasFilter(BaseModel):
@@ -3025,6 +3448,10 @@ class AtlasFilter(BaseModel):
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     frame: ID | None = Field(default=None, description='Only atlases over this frame')
     species: ID | None = Field(default=None, description='Only atlases of this species (an entity kind)')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, id: 'IDCoercible | None'=None, reference: 'StrFilterLookup | None'=None, key: 'StrFilterLookup | None'=None, and_: 'AtlasFilter | None'=None, or_: 'AtlasFilter | None'=None, not_: 'AtlasFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, search: 'str | None'=None, frame: 'IDCoercible | None'=None, species: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AttributeConditionInput(BaseModel):
@@ -3039,6 +3466,10 @@ class AutoVisualizeInput(BaseModel):
     lens: ID | None = None
     world: ID | None = None
     name: str | None = None
+
+    @_signature_only
+    def __init__(self, *, coordinate_system: 'IDCoercible | None'=None, lens: 'IDCoercible | None'=None, world: 'IDCoercible | None'=None, name: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AxisAnchorInput(BaseModel):
@@ -3130,6 +3561,10 @@ class BindSetupFrameInput(BaseModel):
     """Make a space a setup's own frame: its stage, its bore"""
     setup: ID
     frame: ID = Field(description='The coordinate system')
+
+    @_signature_only
+    def __init__(self, *, setup: 'IDCoercible', frame: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BindSpecimenFrameInput(BaseModel):
@@ -3139,12 +3574,20 @@ class BindSpecimenFrameInput(BaseModel):
     event: ID | None = Field(default=None, description='When: the session it was measured at')
     main: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Make it the main frame its other frames align to')
     'Make it the main frame its other frames align to\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, entity: 'IDCoercible', frame: 'IDCoercible', event: 'IDCoercible | None'=None, main: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BlindAttributesInput(BaseModel):
     """Attributes of a kind blinded users are kept from, on the members and their parts"""
     kind: ID = Field(description='The kind (its id)')
     attributes: tuple[str, ...]
+
+    @_signature_only
+    def __init__(self, *, kind: 'IDCoercible', attributes: 'Iterable[str]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BlindToInput(BaseModel):
@@ -3153,12 +3596,20 @@ class BlindToInput(BaseModel):
     hide: Annotated[BlindHide | None, GraphQLDefault('USED')] = None
     'Default: USED'
     roles: tuple[str, ...] | None = Field(default=None, description='Roles withheld besides the IN ones (USED)')
+
+    @_signature_only
+    def __init__(self, *, protocol: 'IDCoercible', hide: 'BlindHide | None'=None, roles: 'Iterable[str] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BoundingBoxInput(BaseModel):
+class BoundingBoxInput(RangeInputTrait, BaseModel):
     """An axis-aligned box as a min and a max corner, in the coordinate order of the frame it is asked in"""
     min: tuple[float, ...]
     max: tuple[float, ...]
+
+    @_signature_only
+    def __init__(self, *, min: 'Iterable[float]', max: 'Iterable[float]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CameraNominalInput(BaseModel):
@@ -3166,6 +3617,10 @@ class CameraNominalInput(BaseModel):
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None, description="A camera's physical pixel, unbinned")
     width: int | None = Field(default=None, description='Pixels across')
     height: int | None = Field(default=None, description='Pixels down')
+
+    @_signature_only
+    def __init__(self, *, pixel_size: 'LengthCoercible | None'=None, width: 'int | None'=None, height: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CameraStateInput(BaseModel):
@@ -3175,6 +3630,10 @@ class CameraStateInput(BaseModel):
     cross_section_scale: float | None = Field(validation_alias=AliasChoices('cross_section_scale', 'crossSectionScale'), serialization_alias='crossSectionScale', default=None, description="The flat view's zoom, in world units per screen pixel. Null to leave it to the viewer.")
     projection_orientation: tuple[float, ...] | None = Field(validation_alias=AliasChoices('projection_orientation', 'projectionOrientation'), serialization_alias='projectionOrientation', default=None, description="The volumetric view's orientation, as a quaternion. Null to leave it to the viewer.")
     projection_scale: float | None = Field(validation_alias=AliasChoices('projection_scale', 'projectionScale'), serialization_alias='projectionScale', default=None, description="The volumetric view's zoom, in world units per screen pixel. Null to leave it to the viewer.")
+
+    @_signature_only
+    def __init__(self, *, position: 'Any', cross_section_orientation: 'Iterable[float] | None'=None, cross_section_scale: 'float | None'=None, projection_orientation: 'Iterable[float] | None'=None, projection_scale: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ChangeFolderInput(BaseModel):
@@ -3182,6 +3641,10 @@ class ChangeFolderInput(BaseModel):
     name: str = Field(description='The name of the folder')
     parent: ID | None = Field(default=None, description='The ID of the parent folder to nest this folder under')
     id: ID = Field(description='The ID of the folder to change')
+
+    @_signature_only
+    def __init__(self, *, name: 'str', parent: 'IDCoercible | None'=None, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ChannelInput(BaseModel):
@@ -3189,6 +3652,10 @@ class ChannelInput(BaseModel):
     shows: ID | None = Field(default=None, description='A kind it shows: MAP2, the nuclei')
     fluorophore: ID | None = Field(default=None, description='A fluorophore or stain it detects: AF488, hematoxylin')
     evidence: tuple[ChannelEvidence, ...] | None = Field(default=None, description='Only facts from these: DERIVED from the records, ASSERTED, NAME, SPECTRUM')
+
+    @_signature_only
+    def __init__(self, *, shows: 'IDCoercible | None'=None, fluorophore: 'IDCoercible | None'=None, evidence: 'Iterable[ChannelEvidence] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ChannelSpectrumInput(BaseModel):
@@ -3196,6 +3663,10 @@ class ChannelSpectrumInput(BaseModel):
     excitation: Length | None = None
     emission: Length | None = None
     detection: 'SpectrumInput | None' = None
+
+    @_signature_only
+    def __init__(self, *, excitation: 'LengthCoercible | None'=None, emission: 'LengthCoercible | None'=None, detection: 'SpectrumInput | LengthRange | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ChartFilter(BaseModel):
@@ -3215,6 +3686,10 @@ class ChartFilter(BaseModel):
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None, description='Filter to the charts laid out over this coordinate system')
     requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, and_: 'ChartFilter | None'=None, or_: 'ChartFilter | None'=None, not_: 'ChartFilter | None'=None, distinct: 'bool | None'=None, search: 'str | None'=None, coordinate_system: 'IDCoercible | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ChartLayerFilter(BaseModel):
@@ -3228,6 +3703,10 @@ class ChartLayerFilter(BaseModel):
     not_: 'ChartLayerFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     chart: ID | None = Field(default=None, description='Filter by the chart this layer is drawn in')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, id: 'IDCoercible | None'=None, kind: 'ChartLayerKindChoices | None'=None, and_: 'ChartLayerFilter | None'=None, or_: 'ChartLayerFilter | None'=None, not_: 'ChartLayerFilter | None'=None, distinct: 'bool | None'=None, chart: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ChartPolicyInput(BaseModel):
@@ -3249,6 +3728,10 @@ class ClaimAtlasStructureInput(BaseModel):
     atlas: ID
     index: int = Field(description="The structure: a row of the atlas's structure table")
     name: str | None = Field(default=None, description='What to call the claim edge (the acronym); default the index')
+
+    @_signature_only
+    def __init__(self, *, dataset: 'IDCoercible', atlas: 'IDCoercible', index: 'int', name: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ClassMentionFilter(BaseModel):
@@ -3269,16 +3752,28 @@ class ClassMentionFilter(BaseModel):
     anchor: ID | None = Field(default=None, description='Only mentions from this anchor')
     table_dataset: ID | None = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset', default=None, description='Only mentions from anchors of this table dataset')
     sparse_dataset: ID | None = Field(validation_alias=AliasChoices('sparse_dataset', 'sparseDataset'), serialization_alias='sparseDataset', default=None, description='Only mentions from anchors of this sparse dataset')
+
+    @_signature_only
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, id: 'IDCoercible | None'=None, and_: 'ClassMentionFilter | None'=None, or_: 'ClassMentionFilter | None'=None, not_: 'ClassMentionFilter | None'=None, distinct: 'bool | None'=None, verb: 'ClassVerb | None'=None, kind: 'IDCoercible | None'=None, kind_key: 'str | None'=None, feature: 'str | None'=None, dataset: 'IDCoercible | None'=None, annotation_collection: 'IDCoercible | None'=None, annotation: 'IDCoercible | None'=None, anchor: 'IDCoercible | None'=None, table_dataset: 'IDCoercible | None'=None, sparse_dataset: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ClearCoordinateSystemInput(BaseModel):
     """Input for clearing a shared coordinate system: delete every registration INTO it in one call, keeping the space, its scenes, and its own claims into wider spaces"""
     id: ID = Field(description='The ID of the shared coordinate system to clear')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ClearSceneInput(BaseModel):
     """Input for clearing a scene: delete every layer, keep the scene and everything it composes over"""
     id: ID = Field(description='The ID of the scene to clear')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CollaborationObjectInput(BaseModel):
@@ -3287,18 +3782,30 @@ class CollaborationObjectInput(BaseModel):
     identifier: str = Field(description='The structure the object is known by: @mikro/scene')
     object: ID = Field(description="The object's id")
     name: str | None = Field(default=None, description="The collaboration's name, kept here when this is the first thing put in")
+
+    @_signature_only
+    def __init__(self, *, collaboration: 'IDCoercible', identifier: 'str', object: 'IDCoercible', name: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CollaborationObjectRef(BaseModel):
     """An object, by its structure and id"""
     identifier: str = Field(description='The structure the object is known by: @mikro/scene')
     object: ID = Field(description="The object's id")
+
+    @_signature_only
+    def __init__(self, *, identifier: 'str', object: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ColorStopInput(BaseModel):
     """One stop of a colour gradient: a position on the normalized 0..1 the colormap is indexed with, and the RGBA colour there"""
     position: float
     color: tuple[int, ...]
+
+    @_signature_only
+    def __init__(self, *, position: 'float', color: 'Iterable[int]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ColumnBoundsInput(BaseModel):
@@ -3320,6 +3827,10 @@ class ColumnInput(BaseModel):
     'Default: []'
     varies_over: tuple[str, ...] | None = Field(validation_alias=AliasChoices('varies_over', 'variesOver'), serialization_alias='variesOver', default=None)
     bounds: ColumnBoundsInput | None = None
+
+    @_signature_only
+    def __init__(self, *, name: 'str', dtype: 'str | None'=None, role: 'ColumnRole | None'=None, axis_type: 'AxisType | None'=None, unit: 'Unit | None'=None, long_name: 'str | None'=None, description: 'str | None'=None, identified_by: 'Iterable[IdentificationInput] | None'=None, varies_over: 'Iterable[str] | None'=None, bounds: 'ColumnBoundsInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ColumnOptionFilter(BaseModel):
@@ -3329,6 +3840,10 @@ class ColumnOptionFilter(BaseModel):
     roles: tuple[ColumnRole, ...] | None = Field(default=None, description='Keep only the options whose column declares one of these roles. Finer than `controls`, which groups the roles into the two the pickers actually branch on')
     table: ID | None = Field(default=None, description='Keep only the options whose value is **read from** this table -- the terminal one, not a table the `joinPath` passes through on the way. An option hopping from A into B is kept by `table: B` and dropped by `table: A`')
     direct_only: bool | None = Field(validation_alias=AliasChoices('direct_only', 'directOnly'), serialization_alias='directOnly', default=None, description="Keep only the options whose `joinPath` is empty -- the columns of the tables the collection's ids key directly, with no `references` hop")
+
+    @_signature_only
+    def __init__(self, *, search: 'str | None'=None, controls: 'Iterable[ColumnControl] | None'=None, roles: 'Iterable[ColumnRole] | None'=None, table: 'IDCoercible | None'=None, direct_only: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ColumnSummaryInput(BaseModel):
@@ -3340,6 +3855,10 @@ class ColumnSummaryInput(BaseModel):
     'The bins (x values): their edges, one more than the counts, or their centres, as many\nDefault: []'
     distinct_values: Any | None = Field(validation_alias=AliasChoices('distinct_values', 'distinctValues'), serialization_alias='distinctValues', default=None, description='The distinct values, most frequent first')
     distinct_count: int | None = Field(validation_alias=AliasChoices('distinct_count', 'distinctCount'), serialization_alias='distinctCount', default=None, description='How many distinct values the column holds')
+
+    @_signature_only
+    def __init__(self, *, column: 'str', histogram: 'Iterable[float] | None'=None, bins: 'Iterable[float] | None'=None, distinct_values: 'Any | None'=None, distinct_count: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CommitImportInput(BaseModel):
@@ -3347,6 +3866,10 @@ class CommitImportInput(BaseModel):
     envelope: Any = Field(description="The bundle's DSSE envelope (its `lineage.dsse.json`)")
     stores: Annotated[tuple['ImportStoreInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='The stores holding the bytes of the nodes to make. A node whose bytes are not supplied is skipped')
     'The stores holding the bytes of the nodes to make. A node whose bytes are not supplied is skipped\nDefault: []'
+
+    @_signature_only
+    def __init__(self, *, envelope: 'Any', stores: 'Iterable[ImportStoreInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CoordinateAnchorFilter(BaseModel):
@@ -3364,6 +3887,10 @@ class CoordinateAnchorFilter(BaseModel):
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
     spokes: tuple[AnchorSpoke, ...] | None = Field(default=None, description='Only anchors carrying at least one of these spokes, e.g. those that say how the data was acquired')
+
+    @_signature_only
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, dataset: 'IDFilterLookup | None'=None, table: 'IDFilterLookup | None'=None, sparse: 'IDFilterLookup | None'=None, and_: 'CoordinateAnchorFilter | None'=None, or_: 'CoordinateAnchorFilter | None'=None, not_: 'CoordinateAnchorFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, spokes: 'Iterable[AnchorSpoke] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
@@ -3384,6 +3911,10 @@ class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
     phasor_calibration: 'PhasorCalibrationInput | None' = Field(validation_alias=AliasChoices('phasor_calibration', 'phasorCalibration'), serialization_alias='phasorCalibration', default=None)
     acquisition_window: AcquisitionWindowInput | None = Field(validation_alias=AliasChoices('acquisition_window', 'acquisitionWindow'), serialization_alias='acquisitionWindow', default=None)
     column_summaries: tuple[ColumnSummaryInput, ...] | None = Field(validation_alias=AliasChoices('column_summaries', 'columnSummaries'), serialization_alias='columnSummaries', default=None)
+
+    @_signature_only
+    def __init__(self, *, axis_anchors: 'Iterable[AxisAnchorInput] | AxisPositions', microscope: 'OptikitStateInput | LightPathCoercible | None'=None, rig: 'RigStateInput | None'=None, mr: 'MrStateInput | None'=None, ct: 'CtStateInput | None'=None, em: 'EmStateInput | None'=None, ome_metadata: 'OmeMetadataInput | None'=None, acquisition_metadata: 'AcquisitionMetadataInput | None'=None, value_histogram: 'ValueHistogramInput | None'=None, label: 'LabelInput | str | None'=None, segmentation: 'SegmentationInput | None'=None, default_display: 'DefaultDisplayInput | None'=None, phasor_histogram: 'PhasorHistogramInput | None'=None, phasor_calibration: 'PhasorCalibrationInput | None'=None, acquisition_window: 'AcquisitionWindowInput | None'=None, column_summaries: 'Iterable[ColumnSummaryInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CoordinateInput(BaseModel):
@@ -3414,6 +3945,10 @@ class CoordinateSystemFilter(BaseModel):
     dataset: ID | None = Field(default=None, description="Filter to the spaces this dataset's data lives in: its own grid, and the grids of its pyramid levels and lenses")
     scene: ID | None = Field(default=None, description='Filter by a scene composing over this system as its world')
     physical: bool | None = Field(default=None, description='Filter to the physical spaces -- every axis carries a unit: a calibration, a stage frame, a world -- or, with false, to the unitless index spaces: pixel grids, pyramid levels, lens grids. `a.u.` counts as a unit. A space with no axes is not physical')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, and_: 'CoordinateSystemFilter | None'=None, or_: 'CoordinateSystemFilter | None'=None, not_: 'CoordinateSystemFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, reference: 'str | None'=None, uninhabited: 'bool | None'=None, dataset: 'IDCoercible | None'=None, scene: 'IDCoercible | None'=None, physical: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateAnimationInput(BaseModel):
@@ -3422,6 +3957,10 @@ class CreateAnimationInput(BaseModel):
     name: str = Field(description='The name of the tour')
     description: str | None = Field(default=None, description='What the tour shows')
     waypoints: tuple[AnimationWaypointInput, ...] = Field(description='The poses the viewer pans through, in tour order')
+
+    @_signature_only
+    def __init__(self, *, scene: 'IDCoercible', name: 'str', description: 'str | None'=None, waypoints: 'Iterable[AnimationWaypointInput]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateAnnotationChartLayerInput(BaseModel):
@@ -3432,6 +3971,10 @@ class CreateAnnotationChartLayerInput(BaseModel):
     visible: bool | None = None
     order: int | None = None
     opacity: float | None = None
+
+    @_signature_only
+    def __init__(self, *, chart: 'IDCoercible', lens: 'IDCoercible | None'=None, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateAnnotationCollectionInput(BaseModel):
@@ -3441,6 +3984,10 @@ class CreateAnnotationCollectionInput(BaseModel):
     axes: tuple[AxisInput, ...]
     folder: ID | None = None
     source_files: tuple['SourceFileInput', ...] | None = Field(validation_alias=AliasChoices('source_files', 'sourceFiles'), serialization_alias='sourceFiles', default=None)
+
+    @_signature_only
+    def __init__(self, *, name: 'str', description: 'str | None'=None, axes: 'Iterable[AxisInput | AxisName]', folder: 'IDCoercible | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateAnnotationInput(BaseModel):
@@ -3459,6 +4006,10 @@ class CreateAnnotationInput(BaseModel):
     derived_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
     judged_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     index: int | None = None
+
+    @_signature_only
+    def __init__(self, *, kind: 'AnnotationKind', vectors: 'Iterable[ThreeDVector]', stroke_color: 'Iterable[int] | None'=None, fill_color: 'Iterable[int] | None'=None, collection: 'IDCoercible | None'=None, scene: 'IDCoercible | None'=None, name: 'str | None'=None, description: 'str | None'=None, coordinates: 'Iterable[CoordinateInput] | None'=None, stroke_width: 'float | None'=None, filled: 'bool | None'=None, derived_from: 'Iterable[AnnotationSourceInput] | None'=None, judged_from: 'Iterable[AnnotationSourceInput] | None'=None, index: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateAnnotationLayerInput(BaseModel):
@@ -3471,6 +4022,10 @@ class CreateAnnotationLayerInput(BaseModel):
     order: int | None = None
     color_bys: tuple['LabelColorByInput', ...] | None = Field(validation_alias=AliasChoices('color_bys', 'colorBys'), serialization_alias='colorBys', default=None)
     active_color_by: int | None = Field(validation_alias=AliasChoices('active_color_by', 'activeColorBy'), serialization_alias='activeColorBy', default=None)
+
+    @_signature_only
+    def __init__(self, *, scene: 'IDCoercible', lens: 'IDCoercible', blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, color_bys: 'Iterable[LabelColorByInput] | None'=None, active_color_by: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateAnnotationLensInput(BaseModel):
@@ -3478,6 +4033,10 @@ class CreateAnnotationLensInput(BaseModel):
     annotation_collection: ID | None = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection', default=None, description='The annotation collection to select over. Exactly one of this and `lens`')
     lens: ID | None = Field(default=None, description="A lens over the annotation collection to select within, in place of the container: the windows then intersect with its own, and the result is the annotation collection's lens for what that keeps")
     windows: tuple['WindowInput', ...] | None = Field(default=None, description="Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the annotation collection's whole lens, or the lens cut from")
+
+    @_signature_only
+    def __init__(self, *, annotation_collection: 'IDCoercible | None'=None, lens: 'IDCoercible | None'=None, windows: 'Iterable[WindowInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateAnnotationsInput(BaseModel):
@@ -3485,6 +4044,10 @@ class CreateAnnotationsInput(BaseModel):
     collection: ID | None = None
     scene: ID | None = None
     annotations: tuple[AnnotationSpecInput, ...]
+
+    @_signature_only
+    def __init__(self, *, collection: 'IDCoercible | None'=None, scene: 'IDCoercible | None'=None, annotations: 'Iterable[AnnotationSpecInput]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateArrayDatasetInput(CreateADatasetTrait, BaseModel):
@@ -3497,6 +4060,10 @@ class CreateArrayDatasetInput(CreateADatasetTrait, BaseModel):
     folder: ID | None = None
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
     source_files: tuple['SourceFileInput', ...] | None = Field(validation_alias=AliasChoices('source_files', 'sourceFiles'), serialization_alias='sourceFiles', default=None)
+
+    @_signature_only
+    def __init__(self, *, data: 'ArrayCoercible', scales: 'Iterable[ScaleInput] | None'=None, name: 'str', axes: 'Iterable[AxisInput | AxisName]', folder: 'IDCoercible | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateAtlasInput(BaseModel):
@@ -3510,6 +4077,10 @@ class CreateAtlasInput(BaseModel):
     reference: str | None = None
     species: ID | None = Field(default=None, description='The kind of specimen it maps (Mouse); an entity finds its atlas up its part_of chain')
     key: str | None = Field(default=None, description='Which atlas it is, the same in every deployment (`allen_mouse`): `@mikro/atlas`. Default: the name a URI reference carries (`brainglobe:allen_mouse/v1.2`: `allen_mouse`)')
+
+    @_signature_only
+    def __init__(self, *, name: 'str', frame: 'IDCoercible', structure_table: 'IDCoercible | None'=None, version: 'str | None'=None, description: 'str | None'=None, source: 'str | None'=None, reference: 'str | None'=None, species: 'IDCoercible | None'=None, key: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateCellsGridLayerInput(BaseModel):
@@ -3524,6 +4095,10 @@ class CreateCellsGridLayerInput(BaseModel):
     grid: ID
     lens: ID
     value_column: str | None = Field(validation_alias=AliasChoices('value_column', 'valueColumn'), serialization_alias='valueColumn', default=None)
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, colormap: 'ColorMap | None'=None, min: 'float | None'=None, max: 'float | None'=None, grid: 'IDCoercible', lens: 'IDCoercible', value_column: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateChartFromCoordinateSystemInput(BaseModel):
@@ -3532,6 +4107,10 @@ class CreateChartFromCoordinateSystemInput(BaseModel):
     name: str | None = None
     policy: Annotated[ChartPolicyInput | None, GraphQLDefault("{'nchildren': 32}")] = None
     "Default: {'nchildren': 32}"
+
+    @_signature_only
+    def __init__(self, *, coordinate_system: 'IDCoercible', name: 'str | None'=None, policy: 'ChartPolicyInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateChartInput(BaseModel):
@@ -3542,6 +4121,10 @@ class CreateChartInput(BaseModel):
     axis: 'PhysicalAxisInput | None' = None
     layout: Annotated[ChartLayout | None, GraphQLDefault('SHARED')] = None
     'Default: SHARED'
+
+    @_signature_only
+    def __init__(self, *, name: 'str', description: 'str | None'=None, coordinate_system: 'IDCoercible | None'=None, axis: 'PhysicalAxisInput | None'=None, layout: 'ChartLayout | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateClassMentionInput(BaseModel):
@@ -3552,6 +4135,10 @@ class CreateClassMentionInput(BaseModel):
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None)
     feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)')
     'Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)\nDefault: general'
+
+    @_signature_only
+    def __init__(self, *, verb: 'ClassVerb', source: 'MentionSourceInput', kind: 'IDCoercible | None'=None, kind_key: 'str | None'=None, feature: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateCommentInput(BaseModel):
@@ -3560,6 +4147,10 @@ class CreateCommentInput(BaseModel):
     object: ID = Field(description="The object's id")
     descendants: Descendants = Field(description='The body: paragraphs and quotes of text, links and mentions')
     parent: ID | None = Field(default=None, description='The comment it answers, on the same object')
+
+    @_signature_only
+    def __init__(self, *, identifier: 'str', object: 'IDCoercible', descendants: 'DescendantsCoercible', parent: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateCoordinateAnchorInput(BaseModel):
@@ -3568,6 +4159,10 @@ class CreateCoordinateAnchorInput(BaseModel):
     table: ID | None = None
     sparse: ID | None = None
     anchor: CoordinateAnchorInput
+
+    @_signature_only
+    def __init__(self, *, dataset: 'IDCoercible | None'=None, table: 'IDCoercible | None'=None, sparse: 'IDCoercible | None'=None, anchor: 'CoordinateAnchorInput') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateCoordinateSystemInput(BaseModel):
@@ -3578,6 +4173,10 @@ class CreateCoordinateSystemInput(BaseModel):
     reference: str | None = None
     registrations: Annotated[tuple['RegistrationPathInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+
+    @_signature_only
+    def __init__(self, *, name: 'str', axes: 'Iterable[PhysicalAxisInput]', epoch: 'datetime | None'=None, reference: 'str | None'=None, registrations: 'Iterable[RegistrationPathInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateDerivedAnnotationCollectionInput(BaseModel):
@@ -3588,6 +4187,10 @@ class CreateDerivedAnnotationCollectionInput(BaseModel):
     key: DerivationKey
     description: str | None = None
     axes: tuple[AxisInput, ...]
+
+    @_signature_only
+    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, key: 'DerivationKey', description: 'str | None'=None, axes: 'Iterable[AxisInput | AxisName]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateDerivedArrayDatasetInput(BaseModel):
@@ -3601,6 +4204,10 @@ class CreateDerivedArrayDatasetInput(BaseModel):
     key: DerivationKey
     axes: tuple[AxisInput, ...]
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, data: 'ArrayCoercible', scales: 'Iterable[ScaleInput] | None'=None, key: 'DerivationKey', axes: 'Iterable[AxisInput | AxisName]', anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateDerivedFixtureInput(BaseModel):
@@ -3612,6 +4219,10 @@ class CreateDerivedFixtureInput(BaseModel):
     store: KulisseLike
     axes: tuple['PhysicalAxisInput', ...]
     provenance_metadata: Any | None = Field(validation_alias=AliasChoices('provenance_metadata', 'provenanceMetadata'), serialization_alias='provenanceMetadata', default=None)
+
+    @_signature_only
+    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, key: 'DerivationKey', store: 'KulisseCoercible', axes: 'Iterable[PhysicalAxisInput]', provenance_metadata: 'Any | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateDerivedMeshCollectionInput(BaseModel):
@@ -3623,6 +4234,10 @@ class CreateDerivedMeshCollectionInput(BaseModel):
     store: FabriksLike
     axes: tuple[AxisInput, ...]
     provenance_metadata: Any | None = Field(validation_alias=AliasChoices('provenance_metadata', 'provenanceMetadata'), serialization_alias='provenanceMetadata', default=None)
+
+    @_signature_only
+    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, key: 'DerivationKey', store: 'FabriksCoercible', axes: 'Iterable[AxisInput | AxisName]', provenance_metadata: 'Any | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateDerivedNetworkCollectionInput(BaseModel):
@@ -3634,6 +4249,10 @@ class CreateDerivedNetworkCollectionInput(BaseModel):
     store: KonnektionLike
     axes: tuple[AxisInput, ...]
     provenance_metadata: Any | None = Field(validation_alias=AliasChoices('provenance_metadata', 'provenanceMetadata'), serialization_alias='provenanceMetadata', default=None)
+
+    @_signature_only
+    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, key: 'DerivationKey', store: 'KonnektionCoercible', axes: 'Iterable[AxisInput | AxisName]', provenance_metadata: 'Any | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateDerivedSparseDatasetInput(BaseModel):
@@ -3647,6 +4266,10 @@ class CreateDerivedSparseDatasetInput(BaseModel):
     'Default: []'
     description: str | None = None
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, key: 'DerivationKey', store: 'SporadikCoercible', axes: 'Iterable[SparseAxisInput] | None'=None, description: 'str | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateDerivedTableDatasetInput(BaseModel):
@@ -3660,6 +4283,10 @@ class CreateDerivedTableDatasetInput(BaseModel):
     'Default: []'
     description: str | None = None
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, key: 'DerivationKey', data: 'ParquetCoercible', columns: 'Iterable[ColumnInput] | None'=None, description: 'str | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateDistributionChartLayerInput(BaseModel):
@@ -3675,6 +4302,10 @@ class CreateDistributionChartLayerInput(BaseModel):
     value_column: str = Field(validation_alias=AliasChoices('value_column', 'valueColumn'), serialization_alias='valueColumn')
     group_column: str | None = Field(validation_alias=AliasChoices('group_column', 'groupColumn'), serialization_alias='groupColumn', default=None)
     bins: int | None = None
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, color: 'Iterable[float] | None'=None, mark: 'ChartMark | None'=None, chart: 'IDCoercible', lens: 'IDCoercible', value_column: 'str', group_column: 'str | None'=None, bins: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateEntityInput(BaseModel):
@@ -3687,6 +4318,10 @@ class CreateEntityInput(BaseModel):
     frame: ID | None = Field(default=None, description='Its own coordinate system, if it has one')
     reference: str | None = Field(default=None, description="Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's. None, of a BARCODED kind: a code of its own")
     attributes: Any | None = Field(default=None, description="Its values of what its kind declares: `{genotype: 'KO'}`")
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, kind: 'IDCoercible | None'=None, kind_key: 'str | None'=None, kind_category: 'KindCategory | None'=None, part_of: 'IDCoercible | None'=None, frame: 'IDCoercible | None'=None, reference: 'str | None'=None, attributes: 'Any | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateFixtureInput(BaseModel):
@@ -3696,6 +4331,10 @@ class CreateFixtureInput(BaseModel):
     axes: tuple['PhysicalAxisInput', ...]
     folder: ID | None = None
     provenance_metadata: Any | None = Field(validation_alias=AliasChoices('provenance_metadata', 'provenanceMetadata'), serialization_alias='provenanceMetadata', default=None)
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, store: 'KulisseCoercible', axes: 'Iterable[PhysicalAxisInput]', folder: 'IDCoercible | None'=None, provenance_metadata: 'Any | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateFixtureLayerInput(BaseModel):
@@ -3709,6 +4348,10 @@ class CreateFixtureLayerInput(BaseModel):
     visible: bool | None = None
     order: int | None = None
     name: str | None = None
+
+    @_signature_only
+    def __init__(self, *, scene: 'IDCoercible', lens: 'IDCoercible', material_color: 'Iterable[int] | None'=None, wireframe: 'bool | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, name: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateFixtureLensInput(BaseModel):
@@ -3716,12 +4359,20 @@ class CreateFixtureLensInput(BaseModel):
     fixture: ID | None = Field(default=None, description='The fixture to select over. Exactly one of this and `lens`')
     lens: ID | None = Field(default=None, description="A lens over the fixture to select within, in place of the container: the windows then intersect with its own, and the result is the model's lens for what that keeps")
     windows: tuple['WindowInput', ...] | None = Field(default=None, description="Windows, one per axis to restrict, in the model's own axes and unit: a clip box. Omit for everything: the model's whole lens, or the lens cut from")
+
+    @_signature_only
+    def __init__(self, *, fixture: 'IDCoercible | None'=None, lens: 'IDCoercible | None'=None, windows: 'Iterable[WindowInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateFolderInput(BaseModel):
     """Input for creating a new folder to organize images and files"""
     name: str = Field(description='The name of the folder')
     parent: ID | None = Field(default=None, description='The ID of the parent folder to nest this folder under')
+
+    @_signature_only
+    def __init__(self, *, name: 'str', parent: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateGridFromCoordinateSystemInput(BaseModel):
@@ -3730,6 +4381,10 @@ class CreateGridFromCoordinateSystemInput(BaseModel):
     name: str | None = None
     policy: Annotated['GridPolicyInput | None', GraphQLDefault("{'nchildren': 32}")] = None
     "Default: {'nchildren': 32}"
+
+    @_signature_only
+    def __init__(self, *, coordinate_system: 'IDCoercible', name: 'str | None'=None, policy: 'GridPolicyInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateGridInput(BaseModel):
@@ -3737,6 +4392,10 @@ class CreateGridInput(BaseModel):
     name: str
     coordinate_system: ID = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem')
     description: str | None = None
+
+    @_signature_only
+    def __init__(self, *, name: 'str', coordinate_system: 'IDCoercible', description: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateHeatmapGridLayerInput(BaseModel):
@@ -3750,6 +4409,10 @@ class CreateHeatmapGridLayerInput(BaseModel):
     max: float | None = None
     grid: ID
     lens: ID
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, colormap: 'ColorMap | None'=None, min: 'float | None'=None, max: 'float | None'=None, grid: 'IDCoercible', lens: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateInstanceMentionInput(BaseModel):
@@ -3763,6 +4426,10 @@ class CreateInstanceMentionInput(BaseModel):
     'Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)\nDefault: general'
     place: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='(MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays')
     '(MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, verb: 'InstanceVerb', source: 'MentionSourceInput', entity: 'IDCoercible | None'=None, new_entity: 'NewEntityInput | None'=None, measurement: 'IDCoercible | None'=None, feature: 'str | None'=None, place: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateIntensityLayerInput(BaseModel):
@@ -3778,6 +4445,10 @@ class CreateIntensityLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, lens: 'IDCoercible', scene: 'IDCoercible', colormap: 'ColorMap | None'=None, color: 'Iterable[int] | None'=None, clim_min: 'float | None'=None, clim_max: 'float | None'=None, gamma: 'float | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateLabelLayerInput(BaseModel):
@@ -3788,6 +4459,10 @@ class CreateLabelLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, lens: 'IDCoercible', scene: 'IDCoercible', render: 'LabelRenderInput | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateLayerInput(BaseModel):
@@ -3799,6 +4474,10 @@ class CreateLayerInput(BaseModel):
     visible: bool | None = None
     order: int | None = None
     render_graph: 'LayerRenderGraphInput' = Field(validation_alias=AliasChoices('render_graph', 'renderGraph'), serialization_alias='renderGraph')
+
+    @_signature_only
+    def __init__(self, *, lens: 'IDCoercible', scene: 'IDCoercible', blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, render_graph: 'LayerRenderGraphInput') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateLensInput(BaseModel):
@@ -3808,6 +4487,10 @@ class CreateLensInput(BaseModel):
     slices: tuple['SliceInput', ...] | None = Field(default=None, description="Slices selecting a window of the dataset (or of the lens), one per axis to restrict. Omit, or pass an empty list, for everything: the dataset's whole lens, or the lens cut from. The same selection, however spelled, is the same lens")
     box: 'LensBoxInput | None' = Field(default=None, description='In place of `slices`: a box in any coordinate system the dataset reaches, cut to the voxels whose cells it meets. With `dataset` only: a box names its own frame, it is not relative to a crop')
     annotation: ID | None = Field(default=None, description='In place of `slices`: an annotation, cut to the voxels under its stored box (crop to the ROI). With `dataset`, of the whole dataset; with `lens`, what that lens selects under the box. The cut is recorded: the annotation lists the lens as one of its `derivedLenses`')
+
+    @_signature_only
+    def __init__(self, *, dataset: 'IDCoercible | None'=None, lens: 'IDCoercible | None'=None, slices: 'Iterable[SliceInput] | None'=None, box: 'LensBoxInput | None'=None, annotation: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateMeshCollectionInput(BaseModel):
@@ -3818,6 +4501,10 @@ class CreateMeshCollectionInput(BaseModel):
     folder: ID | None = None
     source_files: tuple['SourceFileInput', ...] | None = Field(validation_alias=AliasChoices('source_files', 'sourceFiles'), serialization_alias='sourceFiles', default=None)
     provenance_metadata: Any | None = Field(validation_alias=AliasChoices('provenance_metadata', 'provenanceMetadata'), serialization_alias='provenanceMetadata', default=None)
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, store: 'FabriksCoercible', axes: 'Iterable[AxisInput | AxisName]', folder: 'IDCoercible | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None, provenance_metadata: 'Any | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateMeshLayerInput(BaseModel):
@@ -3836,6 +4523,10 @@ class CreateMeshLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, scene: 'IDCoercible', lens: 'IDCoercible', material_color: 'Iterable[int] | None'=None, wireframe: 'bool | None'=None, shading: 'MeshShading | None'=None, max_level: 'int | None'=None, color_bys: 'Iterable[MeshColorByInput] | None'=None, active_color_by: 'int | None'=None, filter_bys: 'Iterable[MeshFilterByInput] | None'=None, active_filter_bys: 'Iterable[int] | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateMeshLensInput(BaseModel):
@@ -3843,6 +4534,10 @@ class CreateMeshLensInput(BaseModel):
     mesh_collection: ID | None = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection', default=None, description='The mesh collection to select over. Exactly one of this and `lens`')
     lens: ID | None = Field(default=None, description="A lens over the mesh collection to select within, in place of the container: the windows then intersect with its own, and the result is the mesh collection's lens for what that keeps")
     windows: tuple['WindowInput', ...] | None = Field(default=None, description="Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the mesh collection's whole lens, or the lens cut from")
+
+    @_signature_only
+    def __init__(self, *, mesh_collection: 'IDCoercible | None'=None, lens: 'IDCoercible | None'=None, windows: 'Iterable[WindowInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateNetworkCollectionInput(BaseModel):
@@ -3853,6 +4548,10 @@ class CreateNetworkCollectionInput(BaseModel):
     folder: ID | None = None
     source_files: tuple['SourceFileInput', ...] | None = Field(validation_alias=AliasChoices('source_files', 'sourceFiles'), serialization_alias='sourceFiles', default=None)
     provenance_metadata: Any | None = Field(validation_alias=AliasChoices('provenance_metadata', 'provenanceMetadata'), serialization_alias='provenanceMetadata', default=None)
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, store: 'KonnektionCoercible', axes: 'Iterable[AxisInput | AxisName]', folder: 'IDCoercible | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None, provenance_metadata: 'Any | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateNetworkLayerInput(BaseModel):
@@ -3874,6 +4573,10 @@ class CreateNetworkLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, scene: 'IDCoercible', lens: 'IDCoercible', material_color: 'Iterable[int] | None'=None, line_width: 'float | None'=None, node_size_column: 'str | None'=None, edge_width_column: 'str | None'=None, directed: 'bool | None'=None, show_nodes: 'bool | None'=None, max_level: 'int | None'=None, color_bys: 'Iterable[NetworkColorByInput] | None'=None, active_color_by: 'int | None'=None, filter_bys: 'Iterable[NetworkFilterByInput] | None'=None, active_filter_bys: 'Iterable[int] | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateNetworkLensInput(BaseModel):
@@ -3881,9 +4584,13 @@ class CreateNetworkLensInput(BaseModel):
     network_collection: ID | None = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection', default=None, description='The network collection to select over. Exactly one of this and `lens`')
     lens: ID | None = Field(default=None, description="A lens over the network collection to select within, in place of the container: the windows then intersect with its own, and the result is the network collection's lens for what that keeps")
     windows: tuple['WindowInput', ...] | None = Field(default=None, description="Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the network collection's whole lens, or the lens cut from")
+
+    @_signature_only
+    def __init__(self, *, network_collection: 'IDCoercible | None'=None, lens: 'IDCoercible | None'=None, windows: 'Iterable[WindowInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreatePhasorCalibrationInput(BaseModel):
+class CreatePhasorCalibrationInput(AxisAnchorsInputTrait, BaseModel):
     """Attach an instrument-response correction to a dataset, taking a raw phasor to a calibrated one. Measured once per detector from a reference acquisition. Its absence is legitimate: an uncalibrated phasor still renders, its hue is just not traceable to an absolute lifetime"""
     axis: str = Field(description='The axis the correction applies to')
     harmonic: int | None = Field(default=None, description='The harmonic the correction applies at')
@@ -3892,9 +4599,13 @@ class CreatePhasorCalibrationInput(BaseModel):
     reference: str | None = Field(default=None, description='What the correction was measured against')
     dataset: ID = Field(description='The ID of the dataset the correction applies to')
     axis_anchors: tuple[AxisAnchorInput, ...] | None = Field(validation_alias=AliasChoices('axis_anchors', 'axisAnchors'), serialization_alias='axisAnchors', default=None, description='The coordinates the correction is pinned to')
+
+    @_signature_only
+    def __init__(self, *, axis: 'str', harmonic: 'int | None'=None, phase_offset: 'float | None'=None, modulation_factor: 'float | None'=None, reference: 'str | None'=None, dataset: 'IDCoercible', axis_anchors: 'Iterable[AxisAnchorInput] | None | AxisPositions'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreatePhasorHistogramInput(BaseModel):
+class CreatePhasorHistogramInput(AxisAnchorsInputTrait, BaseModel):
     """Attach a phasor distribution to a dataset: the 2D (g, s) density of a phasor taken over one axis at one harmonic. Computed after ingest by a task that reads the cube; recomputing at the same harmonic replaces it, while a second harmonic lands beside the first"""
     axis: str = Field(description='The axis the phasor was taken over')
     counts: tuple[float, ...] = Field(description='The flattened bins x bins density')
@@ -3909,6 +4620,10 @@ class CreatePhasorHistogramInput(BaseModel):
     profile: tuple[float, ...] | None = None
     dataset: ID = Field(description='The ID of the dataset the phasor was computed from')
     axis_anchors: tuple[AxisAnchorInput, ...] | None = Field(validation_alias=AliasChoices('axis_anchors', 'axisAnchors'), serialization_alias='axisAnchors', default=None, description='The coordinates the distribution is pinned to')
+
+    @_signature_only
+    def __init__(self, *, axis: 'str', counts: 'Iterable[float]', harmonic: 'int | None'=None, bins: 'int | None'=None, g_min: 'float | None'=None, g_max: 'float | None'=None, s_min: 'float | None'=None, s_max: 'float | None'=None, total: 'int | None'=None, calibrated: 'bool | None'=None, profile: 'Iterable[float] | None'=None, dataset: 'IDCoercible', axis_anchors: 'Iterable[AxisAnchorInput] | None | AxisPositions'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreatePhasorLayerInput(BaseModel):
@@ -3922,6 +4637,10 @@ class CreatePhasorLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, lens: 'IDCoercible', scene: 'IDCoercible', phasor_axis: 'str | None'=None, harmonic: 'int | None'=None, transfer: 'PhasorTransferInput | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreatePlannedEventInput(BaseModel):
@@ -3944,6 +4663,10 @@ class CreatePlannedEventInput(BaseModel):
     every_days: float | None = Field(validation_alias=AliasChoices('every_days', 'everyDays'), serialization_alias='everyDays', default=None, description='A repeat: days between its plans')
     count: Annotated[int | None, GraphQLDefault('1')] = Field(default=None, description='A repeat: how many plans')
     'A repeat: how many plans\nDefault: 1'
+
+    @_signature_only
+    def __init__(self, *, category: 'EventCategory | None'=None, protocol: 'IDCoercible | None'=None, name: 'str | None'=None, start: 'datetime | None'=None, end: 'datetime | None'=None, parameters: 'Any | None'=None, setup: 'IDCoercible | None'=None, assignee: 'IDCoercible | None'=None, project: 'IDCoercible | None'=None, note: 'str | None'=None, participants: 'Iterable[PlannedParticipantInput] | None'=None, after_plan: 'IDCoercible | None'=None, after_event: 'IDCoercible | None'=None, offset_days: 'float | None'=None, every_days: 'float | None'=None, count: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreatePointLayerInput(BaseModel):
@@ -3961,6 +4684,10 @@ class CreatePointLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, scene: 'IDCoercible', lens: 'IDCoercible', color_bys: 'Iterable[LabelColorByInput] | None'=None, active_color_by: 'int | None'=None, filter_bys: 'Iterable[LabelFilterByInput] | None'=None, active_filter_bys: 'Iterable[int] | None'=None, size_column: 'str | None'=None, point_size: 'float | None'=None, colormap: 'ColorMap | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreatePointsChartLayerInput(BaseModel):
@@ -3981,6 +4708,10 @@ class CreatePointsChartLayerInput(BaseModel):
     x_column: str = Field(validation_alias=AliasChoices('x_column', 'xColumn'), serialization_alias='xColumn')
     y_column: str = Field(validation_alias=AliasChoices('y_column', 'yColumn'), serialization_alias='yColumn')
     z_column: str | None = Field(validation_alias=AliasChoices('z_column', 'zColumn'), serialization_alias='zColumn', default=None)
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, color: 'Iterable[float] | None'=None, mark: 'ChartMark | None'=None, line_width: 'float | None'=None, marker_size: 'float | None'=None, marker_shape: 'ChartMarkerShape | None'=None, value_min: 'float | None'=None, value_max: 'float | None'=None, chart: 'IDCoercible', lens: 'IDCoercible', x_column: 'str', y_column: 'str', z_column: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateProjectInput(BaseModel):
@@ -3988,6 +4719,10 @@ class CreateProjectInput(BaseModel):
     name: str
     description: str | None = None
     entities: tuple[ID, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, name: 'str', description: 'str | None'=None, entities: 'Iterable[IDCoercible] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateProtocolInput(BaseModel):
@@ -4002,6 +4737,10 @@ class CreateProtocolInput(BaseModel):
     setup_need: 'SetupNeedInput | None' = Field(validation_alias=AliasChoices('setup_need', 'setupNeed'), serialization_alias='setupNeed', default=None)
     duration_minutes: float | None = Field(validation_alias=AliasChoices('duration_minutes', 'durationMinutes'), serialization_alias='durationMinutes', default=None)
     thing_slots: tuple['ThingSlotInput', ...] | None = Field(validation_alias=AliasChoices('thing_slots', 'thingSlots'), serialization_alias='thingSlots', default=None)
+
+    @_signature_only
+    def __init__(self, *, name: 'str', description: 'str | None'=None, document: 'DescendantsCoercible | None'=None, roles: 'Iterable[RoleInput] | None'=None, parameters: 'Iterable[ParameterInput] | None'=None, action: 'str | None'=None, symbol: 'str | None'=None, setup_need: 'SetupNeedInput | None'=None, duration_minutes: 'float | None'=None, thing_slots: 'Iterable[ThingSlotInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateRgbLayerInput(BaseModel):
@@ -4017,11 +4756,19 @@ class CreateRgbLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, lens: 'IDCoercible', scene: 'IDCoercible', red_lens: 'IDCoercible', green_lens: 'IDCoercible', blue_lens: 'IDCoercible', clim_min: 'float | None'=None, clim_max: 'float | None'=None, white_balance: 'Iterable[float] | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateScalarDatasetsInput(BaseModel):
     """Many scalars in one transaction, at most 1000"""
     scalars: tuple['ScalarInput', ...]
+
+    @_signature_only
+    def __init__(self, *, scalars: 'Iterable[ScalarInput]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateSceneFromCoordinateSystemInput(BaseModel):
@@ -4031,6 +4778,10 @@ class CreateSceneFromCoordinateSystemInput(BaseModel):
     policy: Annotated['ScenePolicyInput | None', GraphQLDefault("{'nchildren': 8, 'transformTables': False, 'includeMeshes': True, 'includeNetworks': True, 'skipUnplaceable': False, 'kind': None}")] = None
     "Default: {'nchildren': 8, 'transformTables': False, 'includeMeshes': True, 'includeNetworks': True, 'skipUnplaceable': False, 'kind': None}"
     default_for: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('default_for', 'defaultFor'), serialization_alias='defaultFor', default=None)
+
+    @_signature_only
+    def __init__(self, *, coordinate_system: 'IDCoercible', name: 'str | None'=None, policy: 'ScenePolicyInput | None'=None, default_for: 'Iterable[IDCoercible] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateSceneFromLensInput(BaseModel):
@@ -4041,6 +4792,10 @@ class CreateSceneFromLensInput(BaseModel):
     world: ID | None = None
     nominate: Annotated[bool | None, GraphQLDefault('True')] = None
     'Default: True'
+
+    @_signature_only
+    def __init__(self, *, lens: 'IDCoercible', name: 'str | None'=None, kind: 'BootstrapLayerKind | None'=None, world: 'IDCoercible | None'=None, nominate: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateSceneInput(BaseModel):
@@ -4054,6 +4809,10 @@ class CreateSceneInput(BaseModel):
     reference: str | None = None
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None)
     default_for: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('default_for', 'defaultFor'), serialization_alias='defaultFor', default=None)
+
+    @_signature_only
+    def __init__(self, *, name: 'str', blending: 'Blending | None'=None, preferred_view: 'PreferredView | None'=None, background_color: 'Iterable[float] | None'=None, axes: 'Iterable[PhysicalAxisInput] | None'=None, epoch: 'datetime | None'=None, reference: 'str | None'=None, coordinate_system: 'IDCoercible | None'=None, default_for: 'Iterable[IDCoercible] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateScheduleTemplateInput(BaseModel):
@@ -4061,6 +4820,10 @@ class CreateScheduleTemplateInput(BaseModel):
     name: str
     description: str | None = None
     steps: tuple['ScheduleStepInput', ...]
+
+    @_signature_only
+    def __init__(self, *, name: 'str', description: 'str | None'=None, steps: 'Iterable[ScheduleStepInput]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateSeriesChartLayerInput(BaseModel):
@@ -4079,6 +4842,10 @@ class CreateSeriesChartLayerInput(BaseModel):
     chart: ID
     lens: ID
     value_column: str | None = Field(validation_alias=AliasChoices('value_column', 'valueColumn'), serialization_alias='valueColumn', default=None)
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, color: 'Iterable[float] | None'=None, mark: 'ChartMark | None'=None, line_width: 'float | None'=None, marker_size: 'float | None'=None, marker_shape: 'ChartMarkerShape | None'=None, value_min: 'float | None'=None, value_max: 'float | None'=None, chart: 'IDCoercible', lens: 'IDCoercible', value_column: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateSetupInput(BaseModel):
@@ -4089,6 +4856,10 @@ class CreateSetupInput(BaseModel):
     instruments: Annotated[tuple[ID, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
     thing: ID | None = None
+
+    @_signature_only
+    def __init__(self, *, name: 'str', category: 'str | None'=None, description: 'str | None'=None, instruments: 'Iterable[IDCoercible] | None'=None, thing: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateSparseDatasetInput(CreateSparseDatasetTrait, BaseModel):
@@ -4101,6 +4872,10 @@ class CreateSparseDatasetInput(CreateSparseDatasetTrait, BaseModel):
     folder: ID | None = None
     source_files: tuple['SourceFileInput', ...] | None = Field(validation_alias=AliasChoices('source_files', 'sourceFiles'), serialization_alias='sourceFiles', default=None)
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, name: 'str', store: 'SporadikCoercible', axes: 'Iterable[SparseAxisInput] | None'=None, description: 'str | None'=None, folder: 'IDCoercible | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateSparseLensInput(BaseModel):
@@ -4108,6 +4883,10 @@ class CreateSparseLensInput(BaseModel):
     sparse_dataset: ID | None = Field(validation_alias=AliasChoices('sparse_dataset', 'sparseDataset'), serialization_alias='sparseDataset', default=None, description='The sparse dataset to select over. Exactly one of this and `lens`')
     lens: ID | None = Field(default=None, description="A lens over the sparse dataset to select within, in place of the container: the windows then intersect with its own, and the result is the sparse dataset's lens for what that keeps")
     windows: tuple['WindowInput', ...] | None = Field(default=None, description="Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the sparse dataset's whole lens, or the lens cut from")
+
+    @_signature_only
+    def __init__(self, *, sparse_dataset: 'IDCoercible | None'=None, lens: 'IDCoercible | None'=None, windows: 'Iterable[WindowInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateTableDatasetInput(CreateTableDatasetTrait, BaseModel):
@@ -4120,6 +4899,10 @@ class CreateTableDatasetInput(CreateTableDatasetTrait, BaseModel):
     folder: ID | None = None
     source_files: tuple['SourceFileInput', ...] | None = Field(validation_alias=AliasChoices('source_files', 'sourceFiles'), serialization_alias='sourceFiles', default=None)
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, name: 'str', data: 'ParquetCoercible', columns: 'Iterable[ColumnInput] | None'=None, description: 'str | None'=None, folder: 'IDCoercible | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateTableLensInput(BaseModel):
@@ -4127,6 +4910,10 @@ class CreateTableLensInput(BaseModel):
     table_dataset: ID | None = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset', default=None, description='The table dataset to select over. Exactly one of this and `lens`')
     lens: ID | None = Field(default=None, description="A lens over the table dataset to select within, in place of the container: the windows then intersect with its own, and the result is the table dataset's lens for what that keeps")
     windows: tuple['WindowInput', ...] | None = Field(default=None, description="Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the table dataset's whole lens, or the lens cut from")
+
+    @_signature_only
+    def __init__(self, *, table_dataset: 'IDCoercible | None'=None, lens: 'IDCoercible | None'=None, windows: 'Iterable[WindowInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateTablePlotInput(BaseModel):
@@ -4141,6 +4928,10 @@ class CreateTablePlotInput(BaseModel):
     group_column: str | None = Field(validation_alias=AliasChoices('group_column', 'groupColumn'), serialization_alias='groupColumn', default=None)
     bins: int | None = None
     name: str | None = None
+
+    @_signature_only
+    def __init__(self, *, table: 'IDCoercible', lens: 'IDCoercible | None'=None, kind: 'ChartLayerKind', x_column: 'str', y_column: 'str | None'=None, z_column: 'str | None'=None, mark: 'ChartMark | None'=None, group_column: 'str | None'=None, bins: 'int | None'=None, name: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateTraceChartLayerInput(BaseModel):
@@ -4158,6 +4949,10 @@ class CreateTraceChartLayerInput(BaseModel):
     value_max: float | None = Field(validation_alias=AliasChoices('value_max', 'valueMax'), serialization_alias='valueMax', default=None)
     chart: ID
     lens: ID
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, color: 'Iterable[float] | None'=None, mark: 'ChartMark | None'=None, line_width: 'float | None'=None, marker_size: 'float | None'=None, marker_shape: 'ChartMarkerShape | None'=None, value_min: 'float | None'=None, value_max: 'float | None'=None, chart: 'IDCoercible', lens: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateTrackLayerInput(BaseModel):
@@ -4171,6 +4966,10 @@ class CreateTrackLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, scene: 'IDCoercible', lens: 'IDCoercible', color_by_column: 'str | None'=None, line_width: 'float | None'=None, colormap: 'ColorMap | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateTransformationInput(BaseModel):
@@ -4183,6 +4982,10 @@ class CreateTransformationInput(BaseModel):
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
     selector: 'SelectorInput | None' = None
     region: 'RegionInput | None' = None
+
+    @_signature_only
+    def __init__(self, *, input: 'IDCoercible', output: 'IDCoercible', transform: 'TransformInput', name: 'str | None'=None, validity: 'PlacementValidity | None'=None, value_relation: 'ValueRelation | None'=None, selector: 'SelectorInput | None'=None, region: 'RegionInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CreateVolumeLayerInput(BaseModel):
@@ -4199,6 +5002,10 @@ class CreateVolumeLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, lens: 'IDCoercible', scene: 'IDCoercible', mode: 'ProjectionMode | None'=None, colormap: 'ColorMap | None'=None, color: 'Iterable[int] | None'=None, clim_min: 'float | None'=None, clim_max: 'float | None'=None, gamma: 'float | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CtStateInput(BaseModel):
@@ -4224,11 +5031,19 @@ class CtStateInput(BaseModel):
     devices: Annotated[tuple['DeviceStateInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
     instrument_graph: 'DeviceGraphInput | None' = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
+
+    @_signature_only
+    def __init__(self, *, instrument: 'str | None'=None, components: 'Iterable[DeviceComponentStateInput] | None'=None, tube_voltage: 'ElectricPotentialCoercible | None'=None, tube_current: 'ElectricCurrentCoercible | None'=None, exposure_time: 'DurationCoercible | None'=None, exposure: 'ElectricChargeCoercible | None'=None, acquisition: 'CtAcquisitionKind | None'=None, pitch: 'float | None'=None, gantry_tilt: 'AngleCoercible | None'=None, slice_thickness: 'LengthCoercible | None'=None, convolution_kernel: 'str | None'=None, focal_spot: 'LengthCoercible | None'=None, source_to_detector: 'LengthCoercible | None'=None, source_to_isocenter: 'LengthCoercible | None'=None, projections: 'int | None'=None, dose_index: 'GenericQuantityCoercible | None'=None, contrast_agent: 'str | None'=None, devices: 'Iterable[DeviceStateInput] | None'=None, instrument_graph: 'DeviceGraphInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CustomConfigInput(BaseModel):
     """What CUSTOM was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     settings: tuple['SettingInput', ...] | None = Field(default=None, description='Named settings of a CUSTOM element')
+
+    @_signature_only
+    def __init__(self, *, settings: 'Iterable[SettingInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DataArrayFilter(BaseModel):
@@ -4241,6 +5056,10 @@ class DataArrayFilter(BaseModel):
     not_: 'DataArrayFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     dataset: ID | None = Field(default=None, description='Filter by the dataset this array belongs to')
+
+    @_signature_only
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, id: 'IDCoercible | None'=None, level: 'IntFilterLookup | None'=None, and_: 'DataArrayFilter | None'=None, or_: 'DataArrayFilter | None'=None, not_: 'DataArrayFilter | None'=None, distinct: 'bool | None'=None, dataset: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DefaultDisplayInput(BaseModel):
@@ -4252,11 +5071,19 @@ class DefaultDisplayInput(BaseModel):
     gamma: float | None = None
     rgb: tuple[int, ...] | None = None
     white_balance: tuple[float, ...] | None = Field(validation_alias=AliasChoices('white_balance', 'whiteBalance'), serialization_alias='whiteBalance', default=None)
+
+    @_signature_only
+    def __init__(self, *, colormap: 'ColorMap | None'=None, color: 'Iterable[int] | None'=None, clim_min: 'float | None'=None, clim_max: 'float | None'=None, gamma: 'float | None'=None, rgb: 'Iterable[int] | None'=None, white_balance: 'Iterable[float] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteAnimationInput(BaseModel):
     """Input for deleting a camera tour by ID"""
     id: ID = Field(description='The ID of the tour to delete')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteAnnotationCollectionInput(BaseModel):
@@ -4264,6 +5091,10 @@ class DeleteAnnotationCollectionInput(BaseModel):
     id: ID = Field(description='The ID of the annotation collection to delete')
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteAnnotationInput(BaseModel):
@@ -4271,6 +5102,10 @@ class DeleteAnnotationInput(BaseModel):
     id: ID
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteArrayDatasetInput(BaseModel):
@@ -4278,26 +5113,46 @@ class DeleteArrayDatasetInput(BaseModel):
     id: ID = Field(description='The ID of the array dataset to delete')
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteAtlasInput(BaseModel):
     """Delete an atlas. Its frame, structure table and datasets stay"""
     id: ID
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteChartInput(BaseModel):
     """Input for deleting a chart by ID. Deletes its layers and nothing they drew: the data, and the chart's world, are untouched"""
     id: ID = Field(description='The ID of the chart to delete')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteChartLayerInput(BaseModel):
     """Input for deleting a chart layer by ID. Deletes the layer and nothing it drew"""
     id: ID = Field(description='The ID of the chart layer to delete')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteCoordinateSystemInput(BaseModel):
     """Input for deleting a shared coordinate system by ID"""
     id: ID = Field(description='The ID of the shared coordinate system to delete')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteEntityInput(BaseModel):
@@ -4305,6 +5160,10 @@ class DeleteEntityInput(BaseModel):
     id: ID
     cascade: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteEntityKindInput(BaseModel):
@@ -4312,11 +5171,19 @@ class DeleteEntityKindInput(BaseModel):
     id: ID
     cascade: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteEventInput(BaseModel):
     """Delete an event, its participations and the mentions filing data under it; its history keeps it"""
     id: ID
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteFixtureInput(BaseModel):
@@ -4324,31 +5191,55 @@ class DeleteFixtureInput(BaseModel):
     id: ID = Field(description='The ID of the fixture to delete')
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteGridInput(BaseModel):
     """Input for deleting a grid by ID. Deletes its layers and nothing they drew: the data, and the grid's world, are untouched"""
     id: ID = Field(description='The ID of the grid to delete')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteGridLayerInput(BaseModel):
     """Input for deleting a grid layer by ID. Deletes the layer and nothing it drew"""
     id: ID = Field(description='The ID of the grid layer to delete')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteLayerInput(BaseModel):
     """Input for deleting a layer by ID"""
     id: ID = Field(description='The ID of the layer to delete')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteLensInput(BaseModel):
     """Input for deleting a lens by ID"""
     id: ID = Field(description='The ID of the lens to delete')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteMentionInput(BaseModel):
     """Delete a mention by id"""
     id: ID
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteMeshCollectionInput(BaseModel):
@@ -4356,6 +5247,10 @@ class DeleteMeshCollectionInput(BaseModel):
     id: ID = Field(description='The ID of the mesh collection to delete')
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteNetworkCollectionInput(BaseModel):
@@ -4363,21 +5258,37 @@ class DeleteNetworkCollectionInput(BaseModel):
     id: ID = Field(description='The ID of the network collection to delete')
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeletePlannedEventInput(BaseModel):
     """Delete a plan; the plans after it keep their times and follow nothing"""
     id: ID
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteProjectInput(BaseModel):
     """Delete a project; its entities stay"""
     id: ID
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteProtocolInput(BaseModel):
     """Delete a protocol no event cites"""
     id: ID
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteRegistrationInput(BaseModel):
@@ -4388,6 +5299,10 @@ class DeleteRegistrationInput(BaseModel):
     annotation_collection: ID | None = Field(validation_alias=AliasChoices('annotation_collection', 'annotationCollection'), serialization_alias='annotationCollection', default=None)
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None)
     world: ID = Field(description='The shared space the registration goes into')
+
+    @_signature_only
+    def __init__(self, *, dataset: 'IDCoercible | None'=None, table_dataset: 'IDCoercible | None'=None, mesh_collection: 'IDCoercible | None'=None, annotation_collection: 'IDCoercible | None'=None, coordinate_system: 'IDCoercible | None'=None, world: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteScalarDatasetInput(BaseModel):
@@ -4395,21 +5310,37 @@ class DeleteScalarDatasetInput(BaseModel):
     id: ID
     cascade: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteSceneInput(BaseModel):
     """Input for deleting a scene by ID"""
     id: ID = Field(description='The ID of the scene to delete')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteSceneSnapshotInput(BaseModel):
     """Input for deleting a lens snapshot by ID"""
     id: ID = Field(description='The ID of the snapshot to delete')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteScheduleTemplateInput(BaseModel):
     """Delete a schedule; plans made from it stay"""
     id: ID
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteSparseDatasetInput(BaseModel):
@@ -4417,11 +5348,19 @@ class DeleteSparseDatasetInput(BaseModel):
     id: ID = Field(description='The ID of the sparse dataset to delete')
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteStockCheckInput(BaseModel):
     """Delete a stock check: the estimate falls back"""
     id: ID
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteTableDatasetInput(BaseModel):
@@ -4429,11 +5368,19 @@ class DeleteTableDatasetInput(BaseModel):
     id: ID = Field(description='The ID of the table dataset to delete')
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
     'Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeleteTransformationInput(BaseModel):
     """Input for deleting a transformation by ID"""
     id: ID = Field(description='The ID of the transformation to delete')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 DerivedFromInput = Annotated[AnnotationCollectionDerivedFromInput | AnnotationDerivedFromInput | CoordinateSystemDerivedFromInput | DatasetDerivedFromInput | LensDerivedFromInput | MeshCollectionDerivedFromInput | MeshObjectDerivedFromInput | TableDatasetDerivedFromInput, Field(discriminator='kind')]
 
@@ -4443,6 +5390,10 @@ class DescendantOfInput(BaseModel):
     lens: ID | None = None
     depth: Annotated[int | None, GraphQLDefault('5')] = None
     'Default: 5'
+
+    @_signature_only
+    def __init__(self, *, dataset: 'IDCoercible | None'=None, lens: 'IDCoercible | None'=None, depth: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DescriptorConstraintInput(BaseModel):
@@ -4464,6 +5415,10 @@ class DesignProjectInput(BaseModel):
     code_names: bool | None = Field(validation_alias=AliasChoices('code_names', 'codeNames'), serialization_alias='codeNames', default=None, description='Whether blinded users see members by code')
     entities: tuple[ID, ...] | None = Field(default=None, description='Members to add; each must fit a slot with room')
     blind: tuple[ID, ...] | None = Field(default=None, description='Lok subs of users to keep blind to its groups')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible | None'=None, name: 'str | None'=None, description: 'str | None'=None, layout: 'Iterable[ProjectSlotInput] | None'=None, groups: 'Iterable[ProjectGroupInput] | None'=None, blind_to: 'Iterable[BlindToInput] | None'=None, blind_attributes: 'Iterable[BlindAttributesInput] | None'=None, code_names: 'bool | None'=None, entities: 'Iterable[IDCoercible] | None'=None, blind: 'Iterable[IDCoercible] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DetectorConfigInput(BaseModel):
@@ -4476,12 +5431,20 @@ class DetectorConfigInput(BaseModel):
     gate: 'DetectorGateInput | None' = Field(default=None, description='When it counted, within each laser period')
     dead_time: Duration | None = Field(validation_alias=AliasChoices('dead_time', 'deadTime'), serialization_alias='deadTime', default=None, description='How long it is blind after a photon')
     time_resolution: Duration | None = Field(validation_alias=AliasChoices('time_resolution', 'timeResolution'), serialization_alias='timeResolution', default=None, description="How finely a photon's arrival was timed (FLIM)")
+
+    @_signature_only
+    def __init__(self, *, exposure: 'DurationCoercible | None'=None, gain: 'float | None'=None, offset: 'float | None'=None, voltage: 'ElectricPotentialCoercible | None'=None, binning: 'int | None'=None, gate: 'DetectorGateInput | None'=None, dead_time: 'DurationCoercible | None'=None, time_resolution: 'DurationCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DetectorGateInput(BaseModel):
     """When a detector counted, within each laser period"""
     delay: Duration | None = Field(default=None, description='When it opens')
     width: Duration | None = Field(default=None, description='How long it stays open')
+
+    @_signature_only
+    def __init__(self, *, delay: 'DurationCoercible | None'=None, width: 'DurationCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DetectorNominalInput(BaseModel):
@@ -4493,6 +5456,10 @@ class DeviceComponentGroupInput(BaseModel):
     """Components of which at most one is engaged at a time"""
     name: str
     components: tuple[ID, ...]
+
+    @_signature_only
+    def __init__(self, *, name: 'str', components: 'Iterable[IDCoercible]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeviceComponentInput(BaseModel):
@@ -4505,6 +5472,10 @@ class DeviceComponentInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
     settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', kind: 'str', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeviceComponentStateInput(BaseModel):
@@ -4513,6 +5484,10 @@ class DeviceComponentStateInput(BaseModel):
     engaged: bool | None = None
     settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+
+    @_signature_only
+    def __init__(self, *, component: 'IDCoercible', engaged: 'bool | None'=None, settings: 'Iterable[SettingInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeviceConnectionInput(BaseModel):
@@ -4523,6 +5498,10 @@ class DeviceConnectionInput(BaseModel):
     target: ID
     source_port: str | None = Field(validation_alias=AliasChoices('source_port', 'sourcePort'), serialization_alias='sourcePort', default=None)
     target_port: str | None = Field(validation_alias=AliasChoices('target_port', 'targetPort'), serialization_alias='targetPort', default=None)
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible | None'=None, source: 'IDCoercible', target: 'IDCoercible', source_port: 'str | None'=None, target_port: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeviceGraphInput(BaseModel):
@@ -4533,6 +5512,10 @@ class DeviceGraphInput(BaseModel):
     'Default: []'
     groups: Annotated[tuple[DeviceComponentGroupInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+
+    @_signature_only
+    def __init__(self, *, components: 'Iterable[DeviceComponentInput] | None'=None, connections: 'Iterable[DeviceConnectionInput] | None'=None, groups: 'Iterable[DeviceComponentGroupInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeviceStateInput(BaseModel):
@@ -4541,6 +5524,10 @@ class DeviceStateInput(BaseModel):
     kind: str | None = Field(default=None, description="A free-form device kind, e.g. 'laser', 'amplifier', 'coil'")
     settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+
+    @_signature_only
+    def __init__(self, *, label: 'str', kind: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DimensionPartInput(BaseModel):
@@ -4553,12 +5540,20 @@ class DimensionPartInput(BaseModel):
     affine: tuple[tuple[float, ...], ...] | None = None
     field: 'FieldInput | None' = None
     constant: tuple[int, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, kind: 'PartKind', input_axes: 'Iterable[str]', output_axes: 'Iterable[str]', scale: 'Iterable[float] | None'=None, translation: 'Iterable[float] | None'=None, affine: 'Iterable[Iterable[float]] | None'=None, field: 'FieldInput | None'=None, constant: 'Iterable[int] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DisperserNominalInput(BaseModel):
     """What DISPERSER is sold as. Published for codegen; the wire type is the flat NominalInput"""
     line_spacing: Length | None = Field(validation_alias=AliasChoices('line_spacing', 'lineSpacing'), serialization_alias='lineSpacing', default=None, description='From one line of a grating to the next')
     free_spectral_range: Frequency | None = Field(validation_alias=AliasChoices('free_spectral_range', 'freeSpectralRange'), serialization_alias='freeSpectralRange', default=None, description="After how much an etalon's spectrum repeats")
+
+    @_signature_only
+    def __init__(self, *, line_spacing: 'LengthCoercible | None'=None, free_spectral_range: 'FrequencyCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EachOwnInput(BaseModel):
@@ -4567,6 +5562,10 @@ class EachOwnInput(BaseModel):
     attribute: str | None = Field(default=None, description='The column it marks: PEAKS for FLUORESCES, STAIN for STAINS, KINDS for BINDS and BEARS, DATE for EXPIRES, FLOAT for QUANTIFIED. Omitted: `peaks`, `stain`, `binds`, `bears`, `expires_on` or `amount`, declared if the kind has none. Not for RELATES')
     unit: str | None = Field(default=None, description='QUANTIFIED: what it is counted in (µl, mg, count), when its column has no unit yet')
     relation: ID | None = Field(default=None, description='RELATES: the relation type each of its entities relates by, to entities of their own')
+
+    @_signature_only
+    def __init__(self, *, type: 'BehaviourType', attribute: 'str | None'=None, unit: 'str | None'=None, relation: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EdgeBeamInput(BaseModel):
@@ -4576,6 +5575,10 @@ class EdgeBeamInput(BaseModel):
     polarization: str | None = None
     mode_hint: str | None = Field(validation_alias=AliasChoices('mode_hint', 'modeHint'), serialization_alias='modeHint', default=None)
     edge: ID
+
+    @_signature_only
+    def __init__(self, *, wavelength: 'LengthCoercible | None'=None, power: 'PowerCoercible | None'=None, polarization: 'str | None'=None, mode_hint: 'str | None'=None, edge: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ElementConfigInput(BaseModel):
@@ -4614,12 +5617,20 @@ class ElementConfigInput(BaseModel):
     humidity: float | None = Field(default=None, description='Relative humidity, 0-1')
     co2: float | None = Field(default=None, description='CO2 fraction, 0-1')
     settings: tuple['SettingInput', ...] | None = Field(default=None, description='Named settings of a CUSTOM element')
+
+    @_signature_only
+    def __init__(self, *, wavelength: 'LengthCoercible | None'=None, power: 'PowerCoercible | None'=None, intensity: 'float | None'=None, repetition_rate: 'FrequencyCoercible | None'=None, pulse_width: 'DurationCoercible | None'=None, pulse_delay: 'DurationCoercible | None'=None, band: 'SpectrumInput | LengthRange | None'=None, transmission: 'float | None'=None, exposure: 'DurationCoercible | None'=None, gain: 'float | None'=None, offset: 'float | None'=None, voltage: 'ElectricPotentialCoercible | None'=None, binning: 'int | None'=None, gate: 'DetectorGateInput | None'=None, dead_time: 'DurationCoercible | None'=None, time_resolution: 'DurationCoercible | None'=None, zoom: 'float | None'=None, dwell_time: 'DurationCoercible | None'=None, averaging: 'int | None'=None, bidirectional: 'bool | None'=None, focus: 'LengthCoercible | None'=None, correction_collar: 'LengthCoercible | None'=None, iris: 'LengthCoercible | None'=None, diameter: 'LengthCoercible | None'=None, inner_diameter: 'LengthCoercible | None'=None, angle: 'AngleCoercible | None'=None, period: 'LengthCoercible | None'=None, phase: 'AngleCoercible | None'=None, frequency: 'FrequencyCoercible | None'=None, position: 'StageStateInput | None'=None, temperature: 'TemperatureCoercible | None'=None, humidity: 'float | None'=None, co2: 'float | None'=None, settings: 'Iterable[SettingInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ElementGroupInput(BaseModel):
     """Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider."""
     name: str
     elements: tuple[ID, ...]
+
+    @_signature_only
+    def __init__(self, *, name: 'str', elements: 'Iterable[IDCoercible]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ElementStateInput(BaseModel):
@@ -4652,6 +5663,10 @@ class ElementStateInput(BaseModel):
     diameter: Length | None = None
     angle: Angle | None = None
     retardance: float | None = None
+
+    @_signature_only
+    def __init__(self, *, element: 'IDCoercible', engaged: 'bool | None'=None, pose: 'Pose3DInput | None'=None, settings: 'Iterable[SettingInput] | None'=None, on: 'bool | None'=None, power: 'PowerCoercible | None'=None, wavelength: 'LengthCoercible | None'=None, repetition_rate: 'FrequencyCoercible | None'=None, intensity: 'float | None'=None, open: 'bool | None'=None, transmission: 'float | None'=None, exposure: 'DurationCoercible | None'=None, gain: 'float | None'=None, offset: 'float | None'=None, voltage: 'ElectricPotentialCoercible | None'=None, binning: 'int | None'=None, correction_collar: 'LengthCoercible | None'=None, iris: 'LengthCoercible | None'=None, focal_length: 'LengthCoercible | None'=None, band: 'SpectrumInput | LengthRange | None'=None, transmittance: 'float | None'=None, tilt_x: 'AngleCoercible | None'=None, tilt_y: 'AngleCoercible | None'=None, r_fraction: 'float | None'=None, diameter: 'LengthCoercible | None'=None, angle: 'AngleCoercible | None'=None, retardance: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 EmComponentInput = Annotated[EmApertureInput | EmCorrectorInput | EmCustomComponentInput | EmDetectorInput | EmEnergyFilterInput | EmIonColumnInput | EmLensInput | EmMicroscopeInput | EmMonochromatorInput | EmPhasePlateInput | EmSourceInput | EmStageInput, Field(discriminator='kind')]
 
@@ -4662,6 +5677,10 @@ class EmDetectionInput(BaseModel):
     inner_angle: Angle | None = Field(validation_alias=AliasChoices('inner_angle', 'innerAngle'), serialization_alias='innerAngle', default=None)
     outer_angle: Angle | None = Field(validation_alias=AliasChoices('outer_angle', 'outerAngle'), serialization_alias='outerAngle', default=None)
     counting: bool | None = None
+
+    @_signature_only
+    def __init__(self, *, signal: 'EmSignal | None'=None, component: 'str | None'=None, inner_angle: 'AngleCoercible | None'=None, outer_angle: 'AngleCoercible | None'=None, counting: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmEnergyWindowInput(BaseModel):
@@ -4669,6 +5688,10 @@ class EmEnergyWindowInput(BaseModel):
     component: str | None = None
     loss: GenericQuantity | None = None
     width: GenericQuantity | None = None
+
+    @_signature_only
+    def __init__(self, *, component: 'str | None'=None, loss: 'GenericQuantityCoercible | None'=None, width: 'GenericQuantityCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmHardwareInput(BaseModel):
@@ -4678,6 +5701,10 @@ class EmHardwareInput(BaseModel):
     'Default: []'
     groups: Annotated[tuple[DeviceComponentGroupInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+
+    @_signature_only
+    def __init__(self, *, components: 'Iterable[EmComponentInput]', connections: 'Iterable[DeviceConnectionInput] | None'=None, groups: 'Iterable[DeviceComponentGroupInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmRemovalInput(BaseModel):
@@ -4685,6 +5712,10 @@ class EmRemovalInput(BaseModel):
     method: EmRemovalMethod
     thickness: Length | None = None
     component: str | None = None
+
+    @_signature_only
+    def __init__(self, *, method: 'EmRemovalMethod', thickness: 'LengthCoercible | None'=None, component: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmStagePoseInput(BaseModel):
@@ -4695,6 +5726,10 @@ class EmStagePoseInput(BaseModel):
     tilt: Angle | None = None
     second_tilt: Angle | None = Field(validation_alias=AliasChoices('second_tilt', 'secondTilt'), serialization_alias='secondTilt', default=None)
     rotation: Angle | None = None
+
+    @_signature_only
+    def __init__(self, *, x: 'LengthCoercible | None'=None, y: 'LengthCoercible | None'=None, z: 'LengthCoercible | None'=None, tilt: 'AngleCoercible | None'=None, second_tilt: 'AngleCoercible | None'=None, rotation: 'AngleCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmStateInput(BaseModel):
@@ -4726,6 +5761,10 @@ class EmStateInput(BaseModel):
     'Default: []'
     instrument_graph: DeviceGraphInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
     hardware: EmHardwareInput | None = None
+
+    @_signature_only
+    def __init__(self, *, instrument: 'str | None'=None, components: 'Iterable[DeviceComponentStateInput] | None'=None, mode: 'EmMode | None'=None, acceleration_voltage: 'ElectricPotentialCoercible | None'=None, stage_bias: 'ElectricPotentialCoercible | None'=None, beam_current: 'ElectricCurrentCoercible | None'=None, convergence_angle: 'AngleCoercible | None'=None, defocus: 'LengthCoercible | None'=None, magnification: 'float | None'=None, camera_length: 'LengthCoercible | None'=None, working_distance: 'LengthCoercible | None'=None, dose: 'GenericQuantityCoercible | None'=None, dose_rate: 'GenericQuantityCoercible | None'=None, dwell_time: 'DurationCoercible | None'=None, exposure_time: 'DurationCoercible | None'=None, frames: 'int | None'=None, chamber_pressure: 'GenericQuantityCoercible | None'=None, temperature: 'TemperatureCoercible | None'=None, stage: 'EmStagePoseInput | None'=None, detection: 'EmDetectionInput | None'=None, energy_window: 'EmEnergyWindowInput | None'=None, removal: 'EmRemovalInput | None'=None, devices: 'Iterable[DeviceStateInput] | None'=None, instrument_graph: 'DeviceGraphInput | None'=None, hardware: 'EmHardwareInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EnsureEntityKindInput(BaseModel):
@@ -4739,6 +5778,10 @@ class EnsureEntityKindInput(BaseModel):
     identifiers: tuple['KindIdentifierInput', ...] | None = Field(default=None, description='Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has')
     attributes: tuple['ParameterInput', ...] | None = Field(default=None, description='What its entities record (genotype, sex); set if it declares none yet')
     tags: tuple[str, ...] | None = Field(default=None, description='Words it is filed under (`antibody`); added to what it has')
+
+    @_signature_only
+    def __init__(self, *, key: 'str', label: 'str | None'=None, description: 'str | None'=None, category: 'KindCategory', behaviours: 'Iterable[BehaviourInput] | None'=None, smiles: 'str | None'=None, identifiers: 'Iterable[KindIdentifierInput] | None'=None, attributes: 'Iterable[ParameterInput] | None'=None, tags: 'Iterable[str] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EntityFilter(BaseModel):
@@ -4786,6 +5829,10 @@ class EntityFilter(BaseModel):
     underwent: 'UnderwentInput | None' = Field(default=None, description='Only entities that underwent a protocol')
     measured_in: ID | None = Field(validation_alias=AliasChoices('measured_in', 'measuredIn'), serialization_alias='measuredIn', default=None, description='Only entities measured by data of this array dataset (any of its anchors)')
     marked_in: ID | None = Field(validation_alias=AliasChoices('marked_in', 'markedIn'), serialization_alias='markedIn', default=None, description='Only entities marked by a shape of this annotation collection')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, reference: 'StrFilterLookup | None'=None, and_: 'EntityFilter | None'=None, or_: 'EntityFilter | None'=None, not_: 'EntityFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, search: 'str | None'=None, identity: 'IdentitySearchInput | None'=None, admitted_by: 'AdmittedByInput | None'=None, stored_in: 'StoredInInput | None'=None, stored: 'bool | None'=None, measured: 'bool | None'=None, measured_after: 'datetime | None'=None, measured_before: 'datetime | None'=None, used: 'bool | None'=None, used_after: 'datetime | None'=None, used_before: 'datetime | None'=None, in_group: 'InGroupInput | None'=None, has: 'Iterable[HasAttributeInput] | None'=None, expires_before: 'date | None'=None, bears: 'IDCoercible | None'=None, carries: 'IDCoercible | None'=None, kind: 'IDCoercible | None'=None, kinds: 'Iterable[IDCoercible] | None'=None, kind_key: 'str | None'=None, within_kinds: 'Iterable[IDCoercible] | None'=None, within_entities: 'Iterable[IDCoercible] | None'=None, category: 'Iterable[KindCategory] | None'=None, descended_from: 'Iterable[IDCoercible] | None'=None, ancestors_of: 'Iterable[IDCoercible] | None'=None, part_of: 'PartOfInput | None'=None, in_sample: 'bool | None'=None, project: 'InProjectInput | None'=None, underwent: 'UnderwentInput | None'=None, measured_in: 'IDCoercible | None'=None, marked_in: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EntityGraphEventFilter(BaseModel):
@@ -4793,6 +5840,10 @@ class EntityGraphEventFilter(BaseModel):
     categories: tuple[EventCategory, ...] | None = None
     from_: datetime | None = Field(validation_alias=AliasChoices('from_', 'from'), serialization_alias='from', default=None, description='Only events from then on (an event without a start, by when it was recorded)')
     to: datetime | None = Field(default=None, description='Only events before then')
+
+    @_signature_only
+    def __init__(self, *, categories: 'Iterable[EventCategory] | None'=None, from_: 'datetime | None'=None, to: 'datetime | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EntityGraphPartnerFilter(BaseModel):
@@ -4801,12 +5852,20 @@ class EntityGraphPartnerFilter(BaseModel):
     directions: tuple[RoleDirection, ...] | None = Field(default=None, description='Only so: THROUGH and OUT leave out the reagents put in')
     categories: tuple[KindCategory, ...] | None = Field(default=None, description='Only entities of kinds of these categories')
     kinds: tuple[ID, ...] | None = Field(default=None, description='Only entities of these kinds')
+
+    @_signature_only
+    def __init__(self, *, roles: 'Iterable[str] | None'=None, directions: 'Iterable[RoleDirection] | None'=None, categories: 'Iterable[KindCategory] | None'=None, kinds: 'Iterable[IDCoercible] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EntityGraphRootInput(BaseModel):
     """What an entity graph starts from"""
     kind: EntityGraphRootKind
     id: ID = Field(description='Its ID; a project starts from its members')
+
+    @_signature_only
+    def __init__(self, *, kind: 'EntityGraphRootKind', id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EntityKindFilter(BaseModel):
@@ -4833,6 +5892,10 @@ class EntityKindFilter(BaseModel):
     stain: bool | None = Field(default=None, description='Only kinds that stain (or, false, that do not): what transmitted light shows')
     orderable: bool | None = Field(default=None, description="Only kinds that can be ordered (or, false, that cannot): what has a vendor's offer")
     identifier: 'KindIdentifierInput | None' = Field(default=None, description='Only kinds naming this database entry (PubChem CID, UniProt accession, ...)')
+
+    @_signature_only
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, pinned: 'bool | None'=None, id: 'IDCoercible | None'=None, key: 'StrFilterLookup | None'=None, and_: 'EntityKindFilter | None'=None, or_: 'EntityKindFilter | None'=None, not_: 'EntityKindFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, having: 'EntityFilter | None'=None, measured: 'bool | None'=None, search: 'str | None'=None, category: 'Iterable[KindCategory] | None'=None, carries: 'IDCoercible | None'=None, tags: 'Iterable[str] | None'=None, fluorophore: 'bool | None'=None, stain: 'bool | None'=None, orderable: 'bool | None'=None, identifier: 'KindIdentifierInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EulerInput(BaseModel):
@@ -4865,6 +5928,10 @@ class EventFilter(BaseModel):
     protocol_version: ID | None = Field(validation_alias=AliasChoices('protocol_version', 'protocolVersion'), serialization_alias='protocolVersion', default=None, description='Only events that followed this version (a `ProtocolVersion` id)')
     entity: ID | None = Field(default=None, description='Only events this entity took part in, and measurements of it or anything it is made of')
     project: ID | None = Field(default=None, description="Only events of a project's entities, their parts, and what its members are part of; and measurements of its entities and their parts")
+
+    @_signature_only
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, and_: 'EventFilter | None'=None, or_: 'EventFilter | None'=None, not_: 'EventFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, category: 'Iterable[EventCategory] | None'=None, setups: 'Iterable[IDCoercible] | None'=None, setup_category: 'str | None'=None, search: 'str | None'=None, after: 'datetime | None'=None, before: 'datetime | None'=None, kind: 'IDCoercible | None'=None, protocol: 'IDCoercible | None'=None, protocol_version: 'IDCoercible | None'=None, entity: 'IDCoercible | None'=None, project: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EventRuleInput(BaseModel):
@@ -4877,6 +5944,10 @@ class EventRuleInput(BaseModel):
     with_entity: ID | None = Field(validation_alias=AliasChoices('with_entity', 'withEntity'), serialization_alias='withEntity', default=None, description='Another participant is this entity (a lot)')
     after: datetime | None = None
     before: datetime | None = None
+
+    @_signature_only
+    def __init__(self, *, protocol: 'IDCoercible | None'=None, role: 'str | None'=None, where: 'Iterable[RuleConditionInput] | None'=None, has: 'Iterable[AttributeConditionInput] | None'=None, with_kind: 'IDCoercible | None'=None, with_entity: 'IDCoercible | None'=None, after: 'datetime | None'=None, before: 'datetime | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ExportLineageInput(BaseModel):
@@ -4885,6 +5956,10 @@ class ExportLineageInput(BaseModel):
     down: Annotated[int | None, GraphQLDefault('10')] = Field(default=None, description='How many hops of what was made from them to include')
     'How many hops of what was made from them to include\nDefault: 10'
     up: int | None = Field(default=None, description='Ancestors more than this many hops above a root go out as stubs: named by digest, not disclosed. Null discloses all')
+
+    @_signature_only
+    def __init__(self, *, roots: 'Iterable[LineageRootInput]', down: 'int | None'=None, up: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 ExportOfInput = Annotated[AnnotationCollectionExportOfInput | DatasetExportOfInput | MeshCollectionExportOfInput | TableDatasetExportOfInput, Field(discriminator='kind')]
 
@@ -4892,12 +5967,20 @@ class FeatureConditionInput(BaseModel):
     """One condition: the thing underwent the protocol (any version), or is part of one that did, in an event applying one of the kinds"""
     protocol: ID | None = Field(default=None, description='The protocol; left out, any procedure')
     applied_kinds: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('applied_kinds', 'appliedKinds'), serialization_alias='appliedKinds', default=None, description='Reagent kinds the event applied, any of them (anti-AnkG, anti-βIV-spectrin); left out, any')
+
+    @_signature_only
+    def __init__(self, *, protocol: 'IDCoercible | None'=None, applied_kinds: 'Iterable[IDCoercible] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FeatureLinkableInput(BaseModel):
     """What may be a feature: a structure identifier and, for one of mikro's own, what its descriptors must say"""
     identifier: str = Field(description="`@mikro/annotation`, `@mikro/masklabel`, `@mikro/arraydataset`, or another service's (`@elektro/trace`)")
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description="What its descriptors must say, as a port's `requires`: `@mikro/annotation_kind` IN [POINT]. Only mikro's own structures take any")
+
+    @_signature_only
+    def __init__(self, *, identifier: 'str', requires: 'Iterable[DescriptorConstraintInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FeatureWhenInput(BaseModel):
@@ -4905,6 +5988,10 @@ class FeatureWhenInput(BaseModel):
     conditions: tuple[FeatureConditionInput, ...]
     mode: Annotated[RuleMode | None, GraphQLDefault('SUGGESTION')] = Field(default=None, description='SUGGESTION: offered first where it holds. RULE: offered only there, and marking it elsewhere is refused')
     'SUGGESTION: offered first where it holds. RULE: offered only there, and marking it elsewhere is refused\nDefault: SUGGESTION'
+
+    @_signature_only
+    def __init__(self, *, conditions: 'Iterable[FeatureConditionInput]', mode: 'RuleMode | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FieldInput(BaseModel):
@@ -4913,17 +6000,29 @@ class FieldInput(BaseModel):
     unit: str | None = None
     min: float | None = None
     max: float | None = None
+
+    @_signature_only
+    def __init__(self, *, system: 'IDCoercible', unit: 'str | None'=None, min: 'float | None'=None, max: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FilterConfigInput(BaseModel):
     """What FILTER was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     band: 'SpectrumInput | None' = Field(default=None, description='What a tunable filter let through')
     transmission: float | None = Field(default=None, description='Fraction let through, 0-1')
+
+    @_signature_only
+    def __init__(self, *, band: 'SpectrumInput | LengthRange | None'=None, transmission: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FilterNominalInput(BaseModel):
     """What FILTER is sold as. Published for codegen; the wire type is the flat NominalInput"""
     bands: tuple['SpectrumInput', ...] | None = Field(default=None, description='What a filter lets through')
+
+    @_signature_only
+    def __init__(self, *, bands: 'Iterable[SpectrumInput | LengthRange] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FinishBigFileUploadInput(BaseModel):
@@ -5008,12 +6107,20 @@ class FixtureFilter(BaseModel):
     search: str | None = Field(default=None, description="Search by the model's label: its name, or its file's original name (case-insensitive substring)")
     folder: ID | None = Field(default=None, description='Filter by the folder this fixture is filed in')
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None, description="Filter by the coordinate system the model's vertices are expressed in (the model's own)")
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, and_: 'FixtureFilter | None'=None, or_: 'FixtureFilter | None'=None, not_: 'FixtureFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, search: 'str | None'=None, folder: 'IDCoercible | None'=None, coordinate_system: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FluorescesInput(BaseModel):
     """Its peaks: a channel whose wavelengths agree detects it"""
     excitation: Length | None = Field(default=None, description="Its excitation peak, e.g. '495 nm'")
     emission: Length = Field(description="Its emission peak, e.g. '519 nm'")
+
+    @_signature_only
+    def __init__(self, *, excitation: 'LengthCoercible | None'=None, emission: 'LengthCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FromFileLike(BaseModel):
@@ -5022,6 +6129,10 @@ class FromFileLike(BaseModel):
     file_name: str = Field(validation_alias=AliasChoices('file_name', 'fileName'), serialization_alias='fileName', description='The name of the file')
     folder: ID | None = Field(default=None, description='The ID of the folder to put the file in (defaults to the current default folder)')
     export_of: tuple[ExportOfInput, ...] | None = Field(validation_alias=AliasChoices('export_of', 'exportOf'), serialization_alias='exportOf', default=None, description='The containers this file was written from')
+
+    @_signature_only
+    def __init__(self, *, file: 'ImageFileCoercible', file_name: 'str', folder: 'IDCoercible | None'=None, export_of: 'Iterable[ExportOfInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class GridFilter(BaseModel):
@@ -5041,6 +6152,10 @@ class GridFilter(BaseModel):
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None, description='Filter to the grids laid out over this coordinate system')
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, and_: 'GridFilter | None'=None, or_: 'GridFilter | None'=None, not_: 'GridFilter | None'=None, distinct: 'bool | None'=None, search: 'str | None'=None, coordinate_system: 'IDCoercible | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class GridPolicyInput(BaseModel):
@@ -5074,6 +6189,10 @@ class IDFilterLookup(BaseModel):
     is_null: bool | None = Field(validation_alias=AliasChoices('is_null', 'isNull'), serialization_alias='isNull', default=None)
     regex: str | None = None
     i_regex: str | None = Field(validation_alias=AliasChoices('i_regex', 'iRegex'), serialization_alias='iRegex', default=None)
+
+    @_signature_only
+    def __init__(self, *, exact: 'IDCoercible | None'=None, i_exact: 'IDCoercible | None'=None, contains: 'IDCoercible | None'=None, i_contains: 'IDCoercible | None'=None, in_list: 'Iterable[IDCoercible] | None'=None, gt: 'IDCoercible | None'=None, gte: 'IDCoercible | None'=None, lt: 'IDCoercible | None'=None, lte: 'IDCoercible | None'=None, starts_with: 'IDCoercible | None'=None, i_starts_with: 'IDCoercible | None'=None, ends_with: 'IDCoercible | None'=None, i_ends_with: 'IDCoercible | None'=None, range: 'Iterable[IDCoercible] | None'=None, is_null: 'bool | None'=None, regex: 'str | None'=None, i_regex: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class IdentifiableInput(BaseModel):
@@ -5092,12 +6211,20 @@ class ImportStoreInput(BaseModel):
     """Bytes uploaded for a bundle: which store holds which payload"""
     payload: str = Field(description='A byte digest a node of the bundle names (`<algorithm>:<hex>`)')
     store: ID = Field(description='The store uploaded for it. Its own digest must be this one')
+
+    @_signature_only
+    def __init__(self, *, payload: 'str', store: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class InGroupInput(BaseModel):
     """The subjects one group of a project sorted in"""
     project: ID
     group: str
+
+    @_signature_only
+    def __init__(self, *, project: 'IDCoercible', group: 'str') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class InProjectInput(BaseModel):
@@ -5105,6 +6232,10 @@ class InProjectInput(BaseModel):
     project: ID
     inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description="Count what its members are made of: a mouse's slices and cells")
     "Count what its members are made of: a mouse's slices and cells\nDefault: True"
+
+    @_signature_only
+    def __init__(self, *, project: 'IDCoercible', inherited: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class InstanceMentionFilter(BaseModel):
@@ -5130,6 +6261,10 @@ class InstanceMentionFilter(BaseModel):
     scalar: ID | None = Field(default=None, description='Only mentions from this scalar')
     project: ID | None = Field(default=None, description="Only mentions of a project's entities and their parts")
     underwent: 'UnderwentInput | None' = Field(default=None, description='Only mentions of entities that underwent a protocol')
+
+    @_signature_only
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, id: 'IDCoercible | None'=None, and_: 'InstanceMentionFilter | None'=None, or_: 'InstanceMentionFilter | None'=None, not_: 'InstanceMentionFilter | None'=None, distinct: 'bool | None'=None, verb: 'InstanceVerb | None'=None, entity: 'IDCoercible | None'=None, feature: 'str | None'=None, within: 'IDCoercible | None'=None, measurement: 'IDCoercible | None'=None, kind_key: 'str | None'=None, dataset: 'IDCoercible | None'=None, annotation_collection: 'IDCoercible | None'=None, annotation: 'IDCoercible | None'=None, anchor: 'IDCoercible | None'=None, table_dataset: 'IDCoercible | None'=None, sparse_dataset: 'IDCoercible | None'=None, scalar: 'IDCoercible | None'=None, project: 'IDCoercible | None'=None, underwent: 'UnderwentInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class InstrumentInput(BaseModel):
@@ -5138,6 +6273,10 @@ class InstrumentInput(BaseModel):
     edges: tuple['LightEdgeInput', ...]
     groups: Annotated[tuple[ElementGroupInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+
+    @_signature_only
+    def __init__(self, *, elements: 'Iterable[OpticalElementInput]', edges: 'Iterable[LightEdgeInput]', groups: 'Iterable[ElementGroupInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class IntFilterLookup(BaseModel):
@@ -5159,6 +6298,10 @@ class IntFilterLookup(BaseModel):
     is_null: bool | None = Field(validation_alias=AliasChoices('is_null', 'isNull'), serialization_alias='isNull', default=None)
     regex: str | None = None
     i_regex: str | None = Field(validation_alias=AliasChoices('i_regex', 'iRegex'), serialization_alias='iRegex', default=None)
+
+    @_signature_only
+    def __init__(self, *, exact: 'int | None'=None, i_exact: 'int | None'=None, contains: 'int | None'=None, i_contains: 'int | None'=None, in_list: 'Iterable[int] | None'=None, gt: 'int | None'=None, gte: 'int | None'=None, lt: 'int | None'=None, lte: 'int | None'=None, starts_with: 'int | None'=None, i_starts_with: 'int | None'=None, ends_with: 'int | None'=None, i_ends_with: 'int | None'=None, range: 'Iterable[int] | None'=None, is_null: 'bool | None'=None, regex: 'str | None'=None, i_regex: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class IntRangeInput(BaseModel):
@@ -5174,6 +6317,10 @@ class JoinStepInput(BaseModel):
     """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     table: ID
     column: str
+
+    @_signature_only
+    def __init__(self, *, table: 'IDCoercible', column: 'str') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class JudgedAsInput(BaseModel):
@@ -5181,6 +6328,10 @@ class JudgedAsInput(BaseModel):
     role: str = Field(description='The role, as the app spells it: `traced_on`')
     lens: ID | None = Field(default=None, description='Only where this lens played it')
     app: str | None = Field(default=None, description="Only where this app said so (its identifier): two apps' same word need not mean the same")
+
+    @_signature_only
+    def __init__(self, *, role: 'str', lens: 'IDCoercible | None'=None, app: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class KindFeatureInput(BaseModel):
@@ -5193,6 +6344,10 @@ class KindFeatureInput(BaseModel):
     linkables: tuple[FeatureLinkableInput, ...] | None = Field(default=None, description='What may be it; none takes anything')
     symbol: str | None = Field(default=None, description='What it is drawn as: a logo blok in BSX (`<Blok context="logo">`), as a kind\'s symbol. Left out, it has none')
     when: FeatureWhenInput | None = Field(default=None, description='Where it is offered (the AIS: on things immunostained for AnkG); left out, everywhere')
+
+    @_signature_only
+    def __init__(self, *, key: 'str', label: 'str | None'=None, description: 'str | None'=None, cardinality: 'FeatureCardinality | None'=None, linkables: 'Iterable[FeatureLinkableInput] | None'=None, symbol: 'str | None'=None, when: 'FeatureWhenInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class KindIdentifierInput(BaseModel):
@@ -5223,9 +6378,13 @@ class LabelFilterByInput(BaseModel):
     exclude: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
     label: str | None = None
+
+    @_signature_only
+    def __init__(self, *, kind: 'ColorSourceKind | None'=None, table: 'IDCoercible | None'=None, column: 'str | None'=None, join_path: 'Iterable[JoinStepInput] | None'=None, lens: 'IDCoercible | None'=None, min: 'float | None'=None, max: 'float | None'=None, values: 'Iterable[str] | None'=None, exclude: 'bool | None'=None, label: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LabelInput(BaseModel):
+class LabelInput(LabelInputTrait, BaseModel):
     """Input type for a label, which specifies a label to associate with a coordinate anchor or an image"""
     label: str
     model_config = ConfigDict(frozen=True, extra='forbid')
@@ -5234,6 +6393,10 @@ class LabelInstanceInput(BaseModel):
     """One mask value and the entity it marks"""
     label: int
     entity: ID
+
+    @_signature_only
+    def __init__(self, *, label: 'int', entity: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LabelRenderInput(BaseModel):
@@ -5251,6 +6414,10 @@ class LabelRenderInput(BaseModel):
     active_color_by: int | None = Field(validation_alias=AliasChoices('active_color_by', 'activeColorBy'), serialization_alias='activeColorBy', default=None, description='Which entry of `colorBys` is drawn, as an index into it. Null hashes each id to a colour -- what having no colouring has always meant. Re-checked against the picker being written, never the stored one: if a new `colorBys` no longer holds the entry that was active, the layer falls back to the hash -- name `activeColorBy` in the same call to point at another entry instead')
     filter_bys: tuple[LabelFilterByInput, ...] | None = Field(validation_alias=AliasChoices('filter_bys', 'filterBys'), serialization_alias='filterBys', default=None, description="The filters this layer offers, in the order a picker should show them -- 'large cells', 'not debris' -- each keeping or dropping objects by a column of a table this mask's FIELD edge keys into. Which half of the rule applies follows from the column's declared role: `min`/`max` bounds over a measure column, an explicit `values` set over a categorical one. Two entries may share a column, because two ranges over one measure are two different rules. Which of them are actually applied is `activeFilterBys`. Replaces the published filters wholesale, as `colorBys` does; pass `[]` to remove every rule and draw all objects")
     active_filter_bys: tuple[int, ...] | None = Field(validation_alias=AliasChoices('active_filter_bys', 'activeFilterBys'), serialization_alias='activeFilterBys', default=None, description='Which entries of `filterBys` are applied, as indices into it. Several at once is the normal case -- they combine with AND, and an object is drawn when every active rule keeps it. Empty applies none of them, so everything draws. Re-checked against the filters being written: a new `filterBys` that no longer holds an applied rule drops it from this set rather than leaving it dangling')
+
+    @_signature_only
+    def __init__(self, *, seed: 'int | None'=None, background: 'int | None'=None, opacity: 'float | None'=None, contour: 'bool | None'=None, contour_width: 'float | None'=None, selected: 'Iterable[int] | None'=None, selection_color: 'Iterable[int] | None'=None, show_unselected: 'bool | None'=None, select_descendants: 'bool | None'=None, color_bys: 'Iterable[LabelColorByInput] | None'=None, active_color_by: 'int | None'=None, filter_bys: 'Iterable[LabelFilterByInput] | None'=None, active_filter_bys: 'Iterable[int] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LayerFilter(BaseModel):
@@ -5268,6 +6435,10 @@ class LayerFilter(BaseModel):
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     scene: ID | None = Field(default=None, description='Filter by the scene this layer is placed in')
     lens: ID | None = Field(default=None, description='Filter image layers by the lens they render')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, kind: 'LayerKindChoices | None'=None, blending: 'BlendingChoices | None'=None, and_: 'LayerFilter | None'=None, or_: 'LayerFilter | None'=None, not_: 'LayerFilter | None'=None, distinct: 'bool | None'=None, scene: 'IDCoercible | None'=None, lens: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LayerNodeInput(BaseModel):
@@ -5283,6 +6454,10 @@ class LayerNodeInput(BaseModel):
     harmonic: int | None = None
     phasor_transfer: 'PhasorTransferInput | None' = Field(validation_alias=AliasChoices('phasor_transfer', 'phasorTransfer'), serialization_alias='phasorTransfer', default=None)
     children: tuple['LayerNodeInput', ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, kind: 'str', label: 'str | None'=None, lens: 'IDCoercible | None'=None, visible: 'bool | None'=None, transfer: 'TransferFunctionInput | None'=None, blending: 'Blending | None'=None, mode: 'ProjectionMode | None'=None, phasor_axis: 'str | None'=None, harmonic: 'int | None'=None, phasor_transfer: 'PhasorTransferInput | None'=None, children: 'Iterable[LayerNodeInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LayerRenderGraphInput(BaseModel):
@@ -5294,6 +6469,10 @@ class LensBoxInput(BaseModel):
     """A box in any coordinate system an array dataset reaches -- micrometres in a physical space, a sibling dataset's grid through a shared world -- as the selection of a lens: the voxels whose cells the box meets, once the box is composed into the dataset's pixel grid"""
     coordinate_system: ID = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', description="The coordinate system the windows are stated in. The dataset's pixel grid must reach it affinely, walking the transformation edges either way")
     windows: tuple['WindowInput', ...] = Field(description="The box, one window per axis it bounds. A side left open runs to the array's edge, an axis of the grid the box says nothing about is kept whole, and a window may be a plane (min equal to max)")
+
+    @_signature_only
+    def __init__(self, *, coordinate_system: 'IDCoercible', windows: 'Iterable[WindowInput]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LensFilter(BaseModel):
@@ -5339,6 +6518,10 @@ class LensFilter(BaseModel):
     'Filter to the lenses whose extent overlaps this annotation\nDEPRECATED: Use `relatedTo: {annotation, relation: OVERLAPS}`. Kept because widget queries registered with mikro < 16 still send it.'
     reachable_from: Annotated[ID | None, Deprecated('Use `relatedTo: {annotation, relation: REACHABLE}`. Kept because widget queries registered with mikro < 16 still send it.')] = Field(validation_alias=AliasChoices('reachable_from', 'reachableFrom'), serialization_alias='reachableFrom', default=None, description='Filter to the lenses co-registered with this annotation, without comparing geometry')
     'Filter to the lenses co-registered with this annotation, without comparing geometry\nDEPRECATED: Use `relatedTo: {annotation, relation: REACHABLE}`. Kept because widget queries registered with mikro < 16 still send it.'
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, and_: 'LensFilter | None'=None, or_: 'LensFilter | None'=None, not_: 'LensFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, fits: 'Iterable[FitsConstraintInput] | None'=None, kind: 'LensKind | None'=None, cropped: 'bool | None'=None, array_spec: 'Iterable[ArrayDatasetSpec] | None'=None, table_spec: 'Iterable[TableDatasetSpec] | None'=None, sparse_spec: 'Iterable[SparseDatasetSpec] | None'=None, dataset: 'IDCoercible | None'=None, measured_with: 'IDCoercible | None'=None, table_dataset: 'IDCoercible | None'=None, sparse_dataset: 'IDCoercible | None'=None, mesh_collection: 'IDCoercible | None'=None, network_collection: 'IDCoercible | None'=None, annotation_collection: 'IDCoercible | None'=None, fixture: 'IDCoercible | None'=None, sliced: 'bool | None'=None, not_derived: 'bool | None'=None, search: 'str | None'=None, placeable_in: 'LensPlaceableFilter | None'=None, judged: 'IDCoercible | None'=None, related_to: 'LensRelationInput | None'=None, overlaps_annotation: 'IDCoercible | None'=None, reachable_from: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LensNominalInput(BaseModel):
@@ -5346,6 +6529,10 @@ class LensNominalInput(BaseModel):
     focal_length: Length | None = Field(validation_alias=AliasChoices('focal_length', 'focalLength'), serialization_alias='focalLength', default=None, description="A lens' focal length")
     numerical_aperture: float | None = Field(validation_alias=AliasChoices('numerical_aperture', 'numericalAperture'), serialization_alias='numericalAperture', default=None, description='Numerical aperture')
     magnification: float | None = Field(default=None, description="An objective's engraved magnification, or a camera adapter's")
+
+    @_signature_only
+    def __init__(self, *, focal_length: 'LengthCoercible | None'=None, numerical_aperture: 'float | None'=None, magnification: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LensPlaceableFilter(BaseModel):
@@ -5353,6 +6540,10 @@ class LensPlaceableFilter(BaseModel):
     space: ID = Field(description='The space to be placed into. A *space*, not a scene: every scene over one world offers the same candidates, so a scene-shaped argument would ask for more than the answer depends on. Pass `scene.worldCoordinateSystem.id` to ask it of a scene')
     derived_only: bool | None = Field(validation_alias=AliasChoices('derived_only', 'derivedOnly'), serialization_alias='derivedOnly', default=None, description="Keep only the lenses that *needed* a lineage tree to get here: the segmentations, deconvolutions and projections placed by an ancestor's registration. What the space registers directly is dropped, even when it is itself a derived dataset -- it does not need its lineage to be placeable. A narrowing of the candidate list and nothing more: every lens it keeps is one `createLayer` accepts, and every lens it drops is too")
     as_layer: LayerKind | None = Field(validation_alias=AliasChoices('as_layer', 'asLayer'), serialization_alias='asLayer', default=None, description='Keep only the lenses that could source a layer of this kind, named as `LayerKind` names it. The six array kinds require the lens to be drawable at all -- an x and a y axis of more than one pixel, the gate layer creation applies -- and three ask something further: `LABEL` a primary derivation declaring CATEGORIZED, `RGB` a channel axis with at least three positions to cut the components from, and `PHASOR` a MICROTIME or SPECTRUM axis. `RGB` is capacity only -- whether those three channels *are* red, green and blue is not a question any axis can answer, which is why RGB is never inferred. The five container kinds keep the lenses over the container the kind draws: `POINT` and `TRACK` a table with coordinate columns, `MESH` a mesh collection, `NETWORK` a network collection, `ANNOTATION` an annotation collection; a sparse lens answers `placeableIn` without `asLayer` only, since nothing draws a matrix. Note that *omitting* this applies no renderability gate, so `IMAGE` is a real narrowing rather than a no-op: the unqualified filter answers what is placeable, which is a spatial question, not what is drawable')
+
+    @_signature_only
+    def __init__(self, *, space: 'IDCoercible', derived_only: 'bool | None'=None, as_layer: 'LayerKind | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LensRelationInput(BaseModel):
@@ -5360,6 +6551,10 @@ class LensRelationInput(BaseModel):
     annotation: ID | None = None
     relation: Annotated[AnnotationLensRelation | None, GraphQLDefault('OVERLAPS')] = None
     'Default: OVERLAPS'
+
+    @_signature_only
+    def __init__(self, *, annotation: 'IDCoercible | None'=None, relation: 'AnnotationLensRelation | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LightEdgeInput(BaseModel):
@@ -5374,9 +6569,13 @@ class LightEdgeInput(BaseModel):
     'Default: AIR'
     loss_db: Annotated[float | None, GraphQLDefault('0.0')] = Field(validation_alias=AliasChoices('loss_db', 'lossDb'), serialization_alias='lossDb', default=None)
     'Default: 0.0'
+
+    @_signature_only
+    def __init__(self, *, id: 'str | None'=None, source_element_id: 'IDCoercible', source_port_id: 'IDCoercible', target_element_id: 'IDCoercible', target_port_id: 'IDCoercible', path_length: 'LengthCoercible | None'=None, medium: 'str | None'=None, loss_db: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LightPathEdgeInput(BaseModel):
+class LightPathEdgeInput(LightPathEdgeInputTrait, BaseModel):
     """Light going from one element of the path to the next. A changer stands for what it had in the beam, a stage for its sample"""
     source: ID = Field(description='Where it came from')
     target: ID = Field(description='Where it went')
@@ -5391,10 +6590,14 @@ class LightPathEdgeInput(BaseModel):
     field: Length | None = Field(default=None, description='How wide it lights the sample')
     thickness: Length | None = Field(default=None, description='How thick a sheet it lights the sample with')
     incidence: Angle | None = Field(default=None, description='At what angle to the optical axis it arrived, in `medium`: 90 deg for a light sheet, past the critical angle for TIRF')
+
+    @_signature_only
+    def __init__(self, *, source: 'IDCoercible', target: 'IDCoercible', roles: 'Iterable[LightRole] | RoleCoercible | None'=None, photons: 'int | None'=None, via: 'PathVia | None'=None, distance: 'LengthCoercible | None'=None, focused: 'bool | None'=None, medium: 'str | None'=None, field: 'LengthCoercible | None'=None, thickness: 'LengthCoercible | None'=None, incidence: 'AngleCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 LightPathElementInput = Annotated[PathApertureInput | PathBeamSplitterInput | PathCameraInput | PathChangerInput | PathCustomInput | PathDetectorInput | PathDisperserInput | PathFilterInput | PathLampInput | PathLaserInput | PathLensInput | PathMirrorInput | PathModulatorInput | PathObjectiveInput | PathPinholeInput | PathPolarizerInput | PathSampleInput | PathScannerInput | PathStageInput | PathWaveplateInput, Field(discriminator='kind')]
 
-class LightPathInput(BaseModel):
+class LightPathInput(LightPathInputTrait, BaseModel):
     """What the light of this image went through, and how each piece was set. Stored once by content: which elements, in which order, tuned to what. Powers, exposures and positions are this image's own"""
     identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which microscope: its serial, its design')
     'Which microscope: its serial, its design\nDefault: []'
@@ -5403,6 +6606,10 @@ class LightPathInput(BaseModel):
     'Which way it went\nDefault: []'
     stated: Annotated[tuple['StatedValueInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='What the machine says it comes to')
     'What the machine says it comes to\nDefault: []'
+
+    @_signature_only
+    def __init__(self, *, identifiers: 'Iterable[PartIdentifierInput] | None'=None, elements: 'Iterable[LightPathElementInput]', edges: 'Iterable[LightPathEdgeInput | Beam] | None'=None, stated: 'Iterable[StatedValueInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LightPortInput(BaseModel):
@@ -5413,12 +6620,20 @@ class LightPortInput(BaseModel):
     channel: Annotated[ChannelKind | None, GraphQLDefault('FREE_SPACE')] = None
     'Default: FREE_SPACE'
     spectrum: 'SpectrumInput | None' = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible | None'=None, name: 'str', role: 'PortRole', channel: 'ChannelKind | None'=None, spectrum: 'SpectrumInput | LengthRange | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LineageRootInput(BaseModel):
     """The node a lineage walk starts from"""
     kind: LineageNodeKind = Field(description='What the root is')
     id: ID = Field(description='Its ID')
+
+    @_signature_only
+    def __init__(self, *, kind: 'LineageNodeKind', id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LineageStepInput(BaseModel):
@@ -5430,6 +6645,10 @@ class LineageStepInput(BaseModel):
     origin: Origin | None = Field(default=None, description="Made from the step before it by a function (COMPUTED) or a person (JUDGED); a file's conversion is neither. A path asking for JUDGED anywhere also reaches the shapes judged on data, by their collection")
     direct: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='The very next hop below the node the previous step matched (the root, for the first) rather than any number of hops below it, past nodes that match nothing')
     'The very next hop below the node the previous step matched (the root, for the first) rather than any number of hops below it, past nodes that match nothing\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, app: 'str | None'=None, action: 'str | None'=None, kinds: 'Iterable[LineageNodeKind] | None'=None, key: 'DerivationKey | None'=None, origin: 'Origin | None'=None, direct: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LookupStopInput(BaseModel):
@@ -5488,6 +6707,10 @@ class MeasuredArrayDatasetFilter(BaseModel):
     has_default_scene: bool | None = Field(validation_alias=AliasChoices('has_default_scene', 'hasDefaultScene'), serialization_alias='hasDefaultScene', default=None, description='Filter by whether the dataset nominates a scene to open (through its whole lens). False finds the ones with no thumbnail')
     about: EntityFilter | None = Field(default=None, description='Only datasets measuring (a MEASURES mention on any of their anchors) an entity matching this: what it was the image of')
     channel: ChannelInput | None = Field(default=None, description='Only datasets with a channel known to show `shows` and/or to detect `fluorophore` (both on one channel), with one of `evidence` if given. Read from the stored labelling; a fact resting on a column you are blind to is not shown')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, description: 'StrFilterLookup | None'=None, and_: 'MeasuredArrayDatasetFilter | None'=None, or_: 'MeasuredArrayDatasetFilter | None'=None, not_: 'MeasuredArrayDatasetFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, instrument: 'IDCoercible | None'=None, part: 'IDCoercible | None'=None, setup: 'IDCoercible | None'=None, fits: 'Iterable[FitsConstraintInput] | None'=None, folder: 'IDCoercible | None'=None, folders: 'Iterable[IDCoercible] | None'=None, spec: 'Iterable[ArrayDatasetSpec] | None'=None, has_axis_types: 'Iterable[AxisType] | None'=None, axes: 'Iterable[AxisConstraintInput] | None'=None, multiscale: 'bool | None'=None, has_physical_space: 'bool | None'=None, scene: 'IDCoercible | None'=None, placeable_in: 'IDCoercible | None'=None, derived_from: 'IDCoercible | None'=None, descendant_of: 'DescendantOfInput | None'=None, segmentation: 'SegmentationKind | None'=None, labelled_by: 'AnnotationKind | None'=None, not_derived: 'bool | None'=None, source_file: 'IDCoercible | None'=None, source_series_identifier: 'str | None'=None, has_source_file: 'bool | None'=None, acquired_after: 'datetime | None'=None, acquired_before: 'datetime | None'=None, has_derivation_conflicts: 'bool | None'=None, has_default_scene: 'bool | None'=None, about: 'EntityFilter | None'=None, channel: 'ChannelInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeasuredFromInput(BaseModel):
@@ -5496,6 +6719,10 @@ class MeasuredFromInput(BaseModel):
     id: ID = Field(description='Its ID')
     via_derived: Annotated[bool | None, GraphQLDefault('True')] = Field(validation_alias=AliasChoices('via_derived', 'viaDerived'), serialization_alias='viaDerived', default=None, description='Also what was measured from anything made from it: a deconvolution, a crop, a mask')
     'Also what was measured from anything made from it: a deconvolution, a crop, a mask\nDefault: True'
+
+    @_signature_only
+    def __init__(self, *, kind: 'LineageNodeKind', id: 'IDCoercible', via_derived: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeasuredInput(BaseModel):
@@ -5504,6 +6731,10 @@ class MeasuredInput(BaseModel):
     entity: ID = Field(description='What it was taken of: a SPECIMEN')
     feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature of it the data is about: `general` (the whole thing), `soma`')
     'Which feature of it the data is about: `general` (the whole thing), `soma`\nDefault: general'
+
+    @_signature_only
+    def __init__(self, *, source: 'MentionSourceInput', entity: 'IDCoercible', feature: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeasuredRootFilter(BaseModel):
@@ -5521,6 +6752,10 @@ class MeasuredRootFilter(BaseModel):
     axes: tuple[AxisConstraintInput, ...] | None = Field(default=None, description='Only array data whose axes match every one of these, as `ArrayDatasetFilter.axes` reads them: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}]. A file is judged by the series converted out of it, as for `spec`; kinds that are not array data drop out')
     about: EntityFilter | None = Field(default=None, description="Only data measuring an entity matching this, as `measuredArrayDatasets`' `about` reads it. A file is judged by the series converted out of it, and matches only when one series meets this with `spec` and the acquisition window; kinds that are not array data drop out")
     channel: ChannelInput | None = Field(default=None, description="Only data with a channel known to show `shows` and/or detect `fluorophore`, as `measuredArrayDatasets`' `channel` reads it. A file is judged by the series converted out of it, like `about`")
+
+    @_signature_only
+    def __init__(self, *, owner: 'IDCoercible | None'=None, collaboration: 'IDCoercible | None'=None, created_after: 'datetime | None'=None, created_before: 'datetime | None'=None, acquired_after: 'datetime | None'=None, acquired_before: 'datetime | None'=None, search: 'str | None'=None, app: 'str | None'=None, derived: 'Iterable[LineageStepInput] | None'=None, spec: 'Iterable[ArrayDatasetSpec] | None'=None, axes: 'Iterable[AxisConstraintInput] | None'=None, about: 'EntityFilter | None'=None, channel: 'ChannelInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MentionLabelsInput(BaseModel):
@@ -5530,6 +6765,10 @@ class MentionLabelsInput(BaseModel):
     classes: tuple[LabelClassInput, ...] | None = None
     feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='The feature every label is (`general`, `soma`): stated once for the whole mask')
     'The feature every label is (`general`, `soma`): stated once for the whole mask\nDefault: general'
+
+    @_signature_only
+    def __init__(self, *, segmentation: 'IDCoercible', instances: 'Iterable[LabelInstanceInput] | None'=None, classes: 'Iterable[LabelClassInput] | None'=None, feature: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MentionSourceInput(BaseModel):
@@ -5539,6 +6778,10 @@ class MentionSourceInput(BaseModel):
     segmentation: ID | None = Field(default=None, description="The anchor carrying a mask's Segmentation spoke")
     label: int | None = Field(default=None, description='The mask value (positive)')
     scalar: ID | None = Field(default=None, description='A scalar dataset')
+
+    @_signature_only
+    def __init__(self, *, anchor: 'IDCoercible | None'=None, annotation: 'IDCoercible | None'=None, segmentation: 'IDCoercible | None'=None, label: 'int | None'=None, scalar: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MeshCollectionFilter(BaseModel):
@@ -5563,6 +6806,10 @@ class MeshCollectionFilter(BaseModel):
     folders: tuple[ID, ...] | None = Field(default=None, description='Filter by a list of folder IDs')
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None, description="Filter by the coordinate system the mesh geometry is expressed in (the collection's own)")
     dataset: ID | None = Field(default=None, description='Filter by the dataset the meshes were extracted from, following the derivation edge')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, and_: 'MeshCollectionFilter | None'=None, or_: 'MeshCollectionFilter | None'=None, not_: 'MeshCollectionFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, search: 'str | None'=None, folder: 'IDCoercible | None'=None, folders: 'Iterable[IDCoercible] | None'=None, coordinate_system: 'IDCoercible | None'=None, dataset: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 MeshColorByInput = Annotated[ColumnColorByInput | SparseColorByInput, Field(discriminator='kind')]
 
@@ -5581,6 +6828,10 @@ class MeshFilterByInput(BaseModel):
     exclude: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
     label: str | None = None
+
+    @_signature_only
+    def __init__(self, *, kind: 'ColorSourceKind | None'=None, table: 'IDCoercible | None'=None, column: 'str | None'=None, join_path: 'Iterable[JoinStepInput] | None'=None, lens: 'IDCoercible | None'=None, min: 'float | None'=None, max: 'float | None'=None, values: 'Iterable[str] | None'=None, exclude: 'bool | None'=None, label: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ModulatorConfigInput(BaseModel):
@@ -5589,6 +6840,10 @@ class ModulatorConfigInput(BaseModel):
     angle: Angle | None = Field(default=None, description="Rotation of a polarizer or waveplate, or of a modulator's stripes")
     phase: Angle | None = Field(default=None, description="How far a modulator's stripes are shifted; 360 deg is one period")
     frequency: Frequency | None = Field(default=None, description='How fast a modulator switches the beam')
+
+    @_signature_only
+    def __init__(self, *, period: 'LengthCoercible | None'=None, angle: 'AngleCoercible | None'=None, phase: 'AngleCoercible | None'=None, frequency: 'FrequencyCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ModulatorNominalInput(BaseModel):
@@ -5602,6 +6857,10 @@ class MoveClassMentionInput(BaseModel):
     id: ID
     kind: ID | None = Field(default=None, description='The kind it now shows; left out, the same')
     feature: str | None = Field(default=None, description='The feature of it; left out, the same')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', kind: 'IDCoercible | None'=None, feature: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MoveInstanceMentionInput(BaseModel):
@@ -5609,6 +6868,10 @@ class MoveInstanceMentionInput(BaseModel):
     id: ID
     entity: ID | None = Field(default=None, description='The thing it now is or is about; left out, the same')
     feature: str | None = Field(default=None, description='The feature of it; left out, the same')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', entity: 'IDCoercible | None'=None, feature: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 MrComponentInput = Annotated[MrCoilInput | MrCustomComponentInput | MrGradientInput | MrMagnetInput | MrScannerInput, Field(discriminator='kind')]
 
@@ -5616,6 +6879,10 @@ class MrDiffusionInput(BaseModel):
     """The diffusion weighting of one volume"""
     b_value: GenericQuantity = Field(validation_alias=AliasChoices('b_value', 'bValue'), serialization_alias='bValue')
     direction: tuple[float, ...] | None = Field(default=None, description='Unit gradient direction (x, y, z) in scanner space')
+
+    @_signature_only
+    def __init__(self, *, b_value: 'GenericQuantityCoercible', direction: 'Iterable[float] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrEncodingAxisInput(BaseModel):
@@ -5632,6 +6899,10 @@ class MrHardwareInput(BaseModel):
     'Default: []'
     groups: Annotated[tuple[DeviceComponentGroupInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+
+    @_signature_only
+    def __init__(self, *, components: 'Iterable[MrComponentInput]', connections: 'Iterable[DeviceConnectionInput] | None'=None, groups: 'Iterable[DeviceComponentGroupInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrPulseTrainInput(BaseModel):
@@ -5641,6 +6912,10 @@ class MrPulseTrainInput(BaseModel):
     steady_state: MrSteadyState | None = Field(validation_alias=AliasChoices('steady_state', 'steadyState'), serialization_alias='steadyState', default=None)
     without: Annotated[tuple[MrPreparation, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
+
+    @_signature_only
+    def __init__(self, *, steps: 'Iterable[MrStepInput]', averages: 'float | None'=None, steady_state: 'MrSteadyState | None'=None, without: 'Iterable[MrPreparation] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrStateInput(BaseModel):
@@ -5670,6 +6945,10 @@ class MrStateInput(BaseModel):
     'Default: []'
     instrument_graph: DeviceGraphInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
     hardware: MrHardwareInput | None = None
+
+    @_signature_only
+    def __init__(self, *, instrument: 'str | None'=None, components: 'Iterable[DeviceComponentStateInput] | None'=None, field_strength: 'MagneticFluxDensityCoercible | None'=None, imaging_frequency: 'FrequencyCoercible | None'=None, sequence: 'Iterable[MrScanningSequence] | None'=None, sequence_name: 'str | None'=None, acquisition: 'MrAcquisitionKind | None'=None, repetition_time: 'DurationCoercible | None'=None, echo_time: 'DurationCoercible | None'=None, inversion_time: 'DurationCoercible | None'=None, flip_angle: 'AngleCoercible | None'=None, phase_encoding: 'MrEncodingAxisInput | None'=None, slice_encoding: 'MrEncodingAxisInput | None'=None, total_readout_time: 'DurationCoercible | None'=None, in_plane_acceleration: 'float | None'=None, multiband_factor: 'int | None'=None, diffusion: 'MrDiffusionInput | None'=None, nucleus: 'MrNucleus | None'=None, pulse_train: 'MrPulseTrainInput | None'=None, devices: 'Iterable[DeviceStateInput] | None'=None, instrument_graph: 'DeviceGraphInput | None'=None, hardware: 'MrHardwareInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 MrStepInput = Annotated[MrDiffuseStepInput | MrExciteStepInput | MrPrepareStepInput | MrReadStepInput | MrRefocusStepInput | MrSpoilStepInput, Field(discriminator='kind')]
 
@@ -5695,6 +6974,10 @@ class NetworkCollectionFilter(BaseModel):
     folders: tuple[ID, ...] | None = Field(default=None, description='Filter by a list of folder IDs')
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None, description="Filter by the coordinate system the network geometry is expressed in (the collection's own)")
     dataset: ID | None = Field(default=None, description='Filter by the dataset the networkes were extracted from, following the derivation edge')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, and_: 'NetworkCollectionFilter | None'=None, or_: 'NetworkCollectionFilter | None'=None, not_: 'NetworkCollectionFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, search: 'str | None'=None, folder: 'IDCoercible | None'=None, folders: 'Iterable[IDCoercible] | None'=None, coordinate_system: 'IDCoercible | None'=None, dataset: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 NetworkColorByInput = Annotated[ColumnColorByInput | GraphColorByInput | SparseColorByInput, Field(discriminator='kind')]
 
@@ -5715,6 +6998,10 @@ class NetworkFilterByInput(BaseModel):
     exclude: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
     label: str | None = None
+
+    @_signature_only
+    def __init__(self, *, kind: 'ColorSourceKind | None'=None, table: 'IDCoercible | None'=None, column: 'str | None'=None, join_path: 'Iterable[JoinStepInput] | None'=None, lens: 'IDCoercible | None'=None, attribute: 'str | None'=None, target: 'GraphTarget | None'=None, min: 'float | None'=None, max: 'float | None'=None, values: 'Iterable[str] | None'=None, exclude: 'bool | None'=None, label: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class NewEntityInput(BaseModel):
@@ -5723,6 +7010,10 @@ class NewEntityInput(BaseModel):
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Its kind, by key; a new one is a STRUCTURE for a MARKS, a SPECIMEN for a MEASURES')
     name: str | None = Field(default=None, description="Its name; left out, its kind's next (`Neuron 8`), picked with the kind locked so two at once never share one")
     part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='What it is in; left out, for a MARKS of a kind that is not measured, the sample the data under the source measures (the most specific, nearest one; several are refused, none leaves it in nothing)')
+
+    @_signature_only
+    def __init__(self, *, kind: 'IDCoercible | None'=None, kind_key: 'str | None'=None, name: 'str | None'=None, part_of: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class NominalInput(BaseModel):
@@ -5747,6 +7038,10 @@ class NominalInput(BaseModel):
     line_spacing: Length | None = Field(validation_alias=AliasChoices('line_spacing', 'lineSpacing'), serialization_alias='lineSpacing', default=None, description='From one line of a grating to the next')
     free_spectral_range: Frequency | None = Field(validation_alias=AliasChoices('free_spectral_range', 'freeSpectralRange'), serialization_alias='freeSpectralRange', default=None, description="After how much an etalon's spectrum repeats")
     elements: int | None = Field(default=None, description='How many detectors are read as this one: 32 for an Airyscan')
+
+    @_signature_only
+    def __init__(self, *, wavelength: 'LengthCoercible | None'=None, bandwidth: 'LengthCoercible | None'=None, tunable: 'SpectrumInput | LengthRange | None'=None, lamp_type: 'str | None'=None, focal_length: 'LengthCoercible | None'=None, numerical_aperture: 'float | None'=None, magnification: 'float | None'=None, design_tube_length: 'LengthCoercible | None'=None, immersion: 'str | None'=None, working_distance: 'LengthCoercible | None'=None, bands: 'Iterable[SpectrumInput | LengthRange] | None'=None, reflects: 'float | None'=None, pixel_size: 'LengthCoercible | None'=None, width: 'int | None'=None, height: 'int | None'=None, retardance: 'float | None'=None, vortex_charge: 'int | None'=None, line_spacing: 'LengthCoercible | None'=None, free_spectral_range: 'FrequencyCoercible | None'=None, elements: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ObjectiveConfigInput(BaseModel):
@@ -5754,6 +7049,10 @@ class ObjectiveConfigInput(BaseModel):
     focus: Length | None = Field(default=None, description='The focus drive, when the objective moves. When the stage does, its `position.z`')
     correction_collar: Length | None = Field(validation_alias=AliasChoices('correction_collar', 'correctionCollar'), serialization_alias='correctionCollar', default=None, description='Correction collar, as the coverslip thickness')
     iris: Length | None = Field(default=None, description='Objective iris diameter')
+
+    @_signature_only
+    def __init__(self, *, focus: 'LengthCoercible | None'=None, correction_collar: 'LengthCoercible | None'=None, iris: 'LengthCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ObjectiveNominalInput(BaseModel):
@@ -5763,6 +7062,10 @@ class ObjectiveNominalInput(BaseModel):
     numerical_aperture: float | None = Field(validation_alias=AliasChoices('numerical_aperture', 'numericalAperture'), serialization_alias='numericalAperture', default=None, description='Numerical aperture')
     immersion: str | None = Field(default=None, description='The medium an objective is made for')
     working_distance: Length | None = Field(validation_alias=AliasChoices('working_distance', 'workingDistance'), serialization_alias='workingDistance', default=None, description='Working distance')
+
+    @_signature_only
+    def __init__(self, *, magnification: 'float | None'=None, design_tube_length: 'LengthCoercible | None'=None, numerical_aperture: 'float | None'=None, immersion: 'str | None'=None, working_distance: 'LengthCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class OffsetPaginationInput(BaseModel):
@@ -5787,9 +7090,13 @@ class OpticalSurfaceInput(BaseModel):
     semi_diameter: Length | None = Field(validation_alias=AliasChoices('semi_diameter', 'semiDiameter'), serialization_alias='semiDiameter', default=None)
     is_stop: bool | None = Field(validation_alias=AliasChoices('is_stop', 'isStop'), serialization_alias='isStop', default=None)
     reflects: bool | None = None
+
+    @_signature_only
+    def __init__(self, *, radius: 'LengthCoercible | None'=None, thickness: 'LengthCoercible | None'=None, material: 'str | None'=None, conic: 'float | None'=None, semi_diameter: 'LengthCoercible | None'=None, is_stop: 'bool | None'=None, reflects: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class OptikitStateInput(BaseModel):
+class OptikitStateInput(OptikitStateInputTrait, BaseModel):
     """The recorded microscope state: which instrument (by ref, or inline to be stored by its content), how its elements were set, and the facts every microscope has"""
     instrument: str | None = None
     elements: Annotated[tuple[ElementStateInput, ...] | None, GraphQLDefault('[]')] = None
@@ -5807,6 +7114,10 @@ class OptikitStateInput(BaseModel):
     'Default: []'
     instrument_graph: InstrumentInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
     light_path: LightPathInput | None = Field(validation_alias=AliasChoices('light_path', 'lightPath'), serialization_alias='lightPath', default=None)
+
+    @_signature_only
+    def __init__(self, *, instrument: 'str | None'=None, elements: 'Iterable[ElementStateInput] | None'=None, beams: 'Iterable[EdgeBeamInput] | None'=None, stage: 'StageStateInput | None'=None, focus: 'LengthCoercible | None'=None, temperature: 'TemperatureCoercible | None'=None, humidity: 'float | None'=None, co2: 'float | None'=None, scan: 'ScanStateInput | None'=None, channel: 'ChannelSpectrumInput | None'=None, devices: 'Iterable[DeviceStateInput] | None'=None, instrument_graph: 'InstrumentInput | None'=None, light_path: 'LightPathInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class OrderableInput(BaseModel):
@@ -5827,6 +7138,10 @@ class ParameterInput(BaseModel):
     choices: tuple[ChoiceInput, ...] | None = None
     min: float | None = None
     max: float | None = None
+
+    @_signature_only
+    def __init__(self, *, key: 'str', type: 'ParameterType', label: 'str | None'=None, description: 'str | None'=None, unit: 'str | None'=None, choices: 'Iterable[ChoiceInput] | None'=None, min: 'float | None'=None, max: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PartFilter(BaseModel):
@@ -5840,6 +7155,10 @@ class PartFilter(BaseModel):
     kinds: tuple[str, ...] | None = Field(default=None, description='Only parts of these element kinds, e.g. OBJECTIVE')
     apps: tuple[str, ...] | None = Field(default=None, description='Only parts these apps key and describe')
     standing: bool | None = Field(default=None, description='True: only parts that stand for themselves; false: only those merged into another')
+
+    @_signature_only
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, and_: 'PartFilter | None'=None, or_: 'PartFilter | None'=None, not_: 'PartFilter | None'=None, distinct: 'bool | None'=None, search: 'str | None'=None, kinds: 'Iterable[str] | None'=None, apps: 'Iterable[str] | None'=None, standing: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PartIdentifierInput(BaseModel):
@@ -5853,6 +7172,10 @@ class PartOfInput(BaseModel):
     entity: ID
     depth: Annotated[int | None, GraphQLDefault('16')] = None
     'Default: 16'
+
+    @_signature_only
+    def __init__(self, *, entity: 'IDCoercible', depth: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ParticipantInput(BaseModel):
@@ -5868,6 +7191,10 @@ class ParticipantInput(BaseModel):
     reference: str | None = None
     key: str | None = Field(default=None, description="What `madeFrom` of the other participants names it by; unset, its entity's id. Give one to a new (OUT) participant to name it")
     made_from: tuple[str, ...] | None = Field(validation_alias=AliasChoices('made_from', 'madeFrom'), serialization_alias='madeFrom', default=None, description='(OUT, THROUGH) the participants of this event it was made from, by key, instead of what its role says: the slices of two brains cut at once, the pups of an occurrence')
+
+    @_signature_only
+    def __init__(self, *, role: 'str', amount: 'AmountInput | None'=None, entity: 'IDCoercible | None'=None, parameters: 'Any | None'=None, kind: 'IDCoercible | None'=None, kind_key: 'str | None'=None, name: 'str | None'=None, part_of: 'IDCoercible | None'=None, reference: 'str | None'=None, key: 'str | None'=None, made_from: 'Iterable[str] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PersonIdentifierInput(BaseModel):
@@ -5895,6 +7222,10 @@ class PhasorCursorInput(RGBAColorInputTrait, BaseModel):
     color: tuple[int, ...] | None = None
     label: str | None = None
     visible: bool | None = None
+
+    @_signature_only
+    def __init__(self, *, kind: 'PhasorCursorKind | None'=None, g: 'float | None'=None, s: 'float | None'=None, radius: 'float | None'=None, points: 'Iterable[Iterable[float]] | None'=None, color: 'Iterable[int] | None'=None, label: 'str | None'=None, visible: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PhasorHistogramInput(BaseModel):
@@ -5910,6 +7241,10 @@ class PhasorHistogramInput(BaseModel):
     total: int | None = None
     calibrated: bool | None = None
     profile: tuple[float, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, axis: 'str', counts: 'Iterable[float]', harmonic: 'int | None'=None, bins: 'int | None'=None, g_min: 'float | None'=None, g_max: 'float | None'=None, s_min: 'float | None'=None, s_max: 'float | None'=None, total: 'int | None'=None, calibrated: 'bool | None'=None, profile: 'Iterable[float] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PhasorTransferInput(BaseModel):
@@ -5921,6 +7256,10 @@ class PhasorTransferInput(BaseModel):
     weight_by_intensity: bool | None = Field(validation_alias=AliasChoices('weight_by_intensity', 'weightByIntensity'), serialization_alias='weightByIntensity', default=None)
     intensity: 'TransferFunctionInput | None' = None
     cursors: tuple[PhasorCursorInput, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, mode: 'PhasorColorMode | None'=None, min: 'GenericQuantityCoercible | None'=None, max: 'GenericQuantityCoercible | None'=None, colormap: 'ColorMap | None'=None, weight_by_intensity: 'bool | None'=None, intensity: 'TransferFunctionInput | None'=None, cursors: 'Iterable[PhasorCursorInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PhysicalAxisInput(BaseModel):
@@ -5937,12 +7276,20 @@ class PinProjectInput(BaseModel):
     """Pin a project to your home, or unpin it"""
     id: ID
     pin: bool = Field(description='True to pin, false to unpin')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', pin: 'bool') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PinSceneSnapshotInput(BaseModel):
     """Input for pinning or unpinning a lens snapshot for quick access"""
     id: ID = Field(description='The ID of the snapshot to pin or unpin')
     pin: bool = Field(description='True to pin, false to unpin')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', pin: 'bool') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PlannedEventFilter(BaseModel):
@@ -5965,6 +7312,10 @@ class PlannedEventFilter(BaseModel):
     needs_setup: bool | None = Field(validation_alias=AliasChoices('needs_setup', 'needsSetup'), serialization_alias='needsSetup', default=None, description='true: only plans still to book a setup for (open, its protocol runs on a setup, none booked); false: the others')
     entities: tuple[ID, ...] | None = Field(default=None, description='Only plans involving one of these entities')
     overdue: bool | None = Field(default=None, description='true: only plans still to do whose time is past; false: the others')
+
+    @_signature_only
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, id: 'IDCoercible | None'=None, series: 'str | None'=None, and_: 'PlannedEventFilter | None'=None, or_: 'PlannedEventFilter | None'=None, not_: 'PlannedEventFilter | None'=None, distinct: 'bool | None'=None, from_: 'datetime | None'=None, to: 'datetime | None'=None, status: 'Iterable[PlanStatus] | None'=None, category: 'Iterable[EventCategory] | None'=None, assignees: 'Iterable[IDCoercible] | None'=None, setups: 'Iterable[IDCoercible] | None'=None, projects: 'Iterable[IDCoercible] | None'=None, protocols: 'Iterable[IDCoercible] | None'=None, needs_setup: 'bool | None'=None, entities: 'Iterable[IDCoercible] | None'=None, overdue: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PlannedParticipantInput(BaseModel):
@@ -5974,6 +7325,10 @@ class PlannedParticipantInput(BaseModel):
     kind: ID | None = None
     count: Annotated[int | None, GraphQLDefault('1')] = None
     'Default: 1'
+
+    @_signature_only
+    def __init__(self, *, role: 'str', entity: 'IDCoercible | None'=None, kind: 'IDCoercible | None'=None, count: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class Pose3DInput(BaseModel):
@@ -5986,6 +7341,10 @@ class ProjectBlindInput(BaseModel):
     """Users to keep blind to a project's groups, or (unblinding, none named) everyone"""
     project: ID
     subs: tuple[ID, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, project: 'IDCoercible', subs: 'Iterable[IDCoercible] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ProjectFilter(BaseModel):
@@ -6005,6 +7364,10 @@ class ProjectFilter(BaseModel):
     archived: bool | None = Field(default=None, description='Archived projects (true) or active ones (false). Lists leave archived ones out unless asked')
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     entity: ID | None = Field(default=None, description='Only projects holding this entity: as a member, or through what it is part of')
+
+    @_signature_only
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, pinned: 'bool | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, and_: 'ProjectFilter | None'=None, or_: 'ProjectFilter | None'=None, not_: 'ProjectFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, archived: 'bool | None'=None, search: 'str | None'=None, entity: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ProjectGroupInput(BaseModel):
@@ -6019,6 +7382,10 @@ class ProjectMembersInput(BaseModel):
     """Entities to add to a project, or take out of it"""
     project: ID
     entities: tuple[ID, ...]
+
+    @_signature_only
+    def __init__(self, *, project: 'IDCoercible', entities: 'Iterable[IDCoercible]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ProjectSlotInput(BaseModel):
@@ -6031,6 +7398,10 @@ class ProjectSlotInput(BaseModel):
     'Default: 0'
     max: int | None = None
     include: EventRuleInput | None = None
+
+    @_signature_only
+    def __init__(self, *, key: 'str', label: 'str | None'=None, kinds: 'Iterable[IDCoercible] | None'=None, categories: 'Iterable[KindCategory] | None'=None, min: 'int | None'=None, max: 'int | None'=None, include: 'EventRuleInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ProtocolFilter(BaseModel):
@@ -6051,6 +7422,10 @@ class ProtocolFilter(BaseModel):
     kind: ID | None = Field(default=None, description='Only protocols whose current version has a role naming this kind ("Used in" on a kind\'s page); the implicit `applied` role names none')
     playable_by: ID | None = Field(validation_alias=AliasChoices('playable_by', 'playableBy'), serialization_alias='playableBy', default=None, description='Only protocols this entity can take part in: a declared role (IN or THROUGH) admits its kind; the implicit `applied` role counts for REAGENT kinds')
     runs_on: ID | None = Field(validation_alias=AliasChoices('runs_on', 'runsOn'), serialization_alias='runsOn', default=None, description='Only protocols this setup meets the setup need of: named in it, or of a category it names (case-insensitive), or any setup')
+
+    @_signature_only
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, and_: 'ProtocolFilter | None'=None, or_: 'ProtocolFilter | None'=None, not_: 'ProtocolFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, search: 'str | None'=None, uses: 'KindCategory | None'=None, kind: 'IDCoercible | None'=None, playable_by: 'IDCoercible | None'=None, runs_on: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ReadoutDraftInput(BaseModel):
@@ -6060,6 +7435,10 @@ class ReadoutDraftInput(BaseModel):
     path: 'ReadoutPathInput | None' = None
     computed_only: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('computed_only', 'computedOnly'), serialization_alias='computedOnly', default=None, description='Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were')
     'Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, slot: 'str | None'=None, measures: 'Iterable[ReadoutMeasureInput]', path: 'ReadoutPathInput | None'=None, computed_only: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ReadoutMeasureInput(BaseModel):
@@ -6081,6 +7460,10 @@ class ReadoutMeasureInput(BaseModel):
     "SELF: the row's own feature; INSIDE: places inside the data the row is of, of `kind`'s `feature` (an AIS on an image of the sample)\nDefault: SELF"
     kind: ID | None = Field(default=None, description="Within INSIDE: the kind whose feature the places are (an AIS is a Neuron's)")
     path: 'ReadoutPathInput | None' = Field(default=None, description="(SCALAR, TABLE) Where its value lies: from the data measuring its feature, down these steps (the feature and protocol are the path's). A TABLE column without one, or down the rows' own path, reads the rows' table row by row")
+
+    @_signature_only
+    def __init__(self, *, key: 'str', label: 'str | None'=None, description: 'str | None'=None, feature: 'str | None'=None, source: 'ReadoutSource', source_key: 'str | None'=None, accepts: 'Iterable[ReadoutScalarVariantInput] | None'=None, protocol: 'IDCoercible | None'=None, unit: 'str | None'=None, aggregate: 'ReadoutAggregate | None'=None, range: 'ReadoutRangeInput | NumberRange | None'=None, within: 'ReadoutWithin | None'=None, kind: 'IDCoercible | None'=None, path: 'ReadoutPathInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ReadoutPathInput(BaseModel):
@@ -6092,9 +7475,13 @@ class ReadoutPathInput(BaseModel):
     'Default: []'
     pick: Annotated[ReadoutPick | None, GraphQLDefault('ONLY')] = Field(default=None, description='Which table when the path ends at several: ONLY warns and reads none')
     'Which table when the path ends at several: ONLY warns and reads none\nDefault: ONLY'
+
+    @_signature_only
+    def __init__(self, *, feature: 'str | None'=None, protocol: 'IDCoercible | None'=None, steps: 'Iterable[LineageStepInput] | None'=None, pick: 'ReadoutPick | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ReadoutRangeInput(BaseModel):
+class ReadoutRangeInput(RangeInputTrait, BaseModel):
     """A measure's plausible range: a value outside it is warned of, not dropped"""
     min: float | None = None
     max: float | None = None
@@ -6106,6 +7493,10 @@ class ReadoutScalarVariantInput(BaseModel):
     origin: Origin | None = Field(default=None, description='Only COMPUTED or only JUDGED scalars')
     creator: ID | None = Field(default=None, description='Only scalars this user recorded')
     app: str | None = Field(default=None, description='Only scalars recorded through this app (its identifier)')
+
+    @_signature_only
+    def __init__(self, *, key: 'str', origin: 'Origin | None'=None, creator: 'IDCoercible | None'=None, app: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordEventInput(BaseModel):
@@ -6122,6 +7513,10 @@ class RecordEventInput(BaseModel):
     note: str | None = None
     plan: ID | None = Field(default=None, description='The plan it does: linked, set DONE, and the plans after it moved to its time')
     setup: ID | None = Field(default=None, description="The machine it happened on (a setup). Left out, a measurement takes the one its data's instrument is a revision of; another is refused")
+
+    @_signature_only
+    def __init__(self, *, category: 'EventCategory | None'=None, protocol: 'IDCoercible | None'=None, name: 'str | None'=None, start: 'datetime | None'=None, end: 'datetime | None'=None, parameters: 'Any | None'=None, participants: 'Iterable[ParticipantInput] | None'=None, measured: 'Iterable[MeasuredInput] | None'=None, note: 'str | None'=None, plan: 'IDCoercible | None'=None, setup: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordReadoutExportInput(BaseModel):
@@ -6129,6 +7524,10 @@ class RecordReadoutExportInput(BaseModel):
     readout: ID = Field(description='The readout version it read')
     table: ID = Field(description='The table it wrote')
     rows: int = Field(description='How many members it read')
+
+    @_signature_only
+    def __init__(self, *, readout: 'IDCoercible', table: 'IDCoercible', rows: 'int') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RecordStockCheckInput(BaseModel):
@@ -6137,6 +7536,10 @@ class RecordStockCheckInput(BaseModel):
     amount: AmountInput
     at: datetime | None = Field(default=None, description='When it was looked at; unset, now')
     note: str | None = None
+
+    @_signature_only
+    def __init__(self, *, entity: 'IDCoercible', amount: 'AmountInput', at: 'datetime | None'=None, note: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RefreshUploadInput(BaseModel):
@@ -6149,6 +7552,10 @@ class RegionInput(BaseModel):
     annotation: ID | None = None
     mask: ID | None = None
     label: int | None = None
+
+    @_signature_only
+    def __init__(self, *, annotation: 'IDCoercible | None'=None, mask: 'IDCoercible | None'=None, label: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RegistrationPathInput(BaseModel):
@@ -6161,23 +7568,39 @@ class RegistrationPathInput(BaseModel):
     transform: 'TransformInput | None' = None
     name: str | None = None
     validity: PlacementValidity | None = None
+
+    @_signature_only
+    def __init__(self, *, dataset: 'IDCoercible | None'=None, table_dataset: 'IDCoercible | None'=None, mesh_collection: 'IDCoercible | None'=None, annotation_collection: 'IDCoercible | None'=None, coordinate_system: 'IDCoercible | None'=None, transform: 'TransformInput | None'=None, name: 'str | None'=None, validity: 'PlacementValidity | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RelatesInput(BaseModel):
     """Every one of a kind relates to a kind, by a relation type"""
     relation: ID = Field(description='The relation type')
     target: ID = Field(description='The kind every one relates to: a Purkinje cell projects to the deep cerebellar nuclei')
+
+    @_signature_only
+    def __init__(self, *, relation: 'IDCoercible', target: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RemoveAtlasVolumeInput(BaseModel):
     """Remove a volume from its atlas; the dataset stays"""
     id: ID
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ReorderLayersInput(BaseModel):
     """Input for restacking a scene: its layers in their new back-to-front order"""
     scene: ID = Field(description='The ID of the scene whose layers to reorder')
     layers: tuple[ID, ...] = Field(description='Every layer of the scene, once each, back to front')
+
+    @_signature_only
+    def __init__(self, *, scene: 'IDCoercible', layers: 'Iterable[IDCoercible]') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RequestBigFileAccessInput(BaseModel):
@@ -6190,6 +7613,10 @@ class RequestBigFileUploadInput(BaseModel):
     original_file_name: str = Field(validation_alias=AliasChoices('original_file_name', 'originalFileName'), serialization_alias='originalFileName')
     file_size: ByteCount = Field(validation_alias=AliasChoices('file_size', 'fileSize'), serialization_alias='fileSize')
     content_type: str | None = Field(validation_alias=AliasChoices('content_type', 'contentType'), serialization_alias='contentType', default=None)
+
+    @_signature_only
+    def __init__(self, *, original_file_name: 'str', file_size: 'ByteCountCoercible', content_type: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RequestFabriksAccessInput(BaseModel):
@@ -6211,6 +7638,10 @@ class RequestKulisseUploadInput(BaseModel):
     """No documentation"""
     original_file_name: str = Field(validation_alias=AliasChoices('original_file_name', 'originalFileName'), serialization_alias='originalFileName')
     file_size: ByteCount = Field(validation_alias=AliasChoices('file_size', 'fileSize'), serialization_alias='fileSize')
+
+    @_signature_only
+    def __init__(self, *, original_file_name: 'str', file_size: 'ByteCountCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RequestMediaAccessInput(BaseModel):
@@ -6223,6 +7654,10 @@ class RequestMediaUploadInput(BaseModel):
     original_file_name: str = Field(validation_alias=AliasChoices('original_file_name', 'originalFileName'), serialization_alias='originalFileName')
     file_size: ByteCount = Field(validation_alias=AliasChoices('file_size', 'fileSize'), serialization_alias='fileSize')
     content_type: str | None = Field(validation_alias=AliasChoices('content_type', 'contentType'), serialization_alias='contentType', default=None)
+
+    @_signature_only
+    def __init__(self, *, original_file_name: 'str', file_size: 'ByteCountCoercible', content_type: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RequestParquetAccessInput(BaseModel):
@@ -6245,6 +7680,10 @@ class RequestZarrUploadInput(BaseModel):
     shape: tuple[int, ...] | None = None
     chunks: tuple[int, ...] | None = None
     version: str | None = None
+
+    @_signature_only
+    def __init__(self, *, shape: 'Iterable[int] | None'=None, chunks: 'Iterable[int] | None'=None, version: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ResolveCommentInput(BaseModel):
@@ -6252,12 +7691,20 @@ class ResolveCommentInput(BaseModel):
     id: ID
     resolved: Annotated[bool | None, GraphQLDefault('True')] = None
     'Default: True'
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', resolved: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RevertInput(BaseModel):
     """Input for reverting a folder to a previous history revision"""
     id: ID = Field(description='The ID of the folder to revert')
     history_id: ID = Field(validation_alias=AliasChoices('history_id', 'historyId'), serialization_alias='historyId', description='The ID of the provenance history entry to revert the folder to')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', history_id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RigStateInput(BaseModel):
@@ -6274,6 +7721,10 @@ class RigStateInput(BaseModel):
     devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
     instrument_graph: DeviceGraphInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
+
+    @_signature_only
+    def __init__(self, *, instrument: 'str | None'=None, components: 'Iterable[DeviceComponentStateInput] | None'=None, mode: 'ClampMode | None'=None, holding_potential: 'ElectricPotentialCoercible | None'=None, holding_current: 'ElectricCurrentCoercible | None'=None, series_resistance: 'ElectricalResistanceCoercible | None'=None, membrane_capacitance: 'CapacitanceCoercible | None'=None, temperature: 'TemperatureCoercible | None'=None, devices: 'Iterable[DeviceStateInput] | None'=None, instrument_graph: 'DeviceGraphInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RoleInput(BaseModel):
@@ -6288,6 +7739,10 @@ class RoleInput(BaseModel):
     max: int | None = None
     parameters: tuple[ParameterInput, ...] | None = None
     made_from: tuple[str, ...] | None = Field(validation_alias=AliasChoices('made_from', 'madeFrom'), serialization_alias='madeFrom', default=None)
+
+    @_signature_only
+    def __init__(self, *, key: 'str', direction: 'RoleDirection | None'=None, kinds: 'Iterable[IDCoercible] | None'=None, categories: 'Iterable[KindCategory] | None'=None, tags: 'Iterable[str] | None'=None, min: 'int | None'=None, max: 'int | None'=None, parameters: 'Iterable[ParameterInput] | None'=None, made_from: 'Iterable[str] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RootFilter(BaseModel):
@@ -6303,11 +7758,19 @@ class RootFilter(BaseModel):
     derived: tuple[LineageStepInput, ...] | None = Field(default=None, description='Only roots something was made from along these steps, in order: what `derivedLineage` would find from the root, walked 8 hops deep. Each root is walked until its first match, so a selective path over many roots costs a walk per root')
     spec: tuple[ArrayDatasetSpec, ...] | None = Field(default=None, description='Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out')
     axes: tuple[AxisConstraintInput, ...] | None = Field(default=None, description='Only array data whose axes match every one of these, as `ArrayDatasetFilter.axes` reads them: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}]. A file is judged by the series converted out of it, as for `spec`; kinds that are not array data drop out')
+
+    @_signature_only
+    def __init__(self, *, owner: 'IDCoercible | None'=None, collaboration: 'IDCoercible | None'=None, created_after: 'datetime | None'=None, created_before: 'datetime | None'=None, acquired_after: 'datetime | None'=None, acquired_before: 'datetime | None'=None, search: 'str | None'=None, app: 'str | None'=None, derived: 'Iterable[LineageStepInput] | None'=None, spec: 'Iterable[ArrayDatasetSpec] | None'=None, axes: 'Iterable[AxisConstraintInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RotationConfigInput(BaseModel):
     """What POLARIZER was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     angle: Angle | None = Field(default=None, description="Rotation of a polarizer or waveplate, or of a modulator's stripes")
+
+    @_signature_only
+    def __init__(self, *, angle: 'AngleCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RuleConditionInput(BaseModel):
@@ -6321,6 +7784,10 @@ class SampleConfigInput(BaseModel):
     temperature: Temperature | None = Field(default=None, description="Around the sample, e.g. '37 degC'")
     humidity: float | None = Field(default=None, description='Relative humidity, 0-1')
     co2: float | None = Field(default=None, description='CO2 fraction, 0-1')
+
+    @_signature_only
+    def __init__(self, *, temperature: 'TemperatureCoercible | None'=None, humidity: 'float | None'=None, co2: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScalarDatasetFilter(BaseModel):
@@ -6349,6 +7816,10 @@ class ScalarDatasetFilter(BaseModel):
     origin: Origin | None = Field(default=None, description='Only scalars a person judged (JUDGED: `judgedFrom`) or not (COMPUTED)')
     derived_from: 'ScalarSourceInput | None' = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None, description='The scalars computed from this node, one hop: their edge lands in one of its spaces, or names the shape')
     measured_from: MeasuredFromInput | None = Field(validation_alias=AliasChoices('measured_from', 'measuredFrom'), serialization_alias='measuredFrom', default=None, description='The scalars measured from this data (its MEASURED derivation edges), and by default from what was made from it')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, key: 'StrFilterLookup | None'=None, code: 'StrFilterLookup | None'=None, and_: 'ScalarDatasetFilter | None'=None, or_: 'ScalarDatasetFilter | None'=None, not_: 'ScalarDatasetFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, current: 'bool | None'=None, origin: 'Origin | None'=None, derived_from: 'ScalarSourceInput | None'=None, measured_from: 'MeasuredFromInput | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScalarInput(BaseModel):
@@ -6361,12 +7832,20 @@ class ScalarInput(BaseModel):
     supersedes: ID | None = None
     derived_from: tuple[DerivedFromInput, ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
     judged_from: tuple[DerivedFromInput, ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
+
+    @_signature_only
+    def __init__(self, *, key: 'str', magnitude: 'float | None'=None, unit: 'str | None'=None, code: 'str | None'=None, name: 'str | None'=None, supersedes: 'IDCoercible | None'=None, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScalarSourceInput(BaseModel):
     """A lineage node: what a scalar was derived from"""
     kind: str = Field(description='Its lineage kind: dataset, tabledataset, sparsedataset, meshcollection, networkcollection, annotationcollection, fixture or annotation')
     id: ID = Field(description='Its ID')
+
+    @_signature_only
+    def __init__(self, *, kind: 'str', id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScaleInput(BaseModel):
@@ -6376,6 +7855,10 @@ class ScaleInput(BaseModel):
     scale_method: ScaleMethod | None = Field(validation_alias=AliasChoices('scale_method', 'scaleMethod'), serialization_alias='scaleMethod', default=None)
     scale: tuple[float, ...] | None = Field(default=None, description="This level's absolute scale per axis, in array order: level voxel i sits at scale * i + translation in level-0 voxels. Stated with `translation` or not at all. Checked against the shapes -- the level must hold floor or ceil of level 0's extent over the scale -- and needed whenever the shapes alone mislead: trimmed halvings (36 -> 18 -> 9 -> 4 is 8, not 36/4) and strides. Omitted, the level is read as a resize: scale shape_0 / shape_level, translation (scale - 1) / 2. A categorical axis takes 1")
     translation: tuple[float, ...] | None = Field(default=None, description="This level's offset per axis, in level-0 voxels and array order: where its voxel 0's centre sits. 0 for a stride (`[::2]` keeps voxel 0); (scale - 1) / 2 for a block reduction (a mean or max of 2 voxels is centred at 0.5). Stated with `scale` or not at all. A categorical axis takes 0")
+
+    @_signature_only
+    def __init__(self, *, level: 'int', array: 'ArrayCoercible', scale_method: 'ScaleMethod | None'=None, scale: 'Iterable[float] | None'=None, translation: 'Iterable[float] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScanStateInput(BaseModel):
@@ -6384,6 +7867,10 @@ class ScanStateInput(BaseModel):
     zoom: float | None = None
     averaging: int | None = None
     bidirectional: bool | None = None
+
+    @_signature_only
+    def __init__(self, *, dwell_time: 'DurationCoercible | None'=None, zoom: 'float | None'=None, averaging: 'int | None'=None, bidirectional: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScannerConfigInput(BaseModel):
@@ -6392,6 +7879,10 @@ class ScannerConfigInput(BaseModel):
     dwell_time: Duration | None = Field(validation_alias=AliasChoices('dwell_time', 'dwellTime'), serialization_alias='dwellTime', default=None, description='Pixel dwell time')
     averaging: int | None = Field(default=None, description='Averages per line or frame')
     bidirectional: bool | None = Field(default=None, description='Scanned both ways')
+
+    @_signature_only
+    def __init__(self, *, zoom: 'float | None'=None, dwell_time: 'DurationCoercible | None'=None, averaging: 'int | None'=None, bidirectional: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScenePolicyInput(BaseModel):
@@ -6432,6 +7923,10 @@ class SceneSnapshotFilter(BaseModel):
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     scene: ID | None = Field(default=None, description='Filter by the scene this snapshot is a picture of')
     scenes: tuple[ID, ...] | None = Field(default=None, description='Filter by a list of scenes (fetch the tiles for a set of scenes in one query, the way a picker does)')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, pinned: 'bool | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, and_: 'SceneSnapshotFilter | None'=None, or_: 'SceneSnapshotFilter | None'=None, not_: 'SceneSnapshotFilter | None'=None, distinct: 'bool | None'=None, scene: 'IDCoercible | None'=None, scenes: 'Iterable[IDCoercible] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SceneSnapshotInput(BaseModel):
@@ -6439,6 +7934,10 @@ class SceneSnapshotInput(BaseModel):
     file: ImageFileLike = Field(description='The uploaded media file store containing the rendered image')
     scene: ID = Field(description='The ID of the scene this is a picture of')
     name: str | None = Field(default=None, description='The name of the snapshot')
+
+    @_signature_only
+    def __init__(self, *, file: 'ImageFileCoercible', scene: 'IDCoercible', name: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScheduleStepInput(BaseModel):
@@ -6454,6 +7953,10 @@ class ScheduleStepInput(BaseModel):
     setup: ID | None = None
     parameters: Any | None = None
     participants: tuple['ScheduleStepParticipantInput', ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, key: 'str', category: 'EventCategory | None'=None, protocol: 'IDCoercible | None'=None, name: 'str | None'=None, after: 'str | None'=None, offset_days: 'float | None'=None, setup: 'IDCoercible | None'=None, parameters: 'Any | None'=None, participants: 'Iterable[ScheduleStepParticipantInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScheduleStepParticipantInput(BaseModel):
@@ -6464,6 +7967,10 @@ class ScheduleStepParticipantInput(BaseModel):
     kind: ID | None = None
     count: Annotated[int | None, GraphQLDefault('1')] = None
     'Default: 1'
+
+    @_signature_only
+    def __init__(self, *, role: 'str', subject: 'bool | None'=None, kind: 'IDCoercible | None'=None, count: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SegmentationInput(BaseModel):
@@ -6488,6 +7995,10 @@ class SetDefaultDisplayInput(BaseModel):
     white_balance: tuple[float, ...] | None = Field(validation_alias=AliasChoices('white_balance', 'whiteBalance'), serialization_alias='whiteBalance', default=None)
     lens: ID | None = Field(default=None, description='The single-channel array lens whose channel to set it for')
     layer: ID | None = Field(default=None, description="An intensity layer whose look to make the default of its lens' channel")
+
+    @_signature_only
+    def __init__(self, *, colormap: 'ColorMap | None'=None, color: 'Iterable[int] | None'=None, clim_min: 'float | None'=None, clim_max: 'float | None'=None, gamma: 'float | None'=None, rgb: 'Iterable[int] | None'=None, white_balance: 'Iterable[float] | None'=None, lens: 'IDCoercible | None'=None, layer: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetKindContainsInput(BaseModel):
@@ -6496,6 +8007,10 @@ class SetKindContainsInput(BaseModel):
     contains: tuple[ID, ...] = Field(description='Structure kinds; walked through them, so a Hippocampus listed here brings what it holds')
     mode: Annotated[RuleMode | None, GraphQLDefault('SUGGESTION')] = Field(default=None, description='SUGGESTION: their features are offered first. RULE: nothing else may be part of its things')
     'SUGGESTION: their features are offered first. RULE: nothing else may be part of its things\nDefault: SUGGESTION'
+
+    @_signature_only
+    def __init__(self, *, kind: 'IDCoercible', contains: 'Iterable[IDCoercible]', mode: 'RuleMode | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetKindFeaturesInput(BaseModel):
@@ -6503,18 +8018,30 @@ class SetKindFeaturesInput(BaseModel):
     kind: ID
     features: tuple[KindFeatureInput, ...]
     measures: tuple[ReadoutMeasureInput, ...] | None = Field(default=None, description="Its default measures, replacing the list: what a project's readout of it starts from. Left out, they stay (and must still read declared features)")
+
+    @_signature_only
+    def __init__(self, *, kind: 'IDCoercible', features: 'Iterable[KindFeatureInput]', measures: 'Iterable[ReadoutMeasureInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetLensDefaultSceneInput(BaseModel):
     """Nominate the scene to open for a lens, and take its thumbnail from"""
     lens: ID = Field(description='The lens to nominate a scene for')
     scene: ID | None = Field(default=None, description='The scene to nominate, or null to clear the nomination')
+
+    @_signature_only
+    def __init__(self, *, lens: 'IDCoercible', scene: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetPartOfInput(BaseModel):
     """Say what a thing that is part of nothing is in: a structure marked before anyone said which sample it lies in"""
     entity: ID
     part_of: ID = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', description='The one thing it is part of from now on')
+
+    @_signature_only
+    def __init__(self, *, entity: 'IDCoercible', part_of: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetPlannedEventStatusInput(BaseModel):
@@ -6522,12 +8049,20 @@ class SetPlannedEventStatusInput(BaseModel):
     id: ID
     status: PlanStatus
     reason: str | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', status: 'PlanStatus', reason: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetPositionLabelInput(BaseModel):
     """Input for naming the positions a lens pins -- the way a lens is named"""
     lens: ID = Field(description='The lens whose pinned positions to name')
     label: str | None = Field(default=None, description='What to call them, or null (or blank) to remove the name')
+
+    @_signature_only
+    def __init__(self, *, lens: 'IDCoercible', label: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetProjectReadoutInput(BaseModel):
@@ -6538,12 +8073,20 @@ class SetProjectReadoutInput(BaseModel):
     path: ReadoutPathInput | None = Field(default=None, description="Its rows as a path down each member's measured data, to the table its TABLE columns read")
     computed_only: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('computed_only', 'computedOnly'), serialization_alias='computedOnly', default=None, description='Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were')
     'Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were\nDefault: False'
+
+    @_signature_only
+    def __init__(self, *, project: 'IDCoercible', slot: 'str | None'=None, measures: 'Iterable[ReadoutMeasureInput]', path: 'ReadoutPathInput | None'=None, computed_only: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetReferenceInput(BaseModel):
     """Give an entity its code, once: a study code from the clinic's key list (`epigliom:EPI-017`), never a patient number"""
     entity: ID
     reference: str = Field(description="A URI (`epigliom:EPI-017`) is global per organization, a plain key your app's")
+
+    @_signature_only
+    def __init__(self, *, entity: 'IDCoercible', reference: 'str') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SettingInput(BaseModel):
@@ -6553,6 +8096,10 @@ class SettingInput(BaseModel):
     number: float | None = None
     text: str | None = None
     flag: bool | None = None
+
+    @_signature_only
+    def __init__(self, *, name: 'str', quantity: 'GenericQuantityCoercible | None'=None, number: 'float | None'=None, text: 'str | None'=None, flag: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetupFilter(BaseModel):
@@ -6563,18 +8110,30 @@ class SetupFilter(BaseModel):
     not_: 'SetupFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
+
+    @_signature_only
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, and_: 'SetupFilter | None'=None, or_: 'SetupFilter | None'=None, not_: 'SetupFilter | None'=None, distinct: 'bool | None'=None, search: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SetupNeedInput(BaseModel):
     """The setup a protocol runs on: any one of `setups`, or of a setup of one of `categories`; both empty, any setup"""
     setups: tuple[ID, ...] | None = None
     categories: tuple[str, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, setups: 'Iterable[IDCoercible] | None'=None, categories: 'Iterable[str] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ShapeLabelInput(BaseModel):
     """One shape and the label value it became"""
     annotation: ID = Field(description='The shape, of the collection the entry names')
     label: int = Field(description='The value its voxels carry in the derived data; positive, 0 being background')
+
+    @_signature_only
+    def __init__(self, *, annotation: 'IDCoercible', label: 'int') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ShareWorkflowInput(BaseModel):
@@ -6584,6 +8143,10 @@ class ShareWorkflowInput(BaseModel):
     dry_run: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('dry_run', 'dryRun'), serialization_alias='dryRun', default=None, description='Only say what would be put in, and what left out')
     'Only say what would be put in, and what left out\nDefault: False'
     name: str | None = Field(default=None, description="The collaboration's name, kept here when this puts the first things in")
+
+    @_signature_only
+    def __init__(self, *, collaboration: 'IDCoercible', root_task: 'IDCoercible', dry_run: 'bool | None'=None, name: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SliceInput(BaseModel):
@@ -6602,6 +8165,10 @@ class SourceConfigInput(BaseModel):
     repetition_rate: Frequency | None = Field(validation_alias=AliasChoices('repetition_rate', 'repetitionRate'), serialization_alias='repetitionRate', default=None, description='Pulse repetition rate')
     pulse_width: Duration | None = Field(validation_alias=AliasChoices('pulse_width', 'pulseWidth'), serialization_alias='pulseWidth', default=None, description="How long each pulse is, e.g. '100 ps'")
     pulse_delay: Duration | None = Field(validation_alias=AliasChoices('pulse_delay', 'pulseDelay'), serialization_alias='pulseDelay', default=None, description="When it fires, on the clock a detector's gate counts from")
+
+    @_signature_only
+    def __init__(self, *, wavelength: 'LengthCoercible | None'=None, power: 'PowerCoercible | None'=None, intensity: 'float | None'=None, repetition_rate: 'FrequencyCoercible | None'=None, pulse_width: 'DurationCoercible | None'=None, pulse_delay: 'DurationCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SourceFileInput(BaseModel):
@@ -6609,6 +8176,10 @@ class SourceFileInput(BaseModel):
     file: ID
     series_identifier: str | None = Field(validation_alias=AliasChoices('series_identifier', 'seriesIdentifier'), serialization_alias='seriesIdentifier', default=None)
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
+
+    @_signature_only
+    def __init__(self, *, file: 'IDCoercible', series_identifier: 'str | None'=None, value_relation: 'ValueRelation | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SourceNominalInput(BaseModel):
@@ -6617,6 +8188,10 @@ class SourceNominalInput(BaseModel):
     bandwidth: Length | None = Field(default=None, description='How broad a source is: the full width at half maximum')
     tunable: 'SpectrumInput | None' = Field(default=None, description='The range a source can be tuned over')
     lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None, description="e.g. 'halogen', 'led'")
+
+    @_signature_only
+    def __init__(self, *, wavelength: 'LengthCoercible | None'=None, bandwidth: 'LengthCoercible | None'=None, tunable: 'SpectrumInput | LengthRange | None'=None, lamp_type: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SparseAxisInput(SparseAxisInputTrait, BaseModel):
@@ -6625,12 +8200,20 @@ class SparseAxisInput(SparseAxisInputTrait, BaseModel):
     identified_by: tuple[IdentificationInput, ...] = Field(validation_alias=AliasChoices('identified_by', 'identifiedBy'), serialization_alias='identifiedBy')
     long_name: str | None = Field(validation_alias=AliasChoices('long_name', 'longName'), serialization_alias='longName', default=None)
     description: str | None = None
+
+    @_signature_only
+    def __init__(self, *, name: 'str', identified_by: 'Iterable[IdentificationInput]', long_name: 'str | None'=None, description: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SpectrumInput(BaseModel):
+class SpectrumInput(RangeInputTrait, BaseModel):
     """Spectral window for wavelength-dependent components."""
     min: Length
     max: Length
+
+    @_signature_only
+    def __init__(self, *, min: 'LengthCoercible', max: 'LengthCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SplitterNominalInput(BaseModel):
@@ -6648,12 +8231,20 @@ class StageStateInput(BaseModel):
     x: Length | None = None
     y: Length | None = None
     z: Length | None = None
+
+    @_signature_only
+    def __init__(self, *, x: 'LengthCoercible | None'=None, y: 'LengthCoercible | None'=None, z: 'LengthCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class StainsInput(BaseModel):
     """How it absorbs, at least one of: a transmitted-light channel shows it"""
     absorbance: Length | None = Field(default=None, description="Its absorbance peak, e.g. '540 nm'")
     vector: tuple[float, ...] | None = Field(default=None, description='Its reference RGB optical density for colour deconvolution, e.g. hematoxylin [0.65, 0.70, 0.29]; stored unit length')
+
+    @_signature_only
+    def __init__(self, *, absorbance: 'LengthCoercible | None'=None, vector: 'Iterable[float] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 StatedValueInput = Annotated[StatedPinholeInput | StatedPixelSizeInput, Field(discriminator='kind')]
 
@@ -6670,6 +8261,10 @@ class StoredInInput(BaseModel):
     'Through its racks and boxes: everything in Freezer −80 #2\nDefault: False'
     inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description='Where it is, is where the nearest of it and what it is part of that is placed is: a cell is where its slide is')
     'Where it is, is where the nearest of it and what it is part of that is placed is: a cell is where its slide is\nDefault: True'
+
+    @_signature_only
+    def __init__(self, *, storage: 'IDCoercible', deep: 'bool | None'=None, inherited: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class StrFilterLookup(BaseModel):
@@ -6691,6 +8286,10 @@ class StrFilterLookup(BaseModel):
     is_null: bool | None = Field(validation_alias=AliasChoices('is_null', 'isNull'), serialization_alias='isNull', default=None)
     regex: str | None = None
     i_regex: str | None = Field(validation_alias=AliasChoices('i_regex', 'iRegex'), serialization_alias='iRegex', default=None)
+
+    @_signature_only
+    def __init__(self, *, exact: 'str | None'=None, i_exact: 'str | None'=None, contains: 'str | None'=None, i_contains: 'str | None'=None, in_list: 'Iterable[str] | None'=None, gt: 'str | None'=None, gte: 'str | None'=None, lt: 'str | None'=None, lte: 'str | None'=None, starts_with: 'str | None'=None, i_starts_with: 'str | None'=None, ends_with: 'str | None'=None, i_ends_with: 'str | None'=None, range: 'Iterable[str] | None'=None, is_null: 'bool | None'=None, regex: 'str | None'=None, i_regex: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class TableDatasetFilter(BaseModel):
@@ -6725,6 +8324,10 @@ class TableDatasetFilter(BaseModel):
     spec: tuple[TableDatasetSpec, ...] | None = Field(default=None, description='Filter to tables satisfying every one of these specs, e.g. [POINTS_3D, TRACKED] for 3D tracks, or [SERIES] for a value against a single measured coordinate, which a chart draws without an axis to choose. Materialized at creation from the declared columns: one placement member (by how many SPACE coordinate columns the table has) plus a modifier per declared fact. Declared, not measured -- TIMED says a TIME coordinate column exists. Two placement members together match nothing. `hasColumnRole` is the raw form')
     has_column_role: ColumnRole | None = Field(validation_alias=AliasChoices('has_column_role', 'hasColumnRole'), serialization_alias='hasColumnRole', default=None, description='Filter to tables that declare a column of this role, e.g. TRACK_ID')
     placeable_in: ID | None = Field(validation_alias=AliasChoices('placeable_in', 'placeableIn'), serialization_alias='placeableIn', default=None, description='Filter to table datasets placeable into this coordinate system: those whose own coordinate system reaches it across steps that compose into one affine map, walking the transformation edges. Takes a *space*, not a scene -- pass `scene.worldCoordinateSystem.id` to ask it of a scene')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, description: 'StrFilterLookup | None'=None, and_: 'TableDatasetFilter | None'=None, or_: 'TableDatasetFilter | None'=None, not_: 'TableDatasetFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, measured_from: 'MeasuredFromInput | None'=None, folder: 'IDCoercible | None'=None, folders: 'Iterable[IDCoercible] | None'=None, has_source_file: 'bool | None'=None, dataset: 'IDCoercible | None'=None, keyed_by: 'IDCoercible | None'=None, spec: 'Iterable[TableDatasetSpec] | None'=None, has_column_role: 'ColumnRole | None'=None, placeable_in: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ThingSlotInput(BaseModel):
@@ -6749,6 +8352,10 @@ class TransferFunctionInput(RGBAColorInputTrait, BaseModel):
     invert: bool | None = None
     stops: tuple[LookupStopInput, ...] | None = None
     color_stops: tuple[ColorStopInput, ...] | None = Field(validation_alias=AliasChoices('color_stops', 'colorStops'), serialization_alias='colorStops', default=None)
+
+    @_signature_only
+    def __init__(self, *, clim_min: 'float | None'=None, clim_max: 'float | None'=None, colormap: 'ColorMap | None'=None, color: 'Iterable[int] | None'=None, gamma: 'float | None'=None, opacity: 'float | None'=None, invert: 'bool | None'=None, stops: 'Iterable[LookupStopInput] | None'=None, color_stops: 'Iterable[ColorStopInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 TransformInput = Annotated[AffineTransformInput | ByDimensionTransformInput | IdentityTransformInput | MapAxisTransformInput | RotationTransformInput | ScaleTransformInput | TranslationTransformInput | UnmappableTransformInput, Field(discriminator='kind')]
 
@@ -6773,6 +8380,10 @@ class TransformationFilter(BaseModel):
     origin: Origin | None = Field(default=None, description='Only derivation edges a function (COMPUTED) or a person (JUDGED) made')
     input: ID | None = Field(default=None, description='Filter by the coordinate system this transformation maps from')
     output: ID | None = Field(default=None, description='Filter by the coordinate system this transformation maps to')
+
+    @_signature_only
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, kind: 'TransformKindChoices | None'=None, and_: 'TransformationFilter | None'=None, or_: 'TransformationFilter | None'=None, not_: 'TransformationFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, validity: 'PlacementValidity | None'=None, frame_relation: 'FrameRelation | None'=None, origin: 'Origin | None'=None, input: 'IDCoercible | None'=None, output: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class TrustHubInput(BaseModel):
@@ -6785,16 +8396,28 @@ class TrustHubInput(BaseModel):
 class UnarchiveProjectInput(BaseModel):
     """Unarchive a project: writable and listed again"""
     id: ID
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UnbindSetupFrameInput(BaseModel):
     """Make a space no longer a setup's frame"""
     frame: ID
+
+    @_signature_only
+    def __init__(self, *, frame: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UnbindSpecimenFrameInput(BaseModel):
     """Unbind a frame from its specimen; a main one passes to its earliest other"""
     frame: ID
+
+    @_signature_only
+    def __init__(self, *, frame: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UnderwentInput(BaseModel):
@@ -6806,6 +8429,10 @@ class UnderwentInput(BaseModel):
     applied: EntityFilter | None = Field(default=None, description='Only events that took in (an IN role) an entity matching this: a lot of a kind carrying Alexa 488')
     inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description='Count what an entity is part of: a cell was injected because its mouse was')
     'Count what an entity is part of: a cell was injected because its mouse was\nDefault: True'
+
+    @_signature_only
+    def __init__(self, *, protocol: 'IDCoercible | None'=None, role: 'str | None'=None, after: 'datetime | None'=None, before: 'datetime | None'=None, applied: 'EntityFilter | None'=None, inherited: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateAnimationInput(BaseModel):
@@ -6814,6 +8441,10 @@ class UpdateAnimationInput(BaseModel):
     name: str | None = Field(default=None, description='The name of the tour')
     description: str | None = Field(default=None, description='What the tour shows')
     waypoints: tuple[AnimationWaypointInput, ...] | None = Field(default=None, description="The poses, in tour order. Replaces the tour's stops entirely")
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, description: 'str | None'=None, waypoints: 'Iterable[AnimationWaypointInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateAnnotationInput(BaseModel):
@@ -6830,6 +8461,10 @@ class UpdateAnnotationInput(BaseModel):
     filled: bool | None = None
     judged_on: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('judged_on', 'judgedOn'), serialization_alias='judgedOn', default=None)
     judged_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
+
+    @_signature_only
+    def __init__(self, *, kind: 'AnnotationKind | None'=None, vectors: 'Iterable[ThreeDVector] | None'=None, stroke_color: 'Iterable[int] | None'=None, fill_color: 'Iterable[int] | None'=None, id: 'IDCoercible', name: 'str | None'=None, description: 'str | None'=None, coordinates: 'Iterable[CoordinateInput] | None'=None, stroke_width: 'float | None'=None, filled: 'bool | None'=None, judged_on: 'Iterable[IDCoercible] | None'=None, judged_from: 'Iterable[AnnotationSourceInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateAnnotationLayerInput(BaseModel):
@@ -6841,6 +8476,10 @@ class UpdateAnnotationLayerInput(BaseModel):
     opacity: float | None = Field(default=None, description='Layer alpha, from 0 (transparent) to 1 (opaque)')
     visible: bool | None = Field(default=None, description='Whether the layer participates in compositing')
     order: int | None = Field(default=None, description='Explicit z-index for back-to-front compositing')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', color_bys: 'Iterable[LabelColorByInput] | None'=None, active_color_by: 'int | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateAtlasInput(BaseModel):
@@ -6852,6 +8491,10 @@ class UpdateAtlasInput(BaseModel):
     description: str | None = None
     source: str | None = None
     species: ID | None = Field(default=None, description='The kind of specimen it maps; null clears it')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, key: 'str | None'=None, version: 'str | None'=None, description: 'str | None'=None, source: 'str | None'=None, species: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateChartInput(BaseModel):
@@ -6860,6 +8503,10 @@ class UpdateChartInput(BaseModel):
     name: str | None = None
     description: str | None = None
     layout: ChartLayout | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, description: 'str | None'=None, layout: 'ChartLayout | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateChartLayerInput(BaseModel):
@@ -6877,12 +8524,20 @@ class UpdateChartLayerInput(BaseModel):
     value_max: float | None = Field(validation_alias=AliasChoices('value_max', 'valueMax'), serialization_alias='valueMax', default=None)
     autoscale: bool | None = None
     id: ID
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, color: 'Iterable[float] | None'=None, mark: 'ChartMark | None'=None, line_width: 'float | None'=None, marker_size: 'float | None'=None, marker_shape: 'ChartMarkerShape | None'=None, value_min: 'float | None'=None, value_max: 'float | None'=None, autoscale: 'bool | None'=None, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateCommentInput(BaseModel):
     """A new body for one's own comment"""
     id: ID
     descendants: Descendants
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', descendants: 'DescendantsCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateCoordinateSystemInput(BaseModel):
@@ -6891,6 +8546,10 @@ class UpdateCoordinateSystemInput(BaseModel):
     name: str | None = None
     epoch: datetime | None = None
     reference: str | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, epoch: 'datetime | None'=None, reference: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateDistributionChartLayerInput(BaseModel):
@@ -6911,6 +8570,10 @@ class UpdateDistributionChartLayerInput(BaseModel):
     'Default: False'
     clear_bins: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('clear_bins', 'clearBins'), serialization_alias='clearBins', default=None)
     'Default: False'
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, color: 'Iterable[float] | None'=None, mark: 'ChartMark | None'=None, line_width: 'float | None'=None, id: 'IDCoercible', lens: 'IDCoercible | None'=None, value_column: 'str | None'=None, group_column: 'str | None'=None, bins: 'int | None'=None, clear_group_column: 'bool | None'=None, clear_bins: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateEntityInput(BaseModel):
@@ -6919,6 +8582,10 @@ class UpdateEntityInput(BaseModel):
     name: str | None = None
     frame: ID | None = None
     attributes: Any | None = Field(default=None, description='Values to set, merged into what it has; a null removes one')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, frame: 'IDCoercible | None'=None, attributes: 'Any | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateEntityKindInput(BaseModel):
@@ -6933,6 +8600,10 @@ class UpdateEntityKindInput(BaseModel):
     attributes: tuple[ParameterInput, ...] | None = Field(default=None, description="What its entities record; replaces the list. A column left out is archived, its values kept; one declared again is restored. A held value keeps its key's type, unit and choice")
     tags: tuple[str, ...] | None = Field(default=None, description='Words it is filed under (`antibody`, `virus`); replaces the list')
     symbol: str | None = Field(default=None, description='What it is drawn as: a LOGO blok in BSX (`<Blok kind="agent" context="logo">`); null clears')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', label: 'str | None'=None, description: 'str | None'=None, category: 'KindCategory | None'=None, behaviours: 'Iterable[BehaviourInput] | None'=None, smiles: 'str | None'=None, identifiers: 'Iterable[KindIdentifierInput] | None'=None, attributes: 'Iterable[ParameterInput] | None'=None, tags: 'Iterable[str] | None'=None, symbol: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateEventInput(BaseModel):
@@ -6948,6 +8619,10 @@ class UpdateEventInput(BaseModel):
     note: str | None = None
     setup: ID | None = Field(default=None, description="The machine it happened on; null, none. A measurement's must be its data's")
     plan: ID | None = Field(default=None, description='The plan it did, linked afterwards: an uploaded measurement that was planned')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', revision: 'int | None'=None, start: 'datetime | None'=None, end: 'datetime | None'=None, name: 'str | None'=None, protocol: 'IDCoercible | None'=None, parameters: 'Any | None'=None, participants: 'Iterable[ParticipantInput] | None'=None, note: 'str | None'=None, setup: 'IDCoercible | None'=None, plan: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateFixtureLayerInput(BaseModel):
@@ -6959,6 +8634,10 @@ class UpdateFixtureLayerInput(BaseModel):
     opacity: float | None = Field(default=None, description='Layer alpha, from 0 (transparent) to 1 (opaque)')
     visible: bool | None = Field(default=None, description='Whether the layer participates in compositing')
     order: int | None = Field(default=None, description='Explicit z-index for back-to-front compositing')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', material_color: 'Iterable[int] | None'=None, wireframe: 'bool | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateGridInput(BaseModel):
@@ -6966,6 +8645,10 @@ class UpdateGridInput(BaseModel):
     id: ID
     name: str | None = None
     description: str | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, description: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateGridLayerInput(BaseModel):
@@ -6978,12 +8661,20 @@ class UpdateGridLayerInput(BaseModel):
     min: float | None = None
     max: float | None = None
     id: ID
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, colormap: 'ColorMap | None'=None, min: 'float | None'=None, max: 'float | None'=None, id: 'IDCoercible') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateInstrumentInput(BaseModel):
     """Input for naming an instrument. The name is a label: the instrument's ref and optics stay"""
     id: ID
     name: str | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateLabelLayerInput(BaseModel):
@@ -6993,6 +8684,10 @@ class UpdateLabelLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', render: 'LabelRenderInput | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateMeshLayerInput(BaseModel):
@@ -7010,6 +8705,10 @@ class UpdateMeshLayerInput(BaseModel):
     opacity: float | None = Field(default=None, description='Layer alpha for alpha-over compositing, from 0 (transparent) to 1 (opaque)')
     visible: bool | None = Field(default=None, description='Whether the layer participates in compositing')
     order: int | None = Field(default=None, description='Explicit z-index for back-to-front compositing')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', material_color: 'Iterable[int] | None'=None, wireframe: 'bool | None'=None, shading: 'MeshShading | None'=None, max_level: 'int | None'=None, color_bys: 'Iterable[MeshColorByInput] | None'=None, active_color_by: 'int | None'=None, filter_bys: 'Iterable[MeshFilterByInput] | None'=None, active_filter_bys: 'Iterable[int] | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateNetworkLayerInput(BaseModel):
@@ -7030,6 +8729,10 @@ class UpdateNetworkLayerInput(BaseModel):
     opacity: float | None = Field(default=None, description='Layer alpha, from 0 to 1')
     visible: bool | None = Field(default=None, description='Whether the layer participates in compositing')
     order: int | None = Field(default=None, description='Explicit z-index for back-to-front compositing')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', material_color: 'Iterable[int] | None'=None, line_width: 'float | None'=None, node_size_column: 'str | None'=None, edge_width_column: 'str | None'=None, directed: 'bool | None'=None, show_nodes: 'bool | None'=None, max_level: 'int | None'=None, color_bys: 'Iterable[NetworkColorByInput] | None'=None, active_color_by: 'int | None'=None, filter_bys: 'Iterable[NetworkFilterByInput] | None'=None, active_filter_bys: 'Iterable[int] | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdatePlannedEventInput(BaseModel):
@@ -7045,6 +8748,10 @@ class UpdatePlannedEventInput(BaseModel):
     offset_days: float | None = Field(validation_alias=AliasChoices('offset_days', 'offsetDays'), serialization_alias='offsetDays', default=None)
     participants: tuple[PlannedParticipantInput, ...] | None = None
     after_plan: ID | None = Field(validation_alias=AliasChoices('after_plan', 'afterPlan'), serialization_alias='afterPlan', default=None, description='Follow another plan from now on; null, follow nothing')
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, start: 'datetime | None'=None, end: 'datetime | None'=None, parameters: 'Any | None'=None, setup: 'IDCoercible | None'=None, assignee: 'IDCoercible | None'=None, note: 'str | None'=None, offset_days: 'float | None'=None, participants: 'Iterable[PlannedParticipantInput] | None'=None, after_plan: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdatePointLayerInput(BaseModel):
@@ -7060,6 +8767,10 @@ class UpdatePointLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', color_bys: 'Iterable[LabelColorByInput] | None'=None, active_color_by: 'int | None'=None, filter_bys: 'Iterable[LabelFilterByInput] | None'=None, active_filter_bys: 'Iterable[int] | None'=None, size_column: 'str | None'=None, point_size: 'float | None'=None, colormap: 'ColorMap | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdatePointsChartLayerInput(BaseModel):
@@ -7083,6 +8794,10 @@ class UpdatePointsChartLayerInput(BaseModel):
     z_column: str | None = Field(validation_alias=AliasChoices('z_column', 'zColumn'), serialization_alias='zColumn', default=None)
     clear_z_column: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('clear_z_column', 'clearZColumn'), serialization_alias='clearZColumn', default=None)
     'Default: False'
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, color: 'Iterable[float] | None'=None, mark: 'ChartMark | None'=None, line_width: 'float | None'=None, marker_size: 'float | None'=None, marker_shape: 'ChartMarkerShape | None'=None, value_min: 'float | None'=None, value_max: 'float | None'=None, autoscale: 'bool | None'=None, id: 'IDCoercible', lens: 'IDCoercible | None'=None, x_column: 'str | None'=None, y_column: 'str | None'=None, z_column: 'str | None'=None, clear_z_column: 'bool | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateProjectInput(BaseModel):
@@ -7090,6 +8805,10 @@ class UpdateProjectInput(BaseModel):
     id: ID
     name: str | None = None
     description: str | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, description: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateProtocolInput(BaseModel):
@@ -7108,6 +8827,10 @@ class UpdateProtocolInput(BaseModel):
     'Default: False'
     duration_minutes: float | None = Field(validation_alias=AliasChoices('duration_minutes', 'durationMinutes'), serialization_alias='durationMinutes', default=None)
     thing_slots: tuple[ThingSlotInput, ...] | None = Field(validation_alias=AliasChoices('thing_slots', 'thingSlots'), serialization_alias='thingSlots', default=None)
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, description: 'str | None'=None, document: 'DescendantsCoercible | None'=None, roles: 'Iterable[RoleInput] | None'=None, parameters: 'Iterable[ParameterInput] | None'=None, action: 'str | None'=None, change: 'str | None'=None, symbol: 'str | None'=None, setup_need: 'SetupNeedInput | None'=None, needs_no_setup: 'bool | None'=None, duration_minutes: 'float | None'=None, thing_slots: 'Iterable[ThingSlotInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateSceneInput(BaseModel):
@@ -7115,6 +8838,10 @@ class UpdateSceneInput(BaseModel):
     id: ID = Field(description='The ID of the scene to update')
     preferred_view: PreferredView | None = Field(validation_alias=AliasChoices('preferred_view', 'preferredView'), serialization_alias='preferredView', default=None)
     background_color: tuple[float, ...] | None = Field(validation_alias=AliasChoices('background_color', 'backgroundColor'), serialization_alias='backgroundColor', default=None)
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', preferred_view: 'PreferredView | None'=None, background_color: 'Iterable[float] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateScheduleTemplateInput(BaseModel):
@@ -7123,6 +8850,10 @@ class UpdateScheduleTemplateInput(BaseModel):
     name: str | None = None
     description: str | None = None
     steps: tuple[ScheduleStepInput, ...] | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, description: 'str | None'=None, steps: 'Iterable[ScheduleStepInput] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateSeriesChartLayerInput(BaseModel):
@@ -7142,6 +8873,10 @@ class UpdateSeriesChartLayerInput(BaseModel):
     id: ID
     lens: ID | None = None
     value_column: str | None = Field(validation_alias=AliasChoices('value_column', 'valueColumn'), serialization_alias='valueColumn', default=None)
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, color: 'Iterable[float] | None'=None, mark: 'ChartMark | None'=None, line_width: 'float | None'=None, marker_size: 'float | None'=None, marker_shape: 'ChartMarkerShape | None'=None, value_min: 'float | None'=None, value_max: 'float | None'=None, autoscale: 'bool | None'=None, id: 'IDCoercible', lens: 'IDCoercible | None'=None, value_column: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateSetupInput(BaseModel):
@@ -7151,6 +8886,10 @@ class UpdateSetupInput(BaseModel):
     category: str | None = None
     description: str | None = None
     thing: str | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, category: 'str | None'=None, description: 'str | None'=None, thing: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateSparseDatasetInput(BaseModel):
@@ -7158,6 +8897,10 @@ class UpdateSparseDatasetInput(BaseModel):
     id: ID
     name: str | None = None
     description: str | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, description: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateTableDatasetInput(BaseModel):
@@ -7165,6 +8908,10 @@ class UpdateTableDatasetInput(BaseModel):
     id: ID
     name: str | None = None
     description: str | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, description: 'str | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateTraceChartLayerInput(BaseModel):
@@ -7183,6 +8930,10 @@ class UpdateTraceChartLayerInput(BaseModel):
     autoscale: bool | None = None
     id: ID
     lens: ID | None = None
+
+    @_signature_only
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, color: 'Iterable[float] | None'=None, mark: 'ChartMark | None'=None, line_width: 'float | None'=None, marker_size: 'float | None'=None, marker_shape: 'ChartMarkerShape | None'=None, value_min: 'float | None'=None, value_max: 'float | None'=None, autoscale: 'bool | None'=None, id: 'IDCoercible', lens: 'IDCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateTrackLayerInput(BaseModel):
@@ -7196,6 +8947,10 @@ class UpdateTrackLayerInput(BaseModel):
     opacity: float | None = None
     visible: bool | None = None
     order: int | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', color_by_column: 'str | None'=None, line_width: 'float | None'=None, tail_window: 'int | None'=None, colormap: 'ColorMap | None'=None, blending: 'Blending | None'=None, opacity: 'float | None'=None, visible: 'bool | None'=None, order: 'int | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class UpdateTransformationInput(BaseModel):
@@ -7207,6 +8962,10 @@ class UpdateTransformationInput(BaseModel):
     translation: tuple[float, ...] | None = None
     affine: tuple[tuple[float, ...], ...] | None = None
     validity: PlacementValidity | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, part: 'int | None'=None, scale: 'Iterable[float] | None'=None, translation: 'Iterable[float] | None'=None, affine: 'Iterable[Iterable[float]] | None'=None, validity: 'PlacementValidity | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ValueHistogramInput(ValueHistogramInputTrait, BaseModel):
@@ -7217,6 +8976,10 @@ class ValueHistogramInput(ValueHistogramInputTrait, BaseModel):
     max: float | None = Field(default=None, description='The maximum pixel value of the histogram')
     p1: float | None = Field(default=None, description='The 1st percentile pixel value of the histogram')
     p99: float | None = Field(default=None, description='The 99th percentile pixel value of the histogram')
+
+    @_signature_only
+    def __init__(self, *, histogram: 'Iterable[float]', bins: 'Iterable[float]', min: 'float | None'=None, max: 'float | None'=None, p1: 'float | None'=None, p99: 'float | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class Vec3Input(BaseModel):

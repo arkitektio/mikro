@@ -62,8 +62,41 @@
                 "PersonalIdentifier": "str",
                 "BirthDate": "datetime.date"
             },
-            "coercible_scalars": {},
-            "coercible_inputs": {},
+            "coercible_scalars": {
+                "ArrayLike": "mikro.scalars.ArrayCoercible",
+                "ByteCount": "mikro.scalars.ByteCountCoercible",
+                "ImageFileLike": "mikro.scalars.ImageFileCoercible",
+                "FileLike": "mikro.scalars.ImageFileCoercible",
+                "KulisseLike": "mikro.scalars.KulisseCoercible",
+                "ParquetLike": "mikro.scalars.ParquetCoercible",
+                "FabriksLike": "mikro.scalars.FabriksCoercible",
+                "KonnektionLike": "mikro.scalars.KonnektionCoercible",
+                "SporadikLike": "mikro.scalars.SporadikCoercible",
+                "KursivLike": "kursiv.DescendantsCoercible",
+                "ID": "rath.scalars.IDCoercible",
+                "GenericQuantity": "kanne.scalars.GenericQuantityCoercible",
+                "Length": "kanne.scalars.LengthCoercible",
+                "Power": "kanne.scalars.PowerCoercible",
+                "Frequency": "kanne.scalars.FrequencyCoercible",
+                "Temperature": "kanne.scalars.TemperatureCoercible",
+                "Duration": "kanne.scalars.DurationCoercible",
+                "ElectricPotential": "kanne.scalars.ElectricPotentialCoercible",
+                "ElectricCurrent": "kanne.scalars.ElectricCurrentCoercible",
+                "ElectricCharge": "kanne.scalars.ElectricChargeCoercible",
+                "ElectricalResistance": "kanne.scalars.ElectricalResistanceCoercible",
+                "Capacitance": "kanne.scalars.CapacitanceCoercible",
+                "MagneticFluxDensity": "kanne.scalars.MagneticFluxDensityCoercible",
+                "Angle": "kanne.scalars.AngleCoercible"
+            },
+            "coercible_inputs": {
+                "AxisInput": "mikro.scalars.AxisName",
+                "SpectrumInput": "mikro.scalars.LengthRange",
+                "ReadoutRangeInput": "mikro.scalars.NumberRange",
+                "BoundingBoxInput": "mikro.scalars.Corners",
+                "LabelInput": "str",
+                "LightPathEdgeInput": "mikro.scalars.Beam",
+                "OptikitStateInput": "mikro.scalars.LightPathCoercible"
+            },
             "graphql_default_class": null,
             "deprecated_class": null,
             "document_field_metadata": true,
@@ -114,6 +147,33 @@
                 ],
                 "CoordinateAnchorInput": [
                     "mikro.traits.CoordinateAnchorInputTrait"
+                ],
+                "CreatePhasorHistogramInput": [
+                    "mikro.traits.AxisAnchorsInputTrait"
+                ],
+                "CreatePhasorCalibrationInput": [
+                    "mikro.traits.AxisAnchorsInputTrait"
+                ],
+                "SpectrumInput": [
+                    "mikro.traits.RangeInputTrait"
+                ],
+                "ReadoutRangeInput": [
+                    "mikro.traits.RangeInputTrait"
+                ],
+                "BoundingBoxInput": [
+                    "mikro.traits.RangeInputTrait"
+                ],
+                "LabelInput": [
+                    "mikro.traits.LabelInputTrait"
+                ],
+                "LightPathInput": [
+                    "mikro.traits.LightPathInputTrait"
+                ],
+                "LightPathEdgeInput": [
+                    "mikro.traits.LightPathEdgeInputTrait"
+                ],
+                "OptikitStateInput": [
+                    "mikro.traits.OptikitStateInputTrait"
                 ],
                 "CreateTableDatasetInput": [
                     "mikro.traits.CreateTableDatasetTrait"
@@ -239,7 +299,14 @@
                     "type": "turms.plugins.enums.EnumsPlugin"
                 },
                 {
-                    "type": "turms.plugins.inputs.InputsPlugin"
+                    "type": "turms.plugins.inputs.InputsPlugin",
+                    "typed_init": true,
+                    "coercible_fields": {
+                        "CoordinateAnchorInput.axisAnchors": "mikro.scalars.AxisPositions",
+                        "CreatePhasorHistogramInput.axisAnchors": "mikro.scalars.AxisPositions",
+                        "CreatePhasorCalibrationInput.axisAnchors": "mikro.scalars.AxisPositions",
+                        "LightPathEdgeInput.roles": "mikro.scalars.RoleCoercible"
+                    }
                 },
                 {
                     "type": "turms.plugins.fragments.FragmentsPlugin",
@@ -275,22 +342,6 @@
                     "reserved_from": [
                         "mikro.mikro.Mikro"
                     ],
-                    "coercible_scalars": {
-                        "ArrayLike": "mikro.scalars.ArrayCoercible",
-                        "ByteCount": "mikro.scalars.ByteCountCoercible",
-                        "ImageFileLike": "mikro.scalars.ImageFileCoercible",
-                        "FileLike": "mikro.scalars.ImageFileCoercible",
-                        "KulisseLike": "mikro.scalars.KulisseCoercible",
-                        "ParquetLike": "mikro.scalars.ParquetCoercible",
-                        "FabriksLike": "mikro.scalars.FabriksCoercible",
-                        "KonnektionLike": "mikro.scalars.KonnektionCoercible",
-                        "SporadikLike": "mikro.scalars.SporadikCoercible",
-                        "KursivLike": "kursiv.DescendantsCoercible",
-                        "ID": "rath.scalars.IDCoercible"
-                    },
-                    "coercible_inputs": {
-                        "AxisInput": "mikro.scalars.AxisName"
-                    },
                     "expand_input_types": [
                         "input"
                     ]
