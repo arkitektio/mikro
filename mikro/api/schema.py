@@ -759,11 +759,15 @@ class LensKind(str, Enum):
     __str__ = str.__str__
 
 class LightRole(str, Enum):
-    """What light is for. EXCITATION: Makes the sample emit. DEPLETION: Switches emission off again around the spot, as in STED. EMISSION: Comes from the sample. ILLUMINATION: Is imaged itself, transmitted or reflected"""
+    """What light is for. EXCITATION: Makes the sample emit; both beams of CARS or SRS. DEPLETION: Switches emission off again around the spot, as in STED. ACTIVATION: Switches fluorophores on to be excited: PALM, RESOLFT. MANIPULATION: Changes the sample instead of imaging it: bleaching, uncaging, optogenetics, ablation. EMISSION: Comes from the sample. ILLUMINATION: Is imaged itself, transmitted or reflected. REFERENCE: Interferes with the light from the sample: OCT, holography. FOCUS: Finds or holds the focus and is not in the image"""
     EXCITATION = 'EXCITATION'
     DEPLETION = 'DEPLETION'
+    ACTIVATION = 'ACTIVATION'
+    MANIPULATION = 'MANIPULATION'
     EMISSION = 'EMISSION'
     ILLUMINATION = 'ILLUMINATION'
+    REFERENCE = 'REFERENCE'
+    FOCUS = 'FOCUS'
     __str__ = str.__str__
 
 class LineageEdgeKind(str, Enum):
@@ -4171,6 +4175,15 @@ class DetectorConfigInput(BaseModel):
     offset: float | None = Field(default=None, description='Offset')
     voltage: ElectricPotential | None = Field(default=None, description='Detector voltage')
     binning: int | None = Field(default=None, description='Binning')
+    gate: 'DetectorGateInput | None' = Field(default=None, description='When it counted, within each laser period')
+    dead_time: Duration | None = Field(validation_alias=AliasChoices('dead_time', 'deadTime'), serialization_alias='deadTime', default=None, description='How long it is blind after a photon')
+    time_resolution: Duration | None = Field(validation_alias=AliasChoices('time_resolution', 'timeResolution'), serialization_alias='timeResolution', default=None, description="How finely a photon's arrival was timed (FLIM)")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DetectorGateInput(BaseModel):
+    """When a detector counted, within each laser period"""
+    delay: Duration | None = Field(default=None, description='When it opens')
+    width: Duration | None = Field(default=None, description='How long it stays open')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeviceComponentGroupInput(BaseModel):
@@ -4257,11 +4270,13 @@ class EdgeBeamInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ElementConfigInput(BaseModel):
-    """How an element was set. Only the fields its kind has: LASER and LAMP wavelength/power/intensity/repetitionRate; FILTER band/transmission; DETECTOR and CCD exposure/gain/offset/voltage/binning; SCANNER zoom/dwellTime/averaging/bidirectional; OBJECTIVE focus/correctionCollar/iris; PINHOLE and APERTURE diameter; POLARIZER and WAVEPLATE angle; STAGE position; SAMPLE temperature/humidity/co2; CUSTOM settings"""
+    """How an element was set. Only the fields its kind has: LASER and LAMP wavelength/power/intensity/repetitionRate/pulseWidth/pulseDelay; FILTER band/transmission; DETECTOR and CCD exposure/gain/offset/voltage/binning/gate/deadTime/timeResolution; SCANNER zoom/dwellTime/averaging/bidirectional; OBJECTIVE focus/correctionCollar/iris; PINHOLE and APERTURE diameter; POLARIZER and WAVEPLATE angle; STAGE position; SAMPLE temperature/humidity/co2; CUSTOM settings"""
     wavelength: Length | None = Field(default=None, description='The wavelength emitted')
     power: Power | None = Field(default=None, description="Output power, e.g. '20 mW'")
     intensity: float | None = Field(default=None, description='Relative intensity, 0-1')
     repetition_rate: Frequency | None = Field(validation_alias=AliasChoices('repetition_rate', 'repetitionRate'), serialization_alias='repetitionRate', default=None, description='Pulse repetition rate')
+    pulse_width: Duration | None = Field(validation_alias=AliasChoices('pulse_width', 'pulseWidth'), serialization_alias='pulseWidth', default=None, description="How long each pulse is, e.g. '100 ps'")
+    pulse_delay: Duration | None = Field(validation_alias=AliasChoices('pulse_delay', 'pulseDelay'), serialization_alias='pulseDelay', default=None, description="When it fires, on the clock a detector's gate counts from")
     band: 'SpectrumInput | None' = Field(default=None, description='What a tunable filter let through')
     transmission: float | None = Field(default=None, description='Fraction let through, 0-1')
     exposure: Duration | None = Field(default=None, description='Exposure')
@@ -4269,6 +4284,9 @@ class ElementConfigInput(BaseModel):
     offset: float | None = Field(default=None, description='Offset')
     voltage: ElectricPotential | None = Field(default=None, description='Detector voltage')
     binning: int | None = Field(default=None, description='Binning')
+    gate: DetectorGateInput | None = Field(default=None, description='When it counted, within each laser period')
+    dead_time: Duration | None = Field(validation_alias=AliasChoices('dead_time', 'deadTime'), serialization_alias='deadTime', default=None, description='How long it is blind after a photon')
+    time_resolution: Duration | None = Field(validation_alias=AliasChoices('time_resolution', 'timeResolution'), serialization_alias='timeResolution', default=None, description="How finely a photon's arrival was timed (FLIM)")
     zoom: float | None = Field(default=None, description='Scan zoom')
     dwell_time: Duration | None = Field(validation_alias=AliasChoices('dwell_time', 'dwellTime'), serialization_alias='dwellTime', default=None, description='Pixel dwell time')
     averaging: int | None = Field(default=None, description='Averages per line or frame')
@@ -4977,6 +4995,7 @@ class LightPathEdgeInput(BaseModel):
     target: ID = Field(description='Where it went')
     roles: Annotated[tuple[LightRole, ...] | None, GraphQLDefault('[]')] = Field(default=None, description='What this light is for; several where beams share the way')
     'What this light is for; several where beams share the way\nDefault: []'
+    photons: int | None = Field(default=None, description='How many photons the sample absorbs at once: 2 for two-photon')
     via: PathVia | None = Field(default=None, description='How it left the source')
     distance: Length | None = Field(default=None, description='How far')
     focused: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='As far as focusing put it: an objective and its sample. Instead of a distance')
@@ -6173,6 +6192,8 @@ class SourceConfigInput(BaseModel):
     power: Power | None = Field(default=None, description="Output power, e.g. '20 mW'")
     intensity: float | None = Field(default=None, description='Relative intensity, 0-1')
     repetition_rate: Frequency | None = Field(validation_alias=AliasChoices('repetition_rate', 'repetitionRate'), serialization_alias='repetitionRate', default=None, description='Pulse repetition rate')
+    pulse_width: Duration | None = Field(validation_alias=AliasChoices('pulse_width', 'pulseWidth'), serialization_alias='pulseWidth', default=None, description="How long each pulse is, e.g. '100 ps'")
+    pulse_delay: Duration | None = Field(validation_alias=AliasChoices('pulse_delay', 'pulseDelay'), serialization_alias='pulseDelay', default=None, description="When it fires, on the clock a detector's gate counts from")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SourceFileInput(BaseModel):
@@ -40425,6 +40446,7 @@ CustomElementInput.model_rebuild()
 DataArrayFilter.model_rebuild()
 DatasetDerivedFromInput.model_rebuild()
 DesignProjectInput.model_rebuild()
+DetectorConfigInput.model_rebuild()
 DetectorElementInput.model_rebuild()
 DeviceComponentInput.model_rebuild()
 DeviceComponentStateInput.model_rebuild()

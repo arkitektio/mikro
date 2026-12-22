@@ -7231,6 +7231,15 @@ input DetectorConfigInput {
 
   """Binning"""
   binning: Int = null
+
+  """When it counted, within each laser period"""
+  gate: DetectorGateInput = null
+
+  """How long it is blind after a photon"""
+  deadTime: Duration = null
+
+  """How finely a photon's arrival was timed (FLIM)"""
+  timeResolution: Duration = null
 }
 
 """Detector"""
@@ -7287,6 +7296,24 @@ input DetectorElementInput @unionElementOf(union: "OpticalElementInput", discrim
   asset: String = null
   assetPose: Pose3DInput = null
   nepdWPerSqrtHz: Float = null
+}
+
+"""When a detector counted, within each laser period"""
+type DetectorGate {
+  """When it opens"""
+  delay: Duration
+
+  """How long it stays open"""
+  width: Duration
+}
+
+"""When a detector counted, within each laser period"""
+input DetectorGateInput {
+  """When it opens"""
+  delay: Duration = null
+
+  """How long it stays open"""
+  width: Duration = null
 }
 
 """
@@ -7654,6 +7681,12 @@ type ElementConfig {
   """Pulse repetition rate"""
   repetitionRate: Frequency
 
+  """How long each pulse is, e.g. '100 ps'"""
+  pulseWidth: Duration
+
+  """When it fires, on the clock a detector's gate counts from"""
+  pulseDelay: Duration
+
   """What a tunable filter let through"""
   band: Spectrum
 
@@ -7674,6 +7707,15 @@ type ElementConfig {
 
   """Binning"""
   binning: Int
+
+  """When it counted, within each laser period"""
+  gate: DetectorGate
+
+  """How long it is blind after a photon"""
+  deadTime: Duration
+
+  """How finely a photon's arrival was timed (FLIM)"""
+  timeResolution: Duration
 
   """Scan zoom"""
   zoom: Float
@@ -7721,7 +7763,7 @@ type ElementConfig {
 }
 
 """
-How an element was set. Only the fields its kind has: LASER and LAMP wavelength/power/intensity/repetitionRate; FILTER band/transmission; DETECTOR and CCD exposure/gain/offset/voltage/binning; SCANNER zoom/dwellTime/averaging/bidirectional; OBJECTIVE focus/correctionCollar/iris; PINHOLE and APERTURE diameter; POLARIZER and WAVEPLATE angle; STAGE position; SAMPLE temperature/humidity/co2; CUSTOM settings
+How an element was set. Only the fields its kind has: LASER and LAMP wavelength/power/intensity/repetitionRate/pulseWidth/pulseDelay; FILTER band/transmission; DETECTOR and CCD exposure/gain/offset/voltage/binning/gate/deadTime/timeResolution; SCANNER zoom/dwellTime/averaging/bidirectional; OBJECTIVE focus/correctionCollar/iris; PINHOLE and APERTURE diameter; POLARIZER and WAVEPLATE angle; STAGE position; SAMPLE temperature/humidity/co2; CUSTOM settings
 """
 input ElementConfigInput {
   """The wavelength emitted"""
@@ -7735,6 +7777,12 @@ input ElementConfigInput {
 
   """Pulse repetition rate"""
   repetitionRate: Frequency = null
+
+  """How long each pulse is, e.g. '100 ps'"""
+  pulseWidth: Duration = null
+
+  """When it fires, on the clock a detector's gate counts from"""
+  pulseDelay: Duration = null
 
   """What a tunable filter let through"""
   band: SpectrumInput = null
@@ -7756,6 +7804,15 @@ input ElementConfigInput {
 
   """Binning"""
   binning: Int = null
+
+  """When it counted, within each laser period"""
+  gate: DetectorGateInput = null
+
+  """How long it is blind after a photon"""
+  deadTime: Duration = null
+
+  """How finely a photon's arrival was timed (FLIM)"""
+  timeResolution: Duration = null
 
   """Scan zoom"""
   zoom: Float = null
@@ -13571,6 +13628,9 @@ type LightPathEdge {
   """What this light is for"""
   roles: [LightRole!]!
 
+  """How many photons the sample absorbs at once: 2 for two-photon"""
+  photons: Int
+
   """How it left the source"""
   via: PathVia
 
@@ -13599,6 +13659,9 @@ input LightPathEdgeInput {
 
   """What this light is for; several where beams share the way"""
   roles: [LightRole!]! = []
+
+  """How many photons the sample absorbs at once: 2 for two-photon"""
+  photons: Int = null
 
   """How it left the source"""
   via: PathVia = null
@@ -13743,13 +13806,17 @@ input LightPortInput {
 }
 
 """
-What light is for. EXCITATION: Makes the sample emit. DEPLETION: Switches emission off again around the spot, as in STED. EMISSION: Comes from the sample. ILLUMINATION: Is imaged itself, transmitted or reflected
+What light is for. EXCITATION: Makes the sample emit; both beams of CARS or SRS. DEPLETION: Switches emission off again around the spot, as in STED. ACTIVATION: Switches fluorophores on to be excited: PALM, RESOLFT. MANIPULATION: Changes the sample instead of imaging it: bleaching, uncaging, optogenetics, ablation. EMISSION: Comes from the sample. ILLUMINATION: Is imaged itself, transmitted or reflected. REFERENCE: Interferes with the light from the sample: OCT, holography. FOCUS: Finds or holds the focus and is not in the image
 """
 enum LightRole {
   EXCITATION
   DEPLETION
+  ACTIVATION
+  MANIPULATION
   EMISSION
   ILLUMINATION
+  REFERENCE
+  FOCUS
 }
 
 """
@@ -25473,6 +25540,12 @@ input SourceConfigInput {
 
   """Pulse repetition rate"""
   repetitionRate: Frequency = null
+
+  """How long each pulse is, e.g. '100 ps'"""
+  pulseWidth: Duration = null
+
+  """When it fires, on the clock a detector's gate counts from"""
+  pulseDelay: Duration = null
 }
 
 """
