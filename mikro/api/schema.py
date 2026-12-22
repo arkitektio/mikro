@@ -758,6 +758,14 @@ class LensKind(str, Enum):
     FIXTURE = 'FIXTURE'
     __str__ = str.__str__
 
+class LightRole(str, Enum):
+    """What light is for. EXCITATION: Makes the sample emit. DEPLETION: Switches emission off again around the spot, as in STED. EMISSION: Comes from the sample. ILLUMINATION: Is imaged itself, transmitted or reflected"""
+    EXCITATION = 'EXCITATION'
+    DEPLETION = 'DEPLETION'
+    EMISSION = 'EMISSION'
+    ILLUMINATION = 'ILLUMINATION'
+    __str__ = str.__str__
+
 class LineageEdgeKind(str, Enum):
     """What a lineage edge records: a derivation (between containers, or from a shape to data computed along or within it), an ingest, an export, a shape made from a shape, or shapes a person judged on data (only where `judgedShapes` asks)"""
     DERIVATION = 'DERIVATION'
@@ -938,6 +946,41 @@ class PartKind(str, Enum):
     "A map given by the values of an array rather than by a formula. Takes `field`: the array's coordinate system (a node of this graph), and the unit and declared range of its values. Whether the values are absolute POSITIONS or per-point OFFSETS is read from the array's value axis -- COORDINATE or DISPLACEMENT -- and a scalar array gives one axis: a time, or an id. Values landing on an INDEX axis are ids, so the part is a key -- a label mask, whose own pixels are the map -- and places nothing. Not invertible in closed form, so a path never walks it backwards."
     CONSTANT = 'CONSTANT'
     "Every point of the input onto one position of the output's INDEX axes: a coarse key (a stack within atlas structure 382). Takes `constant`, one id per output axis, and no input axes. Places nothing."
+    __str__ = str.__str__
+
+class PartScope(str, Enum):
+    """How much one identifier names. UNIT: One physical piece, by its serial or device id. PRODUCT: A model anyone can buy, by its article number. SCHEMATIC: A design, with its version"""
+    UNIT = 'UNIT'
+    PRODUCT = 'PRODUCT'
+    SCHEMATIC = 'SCHEMATIC'
+    __str__ = str.__str__
+
+class PathElementKind(str, Enum):
+    """How an element acts on the light"""
+    LASER = 'LASER'
+    LAMP = 'LAMP'
+    LENS = 'LENS'
+    OBJECTIVE = 'OBJECTIVE'
+    MIRROR = 'MIRROR'
+    BEAM_SPLITTER = 'BEAM_SPLITTER'
+    FILTER = 'FILTER'
+    SCANNER = 'SCANNER'
+    PINHOLE = 'PINHOLE'
+    APERTURE = 'APERTURE'
+    POLARIZER = 'POLARIZER'
+    WAVEPLATE = 'WAVEPLATE'
+    DETECTOR = 'DETECTOR'
+    CCD = 'CCD'
+    SAMPLE = 'SAMPLE'
+    STAGE = 'STAGE'
+    CHANGER = 'CHANGER'
+    CUSTOM = 'CUSTOM'
+    __str__ = str.__str__
+
+class PathVia(str, Enum):
+    """How light left an element"""
+    TRANSMITTED = 'TRANSMITTED'
+    REFLECTED = 'REFLECTED'
     __str__ = str.__str__
 
 class PhasorColorMode(str, Enum):
@@ -1124,6 +1167,24 @@ class SparseDatasetSpec(str, Enum):
     'Three or more axes left free.'
     SLICE = 'SLICE'
     'One whole-number position pinned on every axis the matrix identifies itself by and on no other, with a layout that makes the read one contiguous range: one value per object, which is what a SPARSE colour or filter picker entry reads. Never true of a whole dataset.'
+    __str__ = str.__str__
+
+class StatedBasis(str, Enum):
+    """How the machine came by a stated value"""
+    MEASURED = 'MEASURED'
+    CALCULATED = 'CALCULATED'
+    __str__ = str.__str__
+
+class StatedKind(str, Enum):
+    """What a machine stated. PIXEL_SIZE: A detector's pixel, at the sample. PINHOLE_AIRY: A pinhole's diameter, in Airy units"""
+    PIXEL_SIZE = 'PIXEL_SIZE'
+    PINHOLE_AIRY = 'PINHOLE_AIRY'
+    __str__ = str.__str__
+
+class StatedTrust(str, Enum):
+    """Whether a stated value wins over the calculated one. OVERRIDE: It wins: a calibration known to be measured. SUGGESTION: Used only where nothing complete can be calculated"""
+    OVERRIDE = 'OVERRIDE'
+    SUGGESTION = 'SUGGESTION'
     __str__ = str.__str__
 
 class TableDatasetSpec(str, Enum):
@@ -1929,6 +1990,285 @@ class OtherSourceElementInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class PathApertureInput(BaseModel):
+    """The fields APERTURE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['APERTURE'] = Field(default='APERTURE')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    config: 'ApertureConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathBeamSplitterInput(BaseModel):
+    """The fields BEAM_SPLITTER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['BEAM_SPLITTER'] = Field(default='BEAM_SPLITTER')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    nominal: 'SplitterNominalInput | None' = Field(default=None, description='What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathCameraInput(BaseModel):
+    """The fields CCD reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['CCD'] = Field(default='CCD')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    nominal: 'CameraNominalInput | None' = Field(default=None, description='What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise')
+    config: 'DetectorConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathChangerInput(BaseModel):
+    """The fields CHANGER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['CHANGER'] = Field(default='CHANGER')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    slot: str | None = Field(default=None, description='(CHANGER) The slot it was at')
+    active: 'LightPathElementInput | None' = Field(default=None, description='(CHANGER) What that slot had in the beam')
+    empty: bool | None = Field(default=None, description='(CHANGER) The slot was empty. Neither this nor `active`: not known')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathCustomInput(BaseModel):
+    """The fields CUSTOM reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['CUSTOM'] = Field(default='CUSTOM')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    custom_kind: str = Field(validation_alias=AliasChoices('custom_kind', 'customKind'), serialization_alias='customKind', description='(CUSTOM) What it is')
+    config: 'CustomConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathDetectorInput(BaseModel):
+    """The fields DETECTOR reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['DETECTOR'] = Field(default='DETECTOR')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    config: 'DetectorConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathFilterInput(BaseModel):
+    """The fields FILTER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['FILTER'] = Field(default='FILTER')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    nominal: 'FilterNominalInput | None' = Field(default=None, description='What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise')
+    config: 'FilterConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathLampInput(BaseModel):
+    """The fields LAMP reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['LAMP'] = Field(default='LAMP')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    nominal: 'SourceNominalInput | None' = Field(default=None, description='What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise')
+    config: 'SourceConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathLaserInput(BaseModel):
+    """The fields LASER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['LASER'] = Field(default='LASER')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    nominal: 'SourceNominalInput | None' = Field(default=None, description='What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise')
+    config: 'SourceConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathLensInput(BaseModel):
+    """The fields LENS reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['LENS'] = Field(default='LENS')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    nominal: 'LensNominalInput | None' = Field(default=None, description='What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathMirrorInput(BaseModel):
+    """The fields MIRROR reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['MIRROR'] = Field(default='MIRROR')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathObjectiveInput(BaseModel):
+    """The fields OBJECTIVE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['OBJECTIVE'] = Field(default='OBJECTIVE')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    nominal: 'ObjectiveNominalInput | None' = Field(default=None, description='What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise')
+    config: 'ObjectiveConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathPinholeInput(BaseModel):
+    """The fields PINHOLE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['PINHOLE'] = Field(default='PINHOLE')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    config: 'ApertureConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathPolarizerInput(BaseModel):
+    """The fields POLARIZER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['POLARIZER'] = Field(default='POLARIZER')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    config: 'RotationConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathSampleInput(BaseModel):
+    """The fields SAMPLE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['SAMPLE'] = Field(default='SAMPLE')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    config: 'SampleConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathScannerInput(BaseModel):
+    """The fields SCANNER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['SCANNER'] = Field(default='SCANNER')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    config: 'ScannerConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathStageInput(BaseModel):
+    """The fields STAGE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['STAGE'] = Field(default='STAGE')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    holds: PathSampleInput | None = Field(default=None, description='(STAGE) The SAMPLE on it')
+    config: 'StageConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PathWaveplateInput(BaseModel):
+    """The fields WAVEPLATE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
+    kind: Literal['WAVEPLATE'] = Field(default='WAVEPLATE')
+    id: ID = Field(description='Unique within the path')
+    label: str | None = Field(default=None, description='Its display name')
+    behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says')
+    'Which part it is, as far as the file says\nDefault: []'
+    pose: 'Pose3DInput | None' = Field(default=None, description="Where it sat, in the microscope's frame")
+    nominal: 'WaveplateNominalInput | None' = Field(default=None, description='What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise')
+    config: 'RotationConfigInput | None' = Field(default=None, description='How it was set')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class PinholeElementInput(BaseModel):
     """The fields a PINHOLE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['PINHOLE'] = Field(default='PINHOLE')
@@ -2039,6 +2379,34 @@ class SparseColorByInput(SparseColorByInputTrait, BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class StatedPinholeInput(BaseModel):
+    """The fields PINHOLE_AIRY reads. Published for codegen; the wire type is the flat StatedValueInput"""
+    kind: Literal['PINHOLE_AIRY'] = Field(default='PINHOLE_AIRY')
+    trust: Annotated[StatedTrust | None, GraphQLDefault('SUGGESTION')] = Field(default=None, description='Whether it wins over the calculated value')
+    'Whether it wins over the calculated value\nDefault: SUGGESTION'
+    basis: StatedBasis | None = Field(default=None, description='How the machine came by it; null when unknown')
+    pinhole: ID = Field(description='The pinhole')
+    airy: float = Field(description='Its diameter in Airy units')
+    wavelength: Length | None = Field(default=None, description='The wavelength those Airy units are for')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class StatedPixelSizeInput(BaseModel):
+    """The fields PIXEL_SIZE reads. Published for codegen; the wire type is the flat StatedValueInput"""
+    kind: Literal['PIXEL_SIZE'] = Field(default='PIXEL_SIZE')
+    trust: Annotated[StatedTrust | None, GraphQLDefault('SUGGESTION')] = Field(default=None, description='Whether it wins over the calculated value')
+    'Whether it wins over the calculated value\nDefault: SUGGESTION'
+    basis: StatedBasis | None = Field(default=None, description='How the machine came by it; null when unknown')
+    detector: ID = Field(description='The detector whose pixel it is')
+    x: Length = Field(description='The pixel along x, at the sample')
+    y: Length | None = Field(default=None, description='The pixel along y; null when square')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class TableDatasetDerivedFromInput(BaseModel):
     """The fields a TABLE_DATASET derivation reads. Published for codegen; the wire type is the flat DerivedFromInput"""
     kind: Literal['TABLE_DATASET'] = Field(default='TABLE_DATASET')
@@ -2113,6 +2481,7 @@ class WaveplateElementInput(BaseModel):
 class AcquisitionMetadataInput(BaseModel):
     """Input type for acquisition metadata: what the source format said (a DICOM header, a BIDS sidecar, an ABF header), kept as a JSON object"""
     metadata_string: str = Field(validation_alias=AliasChoices('metadata_string', 'metadataString'), serialization_alias='metadataString', description='The acquisition metadata as a JSON string')
+    format: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class AcquisitionWindowInput(BaseModel):
@@ -2268,6 +2637,11 @@ class AnnotationSpecInput(BaseModel):
     derived_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
     judged_from: tuple[AnnotationSourceInput, ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     index: int | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ApertureConfigInput(BaseModel):
+    """What PINHOLE was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
+    diameter: Length | None = Field(default=None, description='Pinhole or aperture diameter')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ApplyScheduleInput(BaseModel):
@@ -2484,6 +2858,13 @@ class BoundingBoxInput(BaseModel):
     """An axis-aligned box as a min and a max corner, in the coordinate order of the frame it is asked in"""
     min: tuple[float, ...]
     max: tuple[float, ...]
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class CameraNominalInput(BaseModel):
+    """What CCD is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None, description="A camera's physical pixel, unbinned")
+    width: int | None = Field(default=None, description='Pixels across')
+    height: int | None = Field(default=None, description='Pixels down')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CameraStateInput(BaseModel):
@@ -3543,6 +3924,11 @@ class CtStateInput(BaseModel):
     instrument_graph: 'DeviceGraphInput | None' = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CustomConfigInput(BaseModel):
+    """What CUSTOM was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
+    settings: tuple['SettingInput', ...] | None = Field(default=None, description='Named settings of a CUSTOM element')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DataArrayFilter(BaseModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -3778,6 +4164,15 @@ class DesignProjectInput(BaseModel):
     blind: tuple[ID, ...] | None = Field(default=None, description='Lok subs of users to keep blind to its groups')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class DetectorConfigInput(BaseModel):
+    """What DETECTOR was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
+    exposure: Duration | None = Field(default=None, description='Exposure')
+    gain: float | None = Field(default=None, description='Gain')
+    offset: float | None = Field(default=None, description='Offset')
+    voltage: ElectricPotential | None = Field(default=None, description='Detector voltage')
+    binning: int | None = Field(default=None, description='Binning')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DeviceComponentGroupInput(BaseModel):
     """Components of which at most one is engaged at a time"""
     name: str
@@ -3859,6 +4254,35 @@ class EdgeBeamInput(BaseModel):
     polarization: str | None = None
     mode_hint: str | None = Field(validation_alias=AliasChoices('mode_hint', 'modeHint'), serialization_alias='modeHint', default=None)
     edge: ID
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ElementConfigInput(BaseModel):
+    """How an element was set. Only the fields its kind has: LASER and LAMP wavelength/power/intensity/repetitionRate; FILTER band/transmission; DETECTOR and CCD exposure/gain/offset/voltage/binning; SCANNER zoom/dwellTime/averaging/bidirectional; OBJECTIVE focus/correctionCollar/iris; PINHOLE and APERTURE diameter; POLARIZER and WAVEPLATE angle; STAGE position; SAMPLE temperature/humidity/co2; CUSTOM settings"""
+    wavelength: Length | None = Field(default=None, description='The wavelength emitted')
+    power: Power | None = Field(default=None, description="Output power, e.g. '20 mW'")
+    intensity: float | None = Field(default=None, description='Relative intensity, 0-1')
+    repetition_rate: Frequency | None = Field(validation_alias=AliasChoices('repetition_rate', 'repetitionRate'), serialization_alias='repetitionRate', default=None, description='Pulse repetition rate')
+    band: 'SpectrumInput | None' = Field(default=None, description='What a tunable filter let through')
+    transmission: float | None = Field(default=None, description='Fraction let through, 0-1')
+    exposure: Duration | None = Field(default=None, description='Exposure')
+    gain: float | None = Field(default=None, description='Gain')
+    offset: float | None = Field(default=None, description='Offset')
+    voltage: ElectricPotential | None = Field(default=None, description='Detector voltage')
+    binning: int | None = Field(default=None, description='Binning')
+    zoom: float | None = Field(default=None, description='Scan zoom')
+    dwell_time: Duration | None = Field(validation_alias=AliasChoices('dwell_time', 'dwellTime'), serialization_alias='dwellTime', default=None, description='Pixel dwell time')
+    averaging: int | None = Field(default=None, description='Averages per line or frame')
+    bidirectional: bool | None = Field(default=None, description='Scanned both ways')
+    focus: Length | None = Field(default=None, description='The focus drive, when the objective moves. When the stage does, its `position.z`')
+    correction_collar: Length | None = Field(validation_alias=AliasChoices('correction_collar', 'correctionCollar'), serialization_alias='correctionCollar', default=None, description='Correction collar, as the coverslip thickness')
+    iris: Length | None = Field(default=None, description='Objective iris diameter')
+    diameter: Length | None = Field(default=None, description='Pinhole or aperture diameter')
+    angle: Angle | None = Field(default=None, description='Rotation of a polarizer or waveplate')
+    position: 'StageStateInput | None' = Field(default=None, description='Where the stage was, as it reads')
+    temperature: Temperature | None = Field(default=None, description="Around the sample, e.g. '37 degC'")
+    humidity: float | None = Field(default=None, description='Relative humidity, 0-1')
+    co2: float | None = Field(default=None, description='CO2 fraction, 0-1')
+    settings: tuple['SettingInput', ...] | None = Field(default=None, description='Named settings of a CUSTOM element')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ElementGroupInput(BaseModel):
@@ -4084,6 +4508,17 @@ class FieldInput(BaseModel):
     unit: str | None = None
     min: float | None = None
     max: float | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class FilterConfigInput(BaseModel):
+    """What FILTER was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
+    band: 'SpectrumInput | None' = Field(default=None, description='What a tunable filter let through')
+    transmission: float | None = Field(default=None, description='Fraction let through, 0-1')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class FilterNominalInput(BaseModel):
+    """What FILTER is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    bands: tuple['SpectrumInput', ...] | None = Field(default=None, description='What a filter lets through')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FinishBigFileUploadInput(BaseModel):
@@ -4501,6 +4936,13 @@ class LensFilter(BaseModel):
     'Filter to the lenses co-registered with this annotation, without comparing geometry\nDEPRECATED: Use `relatedTo: {annotation, relation: REACHABLE}`. Kept because widget queries registered with mikro < 16 still send it.'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class LensNominalInput(BaseModel):
+    """What LENS is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    focal_length: Length | None = Field(validation_alias=AliasChoices('focal_length', 'focalLength'), serialization_alias='focalLength', default=None, description="A lens' focal length")
+    numerical_aperture: float | None = Field(validation_alias=AliasChoices('numerical_aperture', 'numericalAperture'), serialization_alias='numericalAperture', default=None, description='Numerical aperture')
+    magnification: float | None = Field(default=None, description="An objective's engraved magnification, or a camera adapter's")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class LensPlaceableFilter(BaseModel):
     """What a lens picker is asking for: a destination space, and optionally which sort of candidate. Structured rather than a bare space id because `derivedOnly` and `asLayer` are qualifications *of* the placeability question -- a lens is not derived or label-shaped in the abstract, it is those things on the way into a particular space"""
     space: ID = Field(description='The space to be placed into. A *space*, not a scene: every scene over one world offers the same candidates, so a scene-shaped argument would ask for more than the answer depends on. Pass `scene.worldCoordinateSystem.id` to ask it of a scene')
@@ -4527,6 +4969,32 @@ class LightEdgeInput(BaseModel):
     'Default: AIR'
     loss_db: Annotated[float | None, GraphQLDefault('0.0')] = Field(validation_alias=AliasChoices('loss_db', 'lossDb'), serialization_alias='lossDb', default=None)
     'Default: 0.0'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class LightPathEdgeInput(BaseModel):
+    """Light going from one element of the path to the next. A changer stands for what it had in the beam, a stage for its sample"""
+    source: ID = Field(description='Where it came from')
+    target: ID = Field(description='Where it went')
+    roles: Annotated[tuple[LightRole, ...] | None, GraphQLDefault('[]')] = Field(default=None, description='What this light is for; several where beams share the way')
+    'What this light is for; several where beams share the way\nDefault: []'
+    via: PathVia | None = Field(default=None, description='How it left the source')
+    distance: Length | None = Field(default=None, description='How far')
+    focused: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='As far as focusing put it: an objective and its sample. Instead of a distance')
+    'As far as focusing put it: an objective and its sample. Instead of a distance\nDefault: False'
+    medium: str | None = Field(default=None, description="What it went through: 'air', 'oil'")
+    field: Length | None = Field(default=None, description='How wide it lights the sample')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+LightPathElementInput = Annotated[PathApertureInput | PathBeamSplitterInput | PathCameraInput | PathChangerInput | PathCustomInput | PathDetectorInput | PathFilterInput | PathLampInput | PathLaserInput | PathLensInput | PathMirrorInput | PathObjectiveInput | PathPinholeInput | PathPolarizerInput | PathSampleInput | PathScannerInput | PathStageInput | PathWaveplateInput, Field(discriminator='kind')]
+
+class LightPathInput(BaseModel):
+    """What the light of this image went through, and how each piece was set. Stored once by content: which elements, in which order, tuned to what. Powers, exposures and positions are this image's own"""
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which microscope: its serial, its design')
+    'Which microscope: its serial, its design\nDefault: []'
+    elements: tuple[LightPathElementInput, ...] = Field(description='What the light met')
+    edges: Annotated[tuple[LightPathEdgeInput, ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which way it went')
+    'Which way it went\nDefault: []'
+    stated: Annotated[tuple['StatedValueInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='What the machine says it comes to')
+    'What the machine says it comes to\nDefault: []'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class LightPortInput(BaseModel):
@@ -4835,6 +5303,41 @@ class NewEntityInput(BaseModel):
     part_of: ID | None = Field(validation_alias=AliasChoices('part_of', 'partOf'), serialization_alias='partOf', default=None, description='What it is in; left out, for a MARKS of a kind that is not measured, the sample the data under the source measures (the most specific, nearest one; several are refused, none leaves it in nothing)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class NominalInput(BaseModel):
+    """What a piece is sold as. Only the fields its kind has: LASER and LAMP wavelength/tunable/lampType; LENS focalLength/numericalAperture/magnification; OBJECTIVE magnification/designTubeLength/numericalAperture/immersion/workingDistance; FILTER bands; BEAM_SPLITTER reflects; WAVEPLATE retardance; CCD pixelSize/width/height"""
+    wavelength: Length | None = Field(default=None, description="A source's line, e.g. '488 nm'")
+    tunable: 'SpectrumInput | None' = Field(default=None, description='The range a source can be tuned over')
+    lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None, description="e.g. 'halogen', 'led'")
+    focal_length: Length | None = Field(validation_alias=AliasChoices('focal_length', 'focalLength'), serialization_alias='focalLength', default=None, description="A lens' focal length")
+    numerical_aperture: float | None = Field(validation_alias=AliasChoices('numerical_aperture', 'numericalAperture'), serialization_alias='numericalAperture', default=None, description='Numerical aperture')
+    magnification: float | None = Field(default=None, description="An objective's engraved magnification, or a camera adapter's")
+    design_tube_length: Length | None = Field(validation_alias=AliasChoices('design_tube_length', 'designTubeLength'), serialization_alias='designTubeLength', default=None, description="The tube lens an objective's magnification is engraved for, e.g. '200 mm'")
+    immersion: str | None = Field(default=None, description='The medium an objective is made for')
+    working_distance: Length | None = Field(validation_alias=AliasChoices('working_distance', 'workingDistance'), serialization_alias='workingDistance', default=None, description='Working distance')
+    bands: tuple['SpectrumInput', ...] | None = Field(default=None, description='What a filter lets through')
+    reflects: float | None = Field(default=None, description='The fraction a splitter reflects, 0-1')
+    pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None, description="A camera's physical pixel, unbinned")
+    width: int | None = Field(default=None, description='Pixels across')
+    height: int | None = Field(default=None, description='Pixels down')
+    retardance: float | None = Field(default=None, description='Retardance in waves')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ObjectiveConfigInput(BaseModel):
+    """What OBJECTIVE was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
+    focus: Length | None = Field(default=None, description='The focus drive, when the objective moves. When the stage does, its `position.z`')
+    correction_collar: Length | None = Field(validation_alias=AliasChoices('correction_collar', 'correctionCollar'), serialization_alias='correctionCollar', default=None, description='Correction collar, as the coverslip thickness')
+    iris: Length | None = Field(default=None, description='Objective iris diameter')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ObjectiveNominalInput(BaseModel):
+    """What OBJECTIVE is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    magnification: float | None = Field(default=None, description="An objective's engraved magnification, or a camera adapter's")
+    design_tube_length: Length | None = Field(validation_alias=AliasChoices('design_tube_length', 'designTubeLength'), serialization_alias='designTubeLength', default=None, description="The tube lens an objective's magnification is engraved for, e.g. '200 mm'")
+    numerical_aperture: float | None = Field(validation_alias=AliasChoices('numerical_aperture', 'numericalAperture'), serialization_alias='numericalAperture', default=None, description='Numerical aperture')
+    immersion: str | None = Field(default=None, description='The medium an objective is made for')
+    working_distance: Length | None = Field(validation_alias=AliasChoices('working_distance', 'workingDistance'), serialization_alias='workingDistance', default=None, description='Working distance')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class OffsetPaginationInput(BaseModel):
     """No documentation"""
     offset: Annotated[int | None, GraphQLDefault('0')] = None
@@ -4876,6 +5379,7 @@ class OptikitStateInput(BaseModel):
     devices: Annotated[tuple[DeviceStateInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
     instrument_graph: InstrumentInput | None = Field(validation_alias=AliasChoices('instrument_graph', 'instrumentGraph'), serialization_alias='instrumentGraph', default=None)
+    light_path: LightPathInput | None = Field(validation_alias=AliasChoices('light_path', 'lightPath'), serialization_alias='lightPath', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class OrderableInput(BaseModel):
@@ -4907,7 +5411,14 @@ class PartFilter(BaseModel):
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     search: str | None = Field(default=None, description='Search by key, label, model or serial number (case-insensitive substring)')
     kinds: tuple[str, ...] | None = Field(default=None, description='Only parts of these element kinds, e.g. OBJECTIVE')
+    apps: tuple[str, ...] | None = Field(default=None, description='Only parts these apps key and describe')
     standing: bool | None = Field(default=None, description='True: only parts that stand for themselves; false: only those merged into another')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PartIdentifierInput(BaseModel):
+    """Names a part. An app is held to `value` being unique within `scope`; the server adds which app from the login"""
+    scope: PartScope = Field(description='How much `value` names')
+    value: str = Field(description='The serial number, article number or design name')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PartOfInput(BaseModel):
@@ -5367,10 +5878,22 @@ class RootFilter(BaseModel):
     axes: tuple[AxisConstraintInput, ...] | None = Field(default=None, description='Only array data whose axes match every one of these, as `ArrayDatasetFilter.axes` reads them: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}]. A file is judged by the series converted out of it, as for `spec`; kinds that are not array data drop out')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class RotationConfigInput(BaseModel):
+    """What POLARIZER was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
+    angle: Angle | None = Field(default=None, description='Rotation of a polarizer or waveplate')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class RuleConditionInput(BaseModel):
     """A value an event rule needs, on the event or on the participant"""
     parameter: str
     equals: Any
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class SampleConfigInput(BaseModel):
+    """What SAMPLE was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
+    temperature: Temperature | None = Field(default=None, description="Around the sample, e.g. '37 degC'")
+    humidity: float | None = Field(default=None, description='Relative humidity, 0-1')
+    co2: float | None = Field(default=None, description='CO2 fraction, 0-1')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScalarDatasetFilter(BaseModel):
@@ -5434,6 +5957,14 @@ class ScanStateInput(BaseModel):
     zoom: float | None = None
     averaging: int | None = None
     bidirectional: bool | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ScannerConfigInput(BaseModel):
+    """What SCANNER was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
+    zoom: float | None = Field(default=None, description='Scan zoom')
+    dwell_time: Duration | None = Field(validation_alias=AliasChoices('dwell_time', 'dwellTime'), serialization_alias='dwellTime', default=None, description='Pixel dwell time')
+    averaging: int | None = Field(default=None, description='Averages per line or frame')
+    bidirectional: bool | None = Field(default=None, description='Scanned both ways')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ScenePolicyInput(BaseModel):
@@ -5636,11 +6167,26 @@ class SliceInput(BaseModel):
     step: int | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class SourceConfigInput(BaseModel):
+    """What LASER was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
+    wavelength: Length | None = Field(default=None, description='The wavelength emitted')
+    power: Power | None = Field(default=None, description="Output power, e.g. '20 mW'")
+    intensity: float | None = Field(default=None, description='Relative intensity, 0-1')
+    repetition_rate: Frequency | None = Field(validation_alias=AliasChoices('repetition_rate', 'repetitionRate'), serialization_alias='repetitionRate', default=None, description='Pulse repetition rate')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class SourceFileInput(BaseModel):
     """One file this container was produced from -- the CZI a converter read to write these arrays, the CSV this table was loaded from. Recorded as a link between bytes and data, deliberately not as a coordinate-graph edge: a file has no space, so there is no map to state and `derivedFrom` is the wrong mechanism"""
     file: ID
     series_identifier: str | None = Field(validation_alias=AliasChoices('series_identifier', 'seriesIdentifier'), serialization_alias='seriesIdentifier', default=None)
     value_relation: ValueRelation | None = Field(validation_alias=AliasChoices('value_relation', 'valueRelation'), serialization_alias='valueRelation', default=None)
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class SourceNominalInput(BaseModel):
+    """What LASER is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    wavelength: Length | None = Field(default=None, description="A source's line, e.g. '488 nm'")
+    tunable: 'SpectrumInput | None' = Field(default=None, description='The range a source can be tuned over')
+    lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None, description="e.g. 'halogen', 'led'")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class SparseAxisInput(SparseAxisInputTrait, BaseModel):
@@ -5657,6 +6203,16 @@ class SpectrumInput(BaseModel):
     max: Length
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class SplitterNominalInput(BaseModel):
+    """What BEAM_SPLITTER is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    reflects: float | None = Field(default=None, description='The fraction a splitter reflects, 0-1')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class StageConfigInput(BaseModel):
+    """What STAGE was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
+    position: 'StageStateInput | None' = Field(default=None, description='Where the stage was, as it reads')
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class StageStateInput(BaseModel):
     """Where the stage was, per axis, as physical lengths (e.g. '100.5 um')"""
     x: Length | None = None
@@ -5669,6 +6225,7 @@ class StainsInput(BaseModel):
     absorbance: Length | None = Field(default=None, description="Its absorbance peak, e.g. '540 nm'")
     vector: tuple[float, ...] | None = Field(default=None, description='Its reference RGB optical density for colour deconvolution, e.g. hematoxylin [0.65, 0.70, 0.29]; stored unit length')
     model_config = ConfigDict(frozen=True, extra='forbid')
+StatedValueInput = Annotated[StatedPinholeInput | StatedPixelSizeInput, Field(discriminator='kind')]
 
 class StorableInput(BaseModel):
     """How every one of a kind is kept: at -20 °C, protected from light. Both may be left out: it is stored, no more said"""
@@ -6237,6 +6794,11 @@ class Vec3Input(BaseModel):
     x: float | None = None
     y: float | None = None
     z: float | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class WaveplateNominalInput(BaseModel):
+    """What WAVEPLATE is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    retardance: float | None = Field(default=None, description='Retardance in waves')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class WindowInput(BaseModel):
@@ -8372,7 +8934,7 @@ class GridLayerHeatmapGridLayer(GridLayerBase, BaseModel):
     'The array or sparse lens whose values are drawn'
 
 class PartStandsFor(BaseModel):
-    """One piece of hardware -- a lens type, one detector, a laser, a microscope stand -- by the key the converter that saw it gave it (`leica:article:11506353`, `leica:serial:1L0030`). The same key in any instrument is the same part; parts found to be one are merged, keys and instruments untouched"""
+    """What one piece of hardware is -- a lens type, one detector, a laser, a microscope stand -- by the key the app that saw it gave it. The same `app`, `scope` and `key` in any instrument is the same part. It holds what is true wherever it is used; where it sat and how it was set is a light path's. Parts found to be one are merged, keys and instruments untouched"""
     typename: Literal['Part'] = Field(alias='__typename', default='Part', exclude=True)
     id: ID
     key: str
@@ -8380,13 +8942,13 @@ class PartStandsFor(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class Part(MikroFetchable, BaseModel):
-    """One piece of hardware -- a lens type, one detector, a laser, a microscope stand -- by the key the converter that saw it gave it (`leica:article:11506353`, `leica:serial:1L0030`). The same key in any instrument is the same part; parts found to be one are merged, keys and instruments untouched"""
+    """What one piece of hardware is -- a lens type, one detector, a laser, a microscope stand -- by the key the app that saw it gave it. The same `app`, `scope` and `key` in any instrument is the same part. It holds what is true wherever it is used; where it sat and how it was set is a light path's. Parts found to be one are merged, keys and instruments untouched"""
     typename: Literal['Part'] = Field(alias='__typename', default='Part', exclude=True)
     id: ID
     key: str
     'Its identity, namespaced by who issued the identifier'
     kind: str
-    'The element kind it was first seen as, e.g. OBJECTIVE'
+    'The element kind it is, e.g. OBJECTIVE; BODY or SCHEMATIC for a whole microscope'
     label: str
     'The label of the element it was first seen as'
     manufacturer: str | None = Field(default=None)
@@ -9386,7 +9948,7 @@ class SetupFrames(CoordinateSystemTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class Setup(MikroFetchable, BaseModel):
-    """Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes"""
+    """One physical setup, by the `parts` it has or had (`setSetupParts`), and by instruments grouped in it by hand (`revisions`). A label over content: no instrument's ref changes"""
     typename: Literal['Setup'] = Field(alias='__typename', default='Setup', exclude=True)
     id: ID
     name: str
@@ -10532,7 +11094,7 @@ class EventProtocolVersion(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EventSetup(BaseModel):
-    """Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes"""
+    """One physical setup, by the `parts` it has or had (`setSetupParts`), and by instruments grouped in it by hand (`revisions`). A label over content: no instrument's ref changes"""
     typename: Literal['Setup'] = Field(alias='__typename', default='Setup', exclude=True)
     id: ID
     name: str
@@ -11074,7 +11636,7 @@ class PlannedEventProtocol(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class PlannedEventSetup(BaseModel):
-    """Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes"""
+    """One physical setup, by the `parts` it has or had (`setSetupParts`), and by instruments grouped in it by hand (`revisions`). A label over content: no instrument's ref changes"""
     typename: Literal['Setup'] = Field(alias='__typename', default='Setup', exclude=True)
     id: ID
     name: str
@@ -39858,6 +40420,7 @@ CreateTableDatasetInput.model_rebuild()
 CreateTableLensInput.model_rebuild()
 CreateTransformationInput.model_rebuild()
 CtStateInput.model_rebuild()
+CustomConfigInput.model_rebuild()
 CustomElementInput.model_rebuild()
 DataArrayFilter.model_rebuild()
 DatasetDerivedFromInput.model_rebuild()
@@ -39867,6 +40430,7 @@ DeviceComponentInput.model_rebuild()
 DeviceComponentStateInput.model_rebuild()
 DeviceStateInput.model_rebuild()
 DimensionPartInput.model_rebuild()
+ElementConfigInput.model_rebuild()
 ElementStateInput.model_rebuild()
 EnsureEntityKindInput.model_rebuild()
 EntityFilter.model_rebuild()
@@ -39874,7 +40438,9 @@ EntityKindFilter.model_rebuild()
 EventFilter.model_rebuild()
 EventRuleInput.model_rebuild()
 ExportLineageInput.model_rebuild()
+FilterConfigInput.model_rebuild()
 FilterElementInput.model_rebuild()
+FilterNominalInput.model_rebuild()
 FixtureFilter.model_rebuild()
 GridFilter.model_rebuild()
 IdentitySearchInput.model_rebuild()
@@ -39888,6 +40454,7 @@ LensBoxInput.model_rebuild()
 LensDerivedFromInput.model_rebuild()
 LensElementInput.model_rebuild()
 LensFilter.model_rebuild()
+LightPathInput.model_rebuild()
 LightPortInput.model_rebuild()
 MeasuredArrayDatasetFilter.model_rebuild()
 MeasuredInput.model_rebuild()
@@ -39898,11 +40465,30 @@ MirrorElementInput.model_rebuild()
 MrCustomComponentInput.model_rebuild()
 MrPulseTrainInput.model_rebuild()
 NetworkCollectionFilter.model_rebuild()
+NominalInput.model_rebuild()
 ObjectiveElementInput.model_rebuild()
 OptikitStateInput.model_rebuild()
 OtherElementInput.model_rebuild()
 OtherSourceElementInput.model_rebuild()
 PartFilter.model_rebuild()
+PathApertureInput.model_rebuild()
+PathBeamSplitterInput.model_rebuild()
+PathCameraInput.model_rebuild()
+PathChangerInput.model_rebuild()
+PathCustomInput.model_rebuild()
+PathDetectorInput.model_rebuild()
+PathFilterInput.model_rebuild()
+PathLampInput.model_rebuild()
+PathLaserInput.model_rebuild()
+PathLensInput.model_rebuild()
+PathMirrorInput.model_rebuild()
+PathObjectiveInput.model_rebuild()
+PathPinholeInput.model_rebuild()
+PathPolarizerInput.model_rebuild()
+PathSampleInput.model_rebuild()
+PathScannerInput.model_rebuild()
+PathStageInput.model_rebuild()
+PathWaveplateInput.model_rebuild()
 PhasorTransferInput.model_rebuild()
 PinholeElementInput.model_rebuild()
 PlannedEventFilter.model_rebuild()
@@ -39919,6 +40505,8 @@ SceneSnapshotFilter.model_rebuild()
 ScheduleStepInput.model_rebuild()
 SetupFilter.model_rebuild()
 ShutterElementInput.model_rebuild()
+SourceNominalInput.model_rebuild()
+StageConfigInput.model_rebuild()
 TableDatasetDerivedFromInput.model_rebuild()
 TableDatasetFilter.model_rebuild()
 TransformationFilter.model_rebuild()
