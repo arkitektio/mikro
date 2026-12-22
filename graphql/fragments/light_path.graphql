@@ -1,0 +1,176 @@
+# What a piece is sold as; only the fields its kind has are set.
+fragment Nominal on Nominal {
+  wavelength
+  bandwidth
+  tunable {
+    min
+    max
+  }
+  lampType
+  focalLength
+  numericalAperture
+  magnification
+  designTubeLength
+  immersion
+  workingDistance
+  bands {
+    min
+    max
+  }
+  reflects
+  pixelSize
+  width
+  height
+  retardance
+  vortexCharge
+  lineSpacing
+  freeSpectralRange
+  elements
+}
+
+# How a piece was set; only the fields its kind has are set.
+fragment ElementConfig on ElementConfig {
+  wavelength
+  power
+  intensity
+  repetitionRate
+  pulseWidth
+  pulseDelay
+  band {
+    min
+    max
+  }
+  transmission
+  exposure
+  gain
+  offset
+  voltage
+  binning
+  gate {
+    delay
+    width
+  }
+  deadTime
+  timeResolution
+  zoom
+  dwellTime
+  averaging
+  bidirectional
+  focus
+  correctionCollar
+  iris
+  diameter
+  innerDiameter
+  angle
+  period
+  phase
+  frequency
+  position {
+    x
+    y
+    z
+  }
+  temperature
+  humidity
+  co2
+  settings {
+    name
+    quantity
+    number
+    text
+    flag
+  }
+}
+
+fragment PathPiece on LightPathElement {
+  id
+  kind
+  label
+  behaviour
+  customKind
+  identifiers {
+    app
+    scope
+    value
+  }
+  nominal {
+    ...Nominal
+  }
+  config {
+    ...ElementConfig
+  }
+}
+
+fragment LightPath on LightPath {
+  identifiers {
+    app
+    scope
+    value
+  }
+  elements {
+    ...PathPiece
+    slot
+    empty
+    active {
+      ...PathPiece
+    }
+    holds {
+      ...PathPiece
+    }
+  }
+  edges {
+    source
+    target
+    roles
+    photons
+    via
+    distance
+    focused
+    medium
+    field
+    thickness
+    incidence
+  }
+  stated {
+    kind
+    trust
+    basis
+    detector
+    x
+    y
+    pinhole
+    airy
+    wavelength
+  }
+}
+
+# What one detector saw. Every answer there is, the one to trust first.
+fragment Imaging on Imaging {
+  detector
+  magnification {
+    value
+    source
+    missing
+  }
+  pixelAtSample {
+    value
+    source
+    missing
+  }
+  numericalAperture {
+    value
+    source
+    missing
+  }
+  resolution {
+    value
+    source
+    missing
+  }
+  scanMagnification {
+    value
+    source
+    missing
+  }
+  contradicts
+}

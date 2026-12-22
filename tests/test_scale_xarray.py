@@ -1,7 +1,7 @@
 """Coordinates built from a scale's route, and anchors placed as coordinates. No server."""
 
 import numpy as np
-from kanne.scalars import Length, Unit
+from kanne.scalars import Angle, Length, Unit
 
 from mikro.api.schema import (
     AnchorState,
@@ -24,7 +24,7 @@ from mikro.api.schema import (
     TransformKind,
     ZarrStore,
 )
-from mikro.io.xarray import anchor_coords, extractors, route_coords
+from mikro.io.xarray import anchor_coords, extractors, path_extractor, route_coords
 
 TIME, SPACE = AxisType.TIME, AxisType.SPACE
 
@@ -145,7 +145,8 @@ def at_stage_z(id: str, coordinates: dict[str, int], z: str) -> AnchorState:
                 beams=(),
                 devices=(),
                 stage=MicroscopeStateStage(z=Length.validate(z)),
-            )
+            ),
+            imaging=(),
         ),
     )
 
@@ -178,3 +179,33 @@ def test_anchors_become_coordinates_by_spoke_name_and_extractor() -> None:
     assert coords["z"][0] == ("t",) and np.allclose(coords["z"][1], [1.0, 1.0, 2.0])
     assert coords["z"][2] == {"units": "µm"}
     assert attrs == {}
+
+
+def test_a_light_path_is_read_beside_the_state() -> None:
+    anchor = AnchorState.model_validate(
+        {
+            "id": "a1",
+            "coordinates": {"p": 1},
+            "microscope": {
+                "state": {"elements": [], "beams": [], "devices": []},
+                "lightPath": {
+                    "identifiers": [],
+                    "elements": [
+                        {
+                            "id": "grating",
+                            "kind": "MODULATOR",
+                            "identifiers": [],
+                            "empty": False,
+                            "config": {"phase": "72 deg"},
+                        }
+                    ],
+                    "edges": [],
+                    "stated": [],
+                },
+                "imaging": [],
+            },
+        }
+    )
+    read = path_extractor("microscope.light_path.elements[grating].config.phase")
+    assert read(anchor) == Angle.validate("72 deg")
+    assert path_extractor("microscope.temperature")(anchor) is None

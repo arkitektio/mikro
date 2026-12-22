@@ -1409,6 +1409,9 @@ What PINHOLE was set to. Published for codegen; the wire type is the flat Elemen
 input ApertureConfigInput {
   """Pinhole or aperture diameter"""
   diameter: Length = null
+
+  """Up to where a ring stop blocks the light: dark field, phase contrast"""
+  innerDiameter: Length = null
 }
 
 """
@@ -7322,6 +7325,14 @@ input DetectorGateInput {
 }
 
 """
+What DETECTOR is sold as. Published for codegen; the wire type is the flat NominalInput
+"""
+input DetectorNominalInput {
+  """How many detectors are read as this one: 32 for an Airyscan"""
+  elements: Int = null
+}
+
+"""
 One part of an instrument that is not a light path: a scanner, a coil, an amplifier, a headstage
 """
 type DeviceComponent {
@@ -7453,6 +7464,17 @@ input DimensionPartInput {
   affine: [[Float!]!] = null
   field: FieldInput = null
   constant: [Int!] = null
+}
+
+"""
+What DISPERSER is sold as. Published for codegen; the wire type is the flat NominalInput
+"""
+input DisperserNominalInput {
+  """From one line of a grating to the next"""
+  lineSpacing: Length = null
+
+  """After how much an etalon's spectrum repeats"""
+  freeSpectralRange: Frequency = null
 }
 
 """
@@ -7748,8 +7770,20 @@ type ElementConfig {
   """Pinhole or aperture diameter"""
   diameter: Length
 
-  """Rotation of a polarizer or waveplate"""
+  """Up to where a ring stop blocks the light: dark field, phase contrast"""
+  innerDiameter: Length
+
+  """Rotation of a polarizer or waveplate, or of a modulator's stripes"""
   angle: Angle
+
+  """From one stripe of a modulator to the next, at the sample"""
+  period: Length
+
+  """How far a modulator's stripes are shifted; 360 deg is one period"""
+  phase: Angle
+
+  """How fast a modulator switches the beam"""
+  frequency: Frequency
 
   """Where the stage was, as it reads"""
   position: StageState
@@ -7768,7 +7802,7 @@ type ElementConfig {
 }
 
 """
-How an element was set. Only the fields its kind has: LASER and LAMP wavelength/power/intensity/repetitionRate/pulseWidth/pulseDelay; FILTER band/transmission; DETECTOR and CCD exposure/gain/offset/voltage/binning/gate/deadTime/timeResolution; SCANNER zoom/dwellTime/averaging/bidirectional; OBJECTIVE focus/correctionCollar/iris; PINHOLE and APERTURE diameter; POLARIZER and WAVEPLATE angle; STAGE position; SAMPLE temperature/humidity/co2; CUSTOM settings
+How an element was set. Only the fields its kind has: LASER and LAMP wavelength/power/intensity/repetitionRate/pulseWidth/pulseDelay; FILTER band/transmission; DETECTOR and CCD exposure/gain/offset/voltage/binning/gate/deadTime/timeResolution; SCANNER zoom/dwellTime/averaging/bidirectional; OBJECTIVE focus/correctionCollar/iris; PINHOLE and APERTURE diameter/innerDiameter; POLARIZER and WAVEPLATE angle; MODULATOR period/angle/phase/frequency; STAGE position; SAMPLE temperature/humidity/co2; CUSTOM settings
 """
 input ElementConfigInput {
   """The wavelength emitted"""
@@ -7845,8 +7879,20 @@ input ElementConfigInput {
   """Pinhole or aperture diameter"""
   diameter: Length = null
 
-  """Rotation of a polarizer or waveplate"""
+  """Up to where a ring stop blocks the light: dark field, phase contrast"""
+  innerDiameter: Length = null
+
+  """Rotation of a polarizer or waveplate, or of a modulator's stripes"""
   angle: Angle = null
+
+  """From one stripe of a modulator to the next, at the sample"""
+  period: Length = null
+
+  """How far a modulator's stripes are shifted; 360 deg is one period"""
+  phase: Angle = null
+
+  """How fast a modulator switches the beam"""
+  frequency: Frequency = null
 
   """Where the stage was, as it reads"""
   position: StageStateInput = null
@@ -14653,6 +14699,12 @@ type LightPathEdge {
 
   """How wide it lights the sample"""
   field: Length
+
+  """How thick a sheet it lights the sample with"""
+  thickness: Length
+
+  """At what angle to the optical axis it arrived, in `medium`"""
+  incidence: Angle
 }
 
 """
@@ -14687,6 +14739,14 @@ input LightPathEdgeInput {
 
   """How wide it lights the sample"""
   field: Length = null
+
+  """How thick a sheet it lights the sample with"""
+  thickness: Length = null
+
+  """
+  At what angle to the optical axis it arrived, in `medium`: 90 deg for a light sheet, past the critical angle for TIRF
+  """
+  incidence: Angle = null
 }
 
 """One thing the light met"""
@@ -14814,7 +14874,7 @@ input LightPortInput {
 }
 
 """
-What light is for. EXCITATION: Makes the sample emit; both beams of CARS or SRS. DEPLETION: Switches emission off again around the spot, as in STED. ACTIVATION: Switches fluorophores on to be excited: PALM, RESOLFT. MANIPULATION: Changes the sample instead of imaging it: bleaching, uncaging, optogenetics, ablation. EMISSION: Comes from the sample. ILLUMINATION: Is imaged itself, transmitted or reflected. REFERENCE: Interferes with the light from the sample: OCT, holography. FOCUS: Finds or holds the focus and is not in the image
+What light is for. EXCITATION: Makes the sample emit; both beams of CARS or SRS. DEPLETION: Switches emission off again around the spot, as in STED. ACTIVATION: Switches fluorophores on to be excited: PALM, RESOLFT. MANIPULATION: Changes the sample instead of imaging it: bleaching, uncaging, optogenetics, ablation. EMISSION: Comes from the sample, at a wavelength of its own. SCATTER: Was sent another way by the sample: dark field, iSCAT, Brillouin. ILLUMINATION: Is imaged itself, transmitted or reflected. REFERENCE: Interferes with the light from the sample: OCT, holography, iSCAT. FOCUS: Finds or holds the focus and is not in the image
 """
 enum LightRole {
   EXCITATION
@@ -14822,6 +14882,7 @@ enum LightRole {
   ACTIVATION
   MANIPULATION
   EMISSION
+  SCATTER
   ILLUMINATION
   REFERENCE
   FOCUS
@@ -16704,6 +16765,36 @@ type ModelChange {
 
   """The new value of the field, preserving its native JSON type."""
   newValueJson: JSON
+}
+
+"""
+What MODULATOR was set to. Published for codegen; the wire type is the flat ElementConfigInput
+"""
+input ModulatorConfigInput {
+  """From one stripe of a modulator to the next, at the sample"""
+  period: Length = null
+
+  """Rotation of a polarizer or waveplate, or of a modulator's stripes"""
+  angle: Angle = null
+
+  """How far a modulator's stripes are shifted; 360 deg is one period"""
+  phase: Angle = null
+
+  """How fast a modulator switches the beam"""
+  frequency: Frequency = null
+}
+
+"""
+What MODULATOR is sold as. Published for codegen; the wire type is the flat NominalInput
+"""
+input ModulatorNominalInput {
+  """Retardance in waves: a waveplate's, or a phase ring's"""
+  retardance: Float = null
+
+  """
+  Turns of phase a vortex plate adds around the axis: 1 makes a doughnut beam
+  """
+  vortexCharge: Int = null
 }
 
 """Re-point a class mention: its id and who made it stay"""
@@ -19373,6 +19464,9 @@ type Nominal {
   """A source's line, e.g. '488 nm'"""
   wavelength: Length
 
+  """How broad a source is: the full width at half maximum"""
+  bandwidth: Length
+
   """The range a source can be tuned over"""
   tunable: Spectrum
 
@@ -19414,16 +19508,33 @@ type Nominal {
   """Pixels down"""
   height: Int
 
-  """Retardance in waves"""
+  """Retardance in waves: a waveplate's, or a phase ring's"""
   retardance: Float
+
+  """
+  Turns of phase a vortex plate adds around the axis: 1 makes a doughnut beam
+  """
+  vortexCharge: Int
+
+  """From one line of a grating to the next"""
+  lineSpacing: Length
+
+  """After how much an etalon's spectrum repeats"""
+  freeSpectralRange: Frequency
+
+  """How many detectors are read as this one: 32 for an Airyscan"""
+  elements: Int
 }
 
 """
-What a piece is sold as. Only the fields its kind has: LASER and LAMP wavelength/tunable/lampType; LENS focalLength/numericalAperture/magnification; OBJECTIVE magnification/designTubeLength/numericalAperture/immersion/workingDistance; FILTER bands; BEAM_SPLITTER reflects; WAVEPLATE retardance; CCD pixelSize/width/height
+What a piece is sold as. Only the fields its kind has: LASER and LAMP wavelength/bandwidth/tunable/lampType; LENS focalLength/numericalAperture/magnification; OBJECTIVE magnification/designTubeLength/numericalAperture/immersion/workingDistance; FILTER bands; BEAM_SPLITTER reflects; WAVEPLATE retardance; MODULATOR retardance/vortexCharge; DISPERSER lineSpacing/freeSpectralRange; DETECTOR elements; CCD pixelSize/width/height
 """
 input NominalInput {
   """A source's line, e.g. '488 nm'"""
   wavelength: Length = null
+
+  """How broad a source is: the full width at half maximum"""
+  bandwidth: Length = null
 
   """The range a source can be tuned over"""
   tunable: SpectrumInput = null
@@ -19466,8 +19577,22 @@ input NominalInput {
   """Pixels down"""
   height: Int = null
 
-  """Retardance in waves"""
+  """Retardance in waves: a waveplate's, or a phase ring's"""
   retardance: Float = null
+
+  """
+  Turns of phase a vortex plate adds around the axis: 1 makes a doughnut beam
+  """
+  vortexCharge: Int = null
+
+  """From one line of a grating to the next"""
+  lineSpacing: Length = null
+
+  """After how much an etalon's spectrum repeats"""
+  freeSpectralRange: Frequency = null
+
+  """How many detectors are read as this one: 32 for an Airyscan"""
+  elements: Int = null
 }
 
 """
@@ -20736,8 +20861,41 @@ input PathDetectorInput @unionElementOf(union: "LightPathElementInput", discrimi
   """How it acts on the light"""
   kind: PathElementKind!
 
+  """
+  What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise
+  """
+  nominal: DetectorNominalInput = null
+
   """How it was set"""
   config: DetectorConfigInput = null
+}
+
+"""
+The fields DISPERSER reads. Published for codegen; the wire type is the flat LightPathElementInput
+"""
+input PathDisperserInput @unionElementOf(union: "LightPathElementInput", discriminator: "kind", key: "DISPERSER") {
+  """Unique within the path"""
+  id: ID!
+
+  """Its display name"""
+  label: String = null
+
+  """The vendor's own kind, prefixed: 'nikon/filter-turret'"""
+  behaviour: String = null
+
+  """Which part it is, as far as the file says"""
+  identifiers: [PartIdentifierInput!]! = []
+
+  """Where it sat, in the microscope's frame"""
+  pose: Pose3DInput = null
+
+  """How it acts on the light"""
+  kind: PathElementKind!
+
+  """
+  What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise
+  """
+  nominal: DisperserNominalInput = null
 }
 
 """How an element acts on the light"""
@@ -20754,6 +20912,8 @@ enum PathElementKind {
   APERTURE
   POLARIZER
   WAVEPLATE
+  MODULATOR
+  DISPERSER
   DETECTOR
   CCD
   SAMPLE
@@ -20904,6 +21064,37 @@ input PathMirrorInput @unionElementOf(union: "LightPathElementInput", discrimina
 
   """How it acts on the light"""
   kind: PathElementKind!
+}
+
+"""
+The fields MODULATOR reads. Published for codegen; the wire type is the flat LightPathElementInput
+"""
+input PathModulatorInput @unionElementOf(union: "LightPathElementInput", discriminator: "kind", key: "MODULATOR") {
+  """Unique within the path"""
+  id: ID!
+
+  """Its display name"""
+  label: String = null
+
+  """The vendor's own kind, prefixed: 'nikon/filter-turret'"""
+  behaviour: String = null
+
+  """Which part it is, as far as the file says"""
+  identifiers: [PartIdentifierInput!]! = []
+
+  """Where it sat, in the microscope's frame"""
+  pose: Pose3DInput = null
+
+  """How it acts on the light"""
+  kind: PathElementKind!
+
+  """
+  What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise
+  """
+  nominal: ModulatorNominalInput = null
+
+  """How it was set"""
+  config: ModulatorConfigInput = null
 }
 
 """
@@ -24678,7 +24869,7 @@ type RootNode {
 What POLARIZER was set to. Published for codegen; the wire type is the flat ElementConfigInput
 """
 input RotationConfigInput {
-  """Rotation of a polarizer or waveplate"""
+  """Rotation of a polarizer or waveplate, or of a modulator's stripes"""
   angle: Angle = null
 }
 
@@ -26576,6 +26767,9 @@ What LASER is sold as. Published for codegen; the wire type is the flat NominalI
 input SourceNominalInput {
   """A source's line, e.g. '488 nm'"""
   wavelength: Length = null
+
+  """How broad a source is: the full width at half maximum"""
+  bandwidth: Length = null
 
   """The range a source can be tuned over"""
   tunable: SpectrumInput = null
@@ -30444,7 +30638,7 @@ input WaveplateElementInput @unionElementOf(union: "OpticalElementInput", discri
 What WAVEPLATE is sold as. Published for codegen; the wire type is the flat NominalInput
 """
 input WaveplateNominalInput {
-  """Retardance in waves"""
+  """Retardance in waves: a waveplate's, or a phase ring's"""
   retardance: Float = null
 }
 

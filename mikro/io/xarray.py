@@ -37,8 +37,9 @@ AnchorSpec = (
 )
 
 _DATASET = "_mikro_dataset"  # set on a scale by `Scales`; not a field
-#: Spokes whose value is a state: a path skips the `.state` in between.
-_STATED = {"microscope", "rig", "mr", "ct"}
+#: Spokes that hold a state: a path skips the `.state` in between, except to a field of the
+#: spoke itself (`microscope.light_path`, `em.wavelength`).
+_STATED = {"microscope", "rig", "mr", "ct", "em"}
 #: What `[selector]` matches a list item by, first one the item has.
 _KEYS = ("element", "edge", "label", "name", "id", "axis")
 #: Not a spoke: what `channelLabelling` computes per channel.
@@ -104,7 +105,8 @@ def path_extractor(path: str) -> AnchorExtractor:
         for index, (name, select) in enumerate(segments):
             value = _step(value, name, path)
             if value is not None and index == 0 and _snake(name) in _STATED:
-                if len(segments) == 1 or segments[1][0] != "state":
+                own = getattr(type(value), "model_fields", {})
+                if len(segments) == 1 or _snake(segments[1][0]) not in own:
                     value = value.state
             if value is not None and select is not None:
                 value = _select(value, select, path)

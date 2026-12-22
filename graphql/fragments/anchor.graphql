@@ -251,6 +251,12 @@ fragment AnchorState on CoordinateAnchor {
     state {
       ...MicroscopeState
     }
+    lightPath {
+      ...LightPath
+    }
+    imaging {
+      ...Imaging
+    }
   }
   rig {
     state {
