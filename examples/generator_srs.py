@@ -37,6 +37,7 @@ from mikro.api.schema import (
     ModulatorConfigInput,
     PathBeamSplitterInput,
     PathDetectorInput,
+    PathElementSubkind,
     PathLaserInput,
     PathLensInput,
     PathModulatorInput,
@@ -82,6 +83,7 @@ def path(shift: float) -> LightPathInput:
             ),
             PathModulatorInput(
                 id="eom",
+                subkind=PathElementSubkind.EOM,
                 label="Stokes modulation",
                 config=ModulatorConfigInput(frequency="20 MHz"),
             ),

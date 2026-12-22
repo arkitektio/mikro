@@ -38,6 +38,7 @@ from mikro.api.schema import (
     LightPathInput,
     ModulatorConfigInput,
     PartKind,
+    PathElementSubkind,
     PathModulatorInput,
     TransformKind,
     ValueRelation,
@@ -131,6 +132,7 @@ def path(angle: float, phase: float) -> LightPathInput:
             laser("488 nm"),
             PathModulatorInput(
                 id="slm",
+                subkind=PathElementSubkind.SLM,
                 label="Stripe pattern",
                 config=ModulatorConfigInput(
                     period=f"{PERIOD_UM * 1000:.0f} nm",

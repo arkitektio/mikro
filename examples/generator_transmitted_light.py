@@ -5,7 +5,7 @@ nothing. Dark field lights the sample with a hollow cone the objective cannot ta
 only light the sample scattered arrives. Phase contrast lets the direct light through a ring
 that shifts it by a quarter wave, which turns the delay into brightness.
 
-In the light path the difference is a ring stop (`innerDiameter`), a MODULATOR behind the
+In the light path the difference is a ring stop (`innerDiameter`), a PHASE_PLATE behind the
 objective (`retardance`), and the role of the light after the sample: SCATTER in dark field.
 
 Run:  python generator_transmitted_light.py [--dry-run]
@@ -35,11 +35,11 @@ from mikro.api.schema import (
     LensNominalInput,
     LightPathElementInput,
     LightPathInput,
-    ModulatorNominalInput,
     PathApertureInput,
     PathLampInput,
     PathLensInput,
-    PathModulatorInput,
+    PathPhasePlateInput,
+    PhasePlateNominalInput,
     SourceNominalInput,
 )
 
@@ -87,8 +87,8 @@ def path(method: str) -> LightPathInput:
     after: list[LightPathElementInput] = [objective(20, NA)]
     if method == "phase contrast":
         after.append(
-            PathModulatorInput(
-                id="phase-ring", nominal=ModulatorNominalInput(retardance=0.25)
+            PathPhasePlateInput(
+                id="phase-ring", nominal=PhasePlateNominalInput(retardance=0.25)
             )
         )
     after += [

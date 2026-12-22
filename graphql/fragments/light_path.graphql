@@ -85,6 +85,7 @@ fragment ElementConfig on ElementConfig {
 fragment PathPiece on LightPathElement {
   id
   kind
+  subkind
   label
   behaviour
   customKind

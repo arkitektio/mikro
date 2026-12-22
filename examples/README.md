@@ -28,7 +28,7 @@ for: `edges=[("stage", "objective", "filter", "camera", LightRole.EMISSION)]`.
 
 | Script | Modality | What its light path says |
 |---|---|---|
-| `generator_transmitted_light.py` | Bright field, dark field, phase contrast | one path per channel: a ring stop (`innerDiameter`), a phase ring (MODULATOR `retardance`), and SCATTER instead of ILLUMINATION after the sample in dark field |
+| `generator_transmitted_light.py` | Bright field, dark field, phase contrast | one path per channel: a ring stop (`innerDiameter`), a phase ring (PHASE_PLATE `retardance`), and SCATTER instead of ILLUMINATION after the sample in dark field |
 | `generator_light_sheet.py` | Light sheet | an illumination objective of its own; the sheet's `incidence`, `thickness` and `field` on the edge to the sample |
 | `generator_sim.py` | Structured illumination | one path per raw frame, with the stripes' `period`, `angle` and `phase`; the reconstruction is **derived** at half the pixel |
 | `generator_sted.py` | STED beside confocal | a DEPLETION beam through a vortex plate (`vortexCharge`), pulse timing, a detector `gate` |
@@ -37,7 +37,7 @@ for: `edges=[("stage", "objective", "filter", "camera", LightRole.EMISSION)]`.
 | `generator_tirf.py` | TIRF beside epi-fluorescence | the same path twice, but for the `incidence` of the laser |
 | `generator_holography.py` | Quantitative phase | a REFERENCE arm that never touches the sample; the phase is **derived** |
 | `generator_iscat.py` | Interferometric scattering | light with two roles at once, SCATTER and REFERENCE |
-| `generator_srs.py` | Stimulated Raman | **SPECTRUM axis in 1/cm**, one path per position with the pump's wavelength, a MODULATOR's `frequency` |
+| `generator_srs.py` | Stimulated Raman | **SPECTRUM axis in 1/cm**, one path per position with the pump's wavelength, a MODULATOR's `subkind` EOM and `frequency` |
 | `generator_brillouin.py` | Brillouin | **SPECTRUM axis in GHz**, a DISPERSER with its `freeSpectralRange`; the shift map is **derived** |
 | `generator_oct.py` | Optical coherence tomography | a source's `bandwidth`, a REFERENCE mirror, a grating (DISPERSER) before a line camera |
 | `generator_airyscan.py` | Image scanning | one DETECTOR of 32 `elements`, one raw frame each; the sharper image is **derived** |

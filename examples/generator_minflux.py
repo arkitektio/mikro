@@ -37,12 +37,12 @@ from mikro.api.schema import (
     CoordinateAnchorInput,
     IDFilterLookup,
     LightPathInput,
-    ModulatorNominalInput,
     OptikitStateInput,
     PathDetectorInput,
-    PathModulatorInput,
+    PathPhasePlateInput,
     PathPinholeInput,
     PathScannerInput,
+    PhasePlateNominalInput,
     ScannerConfigInput,
 )
 
@@ -82,7 +82,9 @@ def located(molecules: np.ndarray) -> np.ndarray:
 PATH = LightPathInput(
     elements=[
         laser("640 nm"),
-        PathModulatorInput(id="vortex", nominal=ModulatorNominalInput(vortex_charge=1)),
+        PathPhasePlateInput(
+            id="vortex", nominal=PhasePlateNominalInput(vortex_charge=1)
+        ),
         PathScannerInput(id="scanner", config=ScannerConfigInput(dwell_time="100 us")),
         objective(100, 1.4, "oil"),
         stage(),

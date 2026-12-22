@@ -14775,6 +14775,9 @@ type LightPathElement {
   """How it was set"""
   config: ElementConfig
 
+  """(MODULATOR) What sort of it; null when not stated"""
+  subkind: PathElementSubkind
+
   """(CUSTOM) What it is"""
   customKind: String
 
@@ -14820,6 +14823,9 @@ input LightPathElementInput {
 
   """How it was set"""
   config: ElementConfigInput = null
+
+  """(MODULATOR) What sort of it; null when not stated"""
+  subkind: PathElementSubkind = null
 
   """(CUSTOM) What it is"""
   customKind: String = null
@@ -16782,19 +16788,6 @@ input ModulatorConfigInput {
 
   """How fast a modulator switches the beam"""
   frequency: Frequency = null
-}
-
-"""
-What MODULATOR is sold as. Published for codegen; the wire type is the flat NominalInput
-"""
-input ModulatorNominalInput {
-  """Retardance in waves: a waveplate's, or a phase ring's"""
-  retardance: Float = null
-
-  """
-  Turns of phase a vortex plate adds around the axis: 1 makes a doughnut beam
-  """
-  vortexCharge: Int = null
 }
 
 """Re-point a class mention: its id and who made it stay"""
@@ -19527,7 +19520,7 @@ type Nominal {
 }
 
 """
-What a piece is sold as. Only the fields its kind has: LASER and LAMP wavelength/bandwidth/tunable/lampType; LENS focalLength/numericalAperture/magnification; OBJECTIVE magnification/designTubeLength/numericalAperture/immersion/workingDistance; FILTER bands; BEAM_SPLITTER reflects; WAVEPLATE retardance; MODULATOR retardance/vortexCharge; DISPERSER lineSpacing/freeSpectralRange; DETECTOR elements; CCD pixelSize/width/height
+What a piece is sold as. Only the fields its kind has: LASER and LAMP wavelength/bandwidth/tunable/lampType; LENS focalLength/numericalAperture/magnification; OBJECTIVE magnification/designTubeLength/numericalAperture/immersion/workingDistance; FILTER bands; BEAM_SPLITTER reflects; WAVEPLATE retardance; PHASE_PLATE retardance/vortexCharge; DISPERSER lineSpacing/freeSpectralRange; DETECTOR elements; CCD pixelSize/width/height
 """
 input NominalInput {
   """A source's line, e.g. '488 nm'"""
@@ -20912,6 +20905,7 @@ enum PathElementKind {
   APERTURE
   POLARIZER
   WAVEPLATE
+  PHASE_PLATE
   MODULATOR
   DISPERSER
   DETECTOR
@@ -20920,6 +20914,18 @@ enum PathElementKind {
   STAGE
   CHANGER
   CUSTOM
+}
+
+"""
+What sort of its kind an element is. A MODULATOR's: SLM: A spatial light modulator, which shapes phase or polarization by pixel. DMD: A digital micromirror device, which switches light by pixel. DEFORMABLE_MIRROR: Bends the wavefront, as adaptive optics do. AOM: Acousto-optic: switches, dims or shifts a beam. EOM: Electro-optic: turns phase or polarization fast, a Pockels cell. GRATING: Projects stripes, as in structured illumination
+"""
+enum PathElementSubkind {
+  SLM
+  DMD
+  DEFORMABLE_MIRROR
+  AOM
+  EOM
+  GRATING
 }
 
 """
@@ -21088,10 +21094,8 @@ input PathModulatorInput @unionElementOf(union: "LightPathElementInput", discrim
   """How it acts on the light"""
   kind: PathElementKind!
 
-  """
-  What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise
-  """
-  nominal: ModulatorNominalInput = null
+  """(MODULATOR) What sort of it; null when not stated"""
+  subkind: PathElementSubkind = null
 
   """How it was set"""
   config: ModulatorConfigInput = null
@@ -21126,6 +21130,34 @@ input PathObjectiveInput @unionElementOf(union: "LightPathElementInput", discrim
 
   """How it was set"""
   config: ObjectiveConfigInput = null
+}
+
+"""
+The fields PHASE_PLATE reads. Published for codegen; the wire type is the flat LightPathElementInput
+"""
+input PathPhasePlateInput @unionElementOf(union: "LightPathElementInput", discriminator: "kind", key: "PHASE_PLATE") {
+  """Unique within the path"""
+  id: ID!
+
+  """Its display name"""
+  label: String = null
+
+  """The vendor's own kind, prefixed: 'nikon/filter-turret'"""
+  behaviour: String = null
+
+  """Which part it is, as far as the file says"""
+  identifiers: [PartIdentifierInput!]! = []
+
+  """Where it sat, in the microscope's frame"""
+  pose: Pose3DInput = null
+
+  """How it acts on the light"""
+  kind: PathElementKind!
+
+  """
+  What it is sold as. Goes to its part when an identifier names one (PRODUCT before UNIT), and stays on the path otherwise
+  """
+  nominal: PhasePlateNominalInput = null
 }
 
 """
@@ -21330,6 +21362,19 @@ scalar PersonalIdentifier
 A person's name, as written. Personal data: only where the server stores identities, for a custodian
 """
 scalar PersonalName
+
+"""
+What PHASE_PLATE is sold as. Published for codegen; the wire type is the flat NominalInput
+"""
+input PhasePlateNominalInput {
+  """Retardance in waves: a waveplate's, or a phase ring's"""
+  retardance: Float = null
+
+  """
+  Turns of phase a vortex plate adds around the axis: 1 makes a doughnut beam
+  """
+  vortexCharge: Int = null
+}
 
 """
 The instrument-response correction taking a raw phasor to a calibrated one, pinned to a coordinate anchor. An acquisition fact, not a display choice: two layers over one dataset cannot coherently disagree about it. Its absence means the phasor is uncalibrated, which still renders

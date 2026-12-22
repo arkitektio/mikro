@@ -2,7 +2,7 @@
 
 The depletion beam goes through a vortex plate, which gives it a dark centre. Only
 fluorophores in that centre still emit, so the spot gets smaller than diffraction allows.
-In the light path that is a second laser with the role DEPLETION, a MODULATOR with a
+In the light path that is a second laser with the role DEPLETION, a PHASE_PLATE with a
 `vortexCharge`, and a detector that starts counting once the depletion pulse is over.
 
 Run:  python generator_sted.py [--dry-run]
@@ -35,11 +35,11 @@ from mikro.api.schema import (
     DetectorGateInput,
     LightPathElementInput,
     LightPathInput,
-    ModulatorNominalInput,
     PathDetectorInput,
-    PathModulatorInput,
+    PathPhasePlateInput,
     PathPinholeInput,
     PathScannerInput,
+    PhasePlateNominalInput,
     ScannerConfigInput,
     SourceConfigInput,
 )
@@ -119,8 +119,8 @@ def path(depleted: bool) -> LightPathInput:
                     pulse_delay="150 ps",
                 ),
             ),
-            PathModulatorInput(
-                id="vortex", nominal=ModulatorNominalInput(vortex_charge=1)
+            PathPhasePlateInput(
+                id="vortex", nominal=PhasePlateNominalInput(vortex_charge=1)
             ),
         ]
         edges.append(("depletion-laser", "vortex", "scanner", DEPLETION))
