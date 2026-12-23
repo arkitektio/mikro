@@ -1,0 +1,144 @@
+# What a setting was, over the axes. GraphQL cannot spell a value inside a value to any depth,
+# so each level has a fragment of its own.
+fragment PlainFactValue on FactValue {
+  ... on ConstantValue {
+    knownBy
+    quantity
+    number
+    text
+    flag
+  }
+  ... on LinearValue {
+    knownBy
+    axis
+    start
+    stop
+    step
+  }
+  ... on ListValue {
+    knownBy
+    axes
+    numbers
+    unit
+    texts
+    flags
+  }
+  ... on LookupValue {
+    knownBy
+    dataset
+    axes
+    unit
+    low
+    high
+  }
+}
+
+# What a SUM adds: no sum in it again.
+fragment AddedFactValue on FactValue {
+  ...PlainFactValue
+  ... on PiecesValue {
+    knownBy
+    pieces {
+      where {
+        axis
+        start
+        stop
+      }
+      value {
+        ...PlainFactValue
+      }
+    }
+  }
+}
+
+# What a piece holds: no pieces in it again.
+fragment PieceFactValue on FactValue {
+  ...PlainFactValue
+  ... on SumValue {
+    knownBy
+    values {
+      ...AddedFactValue
+    }
+  }
+}
+
+fragment FactValue on FactValue {
+  ...PlainFactValue
+  ... on SumValue {
+    knownBy
+    values {
+      ...AddedFactValue
+    }
+  }
+  ... on PiecesValue {
+    knownBy
+    pieces {
+      where {
+        axis
+        start
+        stop
+      }
+      value {
+        ...PieceFactValue
+      }
+    }
+  }
+}
+
+# One thing that is true over the whole dataset: its labels, its times, or how a part was set.
+fragment Fact on Fact {
+  id
+  kind
+  part
+  settings {
+    name
+    dependsOn
+    value {
+      ...FactValue
+    }
+  }
+}
+
+# The same at one position. What `needs` an axis the position left out has no value.
+fragment FactAt on FactAt {
+  kind
+  part
+  settings {
+    name
+    quantity
+    number
+    text
+    flag
+    knownBy
+    needs
+    lookup {
+      dataset
+      axes
+      indices
+    }
+  }
+}
+
+# What a dataset was recorded with: every part, and every way the light could go.
+fragment Recording on Recording {
+  id
+  kind
+  parts {
+    ...Part
+  }
+  lightPath {
+    ...LightPath
+  }
+}
+
+# Read by `GetFactsAt`, whose `$at` it takes. A fragment, as turms cannot document an argument
+# this deep in an operation.
+fragment RecordingAt on Recording {
+  id
+  lightPathAt(at: $at) {
+    ...LightPath
+  }
+  imagingAt(at: $at) {
+    ...Imaging
+  }
+}

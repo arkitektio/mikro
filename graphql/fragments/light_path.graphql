@@ -111,6 +111,12 @@ fragment LightPath on LightPath {
   elements {
     ...PathPiece
     slot
+    slots {
+      name
+      holds {
+        ...PathPiece
+      }
+    }
     empty
     active {
       ...PathPiece

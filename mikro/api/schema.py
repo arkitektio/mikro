@@ -11,15 +11,6 @@ from rath.scalars import ID, IDCoercible
 from rath.task import TaskLike
 from typing import Annotated, Any, ClassVar, Literal, TYPE_CHECKING, TypeVar
 
-class Deprecated:
-    """Marks a field as deprecated, carrying the GraphQL deprecation reason."""
-
-    def __init__(self, reason: str | None=None) -> None:
-        self.reason = reason
-
-    def __repr__(self) -> str:
-        return 'Deprecated(' + repr(self.reason) + ')'
-
 class GraphQLDefault:
     """Records a GraphQL field schema default value. The client omits the field so the server applies its own default; this preserves the value for introspection."""
 
@@ -131,8 +122,6 @@ class AnnotationKindChoices(str, Enum):
 
 class AnnotationLensRelation(str, Enum):
     """How an annotation relates to a lens. One vocabulary for both directions: an annotation is in `annotations(filters: {relatedTo: {lens, relation}})` exactly when the lens is in `lenses(filters: {relatedTo: {annotation, relation}})`"""
-    DRAWN_ON = 'DRAWN_ON'
-    "DEPRECATED: The annotation's collection has an edge into a space of the data the lens looks at: drawn on that dataset, whichever of its lenses."
     REACHABLE = 'REACHABLE'
     "Co-registered: the lens lives in a space the collection's drawing space composes into. Geometry is not compared."
     OVERLAPS = 'OVERLAPS'
@@ -673,6 +662,44 @@ class EventCategory(str, Enum):
     OCCURRENCE = 'OCCURRENCE'
     __str__ = str.__str__
 
+class FactKind(str, Enum):
+    """What a fact is about. LABEL: What the data at each position is called, a channel's stain for one. ACQUIRED: When each position was acquired. RECORDED_BY: Which detector recorded each position. Any other: A part of that kind, and how it was set"""
+    LABEL = 'LABEL'
+    ACQUIRED = 'ACQUIRED'
+    RECORDED_BY = 'RECORDED_BY'
+    LASER = 'LASER'
+    LAMP = 'LAMP'
+    LENS = 'LENS'
+    OBJECTIVE = 'OBJECTIVE'
+    MIRROR = 'MIRROR'
+    BEAM_SPLITTER = 'BEAM_SPLITTER'
+    FILTER = 'FILTER'
+    SCANNER = 'SCANNER'
+    PINHOLE = 'PINHOLE'
+    APERTURE = 'APERTURE'
+    POLARIZER = 'POLARIZER'
+    WAVEPLATE = 'WAVEPLATE'
+    PHASE_PLATE = 'PHASE_PLATE'
+    MODULATOR = 'MODULATOR'
+    DISPERSER = 'DISPERSER'
+    DETECTOR = 'DETECTOR'
+    CCD = 'CCD'
+    SAMPLE = 'SAMPLE'
+    STAGE = 'STAGE'
+    CHANGER = 'CHANGER'
+    CUSTOM = 'CUSTOM'
+    __str__ = str.__str__
+
+class FactValueKind(str, Enum):
+    """How a value runs over the axes. CONSTANT: The same everywhere. LINEAR: In equal steps along one axis. LIST: One value per position, of one axis or several. PIECES: Another value for each part. LOOKUP: Read from an array dataset with the same axes. SUM: Several of them added, each along its own axes"""
+    CONSTANT = 'CONSTANT'
+    LINEAR = 'LINEAR'
+    LIST = 'LIST'
+    PIECES = 'PIECES'
+    LOOKUP = 'LOOKUP'
+    SUM = 'SUM'
+    __str__ = str.__str__
+
 class FeatureCardinality(str, Enum):
     """How many places may be one entity's feature: ONE (a start, a soma) or MANY (widths, puncta)"""
     ONE = 'ONE'
@@ -778,6 +805,11 @@ class InstanceVerb(str, Enum):
     MARKS = 'MARKS'
     __str__ = str.__str__
 
+class InstrumentKind(str, Enum):
+    """What sort of instrument recorded a dataset. LIGHT_PATH: A microscope, as what its light went through"""
+    LIGHT_PATH = 'LIGHT_PATH'
+    __str__ = str.__str__
+
 class InstrumentModality(str, Enum):
     """What an instrument images or records with: OPTICAL is a light path (optikit states name it), MR, CT, EM and RIG are component graphs (mr, ct, em and rig states name them)"""
     OPTICAL = 'OPTICAL'
@@ -800,6 +832,13 @@ class KindSource(str, Enum):
     UNIPROT = 'UNIPROT'
     FPBASE = 'FPBASE'
     ANTIBODY_REGISTRY = 'ANTIBODY_REGISTRY'
+    __str__ = str.__str__
+
+class KnownBy(str, Enum):
+    """How a value is known. SET: What the instrument was told to do. MEASURED: What a sensor read. ASSUMED: Neither; somebody took it to be so"""
+    SET = 'SET'
+    MEASURED = 'MEASURED'
+    ASSUMED = 'ASSUMED'
     __str__ = str.__str__
 
 class LayerKind(str, Enum):
@@ -1272,6 +1311,12 @@ class SegmentationKind(str, Enum):
     'One id per class: every nucleus is 1. 0 is background.'
     __str__ = str.__str__
 
+class SourceCompression(str, Enum):
+    """What compression had done to a dataset's values before it came here: LOSSLESS (every value as it was measured) or LOSSY (values changed to make it smaller: a phone's JPEG, most slide scans). A statement about where the values come from, never about how they are stored"""
+    LOSSLESS = 'LOSSLESS'
+    LOSSY = 'LOSSY'
+    __str__ = str.__str__
+
 class SparseDatasetSpec(str, Enum):
     """What a sparse matrix structurally is, read off its axes, its shape and the layouts its store holds; a sparse lens answers the same vocabulary over what its windows leave free. Exactly one rank member (SCALAR/VECTOR/MATRIX/TENSOR) ever holds, by how many axes still have more than one position: an axis of a single position does not count, and neither does one a window pins to one position (min == max). SLICE is what the whole amounts to when a picker can read it."""
     SCALAR = 'SCALAR'
@@ -1402,6 +1447,17 @@ class VolumeRole(str, Enum):
     ANNOTATION = 'ANNOTATION'
     __str__ = str.__str__
 
+class AcquiredFactInput(BaseModel):
+    """The fields ACQUIRED reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['ACQUIRED'] = Field(default='ACQUIRED')
+    start: datetime = Field(description='(ACQUIRED) When the `delay` counts from, with a time zone')
+    delay: 'FactValueInput | None' = Field(default=None, description='(ACQUIRED) How much later than `start` each position began. A `step` runs from the beginning of one to the beginning of the next, not the pause between. For several axes, a SUM: 1 min per frame, and 100 ms per slice')
+    lasting: 'FactValueInput | None' = Field(default=None, description='(ACQUIRED) How long each position took. Left out: not known')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class AffineTransformInput(BaseModel):
     """The fields an AFFINE member of TransformInput reads. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['AFFINE'] = Field(default='AFFINE')
@@ -1501,6 +1557,22 @@ class ApertureElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class ApertureFactInput(BaseModel):
+    """The fields APERTURE reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['APERTURE'] = Field(default='APERTURE')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    diameter: 'FactValueInput | None' = Field(default=None, description='(PINHOLE, APERTURE) Its diameter')
+    inner_diameter: 'FactValueInput | None' = Field(validation_alias=AliasChoices('inner_diameter', 'innerDiameter'), serialization_alias='innerDiameter', default=None, description='(PINHOLE, APERTURE) Up to where a ring blocks the light')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['APERTURE']"='APERTURE', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, diameter: 'FactValueInput | None'=None, inner_diameter: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class BeamSplitterElementInput(BaseModel):
     """The fields a BEAM_SPLITTER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['BEAM_SPLITTER'] = Field(default='BEAM_SPLITTER')
@@ -1527,6 +1599,20 @@ class BeamSplitterElementInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['BEAM_SPLITTER']"='BEAM_SPLITTER', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, r_fraction: 'float | None'=None, t_fraction: 'float | None'=None, band_min: 'LengthCoercible | None'=None, band_max: 'LengthCoercible | None'=None, surfaces: 'Iterable[OpticalSurfaceInput] | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class BeamSplitterFactInput(BaseModel):
+    """The fields BEAM_SPLITTER reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['BEAM_SPLITTER'] = Field(default='BEAM_SPLITTER')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['BEAM_SPLITTER']"='BEAM_SPLITTER', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1568,6 +1654,44 @@ class CCDElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CameraFactInput(BaseModel):
+    """The fields CCD reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['CCD'] = Field(default='CCD')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    exposure: 'FactValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its exposure')
+    gain: 'FactValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its gain')
+    offset: 'FactValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its offset')
+    voltage: 'FactValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its voltage')
+    binning: 'FactValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its binning')
+    gate_delay: 'FactValueInput | None' = Field(validation_alias=AliasChoices('gate_delay', 'gateDelay'), serialization_alias='gateDelay', default=None, description='(DETECTOR, CCD) When its gate opened, within each laser period')
+    gate_width: 'FactValueInput | None' = Field(validation_alias=AliasChoices('gate_width', 'gateWidth'), serialization_alias='gateWidth', default=None, description='(DETECTOR, CCD) How long its gate was open')
+    dead_time: 'FactValueInput | None' = Field(validation_alias=AliasChoices('dead_time', 'deadTime'), serialization_alias='deadTime', default=None, description='(DETECTOR, CCD) How long it is blind after a photon')
+    time_resolution: 'FactValueInput | None' = Field(validation_alias=AliasChoices('time_resolution', 'timeResolution'), serialization_alias='timeResolution', default=None, description="(DETECTOR, CCD) How finely a photon's arrival was timed")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CCD']"='CCD', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, exposure: 'FactValueInput | None'=None, gain: 'FactValueInput | None'=None, offset: 'FactValueInput | None'=None, voltage: 'FactValueInput | None'=None, binning: 'FactValueInput | None'=None, gate_delay: 'FactValueInput | None'=None, gate_width: 'FactValueInput | None'=None, dead_time: 'FactValueInput | None'=None, time_resolution: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ChangerFactInput(BaseModel):
+    """The fields CHANGER reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['CHANGER'] = Field(default='CHANGER')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    slot: 'FactValueInput | None' = Field(default=None, description='(CHANGER) The slot it was at, by its name')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CHANGER']"='CHANGER', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, slot: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class ColumnColorByInput(BaseModel):
     """The fields a COLUMN member of a colour picker entry reads. Published for codegen; the wire type is the flat LabelColorByInput / MeshColorByInput / NetworkColorByInput"""
     kind: Literal['COLUMN'] = Field(default='COLUMN')
@@ -1585,6 +1709,23 @@ class ColumnColorByInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['COLUMN']"='COLUMN', colormap: 'ColorMap | None'=None, min: 'float | None'=None, max: 'float | None'=None, label: 'str | None'=None, table: 'IDCoercible', column: 'str', join_path: 'Iterable[JoinStepInput] | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ConstantValueInput(BaseModel):
+    """The fields CONSTANT reads. Published for codegen; the wire type is the flat FactValueInput"""
+    kind: Literal['CONSTANT'] = Field(default='CONSTANT')
+    known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    quantity: GenericQuantity | None = Field(default=None, description="(CONSTANT) With its unit, e.g. '37 degC'")
+    number: float | None = Field(default=None, description='(CONSTANT) A number that has no unit')
+    text: str | None = Field(default=None, description='(CONSTANT) A name')
+    flag: bool | None = Field(default=None, description='(CONSTANT) Yes or no')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CONSTANT']"='CONSTANT', known_by: 'KnownBy | None'=None, quantity: 'GenericQuantityCoercible | None'=None, number: 'float | None'=None, text: 'str | None'=None, flag: 'bool | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1630,6 +1771,21 @@ class CustomElementInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, custom_kind: 'str', description: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, surfaces: 'Iterable[OpticalSurfaceInput] | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class CustomFactInput(BaseModel):
+    """The fields CUSTOM reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['CUSTOM'] = Field(default='CUSTOM')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    settings: tuple['NamedSettingInput', ...] | None = Field(default=None, description="(CUSTOM) Settings under the vendor's own names")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, settings: 'Iterable[NamedSettingInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1700,6 +1856,43 @@ class DetectorElementInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, nepd_w_per_sqrt_hz: 'float | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DetectorFactInput(BaseModel):
+    """The fields DETECTOR reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['DETECTOR'] = Field(default='DETECTOR')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    exposure: 'FactValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its exposure')
+    gain: 'FactValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its gain')
+    offset: 'FactValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its offset')
+    voltage: 'FactValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its voltage')
+    binning: 'FactValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its binning')
+    gate_delay: 'FactValueInput | None' = Field(validation_alias=AliasChoices('gate_delay', 'gateDelay'), serialization_alias='gateDelay', default=None, description='(DETECTOR, CCD) When its gate opened, within each laser period')
+    gate_width: 'FactValueInput | None' = Field(validation_alias=AliasChoices('gate_width', 'gateWidth'), serialization_alias='gateWidth', default=None, description='(DETECTOR, CCD) How long its gate was open')
+    dead_time: 'FactValueInput | None' = Field(validation_alias=AliasChoices('dead_time', 'deadTime'), serialization_alias='deadTime', default=None, description='(DETECTOR, CCD) How long it is blind after a photon')
+    time_resolution: 'FactValueInput | None' = Field(validation_alias=AliasChoices('time_resolution', 'timeResolution'), serialization_alias='timeResolution', default=None, description="(DETECTOR, CCD) How finely a photon's arrival was timed")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, exposure: 'FactValueInput | None'=None, gain: 'FactValueInput | None'=None, offset: 'FactValueInput | None'=None, voltage: 'FactValueInput | None'=None, binning: 'FactValueInput | None'=None, gate_delay: 'FactValueInput | None'=None, gate_width: 'FactValueInput | None'=None, dead_time: 'FactValueInput | None'=None, time_resolution: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DisperserFactInput(BaseModel):
+    """The fields DISPERSER reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['DISPERSER'] = Field(default='DISPERSER')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['DISPERSER']"='DISPERSER', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1956,6 +2149,23 @@ class FilterElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class FilterFactInput(BaseModel):
+    """The fields FILTER reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['FILTER'] = Field(default='FILTER')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    band_min: 'FactValueInput | None' = Field(validation_alias=AliasChoices('band_min', 'bandMin'), serialization_alias='bandMin', default=None, description='(FILTER) Where the band it let through begins')
+    band_max: 'FactValueInput | None' = Field(validation_alias=AliasChoices('band_max', 'bandMax'), serialization_alias='bandMax', default=None, description='(FILTER) Where the band it let through ends')
+    transmission: 'FactValueInput | None' = Field(default=None, description='(FILTER) The fraction let through, 0-1')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['FILTER']"='FILTER', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, band_min: 'FactValueInput | None'=None, band_max: 'FactValueInput | None'=None, transmission: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class GraphColorByInput(GraphColorByInputTrait, BaseModel):
     """The fields a GRAPH member of a colour picker entry reads: a per-node value the network collection itself carries. Published for codegen; the wire type is the flat NetworkColorByInput -- and only that one, because a mask and a mesh have no per-node values to read"""
     kind: Literal['GRAPH'] = Field(default='GRAPH')
@@ -1974,6 +2184,15 @@ class GraphColorByInput(GraphColorByInputTrait, BaseModel):
 class IdentityTransformInput(BaseModel):
     """The fields an IDENTITY member of TransformInput reads -- only the discriminator, the map having no parameters. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['IDENTITY'] = Field(default='IDENTITY')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class LabelFactInput(BaseModel):
+    """The fields LABEL reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['LABEL'] = Field(default='LABEL')
+    value: 'FactValueInput' = Field(description='(LABEL) What the data at each position is called. (RECORDED_BY) The id of the detector that recorded it')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -2004,6 +2223,27 @@ class LampElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class LampFactInput(BaseModel):
+    """The fields LAMP reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['LAMP'] = Field(default='LAMP')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    on: 'FactValueInput | None' = Field(default=None, description='(LASER, LAMP) Whether it gave light')
+    wavelength: 'FactValueInput | None' = Field(default=None, description='(LASER, LAMP) The wavelength it was tuned to')
+    power: 'FactValueInput | None' = Field(default=None, description='(LASER, LAMP) Its power. At zero it gave no light')
+    intensity: 'FactValueInput | None' = Field(default=None, description='(LASER, LAMP) Its share of full power, 0-1. At zero it gave no light')
+    repetition_rate: 'FactValueInput | None' = Field(validation_alias=AliasChoices('repetition_rate', 'repetitionRate'), serialization_alias='repetitionRate', default=None, description='(LASER, LAMP) How often it fired')
+    pulse_width: 'FactValueInput | None' = Field(validation_alias=AliasChoices('pulse_width', 'pulseWidth'), serialization_alias='pulseWidth', default=None, description='(LASER, LAMP) How long a pulse was')
+    pulse_delay: 'FactValueInput | None' = Field(validation_alias=AliasChoices('pulse_delay', 'pulseDelay'), serialization_alias='pulseDelay', default=None, description="(LASER, LAMP) When it fired, on the clock a detector's gate counts from")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LAMP']"='LAMP', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, on: 'FactValueInput | None'=None, wavelength: 'FactValueInput | None'=None, power: 'FactValueInput | None'=None, intensity: 'FactValueInput | None'=None, repetition_rate: 'FactValueInput | None'=None, pulse_width: 'FactValueInput | None'=None, pulse_delay: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class LaserElementInput(BaseModel):
     """The fields a LASER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['LASER'] = Field(default='LASER')
@@ -2031,6 +2271,27 @@ class LaserElementInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['LASER']"='LASER', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, nominal_wavelength: 'LengthCoercible', channel: 'ChannelKind | None'=None, laser_medium: 'str | None'=None, pulse_kind: 'PulseKind | None'=None, repetition_rate: 'FrequencyCoercible | None'=None, has_pockels_cell: 'bool | None'=None, has_q_switch: 'bool | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class LaserFactInput(BaseModel):
+    """The fields LASER reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['LASER'] = Field(default='LASER')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    on: 'FactValueInput | None' = Field(default=None, description='(LASER, LAMP) Whether it gave light')
+    wavelength: 'FactValueInput | None' = Field(default=None, description='(LASER, LAMP) The wavelength it was tuned to')
+    power: 'FactValueInput | None' = Field(default=None, description='(LASER, LAMP) Its power. At zero it gave no light')
+    intensity: 'FactValueInput | None' = Field(default=None, description='(LASER, LAMP) Its share of full power, 0-1. At zero it gave no light')
+    repetition_rate: 'FactValueInput | None' = Field(validation_alias=AliasChoices('repetition_rate', 'repetitionRate'), serialization_alias='repetitionRate', default=None, description='(LASER, LAMP) How often it fired')
+    pulse_width: 'FactValueInput | None' = Field(validation_alias=AliasChoices('pulse_width', 'pulseWidth'), serialization_alias='pulseWidth', default=None, description='(LASER, LAMP) How long a pulse was')
+    pulse_delay: 'FactValueInput | None' = Field(validation_alias=AliasChoices('pulse_delay', 'pulseDelay'), serialization_alias='pulseDelay', default=None, description="(LASER, LAMP) When it fired, on the clock a detector's gate counts from")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LASER']"='LASER', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, on: 'FactValueInput | None'=None, wavelength: 'FactValueInput | None'=None, power: 'FactValueInput | None'=None, intensity: 'FactValueInput | None'=None, repetition_rate: 'FactValueInput | None'=None, pulse_width: 'FactValueInput | None'=None, pulse_delay: 'FactValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2073,6 +2334,81 @@ class LensElementInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['LENS']"='LENS', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, focal_length: 'LengthCoercible | None'=None, surfaces: 'Iterable[OpticalSurfaceInput] | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class LensFactInput(BaseModel):
+    """The fields LENS reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['LENS'] = Field(default='LENS')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LENS']"='LENS', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class LightPathInstrumentInput(BaseModel):
+    """The fields LIGHT_PATH reads. Published for codegen; the wire type is the flat RecordedWithInput"""
+    kind: Literal['LIGHT_PATH'] = Field(default='LIGHT_PATH')
+    light_path: 'LightPathInput' = Field(validation_alias=AliasChoices('light_path', 'lightPath'), serialization_alias='lightPath', description='(LIGHT_PATH) Every element the light could meet and every way it could go, for the whole dataset. A turret or wheel lists its `slots`. No element has a `config`')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class LinearValueInput(BaseModel):
+    """The fields LINEAR reads. Published for codegen; the wire type is the flat FactValueInput"""
+    kind: Literal['LINEAR'] = Field(default='LINEAR')
+    known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    axis: str = Field(description='(LINEAR) The axis it runs along')
+    start: GenericQuantity = Field(description="(LINEAR) At the first position, e.g. '5 mW'")
+    stop: GenericQuantity | None = Field(default=None, description='(LINEAR) At the last position. This or `step`')
+    step: GenericQuantity | None = Field(default=None, description='(LINEAR) From one position to the next')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LINEAR']"='LINEAR', known_by: 'KnownBy | None'=None, axis: 'str', start: 'GenericQuantityCoercible', stop: 'GenericQuantityCoercible | None'=None, step: 'GenericQuantityCoercible | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ListValueInput(BaseModel):
+    """The fields LIST reads. Published for codegen; the wire type is the flat FactValueInput"""
+    kind: Literal['LIST'] = Field(default='LIST')
+    known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    axes: tuple[str, ...] = Field(description='(LIST) The axes it lists, the last one running fastest')
+    numbers: tuple[float | None, ...] | None = Field(default=None, description='(LIST) One number per position; null where nobody knows')
+    unit: str | None = Field(default=None, description='(LIST, LOOKUP) The unit of the numbers')
+    texts: tuple[str | None, ...] | None = Field(default=None, description='(LIST) One name per position')
+    flags: tuple[bool | None, ...] | None = Field(default=None, description='(LIST) One yes or no per position')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LIST']"='LIST', known_by: 'KnownBy | None'=None, axes: 'Iterable[str]', numbers: 'Iterable[float | None] | None'=None, unit: 'str | None'=None, texts: 'Iterable[str | None] | None'=None, flags: 'Iterable[bool | None] | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class LookupValueInput(BaseModel):
+    """The fields LOOKUP reads. Published for codegen; the wire type is the flat FactValueInput"""
+    kind: Literal['LOOKUP'] = Field(default='LOOKUP')
+    known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    dataset: ID = Field(description="(LOOKUP) The array dataset holding it. It follows that dataset's axes, which this one has under the same names and sizes; it cannot be deleted while it is used")
+    unit: str | None = Field(default=None, description='(LIST, LOOKUP) The unit of the numbers')
+    low: float = Field(description='(LOOKUP) The lowest number in it')
+    high: float = Field(description='(LOOKUP) The highest number in it')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['LOOKUP']"='LOOKUP', known_by: 'KnownBy | None'=None, dataset: 'IDCoercible', unit: 'str | None'=None, low: 'float', high: 'float') -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2178,6 +2514,38 @@ class MirrorElementInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['MIRROR']"='MIRROR', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, angle_deg: 'float | None'=None, band_min: 'LengthCoercible | None'=None, band_max: 'LengthCoercible | None'=None, surfaces: 'Iterable[OpticalSurfaceInput] | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MirrorFactInput(BaseModel):
+    """The fields MIRROR reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['MIRROR'] = Field(default='MIRROR')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MIRROR']"='MIRROR', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ModulatorFactInput(BaseModel):
+    """The fields MODULATOR reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['MODULATOR'] = Field(default='MODULATOR')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    period: 'FactValueInput | None' = Field(default=None, description='(MODULATOR) From one stripe to the next, at the sample')
+    angle: 'FactValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR) How it was turned, or which way a modulator's stripes run")
+    phase: 'FactValueInput | None' = Field(default=None, description='(MODULATOR) How far the stripes were shifted; 360 deg is one period')
+    frequency: 'FactValueInput | None' = Field(default=None, description='(MODULATOR) How fast it switched the beam')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MODULATOR']"='MODULATOR', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, period: 'FactValueInput | None'=None, angle: 'FactValueInput | None'=None, phase: 'FactValueInput | None'=None, frequency: 'FactValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2455,6 +2823,23 @@ class ObjectiveElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class ObjectiveFactInput(BaseModel):
+    """The fields OBJECTIVE reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['OBJECTIVE'] = Field(default='OBJECTIVE')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    focus: 'FactValueInput | None' = Field(default=None, description='(OBJECTIVE) The focus drive, when the objective moves and not the stage')
+    correction_collar: 'FactValueInput | None' = Field(validation_alias=AliasChoices('correction_collar', 'correctionCollar'), serialization_alias='correctionCollar', default=None, description="(OBJECTIVE) The correction collar, as the coverslip's thickness")
+    iris: 'FactValueInput | None' = Field(default=None, description='(OBJECTIVE) The diameter of its iris')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['OBJECTIVE']"='OBJECTIVE', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, focus: 'FactValueInput | None'=None, correction_collar: 'FactValueInput | None'=None, iris: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class OtherElementInput(BaseModel):
     """The fields an OTHER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['OTHER'] = Field(default='OTHER')
@@ -2574,12 +2959,13 @@ class PathChangerInput(BaseModel):
     slot: str | None = Field(default=None, description='(CHANGER) The slot it was at')
     active: 'LightPathElementInput | None' = Field(default=None, description='(CHANGER) What that slot had in the beam')
     empty: bool | None = Field(default=None, description='(CHANGER) The slot was empty. Neither this nor `active`: not known')
+    slots: tuple['ChangerSlotInput', ...] | None = Field(default=None, description='(CHANGER) Every slot the dataset used, instead of `slot`, `active` and `empty`. Only in `recordedWith`: which slot, when, is a fact')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CHANGER']"='CHANGER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, slot: 'str | None'=None, active: 'LightPathElementInput | None'=None, empty: 'bool | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CHANGER']"='CHANGER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, pose: 'Pose3DInput | None'=None, slot: 'str | None'=None, active: 'LightPathElementInput | None'=None, empty: 'bool | None'=None, slots: 'Iterable[ChangerSlotInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2914,6 +3300,34 @@ class PathWaveplateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class PhasePlateFactInput(BaseModel):
+    """The fields PHASE_PLATE reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['PHASE_PLATE'] = Field(default='PHASE_PLATE')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['PHASE_PLATE']"='PHASE_PLATE', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PiecesValueInput(BaseModel):
+    """The fields PIECES reads. Published for codegen; the wire type is the flat FactValueInput"""
+    kind: Literal['PIECES'] = Field(default='PIECES')
+    known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    pieces: tuple['PieceInput', ...] = Field(description='(PIECES) The parts, none overlapping another. Between them, nobody knows')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['PIECES']"='PIECES', known_by: 'KnownBy | None'=None, pieces: 'Iterable[PieceInput]') -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class PinholeElementInput(BaseModel):
     """The fields a PINHOLE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['PINHOLE'] = Field(default='PINHOLE')
@@ -2934,6 +3348,22 @@ class PinholeElementInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['PINHOLE']"='PINHOLE', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PinholeFactInput(BaseModel):
+    """The fields PINHOLE reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['PINHOLE'] = Field(default='PINHOLE')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    diameter: 'FactValueInput | None' = Field(default=None, description='(PINHOLE, APERTURE) Its diameter')
+    inner_diameter: 'FactValueInput | None' = Field(validation_alias=AliasChoices('inner_diameter', 'innerDiameter'), serialization_alias='innerDiameter', default=None, description='(PINHOLE, APERTURE) Up to where a ring blocks the light')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['PINHOLE']"='PINHOLE', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, diameter: 'FactValueInput | None'=None, inner_diameter: 'FactValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2959,6 +3389,30 @@ class PolarizerElementInput(BaseModel):
     @_signature_only
     def __init__(self, *, kind: "Literal['POLARIZER']"='POLARIZER', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, extinction_ratio: 'float | None'=None) -> None:
         ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PolarizerFactInput(BaseModel):
+    """The fields POLARIZER reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['POLARIZER'] = Field(default='POLARIZER')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    angle: 'FactValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR) How it was turned, or which way a modulator's stripes run")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['POLARIZER']"='POLARIZER', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, angle: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RecordedByFactInput(BaseModel):
+    """The fields RECORDED_BY reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['RECORDED_BY'] = Field(default='RECORDED_BY')
+    value: 'FactValueInput' = Field(description='(LABEL) What the data at each position is called. (RECORDED_BY) The id of the detector that recorded it')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RotationTransformInput(BaseModel):
@@ -2998,6 +3452,22 @@ class SampleElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class SampleFactInput(BaseModel):
+    """The fields SAMPLE reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['SAMPLE'] = Field(default='SAMPLE')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    temperature: 'FactValueInput | None' = Field(default=None, description='(SAMPLE) The temperature around it')
+    humidity: 'FactValueInput | None' = Field(default=None, description='(SAMPLE) The relative humidity around it, 0-1')
+    co2: 'FactValueInput | None' = Field(default=None, description='(SAMPLE) The fraction of CO2 around it')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SAMPLE']"='SAMPLE', part: 'IDCoercible', temperature: 'FactValueInput | None'=None, humidity: 'FactValueInput | None'=None, co2: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class ScaleTransformInput(BaseModel):
     """The fields a SCALE member of TransformInput reads. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['SCALE'] = Field(default='SCALE')
@@ -3008,6 +3478,24 @@ class ScaleTransformInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['SCALE']"='SCALE', scale: 'Iterable[float]') -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ScannerFactInput(BaseModel):
+    """The fields SCANNER reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['SCANNER'] = Field(default='SCANNER')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    zoom: 'FactValueInput | None' = Field(default=None, description='(SCANNER) The scan zoom')
+    dwell_time: 'FactValueInput | None' = Field(validation_alias=AliasChoices('dwell_time', 'dwellTime'), serialization_alias='dwellTime', default=None, description='(SCANNER) The time spent on a pixel')
+    averaging: 'FactValueInput | None' = Field(default=None, description='(SCANNER) How often a line or frame was averaged')
+    bidirectional: 'FactValueInput | None' = Field(default=None, description='(SCANNER) Whether it scanned both ways')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SCANNER']"='SCANNER', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, zoom: 'FactValueInput | None'=None, dwell_time: 'FactValueInput | None'=None, averaging: 'FactValueInput | None'=None, bidirectional: 'FactValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3052,6 +3540,22 @@ class SparseColorByInput(SparseColorByInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class StageFactInput(BaseModel):
+    """The fields STAGE reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['STAGE'] = Field(default='STAGE')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    x: 'FactValueInput | None' = Field(default=None, description='(STAGE) Where it was along x, as the stage reads')
+    y: 'FactValueInput | None' = Field(default=None, description='(STAGE) Where it was along y, as the stage reads')
+    z: 'FactValueInput | None' = Field(default=None, description='(STAGE) Where it was along z, as the stage reads')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['STAGE']"='STAGE', part: 'IDCoercible', x: 'FactValueInput | None'=None, y: 'FactValueInput | None'=None, z: 'FactValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class StatedPinholeInput(BaseModel):
     """The fields PINHOLE_AIRY reads. Published for codegen; the wire type is the flat StatedValueInput"""
     kind: Literal['PINHOLE_AIRY'] = Field(default='PINHOLE_AIRY')
@@ -3085,6 +3589,20 @@ class StatedPixelSizeInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['PIXEL_SIZE']"='PIXEL_SIZE', trust: 'StatedTrust | None'=None, basis: 'StatedBasis | None'=None, detector: 'IDCoercible', x: 'LengthCoercible', y: 'LengthCoercible | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class SumValueInput(BaseModel):
+    """The fields SUM reads. Published for codegen; the wire type is the flat FactValueInput"""
+    kind: Literal['SUM'] = Field(default='SUM')
+    known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    values: tuple['FactValueInput', ...] = Field(description='(SUM) What is added: two or more, no two along the same axis, of any kind but SUM and LOOKUP. What one axis adds depending on another is one LIST over both')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['SUM']"='SUM', known_by: 'KnownBy | None'=None, values: 'Iterable[FactValueInput]') -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3176,6 +3694,21 @@ class WaveplateElementInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['WAVEPLATE']"='WAVEPLATE', id: 'IDCoercible', label: 'str', pose: 'Pose3DInput | None'=None, ports: 'Iterable[LightPortInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, part_key: 'str | None'=None, asset: 'str | None'=None, asset_pose: 'Pose3DInput | None'=None, retardance: 'float | None'=None, design_wavelength: 'LengthCoercible | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class WaveplateFactInput(BaseModel):
+    """The fields WAVEPLATE reads. Published for codegen; the wire type is the flat FactInput"""
+    kind: Literal['WAVEPLATE'] = Field(default='WAVEPLATE')
+    part: ID = Field(description="The part's id in `recordedWith`. Left out for LABEL, ACQUIRED and RECORDED_BY")
+    in_beam: 'FactValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light went through it; out, the light goes on as if it were not there')
+    angle: 'FactValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR) How it was turned, or which way a modulator's stripes run")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['WAVEPLATE']"='WAVEPLATE', part: 'IDCoercible', in_beam: 'FactValueInput | None'=None, angle: 'FactValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3319,15 +3852,13 @@ class AnnotationFilter(BaseModel):
     judged_as: 'JudgedAsInput | None' = Field(validation_alias=AliasChoices('judged_as', 'judgedAs'), serialization_alias='judgedAs', default=None, description="Filter to the shapes a lens played this role for (`traced_on`): any lens, or the one named; any app's word, or one app's")
     origin: Origin | None = Field(default=None, description='Only shapes a person drew (JUDGED) or a function made (COMPUTED)')
     related_to: 'AnnotationRelationInput | None' = Field(validation_alias=AliasChoices('related_to', 'relatedTo'), serialization_alias='relatedTo', default=None, description="Filter to the annotations related to a lens, or to a dataset's whole lens, by `relation`. The mirror of `LensFilter.relatedTo`")
-    dataset: Annotated[ID | None, Deprecated("Use `relatedTo: {lens: <the dataset's whole lens>, relation: DRAWN_ON}`. Kept because clients built on mikro < 16 still send it.")] = Field(default=None, description="Filter by the dataset the annotations are drawn over, following the collection's derivation edge")
-    "Filter by the dataset the annotations are drawn over, following the collection's derivation edge\nDEPRECATED: Use `relatedTo: {lens: <the dataset's whole lens>, relation: DRAWN_ON}`. Kept because clients built on mikro < 16 still send it."
     search: str | None = Field(default=None, description='Search by name (case-insensitive substring)')
     pinned_to: tuple['CoordinateInput', ...] | None = Field(validation_alias=AliasChoices('pinned_to', 'pinnedTo'), serialization_alias='pinnedTo', default=None, description="Filter to annotations pinned to every one of these coordinates, e.g. [{name: 't', value: 3}]. GIN-backed containment on the stored coordinate dict; an annotation that spans a coordinate does not match a pin on it")
     intersects: 'BoundingBoxInput | None' = Field(default=None, description='Filter to annotations whose intrinsic bounding box overlaps this box (GiST-backed). Only meaningful within one frame: pass `collection` or `coordinateSystem` alongside, and bound every axis of that frame -- a box of lower rank is refused rather than zero-filled on the missing coordinates')
     contains_point: tuple[float, ...] | None = Field(validation_alias=AliasChoices('contains_point', 'containsPoint'), serialization_alias='containsPoint', default=None, description='Filter to annotations whose intrinsic bounding box contains this point (GiST-backed). Only meaningful within one frame: pass `collection` or `coordinateSystem` alongside')
 
     @_signature_only
-    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, description: 'StrFilterLookup | None'=None, kind: 'AnnotationKindChoices | None'=None, and_: 'AnnotationFilter | None'=None, or_: 'AnnotationFilter | None'=None, not_: 'AnnotationFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, collection: 'IDCoercible | None'=None, indices: 'Iterable[int] | None'=None, coordinate_system: 'IDCoercible | None'=None, judged_on: 'IDCoercible | None'=None, judged_as: 'JudgedAsInput | None'=None, origin: 'Origin | None'=None, related_to: 'AnnotationRelationInput | None'=None, dataset: 'IDCoercible | None'=None, search: 'str | None'=None, pinned_to: 'Iterable[CoordinateInput] | None'=None, intersects: 'BoundingBoxInput | Corners | None'=None, contains_point: 'Iterable[float] | None'=None) -> None:
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, description: 'StrFilterLookup | None'=None, kind: 'AnnotationKindChoices | None'=None, and_: 'AnnotationFilter | None'=None, or_: 'AnnotationFilter | None'=None, not_: 'AnnotationFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, collection: 'IDCoercible | None'=None, indices: 'Iterable[int] | None'=None, coordinate_system: 'IDCoercible | None'=None, judged_on: 'IDCoercible | None'=None, judged_as: 'JudgedAsInput | None'=None, origin: 'Origin | None'=None, related_to: 'AnnotationRelationInput | None'=None, search: 'str | None'=None, pinned_to: 'Iterable[CoordinateInput] | None'=None, intersects: 'BoundingBoxInput | Corners | None'=None, contains_point: 'Iterable[float] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3441,6 +3972,7 @@ class ArrayDatasetFilter(BaseModel):
     spec: tuple[ArrayDatasetSpec, ...] | None = Field(default=None, description='Filter to datasets satisfying every one of these specs, e.g. [VOLUME, TIMESERIES] for 3D timelapses. Materialized at creation from the axes of the intrinsic coordinate system and the level-0 shape; an axis counts only when it has more than one position, so a stack of one plane is an IMAGE and a single frame is not a TIMESERIES (use `hasAxisTypes` to ask whether an axis is declared at all). A dataset carries one spatial spec (by how many such SPACE axes it has) plus a modifier per non-spatial axis type it has more than one position along (TIMESERIES, MULTICHANNEL, SPECTRAL, FLIM, DISPLACEMENT_FIELD, COORDINATE_FIELD, INDEXED), and TRACE when it is a curve along one measured axis -- `[TRACE]` finds what a chart can draw whole. Two spatial specs together match nothing')
     has_axis_types: tuple[AxisType, ...] | None = Field(validation_alias=AliasChoices('has_axis_types', 'hasAxisTypes'), serialization_alias='hasAxisTypes', default=None, description='Filter to datasets whose intrinsic coordinate system carries every one of these axis types, e.g. [TIME, CHANNEL]. The raw form of `spec`: it asks whether an axis is declared at all, where a spec counts it only when it has more than one position')
     axes: tuple['AxisConstraintInput', ...] | None = Field(default=None, description='Filter to datasets whose axes match every one of these: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}] for at least two spatial axes of 512 or more pixels, [{type: TIME, count: {exact: 0}}] for none in time. Read off the intrinsic system and the full-resolution shape')
+    source_compression: SourceCompression | None = Field(validation_alias=AliasChoices('source_compression', 'sourceCompression'), serialization_alias='sourceCompression', default=None, description='Only the datasets said to be this: what compression had done to their values before they came here. One nobody said anything of is neither')
     multiscale: bool | None = Field(default=None, description='Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level')
     has_physical_space: bool | None = Field(validation_alias=AliasChoices('has_physical_space', 'hasPhysicalSpace'), serialization_alias='hasPhysicalSpace', default=None, description="Filter by whether the dataset has an edge into a space with real units. False finds the data that is still only pixels, with no pixel size or stage pose recorded. Unrelated to a phasor histogram's `calibrated`, which is about reference correction")
     scene: ID | None = Field(default=None, description="Filter to datasets rendered in this scene, through their lenses' layers. What is actually staged there -- for what merely could be, use `placeableIn`")
@@ -3459,7 +3991,7 @@ class ArrayDatasetFilter(BaseModel):
     has_default_scene: bool | None = Field(validation_alias=AliasChoices('has_default_scene', 'hasDefaultScene'), serialization_alias='hasDefaultScene', default=None, description='Filter by whether the dataset nominates a scene to open (through its whole lens). False finds the ones with no thumbnail')
 
     @_signature_only
-    def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, description: 'StrFilterLookup | None'=None, and_: 'ArrayDatasetFilter | None'=None, or_: 'ArrayDatasetFilter | None'=None, not_: 'ArrayDatasetFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, instrument: 'IDCoercible | None'=None, part: 'IDCoercible | None'=None, setup: 'IDCoercible | None'=None, fits: 'Iterable[FitsConstraintInput] | None'=None, folder: 'IDCoercible | None'=None, folders: 'Iterable[IDCoercible] | None'=None, spec: 'Iterable[ArrayDatasetSpec] | None'=None, has_axis_types: 'Iterable[AxisType] | None'=None, axes: 'Iterable[AxisConstraintInput] | None'=None, multiscale: 'bool | None'=None, has_physical_space: 'bool | None'=None, scene: 'IDCoercible | None'=None, placeable_in: 'IDCoercible | None'=None, derived_from: 'IDCoercible | None'=None, descendant_of: 'DescendantOfInput | None'=None, segmentation: 'SegmentationKind | None'=None, labelled_by: 'AnnotationKind | None'=None, not_derived: 'bool | None'=None, source_file: 'IDCoercible | None'=None, source_series_identifier: 'str | None'=None, has_source_file: 'bool | None'=None, acquired_after: 'datetime | None'=None, acquired_before: 'datetime | None'=None, has_derivation_conflicts: 'bool | None'=None, has_default_scene: 'bool | None'=None) -> None:
+    def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, description: 'StrFilterLookup | None'=None, and_: 'ArrayDatasetFilter | None'=None, or_: 'ArrayDatasetFilter | None'=None, not_: 'ArrayDatasetFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, instrument: 'IDCoercible | None'=None, part: 'IDCoercible | None'=None, setup: 'IDCoercible | None'=None, fits: 'Iterable[FitsConstraintInput] | None'=None, folder: 'IDCoercible | None'=None, folders: 'Iterable[IDCoercible] | None'=None, spec: 'Iterable[ArrayDatasetSpec] | None'=None, has_axis_types: 'Iterable[AxisType] | None'=None, axes: 'Iterable[AxisConstraintInput] | None'=None, source_compression: 'SourceCompression | None'=None, multiscale: 'bool | None'=None, has_physical_space: 'bool | None'=None, scene: 'IDCoercible | None'=None, placeable_in: 'IDCoercible | None'=None, derived_from: 'IDCoercible | None'=None, descendant_of: 'DescendantOfInput | None'=None, segmentation: 'SegmentationKind | None'=None, labelled_by: 'AnnotationKind | None'=None, not_derived: 'bool | None'=None, source_file: 'IDCoercible | None'=None, source_series_identifier: 'str | None'=None, has_source_file: 'bool | None'=None, acquired_after: 'datetime | None'=None, acquired_before: 'datetime | None'=None, has_derivation_conflicts: 'bool | None'=None, has_default_scene: 'bool | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3675,6 +4207,12 @@ class ChangeFolderInput(BaseModel):
     @_signature_only
     def __init__(self, *, name: 'str', parent: 'IDCoercible | None'=None, id: 'IDCoercible') -> None:
         ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ChangerSlotInput(BaseModel):
+    """One slot of a turret, wheel or slider"""
+    name: str = Field(description='What the machine calls it')
+    holds: 'LightPathElementInput | None' = Field(default=None, description='What is in it. Leave it out for an empty slot')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ChannelInput(BaseModel):
@@ -4090,9 +4628,12 @@ class CreateArrayDatasetInput(CreateADatasetTrait, BaseModel):
     folder: ID | None = None
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
     source_files: tuple['SourceFileInput', ...] | None = Field(validation_alias=AliasChoices('source_files', 'sourceFiles'), serialization_alias='sourceFiles', default=None)
+    source_compression: SourceCompression | None = Field(validation_alias=AliasChoices('source_compression', 'sourceCompression'), serialization_alias='sourceCompression', default=None)
+    recorded_with: 'RecordedWithInput | None' = Field(validation_alias=AliasChoices('recorded_with', 'recordedWith'), serialization_alias='recordedWith', default=None)
+    facts: tuple['FactInput', ...] | None = None
 
     @_signature_only
-    def __init__(self, *, data: 'ArrayCoercible', scales: 'Iterable[ScaleInput] | None'=None, name: 'str', axes: 'Iterable[AxisInput | AxisName]', folder: 'IDCoercible | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None) -> None:
+    def __init__(self, *, data: 'ArrayCoercible', scales: 'Iterable[ScaleInput] | None'=None, name: 'str', axes: 'Iterable[AxisInput | AxisName]', folder: 'IDCoercible | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None, source_compression: 'SourceCompression | None'=None, recorded_with: 'RecordedWithInput | None'=None, facts: 'Iterable[FactInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -4234,9 +4775,10 @@ class CreateDerivedArrayDatasetInput(BaseModel):
     key: DerivationKey
     axes: tuple[AxisInput, ...]
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
+    facts: tuple['FactInput', ...] | None = None
 
     @_signature_only
-    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, data: 'ArrayCoercible', scales: 'Iterable[ScaleInput] | None'=None, key: 'DerivationKey', axes: 'Iterable[AxisInput | AxisName]', anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
+    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, data: 'ArrayCoercible', scales: 'Iterable[ScaleInput] | None'=None, key: 'DerivationKey', axes: 'Iterable[AxisInput | AxisName]', anchors: 'Iterable[CoordinateAnchorInput] | None'=None, facts: 'Iterable[FactInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -5992,6 +6534,8 @@ class ExportLineageInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 ExportOfInput = Annotated[AnnotationCollectionExportOfInput | DatasetExportOfInput | MeshCollectionExportOfInput | TableDatasetExportOfInput, Field(discriminator='kind')]
+FactInput = Annotated[AcquiredFactInput | ApertureFactInput | BeamSplitterFactInput | CameraFactInput | ChangerFactInput | CustomFactInput | DetectorFactInput | DisperserFactInput | FilterFactInput | LabelFactInput | LampFactInput | LaserFactInput | LensFactInput | MirrorFactInput | ModulatorFactInput | ObjectiveFactInput | PhasePlateFactInput | PinholeFactInput | PolarizerFactInput | RecordedByFactInput | SampleFactInput | ScannerFactInput | StageFactInput | WaveplateFactInput, Field(discriminator='kind')]
+FactValueInput = Annotated[ConstantValueInput | LinearValueInput | ListValueInput | LookupValueInput | PiecesValueInput | SumValueInput, Field(discriminator='kind')]
 
 class FeatureConditionInput(BaseModel):
     """One condition: the thing underwent the protocol (any version), or is part of one that did, in an event applying one of the kinds"""
@@ -6544,13 +7088,9 @@ class LensFilter(BaseModel):
     placeable_in: 'LensPlaceableFilter | None' = Field(validation_alias=AliasChoices('placeable_in', 'placeableIn'), serialization_alias='placeableIn', default=None, description='Filter to lenses placeable into a coordinate system: those whose space reaches it across steps that compose into one affine map, walking the transformation edges. Takes a *space*, not a scene -- pass `scene.worldCoordinateSystem.id` to ask it of a scene. `derivedOnly` and `asLayer` narrow the answer for a particular picker; with neither, this is the whole set layer creation would accept')
     judged: ID | None = Field(default=None, description='Filter to the lenses this annotation was judged on: what a person drew it over. A stored fact, not geometry; `relatedTo` asks where the shape lies')
     related_to: 'LensRelationInput | None' = Field(validation_alias=AliasChoices('related_to', 'relatedTo'), serialization_alias='relatedTo', default=None, description='Filter to the lenses related to an annotation by `relation`. The mirror of `AnnotationFilter.relatedTo`')
-    overlaps_annotation: Annotated[ID | None, Deprecated('Use `relatedTo: {annotation, relation: OVERLAPS}`. Kept because widget queries registered with mikro < 16 still send it.')] = Field(validation_alias=AliasChoices('overlaps_annotation', 'overlapsAnnotation'), serialization_alias='overlapsAnnotation', default=None, description='Filter to the lenses whose extent overlaps this annotation')
-    'Filter to the lenses whose extent overlaps this annotation\nDEPRECATED: Use `relatedTo: {annotation, relation: OVERLAPS}`. Kept because widget queries registered with mikro < 16 still send it.'
-    reachable_from: Annotated[ID | None, Deprecated('Use `relatedTo: {annotation, relation: REACHABLE}`. Kept because widget queries registered with mikro < 16 still send it.')] = Field(validation_alias=AliasChoices('reachable_from', 'reachableFrom'), serialization_alias='reachableFrom', default=None, description='Filter to the lenses co-registered with this annotation, without comparing geometry')
-    'Filter to the lenses co-registered with this annotation, without comparing geometry\nDEPRECATED: Use `relatedTo: {annotation, relation: REACHABLE}`. Kept because widget queries registered with mikro < 16 still send it.'
 
     @_signature_only
-    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, and_: 'LensFilter | None'=None, or_: 'LensFilter | None'=None, not_: 'LensFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, fits: 'Iterable[FitsConstraintInput] | None'=None, kind: 'LensKind | None'=None, cropped: 'bool | None'=None, array_spec: 'Iterable[ArrayDatasetSpec] | None'=None, table_spec: 'Iterable[TableDatasetSpec] | None'=None, sparse_spec: 'Iterable[SparseDatasetSpec] | None'=None, dataset: 'IDCoercible | None'=None, measured_with: 'IDCoercible | None'=None, table_dataset: 'IDCoercible | None'=None, sparse_dataset: 'IDCoercible | None'=None, mesh_collection: 'IDCoercible | None'=None, network_collection: 'IDCoercible | None'=None, annotation_collection: 'IDCoercible | None'=None, fixture: 'IDCoercible | None'=None, sliced: 'bool | None'=None, not_derived: 'bool | None'=None, search: 'str | None'=None, placeable_in: 'LensPlaceableFilter | None'=None, judged: 'IDCoercible | None'=None, related_to: 'LensRelationInput | None'=None, overlaps_annotation: 'IDCoercible | None'=None, reachable_from: 'IDCoercible | None'=None) -> None:
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, and_: 'LensFilter | None'=None, or_: 'LensFilter | None'=None, not_: 'LensFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, fits: 'Iterable[FitsConstraintInput] | None'=None, kind: 'LensKind | None'=None, cropped: 'bool | None'=None, array_spec: 'Iterable[ArrayDatasetSpec] | None'=None, table_spec: 'Iterable[TableDatasetSpec] | None'=None, sparse_spec: 'Iterable[SparseDatasetSpec] | None'=None, dataset: 'IDCoercible | None'=None, measured_with: 'IDCoercible | None'=None, table_dataset: 'IDCoercible | None'=None, sparse_dataset: 'IDCoercible | None'=None, mesh_collection: 'IDCoercible | None'=None, network_collection: 'IDCoercible | None'=None, annotation_collection: 'IDCoercible | None'=None, fixture: 'IDCoercible | None'=None, sliced: 'bool | None'=None, not_derived: 'bool | None'=None, search: 'str | None'=None, placeable_in: 'LensPlaceableFilter | None'=None, judged: 'IDCoercible | None'=None, related_to: 'LensRelationInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -6719,6 +7259,7 @@ class MeasuredArrayDatasetFilter(BaseModel):
     spec: tuple[ArrayDatasetSpec, ...] | None = Field(default=None, description='Filter to datasets satisfying every one of these specs, e.g. [VOLUME, TIMESERIES] for 3D timelapses. Materialized at creation from the axes of the intrinsic coordinate system and the level-0 shape; an axis counts only when it has more than one position, so a stack of one plane is an IMAGE and a single frame is not a TIMESERIES (use `hasAxisTypes` to ask whether an axis is declared at all). A dataset carries one spatial spec (by how many such SPACE axes it has) plus a modifier per non-spatial axis type it has more than one position along (TIMESERIES, MULTICHANNEL, SPECTRAL, FLIM, DISPLACEMENT_FIELD, COORDINATE_FIELD, INDEXED), and TRACE when it is a curve along one measured axis -- `[TRACE]` finds what a chart can draw whole. Two spatial specs together match nothing')
     has_axis_types: tuple[AxisType, ...] | None = Field(validation_alias=AliasChoices('has_axis_types', 'hasAxisTypes'), serialization_alias='hasAxisTypes', default=None, description='Filter to datasets whose intrinsic coordinate system carries every one of these axis types, e.g. [TIME, CHANNEL]. The raw form of `spec`: it asks whether an axis is declared at all, where a spec counts it only when it has more than one position')
     axes: tuple[AxisConstraintInput, ...] | None = Field(default=None, description='Filter to datasets whose axes match every one of these: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}] for at least two spatial axes of 512 or more pixels, [{type: TIME, count: {exact: 0}}] for none in time. Read off the intrinsic system and the full-resolution shape')
+    source_compression: SourceCompression | None = Field(validation_alias=AliasChoices('source_compression', 'sourceCompression'), serialization_alias='sourceCompression', default=None, description='Only the datasets said to be this: what compression had done to their values before they came here. One nobody said anything of is neither')
     multiscale: bool | None = Field(default=None, description='Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level')
     has_physical_space: bool | None = Field(validation_alias=AliasChoices('has_physical_space', 'hasPhysicalSpace'), serialization_alias='hasPhysicalSpace', default=None, description="Filter by whether the dataset has an edge into a space with real units. False finds the data that is still only pixels, with no pixel size or stage pose recorded. Unrelated to a phasor histogram's `calibrated`, which is about reference correction")
     scene: ID | None = Field(default=None, description="Filter to datasets rendered in this scene, through their lenses' layers. What is actually staged there -- for what merely could be, use `placeableIn`")
@@ -6739,7 +7280,7 @@ class MeasuredArrayDatasetFilter(BaseModel):
     channel: ChannelInput | None = Field(default=None, description='Only datasets with a channel known to show `shows` and/or to detect `fluorophore` (both on one channel), with one of `evidence` if given. Read from the stored labelling; a fact resting on a column you are blind to is not shown')
 
     @_signature_only
-    def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, description: 'StrFilterLookup | None'=None, and_: 'MeasuredArrayDatasetFilter | None'=None, or_: 'MeasuredArrayDatasetFilter | None'=None, not_: 'MeasuredArrayDatasetFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, instrument: 'IDCoercible | None'=None, part: 'IDCoercible | None'=None, setup: 'IDCoercible | None'=None, fits: 'Iterable[FitsConstraintInput] | None'=None, folder: 'IDCoercible | None'=None, folders: 'Iterable[IDCoercible] | None'=None, spec: 'Iterable[ArrayDatasetSpec] | None'=None, has_axis_types: 'Iterable[AxisType] | None'=None, axes: 'Iterable[AxisConstraintInput] | None'=None, multiscale: 'bool | None'=None, has_physical_space: 'bool | None'=None, scene: 'IDCoercible | None'=None, placeable_in: 'IDCoercible | None'=None, derived_from: 'IDCoercible | None'=None, descendant_of: 'DescendantOfInput | None'=None, segmentation: 'SegmentationKind | None'=None, labelled_by: 'AnnotationKind | None'=None, not_derived: 'bool | None'=None, source_file: 'IDCoercible | None'=None, source_series_identifier: 'str | None'=None, has_source_file: 'bool | None'=None, acquired_after: 'datetime | None'=None, acquired_before: 'datetime | None'=None, has_derivation_conflicts: 'bool | None'=None, has_default_scene: 'bool | None'=None, about: 'EntityFilter | None'=None, channel: 'ChannelInput | None'=None) -> None:
+    def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, description: 'StrFilterLookup | None'=None, and_: 'MeasuredArrayDatasetFilter | None'=None, or_: 'MeasuredArrayDatasetFilter | None'=None, not_: 'MeasuredArrayDatasetFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, instrument: 'IDCoercible | None'=None, part: 'IDCoercible | None'=None, setup: 'IDCoercible | None'=None, fits: 'Iterable[FitsConstraintInput] | None'=None, folder: 'IDCoercible | None'=None, folders: 'Iterable[IDCoercible] | None'=None, spec: 'Iterable[ArrayDatasetSpec] | None'=None, has_axis_types: 'Iterable[AxisType] | None'=None, axes: 'Iterable[AxisConstraintInput] | None'=None, source_compression: 'SourceCompression | None'=None, multiscale: 'bool | None'=None, has_physical_space: 'bool | None'=None, scene: 'IDCoercible | None'=None, placeable_in: 'IDCoercible | None'=None, derived_from: 'IDCoercible | None'=None, descendant_of: 'DescendantOfInput | None'=None, segmentation: 'SegmentationKind | None'=None, labelled_by: 'AnnotationKind | None'=None, not_derived: 'bool | None'=None, source_file: 'IDCoercible | None'=None, source_series_identifier: 'str | None'=None, has_source_file: 'bool | None'=None, acquired_after: 'datetime | None'=None, acquired_before: 'datetime | None'=None, has_derivation_conflicts: 'bool | None'=None, has_default_scene: 'bool | None'=None, about: 'EntityFilter | None'=None, channel: 'ChannelInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -6975,6 +7516,12 @@ class MrStateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 MrStepInput = Annotated[MrDiffuseStepInput | MrExciteStepInput | MrPrepareStepInput | MrReadStepInput | MrRefocusStepInput | MrSpoilStepInput, Field(discriminator='kind')]
+
+class NamedSettingInput(BaseModel):
+    """A setting only the vendor has a name for"""
+    name: str = Field(description='What the vendor calls it')
+    value: FactValueInput = Field(description='What it was')
+    model_config = ConfigDict(frozen=True, extra='forbid')
 
 class NetworkCollectionFilter(BaseModel):
     """No documentation"""
@@ -7302,6 +7849,16 @@ class PhysicalAxisInput(BaseModel):
     description: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class PieceInput(BaseModel):
+    """One part of the dataset, and what a setting was there"""
+    where: tuple['SliceInput', ...] = Field(description='Which positions, along each axis it names. `stop` is excluded')
+    value: FactValueInput = Field(description='What it was there: any kind but PIECES. A LINEAR or a LIST counts from the start of the part')
+
+    @_signature_only
+    def __init__(self, *, where: 'Iterable[SliceInput]', value: 'FactValueInput') -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class PinProjectInput(BaseModel):
     """Pin a project to your home, or unpin it"""
     id: ID
@@ -7571,6 +8128,7 @@ class RecordStockCheckInput(BaseModel):
     def __init__(self, *, entity: 'IDCoercible', amount: 'AmountInput', at: 'datetime | None'=None, note: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
+RecordedWithInput = Annotated[LightPathInstrumentInput, Field(discriminator='kind')]
 
 class RefreshUploadInput(BaseModel):
     """No documentation"""
@@ -8274,6 +8832,18 @@ class StainsInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, absorbance: 'LengthCoercible | None'=None, vector: 'Iterable[float] | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class StateFactsInput(BaseModel):
+    """Input for saying, or correcting, what is true along a dataset's axes"""
+    dataset: ID
+    recorded_with: RecordedWithInput | None = Field(validation_alias=AliasChoices('recorded_with', 'recordedWith'), serialization_alias='recordedWith', default=None)
+    facts: Annotated[tuple[FactInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+
+    @_signature_only
+    def __init__(self, *, dataset: 'IDCoercible', recorded_with: 'RecordedWithInput | None'=None, facts: 'Iterable[FactInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 StatedValueInput = Annotated[StatedPinholeInput | StatedPixelSizeInput, Field(discriminator='kind')]
@@ -9502,7 +10072,7 @@ class ChartLayerTableLens(BaseModel):
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     windows: tuple[ChartLayerTableLensWindows, ...]
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
@@ -9532,7 +10102,7 @@ class ChartLayerPointsLens(BaseModel):
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     windows: tuple[ChartLayerPointsLensWindows, ...]
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
@@ -9562,7 +10132,7 @@ class ChartLayerDistributionLens(BaseModel):
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     windows: tuple[ChartLayerDistributionLensWindows, ...]
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
@@ -9592,7 +10162,7 @@ class ChartLayerAnnotationLens(BaseModel):
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     windows: tuple[ChartLayerAnnotationLensWindows, ...]
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
@@ -10973,6 +11543,119 @@ class EntityGraphEdge(MikroFetchable, BaseModel):
         name = 'EntityGraphEdge'
         type = 'EntityGraphEdge'
 
+class PlainFactValueConstantValue(BaseModel):
+    typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
+    known_by: KnownBy | None = Field(default=None, alias='knownBy')
+    'How it is known, for every part that does not say so itself. Null: nobody said'
+    quantity: GenericQuantity | None = Field(default=None)
+    'With its unit'
+    number: float | None = Field(default=None)
+    'A number without a unit'
+    text: str | None = Field(default=None)
+    'A name'
+    flag: bool | None = Field(default=None)
+    'Yes or no'
+
+class PlainFactValueLinearValue(BaseModel):
+    typename: Literal['LinearValue'] = Field(alias='__typename', default='LinearValue', exclude=True)
+    known_by: KnownBy | None = Field(default=None, alias='knownBy')
+    'How it is known, for every part that does not say so itself. Null: nobody said'
+    axis: str
+    'The axis it runs along'
+    start: GenericQuantity
+    'At the first position'
+    stop: GenericQuantity | None = Field(default=None)
+    'At the last position; null when a `step` was stated'
+    step: GenericQuantity | None = Field(default=None)
+    'From one position to the next; null when a `stop` was stated'
+
+class PlainFactValueListValue(BaseModel):
+    typename: Literal['ListValue'] = Field(alias='__typename', default='ListValue', exclude=True)
+    known_by: KnownBy | None = Field(default=None, alias='knownBy')
+    'How it is known, for every part that does not say so itself. Null: nobody said'
+    axes: tuple[str, ...]
+    'The axes it lists, the last one running fastest'
+    numbers: tuple[float | None, ...] | None = Field(default=None)
+    'The numbers'
+    unit: str | None = Field(default=None)
+    'Their unit'
+    texts: tuple[str | None, ...] | None = Field(default=None)
+    'Or the names'
+    flags: tuple[bool | None, ...] | None = Field(default=None)
+    'Or the yeses and noes'
+
+class PlainFactValuePiecesValue(BaseModel):
+    typename: Literal['PiecesValue'] = Field(alias='__typename', default='PiecesValue', exclude=True)
+
+class PlainFactValueLookupValue(BaseModel):
+    typename: Literal['LookupValue'] = Field(alias='__typename', default='LookupValue', exclude=True)
+    known_by: KnownBy | None = Field(default=None, alias='knownBy')
+    'How it is known, for every part that does not say so itself. Null: nobody said'
+    dataset: ID
+    "The array dataset's id"
+    axes: tuple[str, ...]
+    "That dataset's axes"
+    unit: str | None = Field(default=None)
+    'The unit of its numbers'
+    low: float
+    'The lowest number in it'
+    high: float
+    'The highest number in it'
+
+class PlainFactValueSumValue(BaseModel):
+    typename: Literal['SumValue'] = Field(alias='__typename', default='SumValue', exclude=True)
+PlainFactValue = PlainFactValueConstantValue | PlainFactValueLinearValue | PlainFactValueListValue | PlainFactValuePiecesValue | PlainFactValueLookupValue | PlainFactValueSumValue
+'What a setting was, over the axes'
+
+class FactAtSettingsLookup(BaseModel):
+    """A position in an array dataset"""
+    typename: Literal['LookupPosition'] = Field(alias='__typename', default='LookupPosition', exclude=True)
+    dataset: ID
+    "The array dataset's id"
+    axes: tuple[str, ...]
+    'Its axes'
+    indices: tuple[int, ...]
+    'The position along each of them'
+    model_config = ConfigDict(frozen=True)
+
+class FactAtSettings(BaseModel):
+    """A setting at one position. One of its values is filled, unless it `needs` another axis, is held in a `lookup`, or nobody knows"""
+    typename: Literal['SettingAt'] = Field(alias='__typename', default='SettingAt', exclude=True)
+    name: str
+    'The setting, e.g. `power`'
+    quantity: GenericQuantity | None = Field(default=None)
+    'With its unit'
+    number: float | None = Field(default=None)
+    'A number without a unit'
+    text: str | None = Field(default=None)
+    'A name'
+    flag: bool | None = Field(default=None)
+    'Yes or no'
+    known_by: KnownBy | None = Field(default=None, alias='knownBy')
+    "How it is known. Null when nobody said, or a SUM's parts are known in different ways"
+    needs: tuple[str, ...]
+    'The axes the position left out and it changes along'
+    lookup: FactAtSettingsLookup | None = Field(default=None)
+    'Where to read it, when an array dataset holds it'
+    model_config = ConfigDict(frozen=True)
+
+class FactAt(MikroFetchable, BaseModel):
+    """What one fact says at one position"""
+    typename: Literal['FactAt'] = Field(alias='__typename', default='FactAt', exclude=True)
+    kind: FactKind
+    'What it is about'
+    part: ID | None = Field(default=None)
+    "The part's id in the recording. Null for LABEL, ACQUIRED and RECORDED_BY"
+    settings: tuple[FactAtSettings, ...]
+    'Its settings there'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for FactAt"""
+        document = 'fragment FactAt on FactAt {\n  kind\n  part\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    knownBy\n    needs\n    lookup {\n      dataset\n      axes\n      indices\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'FactAt'
+        type = 'FactAt'
+
 class FolderParent(BaseModel):
     """A folder is a collection of the things mikro stores. It mimics a folder in a file system and is the top-level container for organising data."""
     __identifier__: ClassVar[Literal['@mikro/folder']] = '@mikro/folder'
@@ -11024,7 +11707,7 @@ class GridLayerHeatmapLensBase(BaseModel):
     """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     model_config = ConfigDict(frozen=True)
 
 class GridLayerHeatmapLensBaseAnnotationLens(GridLayerHeatmapLensBase, BaseModel):
@@ -11083,7 +11766,7 @@ class GridLayerCellsLens(BaseModel):
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     windows: tuple[GridLayerCellsLensWindows, ...]
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
@@ -11622,7 +12305,7 @@ class LayerMeshLens(BaseModel):
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     windows: tuple[LayerMeshLensWindows, ...]
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
@@ -11695,7 +12378,7 @@ class LayerTableLens(BaseModel):
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     windows: tuple[LayerTableLensWindows, ...]
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
@@ -11725,7 +12408,7 @@ class LayerNetworkLens(BaseModel):
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     windows: tuple[LayerNetworkLensWindows, ...]
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
@@ -11822,7 +12505,7 @@ class LayerTableLens(BaseModel):
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     windows: tuple[LayerTableLensWindows, ...]
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
@@ -13974,6 +14657,122 @@ class EntityGraph(MikroFetchable, BaseModel):
         name = 'EntityGraph'
         type = 'EntityGraph'
 
+class AddedFactValuePiecesWhere(BaseModel):
+    """The positions a piece covers along one axis"""
+    typename: Literal['PieceRange'] = Field(alias='__typename', default='PieceRange', exclude=True)
+    axis: str
+    'The axis'
+    start: int | None = Field(default=None)
+    'The first; null: from the start'
+    stop: int | None = Field(default=None)
+    'The one after the last; null: to the end'
+    model_config = ConfigDict(frozen=True)
+
+class AddedFactValuePieces(BaseModel):
+    """One part of the dataset, and what a setting was there"""
+    typename: Literal['Piece'] = Field(alias='__typename', default='Piece', exclude=True)
+    where: tuple[AddedFactValuePiecesWhere, ...]
+    'Which part'
+    value: PlainFactValue
+    "What it was there, counted from the part's start"
+    model_config = ConfigDict(frozen=True)
+
+class AddedFactValueConstantValue(PlainFactValueConstantValue, BaseModel):
+    typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
+
+class AddedFactValueLinearValue(PlainFactValueLinearValue, BaseModel):
+    typename: Literal['LinearValue'] = Field(alias='__typename', default='LinearValue', exclude=True)
+
+class AddedFactValueListValue(PlainFactValueListValue, BaseModel):
+    typename: Literal['ListValue'] = Field(alias='__typename', default='ListValue', exclude=True)
+
+class AddedFactValuePiecesValue(PlainFactValuePiecesValue, BaseModel):
+    typename: Literal['PiecesValue'] = Field(alias='__typename', default='PiecesValue', exclude=True)
+    known_by: KnownBy | None = Field(default=None, alias='knownBy')
+    'How it is known, for every part that does not say so itself. Null: nobody said'
+    pieces: tuple[AddedFactValuePieces, ...]
+    'The parts'
+
+class AddedFactValueLookupValue(PlainFactValueLookupValue, BaseModel):
+    typename: Literal['LookupValue'] = Field(alias='__typename', default='LookupValue', exclude=True)
+
+class AddedFactValueSumValue(PlainFactValueSumValue, BaseModel):
+    typename: Literal['SumValue'] = Field(alias='__typename', default='SumValue', exclude=True)
+AddedFactValue = AddedFactValueConstantValue | AddedFactValueLinearValue | AddedFactValueListValue | AddedFactValuePiecesValue | AddedFactValueLookupValue | AddedFactValueSumValue
+'What a setting was, over the axes'
+
+class PieceFactValueConstantValue(PlainFactValueConstantValue, BaseModel):
+    typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
+
+class PieceFactValueLinearValue(PlainFactValueLinearValue, BaseModel):
+    typename: Literal['LinearValue'] = Field(alias='__typename', default='LinearValue', exclude=True)
+
+class PieceFactValueListValue(PlainFactValueListValue, BaseModel):
+    typename: Literal['ListValue'] = Field(alias='__typename', default='ListValue', exclude=True)
+
+class PieceFactValuePiecesValue(PlainFactValuePiecesValue, BaseModel):
+    typename: Literal['PiecesValue'] = Field(alias='__typename', default='PiecesValue', exclude=True)
+
+class PieceFactValueLookupValue(PlainFactValueLookupValue, BaseModel):
+    typename: Literal['LookupValue'] = Field(alias='__typename', default='LookupValue', exclude=True)
+
+class PieceFactValueSumValue(PlainFactValueSumValue, BaseModel):
+    typename: Literal['SumValue'] = Field(alias='__typename', default='SumValue', exclude=True)
+    known_by: KnownBy | None = Field(default=None, alias='knownBy')
+    'How it is known, for every part that does not say so itself. Null: nobody said'
+    values: tuple[AddedFactValue, ...]
+    'What is added'
+PieceFactValue = PieceFactValueConstantValue | PieceFactValueLinearValue | PieceFactValueListValue | PieceFactValuePiecesValue | PieceFactValueLookupValue | PieceFactValueSumValue
+'What a setting was, over the axes'
+
+class FactValuePiecesWhere(BaseModel):
+    """The positions a piece covers along one axis"""
+    typename: Literal['PieceRange'] = Field(alias='__typename', default='PieceRange', exclude=True)
+    axis: str
+    'The axis'
+    start: int | None = Field(default=None)
+    'The first; null: from the start'
+    stop: int | None = Field(default=None)
+    'The one after the last; null: to the end'
+    model_config = ConfigDict(frozen=True)
+
+class FactValuePieces(BaseModel):
+    """One part of the dataset, and what a setting was there"""
+    typename: Literal['Piece'] = Field(alias='__typename', default='Piece', exclude=True)
+    where: tuple[FactValuePiecesWhere, ...]
+    'Which part'
+    value: PieceFactValue
+    "What it was there, counted from the part's start"
+    model_config = ConfigDict(frozen=True)
+
+class FactValueConstantValue(PlainFactValueConstantValue, BaseModel):
+    typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
+
+class FactValueLinearValue(PlainFactValueLinearValue, BaseModel):
+    typename: Literal['LinearValue'] = Field(alias='__typename', default='LinearValue', exclude=True)
+
+class FactValueListValue(PlainFactValueListValue, BaseModel):
+    typename: Literal['ListValue'] = Field(alias='__typename', default='ListValue', exclude=True)
+
+class FactValuePiecesValue(PlainFactValuePiecesValue, BaseModel):
+    typename: Literal['PiecesValue'] = Field(alias='__typename', default='PiecesValue', exclude=True)
+    known_by: KnownBy | None = Field(default=None, alias='knownBy')
+    'How it is known, for every part that does not say so itself. Null: nobody said'
+    pieces: tuple[FactValuePieces, ...]
+    'The parts'
+
+class FactValueLookupValue(PlainFactValueLookupValue, BaseModel):
+    typename: Literal['LookupValue'] = Field(alias='__typename', default='LookupValue', exclude=True)
+
+class FactValueSumValue(PlainFactValueSumValue, BaseModel):
+    typename: Literal['SumValue'] = Field(alias='__typename', default='SumValue', exclude=True)
+    known_by: KnownBy | None = Field(default=None, alias='knownBy')
+    'How it is known, for every part that does not say so itself. Null: nobody said'
+    values: tuple[AddedFactValue, ...]
+    'What is added'
+FactValue = FactValueConstantValue | FactValueLinearValue | FactValueListValue | FactValuePiecesValue | FactValueLookupValue | FactValueSumValue
+'What a setting was, over the axes'
+
 class InstrumentGraphElementsBase(BaseModel):
     """Common interface for all optical elements"""
     id: ID
@@ -14134,7 +14933,7 @@ class TableLens(MikroFetchable, BaseModel):
     "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     kind: LensKind
     'What this lens selects over: an array by slices, or a table, a sparse dataset, a mesh, a network or an annotation collection by windows'
     table_dataset: TableLensTableDataset = Field(alias='tableDataset')
@@ -14164,7 +14963,7 @@ class SparseLens(MikroFetchable, BaseModel):
     "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     kind: LensKind
     'What this lens selects over: an array by slices, or a table, a sparse dataset, a mesh, a network or an annotation collection by windows'
     sparse_dataset: SparseLensSparseDataset = Field(alias='sparseDataset')
@@ -14195,7 +14994,7 @@ class MeshLens(MikroFetchable, BaseModel):
     "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     kind: LensKind
     'What this lens selects over: an array by slices, or a table, a sparse dataset, a mesh, a network or an annotation collection by windows'
     mesh_collection: MeshLensMeshCollection = Field(alias='meshCollection')
@@ -14224,7 +15023,7 @@ class NetworkLens(MikroFetchable, BaseModel):
     "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     kind: LensKind
     'What this lens selects over: an array by slices, or a table, a sparse dataset, a mesh, a network or an annotation collection by windows'
     network_collection: NetworkLensNetworkCollection = Field(alias='networkCollection')
@@ -14253,7 +15052,7 @@ class FixtureLens(MikroFetchable, BaseModel):
     "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     kind: LensKind
     'What this lens selects over: an array by slices, or a table, a sparse dataset, a mesh, a network or an annotation collection by windows'
     fixture: FixtureLensFixture
@@ -14284,7 +15083,7 @@ class AnnotationLens(MikroFetchable, BaseModel):
     "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     kind: LensKind
     'What this lens selects over: an array by slices, or a table, a sparse dataset, a mesh, a network or an annotation collection by windows'
     annotation_collection: AnnotationLensAnnotationCollection = Field(alias='annotationCollection')
@@ -14806,9 +15605,9 @@ class ArrayDataset(DatasetTrait, MikroFetchable, BaseModel):
     multiscale: bool
     'Whether this dataset carries a resolution pyramid. Derived: true when it has more than one level'
     acquisition_start: datetime | None = Field(default=None, alias='acquisitionStart')
-    'Derived from the coordinate anchors by core.logic.acquisition.start: The earliest moment any of its anchors says it was acquired at. Null when no anchor states it, or when they disagree'
+    'Derived from the coordinate anchors by core.logic.acquisition.start: The earliest moment its facts or anchors say it was acquired at. Null when no anchor states it, or when they disagree'
     acquisition_end: datetime | None = Field(default=None, alias='acquisitionEnd')
-    'Derived from the coordinate anchors by core.logic.acquisition.end: The latest moment any of its anchors says it was acquired at. Null when no anchor states it, or when they disagree'
+    'Derived from the coordinate anchors by core.logic.acquisition.end: The latest moment its facts or anchors say it was acquired at. Null when no anchor states it, or when they disagree'
     intrinsic_system: CoordinateSystem | None = Field(default=None, alias='intrinsicSystem')
     "The dataset's INTRINSIC coordinate system: its level-0 pixel grid, the space every pyramid level and lens maps into and the space ROIs resolve against. Structural and unit-independent"
     data_arrays: tuple[ArrayDatasetDataArrays, ...] = Field(alias='dataArrays')
@@ -14955,7 +15754,7 @@ class ArrayLens(Lensable, MikroFetchable, BaseModel):
     "This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none"
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     label: str
     'What to call this lens in a list on one line, never empty: its `title`, its `origin` when the title is not already it, and its `detail` (`GFP · cells.zarr · y[0:32]`); a whole lens is called by its container. The title comes first because a row is cut at its end. A reader that lays the parts out itself asks for them instead'
     kind: LensKind
@@ -15232,6 +16031,36 @@ class Entity(MikroFetchable, BaseModel):
         name = 'Entity'
         type = 'Entity'
 
+class FactSettings(BaseModel):
+    """One setting of a part, over the whole dataset"""
+    typename: Literal['StatedSetting'] = Field(alias='__typename', default='StatedSetting', exclude=True)
+    name: str
+    'The setting, e.g. `power`'
+    depends_on: tuple[str, ...] = Field(alias='dependsOn')
+    'The axes it changes along; empty when it was the same everywhere'
+    value: FactValue
+    'What it was'
+    model_config = ConfigDict(frozen=True)
+
+class Fact(MikroFetchable, BaseModel):
+    """One thing that is true over the whole dataset: what it is called, when it was acquired, or how one part was set"""
+    typename: Literal['Fact'] = Field(alias='__typename', default='Fact', exclude=True)
+    id: ID
+    'Its id'
+    kind: FactKind
+    'What it is about'
+    part: ID | None = Field(default=None)
+    "The part's id in the recording. Null for LABEL, ACQUIRED and RECORDED_BY"
+    settings: tuple[FactSettings, ...]
+    'Its settings. One that is not here, nobody stated. A LABEL and a RECORDED_BY have a `value`; an ACQUIRED has a `start`, a `delay` and `lasting`'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Fact"""
+        document = 'fragment AddedFactValue on FactValue {\n  ...PlainFactValue\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PlainFactValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment PieceFactValue on FactValue {\n  ...PlainFactValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedFactValue\n    }\n  }\n  __typename\n}\n\nfragment PlainFactValue on FactValue {\n  ... on ConstantValue {\n    knownBy\n    quantity\n    number\n    text\n    flag\n  }\n  ... on LinearValue {\n    knownBy\n    axis\n    start\n    stop\n    step\n  }\n  ... on ListValue {\n    knownBy\n    axes\n    numbers\n    unit\n    texts\n    flags\n  }\n  ... on LookupValue {\n    knownBy\n    dataset\n    axes\n    unit\n    low\n    high\n  }\n  __typename\n}\n\nfragment FactValue on FactValue {\n  ...PlainFactValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedFactValue\n    }\n  }\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PieceFactValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment Fact on Fact {\n  id\n  kind\n  part\n  settings {\n    name\n    dependsOn\n    value {\n      ...FactValue\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'Fact'
+        type = 'Fact'
+
 class LightPathIdentifiers(BaseModel):
     """Names a part: `app` is held to `value` being unique within `scope`"""
     typename: Literal['PartIdentifier'] = Field(alias='__typename', default='PartIdentifier', exclude=True)
@@ -15243,11 +16072,22 @@ class LightPathIdentifiers(BaseModel):
     'The serial number, article number or design name'
     model_config = ConfigDict(frozen=True)
 
+class LightPathElementsSlots(BaseModel):
+    """One slot of a turret, wheel or slider"""
+    typename: Literal['ChangerSlot'] = Field(alias='__typename', default='ChangerSlot', exclude=True)
+    name: str
+    'What the machine calls it'
+    holds: PathPiece | None = Field(default=None)
+    'What is in it; null for an empty slot'
+    model_config = ConfigDict(frozen=True)
+
 class LightPathElements(PathPiece, BaseModel):
     """One thing the light met"""
     typename: Literal['LightPathElement'] = Field(alias='__typename', default='LightPathElement', exclude=True)
     slot: str | None = Field(default=None)
     '(CHANGER) The slot it was at'
+    slots: tuple[LightPathElementsSlots, ...] | None = Field(default=None)
+    '(CHANGER) Every slot the dataset used, in `Recording.lightPath`. Null at a position: `slot` and `active` say which'
     empty: bool
     '(CHANGER) The slot was empty'
     active: PathPiece | None = Field(default=None)
@@ -15321,7 +16161,7 @@ class LightPath(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for LightPath"""
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}'
         name = 'LightPath'
         type = 'LightPath'
 
@@ -16082,9 +16922,45 @@ class AnchorState(MikroFetchable, BaseModel):
 
     class Meta:
         """Meta class for AnchorState"""
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    lightPath {\n      ...LightPath\n      __typename\n    }\n    imaging {\n      ...Imaging\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    lightPath {\n      ...LightPath\n      __typename\n    }\n    imaging {\n      ...Imaging\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}'
         name = 'AnchorState'
         type = 'CoordinateAnchor'
+
+class Recording(MikroFetchable, BaseModel):
+    """What a dataset was recorded with: every part, and how they were connected"""
+    typename: Literal['Recording'] = Field(alias='__typename', default='Recording', exclude=True)
+    id: ID
+    'Its id'
+    kind: InstrumentKind
+    'What sort of instrument it was'
+    parts: tuple[Part, ...]
+    'The hardware its elements are, by their names'
+    light_path: LightPath | None = Field(default=None, alias='lightPath')
+    'Every element the light could meet and every way it could go. No element says how it was set: `lightPathAt` does'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for Recording"""
+        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment Recording on Recording {\n  id\n  kind\n  parts {\n    ...Part\n    __typename\n  }\n  lightPath {\n    ...LightPath\n    __typename\n  }\n  __typename\n}'
+        name = 'Recording'
+        type = 'Recording'
+
+class RecordingAt(MikroFetchable, BaseModel):
+    """What a dataset was recorded with: every part, and how they were connected"""
+    typename: Literal['Recording'] = Field(alias='__typename', default='Recording', exclude=True)
+    id: ID
+    'Its id'
+    light_path_at: LightPath | None = Field(default=None, alias='lightPathAt')
+    'What the light met at one position, each element as it was set there: worked out from the facts. Every axis left out is one the answer may depend on, and is then not set'
+    imaging_at: tuple[Imaging, ...] = Field(alias='imagingAt')
+    'What the detector saw at one position -- magnification, pixel at the sample, resolution -- calculated from `lightPathAt`'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for RecordingAt"""
+        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment RecordingAt on Recording {\n  id\n  lightPathAt(at: $at) {\n    ...LightPath\n    __typename\n  }\n  imagingAt(at: $at) {\n    ...Imaging\n    __typename\n  }\n  __typename\n}'
+        name = 'RecordingAt'
+        type = 'Recording'
 
 class AtlasSpecies(BaseModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
@@ -16141,7 +17017,7 @@ class CreateCoordinateAnchorMutation(BaseModel):
 
     class Meta:
         """Meta class for CreateCoordinateAnchor """
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    lightPath {\n      ...LightPath\n      __typename\n    }\n    imaging {\n      ...Imaging\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nmutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {\n  createCoordinateAnchor(input: $input) {\n    ...AnchorState\n    __typename\n  }\n}'
+        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    lightPath {\n      ...LightPath\n      __typename\n    }\n    imaging {\n      ...Imaging\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nmutation CreateCoordinateAnchor($input: CreateCoordinateAnchorInput!) {\n  createCoordinateAnchor(input: $input) {\n    ...AnchorState\n    __typename\n  }\n}'
 
 class CreateAnimationMutation(BaseModel):
     """No documentation found for this operation."""
@@ -16311,6 +17187,19 @@ class DeleteArrayDatasetMutation(BaseModel):
     class Meta:
         """Meta class for DeleteArrayDataset """
         document = 'mutation DeleteArrayDataset($input: DeleteArrayDatasetInput!) {\n  deleteArrayDataset(input: $input)\n}'
+
+class StateFactsMutation(BaseModel):
+    """ What is true along a dataset's axes: its labels, its times, and how its parts were set."""
+    state_facts: ArrayDataset = Field(alias='stateFacts')
+    "Say what is true along a dataset's axes, or correct it: what its positions are called, when each was acquired, and how the parts it was recorded with were set. Data computed from other data takes a LABEL only"
+
+    class Arguments(BaseModel):
+        """Arguments for StateFacts """
+        input: StateFactsInput
+
+    class Meta:
+        """Meta class for StateFacts """
+        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayDataset on ArrayDataset {\n  key\n  descriptors\n  id\n  name\n  axisNames\n  shape\n  multiscale\n  acquisitionStart\n  acquisitionEnd\n  intrinsicSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  dataArrays {\n    id\n    level\n    shape\n    chunkShape\n    store {\n      ...ZarrStore\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nmutation StateFacts($input: StateFactsInput!) {\n  stateFacts(input: $input) {\n    ...ArrayDataset\n    __typename\n  }\n}'
 
 class CreateAtlasMutation(BaseModel):
     """ With `reference`, get-or-create: the same reference names the same atlas."""
@@ -18449,7 +19338,7 @@ class SetPositionLabelMutationSetPositionLabelBase(BaseModel):
     """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     label: str
     'What to call this lens in a list on one line, never empty: its `title`, its `origin` when the title is not already it, and its `detail` (`GFP · cells.zarr · y[0:32]`); a whole lens is called by its container. The title comes first because a row is cut at its end. A reader that lays the parts out itself asks for them instead'
     kind: LensKind
@@ -19489,7 +20378,7 @@ class GetAnchorStatesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetAnchorStates """
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    lightPath {\n      ...LightPath\n      __typename\n    }\n    imaging {\n      ...Imaging\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'
+        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    lightPath {\n      ...LightPath\n      __typename\n    }\n    imaging {\n      ...Imaging\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'
 
 class GetLensAnchorStatesQueryLensBase(BaseModel):
     """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
@@ -19549,7 +20438,7 @@ class GetLensAnchorStatesQuery(BaseModel):
 
     class Meta:
         """Meta class for GetLensAnchorStates """
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    lightPath {\n      ...LightPath\n      __typename\n    }\n    imaging {\n      ...Imaging\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {\n  lens(id: $lens) {\n    id\n    activeAnchors(within: $within) {\n      ...AnchorState\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    lightPath {\n      ...LightPath\n      __typename\n    }\n    imaging {\n      ...Imaging\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}\n\nquery GetLensAnchorStates($lens: ID!, $within: [WindowInput!]) {\n  lens(id: $lens) {\n    id\n    activeAnchors(within: $within) {\n      ...AnchorState\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAnimationQuery(BaseModel):
     """No documentation found for this operation."""
@@ -20000,6 +20889,68 @@ class PlacedDerivedPairsQuery(BaseModel):
     class Meta:
         """Meta class for PlacedDerivedPairs """
         document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Slice on Slice {\n  axis\n  start\n  stop\n  step\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayDataset on ArrayDataset {\n  key\n  descriptors\n  id\n  name\n  axisNames\n  shape\n  multiscale\n  acquisitionStart\n  acquisitionEnd\n  intrinsicSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  dataArrays {\n    id\n    level\n    shape\n    chunkShape\n    store {\n      ...ZarrStore\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment ArrayLens on ArrayLens {\n  descriptors\n  id\n  name\n  label\n  kind\n  dataset {\n    id\n    axisNames\n    dataArrays {\n      id\n      level\n      store {\n        ...ZarrStore\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  shape\n  axisNames\n  voxelSize {\n    axis\n    size\n    unit\n    type\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  slices {\n    ...Slice\n    __typename\n  }\n  __typename\n}\n\nfragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nquery PlacedDerivedPairs($sources: ArrayDatasetFilter!, $steps: [ArrayDatasetFilter!]!, $pick: DerivedPick! = ALL) {\n  derivedPairs(sources: $sources, steps: $steps, pick: $pick) {\n    source {\n      ...ArrayDataset\n      __typename\n    }\n    derived {\n      ...ArrayDataset\n      __typename\n    }\n    sourceLens {\n      ...ArrayLens\n      __typename\n    }\n    placement {\n      ...LensPlacement\n      __typename\n    }\n    __typename\n  }\n}'
+
+class GetFactsQueryArrayDataset(DatasetTrait, BaseModel):
+    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
+    __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
+    typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
+    id: ID
+    recording: Recording | None = Field(default=None)
+    'What it was recorded with: every part, and how they were connected. Null when nobody said, and on data computed from other data: ask what it was computed from'
+    facts: tuple[Fact, ...]
+    'What is true along its axes: what it is called, when it was acquired, and how each part of `recording` was set'
+    model_config = ConfigDict(frozen=True)
+
+class GetFactsQuery(BaseModel):
+    """ What a dataset was recorded with, and everything stated along its axes."""
+    array_dataset: GetFactsQueryArrayDataset = Field(alias='arrayDataset')
+    'Get a single array dataset by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetFacts """
+        id: ID
+
+    class Meta:
+        """Meta class for GetFacts """
+        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment AddedFactValue on FactValue {\n  ...PlainFactValue\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PlainFactValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment PieceFactValue on FactValue {\n  ...PlainFactValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedFactValue\n    }\n  }\n  __typename\n}\n\nfragment PlainFactValue on FactValue {\n  ... on ConstantValue {\n    knownBy\n    quantity\n    number\n    text\n    flag\n  }\n  ... on LinearValue {\n    knownBy\n    axis\n    start\n    stop\n    step\n  }\n  ... on ListValue {\n    knownBy\n    axes\n    numbers\n    unit\n    texts\n    flags\n  }\n  ... on LookupValue {\n    knownBy\n    dataset\n    axes\n    unit\n    low\n    high\n  }\n  __typename\n}\n\nfragment FactValue on FactValue {\n  ...PlainFactValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedFactValue\n    }\n  }\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PieceFactValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment Fact on Fact {\n  id\n  kind\n  part\n  settings {\n    name\n    dependsOn\n    value {\n      ...FactValue\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Recording on Recording {\n  id\n  kind\n  parts {\n    ...Part\n    __typename\n  }\n  lightPath {\n    ...LightPath\n    __typename\n  }\n  __typename\n}\n\nquery GetFacts($id: ID!) {\n  arrayDataset(id: $id) {\n    id\n    recording {\n      ...Recording\n      __typename\n    }\n    facts {\n      ...Fact\n      __typename\n    }\n    __typename\n  }\n}'
+
+class GetFactsAtQueryArrayDatasetAcquiredAt(BaseModel):
+    """When one position was acquired"""
+    typename: Literal['MomentAt'] = Field(alias='__typename', default='MomentAt', exclude=True)
+    start: datetime | None = Field(default=None)
+    'From when. Null when it `needs` another axis, or the delay is not known or is held in an array dataset, which `factsAt` names'
+    end: datetime | None = Field(default=None)
+    'Until when. Null when nobody said how long it lasted'
+    needs: tuple[str, ...]
+    'The axes the position left out and the time changes along'
+    model_config = ConfigDict(frozen=True)
+
+class GetFactsAtQueryArrayDataset(DatasetTrait, BaseModel):
+    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
+    __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
+    typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
+    id: ID
+    facts_at: tuple[FactAt, ...] = Field(alias='factsAt')
+    'Every fact at one position. An axis left out is named by the settings that need it'
+    acquired_at: GetFactsAtQueryArrayDatasetAcquiredAt | None = Field(default=None, alias='acquiredAt')
+    "When one position was acquired: the ACQUIRED fact's `delay` after its `start`. Null when no fact says"
+    recording: RecordingAt | None = Field(default=None)
+    'What it was recorded with: every part, and how they were connected. Null when nobody said, and on data computed from other data: ask what it was computed from'
+    model_config = ConfigDict(frozen=True)
+
+class GetFactsAtQuery(BaseModel):
+    """ The same at one position: every setting, when it was acquired, and what the light met."""
+    array_dataset: GetFactsAtQueryArrayDataset = Field(alias='arrayDataset')
+    'Get a single array dataset by ID'
+
+    class Arguments(BaseModel):
+        """Arguments for GetFactsAt """
+        id: ID
+        at: list[CoordinateInput]
+
+    class Meta:
+        """Meta class for GetFactsAt """
+        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment FactAt on FactAt {\n  kind\n  part\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    knownBy\n    needs\n    lookup {\n      dataset\n      axes\n      indices\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordingAt on Recording {\n  id\n  lightPathAt(at: $at) {\n    ...LightPath\n    __typename\n  }\n  imagingAt(at: $at) {\n    ...Imaging\n    __typename\n  }\n  __typename\n}\n\nquery GetFactsAt($id: ID!, $at: [CoordinateInput!]!) {\n  arrayDataset(id: $id) {\n    id\n    factsAt(at: $at) {\n      ...FactAt\n      __typename\n    }\n    acquiredAt(at: $at) {\n      start\n      end\n      needs\n      __typename\n    }\n    recording {\n      ...RecordingAt\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetAtlasQuery(BaseModel):
     """No documentation found for this operation."""
@@ -22392,7 +23343,7 @@ class GetLensesQueryLensesBase(BaseModel):
     """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
     id: ID
     name: str | None = Field(default=None)
-    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over the channel label ingest recorded) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
+    "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     kind: LensKind
     'What this lens selects over: an array by slices, or a table, a sparse dataset, a mesh, a network or an annotation collection by windows'
     model_config = ConfigDict(frozen=True)
@@ -24443,7 +25394,7 @@ Returns:
         variables['input'] = _input
         return self.execute(DeleteAnnotationCollectionMutation, variables, task=task).delete_annotation_collection
 
-    async def acreate_array_dataset(self, data: ArrayCoercible, name: str, axes: Iterable[AxisInput | AxisName], scales: Iterable[ScaleInput] | UnsetType=UNSET, folder: IDCoercible | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, source_files: Iterable[SourceFileInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
+    async def acreate_array_dataset(self, data: ArrayCoercible, name: str, axes: Iterable[AxisInput | AxisName], scales: Iterable[ScaleInput] | UnsetType=UNSET, folder: IDCoercible | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, source_files: Iterable[SourceFileInput] | None | UnsetType=UNSET, source_compression: SourceCompression | None | UnsetType=UNSET, recorded_with: RecordedWithInput | None | UnsetType=UNSET, facts: Iterable[FactInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
         """CreateArrayDataset 
 
 Create a root dataset -- an acquisition or an import -- from array-like data with optional coordinate anchors and OME metadata. Data computed from other data goes through `createDerivedArrayDataset`
@@ -24456,6 +25407,9 @@ Args:
     folder: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     anchors: Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to (required) (list)
     source_files: One file this container was produced from -- the CZI a converter read to write these arrays, the CSV this table was loaded from. Recorded as a link between bytes and data, deliberately not as a coordinate-graph edge: a file has no space, so there is no map to state and `derivedFrom` is the wrong mechanism (required) (list)
+    source_compression: SourceCompression
+    recorded_with: What a dataset was recorded with: what was there and how it was connected. How it was set is in `facts`
+    facts: What the data is called, when it was acquired, or how one part was set, over the whole dataset: every setting is a value over the axes. Leave out what nobody knows. The member inputs annotated `@unionElementOf(union: "FactInput")` say which settings each kind has (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -24474,10 +25428,16 @@ Returns:
             _input['anchors'] = anchors
         if source_files is not UNSET:
             _input['sourceFiles'] = source_files
+        if source_compression is not UNSET:
+            _input['sourceCompression'] = source_compression
+        if recorded_with is not UNSET:
+            _input['recordedWith'] = recorded_with
+        if facts is not UNSET:
+            _input['facts'] = facts
         variables['input'] = _input
         return (await self.aexecute(CreateArrayDatasetMutation, variables, task=task)).create_array_dataset
 
-    def create_array_dataset(self, data: ArrayCoercible, name: str, axes: Iterable[AxisInput | AxisName], scales: Iterable[ScaleInput] | UnsetType=UNSET, folder: IDCoercible | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, source_files: Iterable[SourceFileInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
+    def create_array_dataset(self, data: ArrayCoercible, name: str, axes: Iterable[AxisInput | AxisName], scales: Iterable[ScaleInput] | UnsetType=UNSET, folder: IDCoercible | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, source_files: Iterable[SourceFileInput] | None | UnsetType=UNSET, source_compression: SourceCompression | None | UnsetType=UNSET, recorded_with: RecordedWithInput | None | UnsetType=UNSET, facts: Iterable[FactInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
         """CreateArrayDataset 
 
 Create a root dataset -- an acquisition or an import -- from array-like data with optional coordinate anchors and OME metadata. Data computed from other data goes through `createDerivedArrayDataset`
@@ -24490,6 +25450,9 @@ Args:
     folder: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID.
     anchors: Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to (required) (list)
     source_files: One file this container was produced from -- the CZI a converter read to write these arrays, the CSV this table was loaded from. Recorded as a link between bytes and data, deliberately not as a coordinate-graph edge: a file has no space, so there is no map to state and `derivedFrom` is the wrong mechanism (required) (list)
+    source_compression: SourceCompression
+    recorded_with: What a dataset was recorded with: what was there and how it was connected. How it was set is in `facts`
+    facts: What the data is called, when it was acquired, or how one part was set, over the whole dataset: every setting is a value over the axes. Leave out what nobody knows. The member inputs annotated `@unionElementOf(union: "FactInput")` say which settings each kind has (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -24508,10 +25471,16 @@ Returns:
             _input['anchors'] = anchors
         if source_files is not UNSET:
             _input['sourceFiles'] = source_files
+        if source_compression is not UNSET:
+            _input['sourceCompression'] = source_compression
+        if recorded_with is not UNSET:
+            _input['recordedWith'] = recorded_with
+        if facts is not UNSET:
+            _input['facts'] = facts
         variables['input'] = _input
         return self.execute(CreateArrayDatasetMutation, variables, task=task).create_array_dataset
 
-    async def acreate_derived_array_dataset(self, data: ArrayCoercible, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, scales: Iterable[ScaleInput] | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
+    async def acreate_derived_array_dataset(self, data: ArrayCoercible, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, scales: Iterable[ScaleInput] | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, facts: Iterable[FactInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
         """CreateDerivedArrayDataset 
 
 Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
@@ -24524,6 +25493,7 @@ Args:
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
     axes: Input type for one structural axis of a dataset's pixel grid: its name and its semantic kind. Units and spacings do not belong here -- they belong to a physical space, a separate coordinate system plus one edge (required) (list) (required)
     anchors: Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to (required) (list)
+    facts: What the data is called, when it was acquired, or how one part was set, over the whole dataset: every setting is a value over the axes. Leave out what nobody knows. The member inputs annotated `@unionElementOf(union: "FactInput")` say which settings each kind has (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -24542,10 +25512,12 @@ Returns:
         _input['axes'] = axes
         if anchors is not UNSET:
             _input['anchors'] = anchors
+        if facts is not UNSET:
+            _input['facts'] = facts
         variables['input'] = _input
         return (await self.aexecute(CreateDerivedArrayDatasetMutation, variables, task=task)).create_derived_array_dataset
 
-    def create_derived_array_dataset(self, data: ArrayCoercible, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, scales: Iterable[ScaleInput] | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
+    def create_derived_array_dataset(self, data: ArrayCoercible, key: DerivationKey, axes: Iterable[AxisInput | AxisName], derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, scales: Iterable[ScaleInput] | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, facts: Iterable[FactInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
         """CreateDerivedArrayDataset 
 
 Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`
@@ -24558,6 +25530,7 @@ Args:
     key: What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key (required)
     axes: Input type for one structural axis of a dataset's pixel grid: its name and its semantic kind. Units and spacings do not belong here -- they belong to a physical space, a separate coordinate system plus one edge (required) (list) (required)
     anchors: Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to (required) (list)
+    facts: What the data is called, when it was acquired, or how one part was set, over the whole dataset: every setting is a value over the axes. Leave out what nobody knows. The member inputs annotated `@unionElementOf(union: "FactInput")` say which settings each kind has (required) (list)
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
@@ -24576,6 +25549,8 @@ Returns:
         _input['axes'] = axes
         if anchors is not UNSET:
             _input['anchors'] = anchors
+        if facts is not UNSET:
+            _input['facts'] = facts
         variables['input'] = _input
         return self.execute(CreateDerivedArrayDatasetMutation, variables, task=task).create_derived_array_dataset
 
@@ -24620,6 +25595,52 @@ Returns:
             _input['cascade'] = cascade
         variables['input'] = _input
         return self.execute(DeleteArrayDatasetMutation, variables, task=task).delete_array_dataset
+
+    async def astate_facts(self, dataset: IDCoercible, recorded_with: RecordedWithInput | None | UnsetType=UNSET, facts: Iterable[FactInput] | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
+        """StateFacts 
+ What is true along a dataset's axes: its labels, its times, and how its parts were set.
+
+Args:
+    dataset: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    recorded_with: What a dataset was recorded with: what was there and how it was connected. How it was set is in `facts`
+    facts: What the data is called, when it was acquired, or how one part was set, over the whole dataset: every setting is a value over the axes. Leave out what nobody knows. The member inputs annotated `@unionElementOf(union: "FactInput")` say which settings each kind has (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ArrayDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['dataset'] = dataset
+        if recorded_with is not UNSET:
+            _input['recordedWith'] = recorded_with
+        if facts is not UNSET:
+            _input['facts'] = facts
+        variables['input'] = _input
+        return (await self.aexecute(StateFactsMutation, variables, task=task)).state_facts
+
+    def state_facts(self, dataset: IDCoercible, recorded_with: RecordedWithInput | None | UnsetType=UNSET, facts: Iterable[FactInput] | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayDataset:
+        """StateFacts 
+ What is true along a dataset's axes: its labels, its times, and how its parts were set.
+
+Args:
+    dataset: The `ID` scalar type represents a unique identifier, often used to refetch an object or as key for a cache. The ID type appears in a JSON response as a String; however, it is not intended to be human-readable. When expected as an input type, any string (such as `"4"`) or integer (such as `4`) input value will be accepted as an ID. (required)
+    recorded_with: What a dataset was recorded with: what was there and how it was connected. How it was set is in `facts`
+    facts: What the data is called, when it was acquired, or how one part was set, over the whole dataset: every setting is a value over the axes. Leave out what nobody knows. The member inputs annotated `@unionElementOf(union: "FactInput")` say which settings each kind has (required) (list) (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ArrayDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        _input: dict[str, builtins.object] = {}
+        _input['dataset'] = dataset
+        if recorded_with is not UNSET:
+            _input['recordedWith'] = recorded_with
+        if facts is not UNSET:
+            _input['facts'] = facts
+        variables['input'] = _input
+        return self.execute(StateFactsMutation, variables, task=task).state_facts
 
     async def acreate_atlas(self, name: str, frame: IDCoercible, structure_table: IDCoercible | None | UnsetType=UNSET, version: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, source: str | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, species: IDCoercible | None | UnsetType=UNSET, key: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Atlas:
         """CreateAtlas 
@@ -37391,6 +38412,70 @@ Returns:
             variables['pick'] = pick
         return self.execute(PlacedDerivedPairsQuery, variables, task=task).derived_pairs
 
+    async def aget_facts(self, id: IDCoercible, task: TaskLike | None=None) -> GetFactsQueryArrayDataset:
+        """GetFacts 
+ What a dataset was recorded with, and everything stated along its axes.
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetFactsQueryArrayDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return (await self.aexecute(GetFactsQuery, variables, task=task)).array_dataset
+
+    def get_facts(self, id: IDCoercible, task: TaskLike | None=None) -> GetFactsQueryArrayDataset:
+        """GetFacts 
+ What a dataset was recorded with, and everything stated along its axes.
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetFactsQueryArrayDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        return self.execute(GetFactsQuery, variables, task=task).array_dataset
+
+    async def aget_facts_at(self, id: IDCoercible, at: list[CoordinateInput], task: TaskLike | None=None) -> GetFactsAtQueryArrayDataset:
+        """GetFactsAt 
+ The same at one position: every setting, when it was acquired, and what the light met.
+
+Args:
+    id (ID): No description
+    at (list[CoordinateInput]): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetFactsAtQueryArrayDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        variables['at'] = at
+        return (await self.aexecute(GetFactsAtQuery, variables, task=task)).array_dataset
+
+    def get_facts_at(self, id: IDCoercible, at: list[CoordinateInput], task: TaskLike | None=None) -> GetFactsAtQueryArrayDataset:
+        """GetFactsAt 
+ The same at one position: every setting, when it was acquired, and what the light met.
+
+Args:
+    id (ID): No description
+    at (list[CoordinateInput]): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetFactsAtQueryArrayDataset
+"""
+        variables: dict[str, builtins.object] = {}
+        variables['id'] = id
+        variables['at'] = at
+        return self.execute(GetFactsAtQuery, variables, task=task).array_dataset
+
     async def aget_atlas(self, id: IDCoercible, task: TaskLike | None=None) -> Atlas:
         """GetAtlas 
 
@@ -43226,6 +44311,7 @@ Returns:
             variables['folder'] = folder
         for event in self.subscribe(WatchFilesSubscription, variables, task=task):
             yield event.files
+AcquiredFactInput.model_rebuild()
 AddManyToCollaborationInput.model_rebuild()
 AnimationFilter.model_rebuild()
 AnimationWaypointInput.model_rebuild()
@@ -43235,10 +44321,12 @@ AnnotationDerivedFromInput.model_rebuild()
 AnnotationFilter.model_rebuild()
 AnnotationSpecInput.model_rebuild()
 ApertureElementInput.model_rebuild()
+ApertureFactInput.model_rebuild()
 ArrayDatasetFilter.model_rebuild()
 AtlasFilter.model_rebuild()
 AxisConstraintInput.model_rebuild()
 BeamSplitterElementInput.model_rebuild()
+BeamSplitterFactInput.model_rebuild()
 BehaviourInputEach.model_rebuild()
 BehaviourInputFluoresces.model_rebuild()
 BehaviourInputIdentifiable.model_rebuild()
@@ -43248,6 +44336,9 @@ BehaviourInputStains.model_rebuild()
 BehaviourInputStorable.model_rebuild()
 ByDimensionTransformInput.model_rebuild()
 CCDElementInput.model_rebuild()
+CameraFactInput.model_rebuild()
+ChangerFactInput.model_rebuild()
+ChangerSlotInput.model_rebuild()
 ChannelSpectrumInput.model_rebuild()
 ChartFilter.model_rebuild()
 ChartLayerFilter.model_rebuild()
@@ -43302,15 +44393,18 @@ CreateTransformationInput.model_rebuild()
 CtStateInput.model_rebuild()
 CustomConfigInput.model_rebuild()
 CustomElementInput.model_rebuild()
+CustomFactInput.model_rebuild()
 DataArrayFilter.model_rebuild()
 DatasetDerivedFromInput.model_rebuild()
 DesignProjectInput.model_rebuild()
 DetectorConfigInput.model_rebuild()
 DetectorElementInput.model_rebuild()
+DetectorFactInput.model_rebuild()
 DeviceComponentInput.model_rebuild()
 DeviceComponentStateInput.model_rebuild()
 DeviceStateInput.model_rebuild()
 DimensionPartInput.model_rebuild()
+DisperserFactInput.model_rebuild()
 ElementConfigInput.model_rebuild()
 ElementStateInput.model_rebuild()
 EmCustomComponentInput.model_rebuild()
@@ -43322,21 +44416,27 @@ EventRuleInput.model_rebuild()
 ExportLineageInput.model_rebuild()
 FilterConfigInput.model_rebuild()
 FilterElementInput.model_rebuild()
+FilterFactInput.model_rebuild()
 FilterNominalInput.model_rebuild()
 FixtureFilter.model_rebuild()
 GridFilter.model_rebuild()
 IdentitySearchInput.model_rebuild()
 InstanceMentionFilter.model_rebuild()
 InstrumentInput.model_rebuild()
+LabelFactInput.model_rebuild()
 LampElementInput.model_rebuild()
+LampFactInput.model_rebuild()
 LaserElementInput.model_rebuild()
+LaserFactInput.model_rebuild()
 LayerFilter.model_rebuild()
 LayerNodeInput.model_rebuild()
 LensBoxInput.model_rebuild()
 LensDerivedFromInput.model_rebuild()
 LensElementInput.model_rebuild()
+LensFactInput.model_rebuild()
 LensFilter.model_rebuild()
 LightPathInput.model_rebuild()
+LightPathInstrumentInput.model_rebuild()
 LightPortInput.model_rebuild()
 MeasuredArrayDatasetFilter.model_rebuild()
 MeasuredInput.model_rebuild()
@@ -43344,11 +44444,14 @@ MeshCollectionDerivedFromInput.model_rebuild()
 MeshCollectionFilter.model_rebuild()
 MeshObjectDerivedFromInput.model_rebuild()
 MirrorElementInput.model_rebuild()
+MirrorFactInput.model_rebuild()
+ModulatorFactInput.model_rebuild()
 MrCustomComponentInput.model_rebuild()
 MrPulseTrainInput.model_rebuild()
 NetworkCollectionFilter.model_rebuild()
 NominalInput.model_rebuild()
 ObjectiveElementInput.model_rebuild()
+ObjectiveFactInput.model_rebuild()
 OptikitStateInput.model_rebuild()
 OtherElementInput.model_rebuild()
 OtherSourceElementInput.model_rebuild()
@@ -43374,25 +44477,36 @@ PathSampleInput.model_rebuild()
 PathScannerInput.model_rebuild()
 PathStageInput.model_rebuild()
 PathWaveplateInput.model_rebuild()
+PhasePlateFactInput.model_rebuild()
 PhasorTransferInput.model_rebuild()
+PieceInput.model_rebuild()
+PiecesValueInput.model_rebuild()
 PinholeElementInput.model_rebuild()
+PinholeFactInput.model_rebuild()
 PlannedEventFilter.model_rebuild()
 PolarizerElementInput.model_rebuild()
+PolarizerFactInput.model_rebuild()
 Pose3DInput.model_rebuild()
 ProjectFilter.model_rebuild()
 ProtocolFilter.model_rebuild()
 ReadoutDraftInput.model_rebuild()
 ReadoutMeasureInput.model_rebuild()
+RecordedByFactInput.model_rebuild()
 RegistrationPathInput.model_rebuild()
 SampleElementInput.model_rebuild()
+SampleFactInput.model_rebuild()
 ScalarDatasetFilter.model_rebuild()
+ScannerFactInput.model_rebuild()
 SceneSnapshotFilter.model_rebuild()
 ScheduleStepInput.model_rebuild()
 SetupFilter.model_rebuild()
 ShutterElementInput.model_rebuild()
 SourceNominalInput.model_rebuild()
 StageConfigInput.model_rebuild()
+StageFactInput.model_rebuild()
+SumValueInput.model_rebuild()
 TableDatasetDerivedFromInput.model_rebuild()
 TableDatasetFilter.model_rebuild()
 TransformationFilter.model_rebuild()
 WaveplateElementInput.model_rebuild()
+WaveplateFactInput.model_rebuild()

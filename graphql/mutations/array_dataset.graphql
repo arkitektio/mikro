@@ -13,3 +13,10 @@ mutation CreateDerivedArrayDataset($input: CreateDerivedArrayDatasetInput!) {
 mutation DeleteArrayDataset($input: DeleteArrayDatasetInput!) {
   deleteArrayDataset(input: $input)
 }
+
+# What is true along a dataset's axes: its labels, its times, and how its parts were set.
+mutation StateFacts($input: StateFactsInput!) {
+  stateFacts(input: $input) {
+    ...ArrayDataset
+  }
+}

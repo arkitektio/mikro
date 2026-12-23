@@ -100,3 +100,34 @@ query PlacedDerivedPairs(
     }
   }
 }
+
+# What a dataset was recorded with, and everything stated along its axes.
+query GetFacts($id: ID!) {
+  arrayDataset(id: $id) {
+    id
+    recording {
+      ...Recording
+    }
+    facts {
+      ...Fact
+    }
+  }
+}
+
+# The same at one position: every setting, when it was acquired, and what the light met.
+query GetFactsAt($id: ID!, $at: [CoordinateInput!]!) {
+  arrayDataset(id: $id) {
+    id
+    factsAt(at: $at) {
+      ...FactAt
+    }
+    acquiredAt(at: $at) {
+      start
+      end
+      needs
+    }
+    recording {
+      ...RecordingAt
+    }
+  }
+}

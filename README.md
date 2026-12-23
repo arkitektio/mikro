@@ -207,6 +207,47 @@ that is its slice. Which axis faces the screen is no field of the layer: a viewe
 layer's placement (`layer.as_affine`) under its own view; the GraphQL field `ArrayLens.suggestedRenderAxes` states the server's
 convention for a lens nothing places yet.
 
+### Facts: names, times and settings along the axes
+
+`facts` say what is true of a dataset, each once for the whole of it: what its channels are called,
+when it was acquired, and how each part of `recorded_with` was set. Every setting is a value over the
+axes: constant, linear, a list, pieces, a lookup in another dataset, or a sum of those.
+
+```python
+from datetime import datetime, timezone
+
+from mikro.api.schema import (
+    AcquiredFactInput,
+    ConstantValueInput,
+    KnownBy,
+    LabelFactInput,
+    LinearValueInput,
+    ListValueInput,
+    SumValueInput,
+)
+
+mikro.state_facts(
+    dataset=stack,
+    facts=[
+        LabelFactInput(value=ListValueInput(axes=["c"], texts=["DAPI", "GFP"])),
+        AcquiredFactInput(
+            start=datetime(2026, 3, 1, 9, 0, tzinfo=timezone.utc),
+            # Added up. A step runs from the start of one position to the start of the next.
+            delay=SumValueInput(
+                values=[
+                    ListValueInput(axes=["c"], numbers=[0, 2], unit="s"),
+                    LinearValueInput(axis="z", start="0 ms", step="100 ms"),
+                ]
+            ),
+            lasting=ConstantValueInput(quantity="50 ms", known_by=KnownBy.SET),
+        ),
+    ],
+)
+```
+
+`create_array_dataset` takes the same `facts`, and `recorded_with`. `mikro.get_facts(stack)` reads them
+back, and `mikro.get_facts_at(stack, at=[CoordinateInput(name="c", value=1)])` answers for one position.
+
 ### A chart: data along one axis
 
 A scene is a place; a chart is one metric axis with values read off it. It adopts a space with
