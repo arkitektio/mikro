@@ -8,13 +8,16 @@ from __future__ import annotations
 
 import io
 import mimetypes
+import re
 import uuid
 from collections.abc import Hashable, Mapping, Sequence
 from enum import Enum
+from numbers import Real
 from pathlib import Path
 from typing import IO, TYPE_CHECKING, Any, Protocol, TypeAlias
 
 import numpy as np
+from kanne.scalars import GenericQuantity, GenericQuantityCoercible
 from numpy.typing import NDArray
 from pydantic import GetCoreSchemaHandler
 from pydantic_core import CoreSchema, core_schema
@@ -81,6 +84,40 @@ def axis_name(name: AxisName) -> str:
     if isinstance(name, Enum):
         name = name.value
     return str(name)
+
+
+PlainValue: TypeAlias = "GenericQuantityCoercible | float"
+"""A value that stayed the same, ``"5 mW"``, ``"GFP"``, ``2`` or ``True``, in place of a
+``ConstantValueInput``."""
+
+
+def _is_quantity(text: str) -> bool:
+    """Whether it is a number with a unit. A filter called "525/50" has none."""
+    if not re.match(r"\s*[+-]?\.?\d", text):
+        return False
+    try:
+        return not GenericQuantity(text).quantity.unitless
+    except Exception:  # noqa: BLE001 -- whatever pint makes of a name
+        return False
+
+
+def axis_value(value: object) -> object:
+    """A plain value as the ``ConstantValueInput`` it stands for; anything else as it is.
+
+    A number with a unit is a quantity, any other string a name.
+    """
+    if isinstance(value, (bool, np.bool_)):
+        return {"kind": "CONSTANT", "flag": bool(value)}
+    if isinstance(value, Real):
+        return {"kind": "CONSTANT", "number": float(value)}
+    if isinstance(value, str):
+        return {
+            "kind": "CONSTANT",
+            "quantity" if _is_quantity(value) else "text": value,
+        }
+    if hasattr(value, "magnitude") and hasattr(value, "dimensionality"):
+        return {"kind": "CONSTANT", "quantity": value}
+    return value
 
 
 ImageFileCoercible: TypeAlias = str | bytes | Path | io.BufferedReader

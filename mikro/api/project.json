@@ -91,6 +91,7 @@
             },
             "coercible_inputs": {
                 "AxisInput": "mikro.scalars.AxisName",
+                "AxisValueInput": "mikro.scalars.PlainValue",
                 "SpectrumInput": "mikro.scalars.LengthRange",
                 "ReadoutRangeInput": "mikro.scalars.NumberRange",
                 "BoundingBoxInput": "mikro.scalars.Corners",
@@ -167,6 +168,15 @@
                 ],
                 "LabelInput": [
                     "mikro.traits.LabelInputTrait"
+                ],
+                "ChangerSettingsInput": [
+                    "mikro.traits.NamedValueSettingsInputTrait"
+                ],
+                "MrCoilSettingsInput": [
+                    "mikro.traits.NamedValueSettingsInputTrait"
+                ],
+                "RigBathSettingsInput": [
+                    "mikro.traits.NamedValueSettingsInputTrait"
                 ],
                 "LightPathInput": [
                     "mikro.traits.LightPathInputTrait"
@@ -308,6 +318,9 @@
                         "CreatePhasorHistogramInput.axisAnchors": "mikro.scalars.AxisPositions",
                         "CreatePhasorCalibrationInput.axisAnchors": "mikro.scalars.AxisPositions",
                         "LightPathEdgeInput.roles": "mikro.scalars.RoleCoercible"
+                    },
+                    "union_coercions": {
+                        "AxisValueInput": "mikro.scalars.axis_value"
                     }
                 },
                 {

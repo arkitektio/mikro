@@ -1740,6 +1740,21 @@ class RangeInputTrait(BaseModel):
         return value
 
 
+def _called(value: object) -> object:
+    return {"kind": "CONSTANT", "text": value} if isinstance(value, str) else value
+
+
+class NamedValueSettingsInputTrait(BaseModel):
+    """What a slot, a solution or a coil's elements are called stays a name, even "525 nm"."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_names(cls, value: object) -> object:
+        for field in ("slot", "solution", "elements"):
+            value = _with(value, field, _called)
+        return value
+
+
 class LabelInputTrait(BaseModel):
     """Lets a label be given as its text."""
 

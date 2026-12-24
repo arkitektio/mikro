@@ -264,7 +264,9 @@ not belong in it. A stage that was moved to where the autofocus had found the fo
 both: the routine found 909.7 um, and a hold kept the stage there.
 
 Times and settings are values over the axes: constant, linear, a list, pieces, a lookup in another
-dataset, or a sum of those. A block's `at` counts from the start of what is around it.
+dataset, or a sum of those. A constant one can be given as it is: `power="5 mW"`, `gain=2`, `in_beam=True`.
+A number with a unit is a quantity, any other string a name. Written out it is a `ConstantValueInput`, which
+can also say how the value is known. A block's `at` counts from the start of what is around it.
 
 Several reads that became one value say so on the block around them: `combined` is `MEAN` for a scan that
 averaged its lines, `SUM` for one that added them up, `ADAPTIVE` for coils weighted by how well they heard.
@@ -283,7 +285,7 @@ RoutineInput(
     name="Autofocus",
     parts=["stage", "camera"],
     description="Eleven images over 10 um around the last focus; the sharpest won.",
-    found=[StageSettingsInput(part="stage", z=ConstantValueInput(quantity="909.7 um"))],
+    found=[StageSettingsInput(part="stage", z="909.7 um")],
 )
 ```
 
@@ -315,7 +317,7 @@ from mikro.api.schema import (
 )
 
 exposure = ConstantValueInput(quantity="50 ms", known_by=KnownBy.SET)
-gain = CameraSettingsInput(part="camera", gain=ConstantValueInput(number=2))
+gain = CameraSettingsInput(part="camera", gain=2)
 
 mikro.state_recording(
     dataset=stack,
@@ -344,14 +346,12 @@ mikro.state_recording(
     # Every 200 ms one step deeper; at each step first DAPI, then GFP.
     recording=LoopInput(
         over=[SliceInput(axis="z")],
-        every=ConstantValueInput(quantity="200 ms"),
+        every="200 ms",
         how=BlockOrder.IN_TURN,
         do=[
             HoldInput(
                 settings=[
-                    LaserSettingsInput(
-                        part="violet", power=ConstantValueInput(quantity="2 mW")
-                    ),
+                    LaserSettingsInput(part="violet", power="2 mW"),
                 ],
                 do=[
                     ReadInput(
@@ -364,7 +364,7 @@ mikro.state_recording(
                 ],
             ),
             HoldInput(
-                at=ConstantValueInput(quantity="100 ms"),
+                at="100 ms",
                 settings=[
                     # More light the deeper it looks.
                     LaserSettingsInput(
@@ -426,9 +426,7 @@ sim = ReconstructionInput(
             do=[
                 HoldInput(
                     settings=[
-                        LaserSettingsInput(
-                            part="blue", power=ConstantValueInput(quantity="5 mW")
-                        ),
+                        LaserSettingsInput(part="blue", power="5 mW"),
                         ModulatorSettingsInput(
                             part="grating",
                             angle=ListValueInput(
@@ -497,34 +495,34 @@ mikro.state_recording(
         do=[
             LoopInput(
                 over=[SliceInput(axis="ky")],
-                every=ConstantValueInput(quantity="2.3 s"),  # TR
+                every="2.3 s",  # TR
                 how=BlockOrder.IN_TURN,
                 do=[
                     HoldInput(
                         role=HoldRole.INVERSION,
-                        at=ConstantValueInput(quantity="0 ms"),
+                        at="0 ms",
                         settings=[MrCoilSettingsInput(part="body")],
                     ),
                     LoopInput(
                         over=[SliceInput(axis="kz")],
-                        at=ConstantValueInput(quantity="284 ms"),
-                        every=ConstantValueInput(quantity="7 ms"),
+                        at="284 ms",
+                        every="7 ms",
                         how=BlockOrder.IN_TURN,
                         do=[
                             HoldInput(
                                 role=HoldRole.EXCITATION,
-                                at=ConstantValueInput(quantity="0 ms"),
+                                at="0 ms",
                                 settings=[
                                     MrCoilSettingsInput(
                                         part="body",
-                                        flip_angle=ConstantValueInput(quantity="9 deg"),
+                                        flip_angle="9 deg",
                                     )
                                 ],
                             ),
                             ReadInput(
                                 part="head",
                                 gives=["kx"],
-                                at=ConstantValueInput(quantity="3 ms"),
+                                at="3 ms",
                             ),
                         ],
                     ),

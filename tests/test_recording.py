@@ -3,12 +3,15 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pytest
+from kanne.scalars import GenericQuantity
 from pydantic import ValidationError
 
 from mikro.api.schema import (
     BlockOrder,
     CameraSettingsInput,
+    ChangerSettingsInput,
     Combination,
     ConstantValueInput,
     GetRecordingQuery,
@@ -20,6 +23,7 @@ from mikro.api.schema import (
     LoopInput,
     MrCoilSettingsInput,
     MrGradientSettingsInput,
+    NamedSettingInput,
     PieceInput,
     PiecesValueInput,
     RawAxisInput,
@@ -33,6 +37,7 @@ from mikro.api.schema import (
     RecordedBlockRecordedRoutine,
     RecordedRigHardwareComponentsBaseRigElectrode,
     RecordedWith,
+    RigBathSettingsInput,
     RoutineInput,
     SliceInput,
     StageSettingsInput,
@@ -364,3 +369,61 @@ def test_what_was_calculated_is_read_with_its_raw_axes() -> None:
     (axis,) = made.axes
     assert (axis.name, axis.becomes, axis.center_index) == ("ky", ("y",), 32)
     assert (made.method, made.corrections) == ("GRAPPA", ("DIS2D",))
+
+
+def test_a_value_that_stayed_is_given_as_it_is() -> None:
+    short = HoldInput(
+        settings=[LaserSettingsInput(part="blue", power="5 mW", in_beam=True)],
+        duration="100 ms",
+        do=[ReadInput(part="camera", at=GenericQuantity("2 ms"))],
+    )
+    power = ConstantValueInput(quantity="5 mW")
+    held = LaserSettingsInput(
+        part="blue", power=power, in_beam=ConstantValueInput(flag=True)
+    )
+    long = HoldInput(
+        settings=[held],
+        duration=ConstantValueInput(quantity="100 ms"),
+        do=[ReadInput(part="camera", at=ConstantValueInput(quantity="2 ms"))],
+    )
+    assert short == long
+    assert short.model_dump(
+        mode="json", by_alias=True, exclude_unset=True
+    ) == long.model_dump(mode="json", by_alias=True, exclude_unset=True)
+    assert SumValueInput(values=["5 mW"]) == SumValueInput(values=[power])
+
+
+@pytest.mark.parametrize(
+    ("given", "kept"),
+    [
+        ("-3.5 um", {"quantity": "-3.5 um"}),
+        ("90 deg", {"quantity": "90 deg"}),
+        ("GFP", {"text": "GFP"}),
+        ("525/50", {"text": "525/50"}),
+        ("40x", {"text": "40x"}),
+        ("2", {"text": "2"}),
+        (True, {"flag": True}),
+        (np.float32(0.5), {"number": 0.5}),
+        (np.int64(2), {"number": 2}),
+    ],
+)
+def test_a_number_with_a_unit_is_a_quantity(
+    given: str | float | bool, kept: dict[str, object]
+) -> None:
+    setting = NamedSettingInput(name="setting", value=given)
+    assert setting.value == ConstantValueInput.model_validate(kept)
+
+
+def test_what_a_slot_is_called_is_a_name() -> None:
+    name = ConstantValueInput(text="525 nm")
+    assert ChangerSettingsInput(part="wheel", slot="525 nm").slot == name
+    assert LaserSettingsInput(part="laser", wavelength="525 nm").wavelength != name
+    assert RigBathSettingsInput(part="bath", solution="10 mM").solution == (
+        ConstantValueInput(text="10 mM")
+    )
+
+
+def test_a_list_is_no_plain_value() -> None:
+    """Nobody said along which axis it runs."""
+    with pytest.raises(ValidationError):
+        LaserSettingsInput.model_validate({"part": "blue", "power": ["1 mW", "2 mW"]})

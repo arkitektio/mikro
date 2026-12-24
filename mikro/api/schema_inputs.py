@@ -2,9 +2,9 @@ from collections.abc import Iterable
 from datetime import date, datetime
 from kanne.scalars import Angle, AngleCoercible, Capacitance, CapacitanceCoercible, Duration, DurationCoercible, ElectricCharge, ElectricChargeCoercible, ElectricCurrent, ElectricCurrentCoercible, ElectricPotential, ElectricPotentialCoercible, ElectricalResistance, ElectricalResistanceCoercible, Frequency, FrequencyCoercible, GenericQuantity, GenericQuantityCoercible, Length, LengthCoercible, MagneticFluxDensity, MagneticFluxDensityCoercible, Power, PowerCoercible, Temperature, TemperatureCoercible, Unit
 from kursiv import Descendants, DescendantsCoercible
-from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, AxisPositions, Beam, ByteCount, ByteCountCoercible, Corners, DerivationKey, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, LengthRange, LightPathCoercible, NumberRange, ParquetCoercible, ParquetLike, RoleCoercible, SporadikCoercible, SporadikLike, ThreeDVector
-from mikro.traits import AxisAnchorsInputTrait, AxisInputTrait, CoordinateAnchorInputTrait, CreateADatasetTrait, CreateSparseDatasetTrait, CreateTableDatasetTrait, GraphColorByInputTrait, LabelInputTrait, LightPathEdgeInputTrait, LightPathInputTrait, OptikitStateInputTrait, RGBAColorInputTrait, RangeInputTrait, SparseAxisInputTrait, SparseColorByInputTrait, ValueHistogramInputTrait
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, AxisPositions, Beam, ByteCount, ByteCountCoercible, Corners, DerivationKey, FabriksCoercible, FabriksLike, FileLike, ImageFileCoercible, ImageFileLike, KonnektionCoercible, KonnektionLike, KulisseCoercible, KulisseLike, LengthRange, LightPathCoercible, NumberRange, ParquetCoercible, ParquetLike, PlainValue, RoleCoercible, SporadikCoercible, SporadikLike, ThreeDVector, axis_value
+from mikro.traits import AxisAnchorsInputTrait, AxisInputTrait, CoordinateAnchorInputTrait, CreateADatasetTrait, CreateSparseDatasetTrait, CreateTableDatasetTrait, GraphColorByInputTrait, LabelInputTrait, LightPathEdgeInputTrait, LightPathInputTrait, NamedValueSettingsInputTrait, OptikitStateInputTrait, RGBAColorInputTrait, RangeInputTrait, SparseAxisInputTrait, SparseColorByInputTrait, ValueHistogramInputTrait
+from pydantic import AliasChoices, BaseModel, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any, Literal, TYPE_CHECKING, TypeVar
 from .schema_base import GraphQLDefault
@@ -137,7 +137,7 @@ class ApertureSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['APERTURE']"='APERTURE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, diameter: 'AxisValueInput | None'=None, inner_diameter: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['APERTURE']"='APERTURE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, diameter: 'AxisValueInput | PlainValue | None'=None, inner_diameter: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -181,7 +181,7 @@ class BeamSplitterSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['BEAM_SPLITTER']"='BEAM_SPLITTER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['BEAM_SPLITTER']"='BEAM_SPLITTER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -198,7 +198,7 @@ class BlockInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['BLOCK']"='BLOCK', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['BLOCK']"='BLOCK', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | PlainValue | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -258,11 +258,11 @@ class CameraSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CCD']"='CCD', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, mode: 'AxisValueInput | None'=None, gain: 'AxisValueInput | None'=None, offset: 'AxisValueInput | None'=None, voltage: 'AxisValueInput | None'=None, binning: 'AxisValueInput | None'=None, dead_time: 'AxisValueInput | None'=None, time_resolution: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CCD']"='CCD', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, mode: 'AxisValueInput | PlainValue | None'=None, gain: 'AxisValueInput | PlainValue | None'=None, offset: 'AxisValueInput | PlainValue | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, binning: 'AxisValueInput | PlainValue | None'=None, dead_time: 'AxisValueInput | PlainValue | None'=None, time_resolution: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ChangerSettingsInput(BaseModel):
+class ChangerSettingsInput(NamedValueSettingsInputTrait, BaseModel):
     """The fields CHANGER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['CHANGER'] = Field(default='CHANGER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -274,7 +274,7 @@ class ChangerSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CHANGER']"='CHANGER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, slot: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CHANGER']"='CHANGER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, slot: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -383,7 +383,7 @@ class CtDetectorSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CT_DETECTOR']"='CT_DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, row_width: 'AxisValueInput | None'=None, collimation: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CT_DETECTOR']"='CT_DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, row_width: 'AxisValueInput | PlainValue | None'=None, collimation: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -417,7 +417,7 @@ class CtFilterSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CT_FILTER']"='CT_FILTER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CT_FILTER']"='CT_FILTER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -453,7 +453,7 @@ class CtGantrySettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CT_GANTRY']"='CT_GANTRY', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, angle: 'AxisValueInput | None'=None, tilt: 'AxisValueInput | None'=None, source_to_detector: 'AxisValueInput | None'=None, source_to_isocenter: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CT_GANTRY']"='CT_GANTRY', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, angle: 'AxisValueInput | PlainValue | None'=None, tilt: 'AxisValueInput | PlainValue | None'=None, source_to_detector: 'AxisValueInput | PlainValue | None'=None, source_to_isocenter: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -529,7 +529,7 @@ class CtTableSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CT_TABLE']"='CT_TABLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, pitch: 'AxisValueInput | None'=None, x: 'AxisValueInput | None'=None, y: 'AxisValueInput | None'=None, z: 'AxisValueInput | None'=None, patient_position: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CT_TABLE']"='CT_TABLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, pitch: 'AxisValueInput | PlainValue | None'=None, x: 'AxisValueInput | PlainValue | None'=None, y: 'AxisValueInput | PlainValue | None'=None, z: 'AxisValueInput | PlainValue | None'=None, patient_position: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -565,7 +565,7 @@ class CtTubeSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CT_TUBE']"='CT_TUBE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | None'=None, current: 'AxisValueInput | None'=None, focal_spot: 'AxisValueInput | None'=None, current_modulation: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CT_TUBE']"='CT_TUBE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, current: 'AxisValueInput | PlainValue | None'=None, focal_spot: 'AxisValueInput | PlainValue | None'=None, current_modulation: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -609,7 +609,7 @@ class CustomSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -701,7 +701,7 @@ class DetectorSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, mode: 'AxisValueInput | None'=None, gain: 'AxisValueInput | None'=None, offset: 'AxisValueInput | None'=None, voltage: 'AxisValueInput | None'=None, binning: 'AxisValueInput | None'=None, dead_time: 'AxisValueInput | None'=None, time_resolution: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, mode: 'AxisValueInput | PlainValue | None'=None, gain: 'AxisValueInput | PlainValue | None'=None, offset: 'AxisValueInput | PlainValue | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, binning: 'AxisValueInput | PlainValue | None'=None, dead_time: 'AxisValueInput | PlainValue | None'=None, time_resolution: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -716,7 +716,7 @@ class DisperserSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['DISPERSER']"='DISPERSER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['DISPERSER']"='DISPERSER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -750,7 +750,7 @@ class EmApertureSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_APERTURE']"='EM_APERTURE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_APERTURE']"='EM_APERTURE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -784,7 +784,7 @@ class EmCorrectorSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_CORRECTOR']"='EM_CORRECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_CORRECTOR']"='EM_CORRECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -842,7 +842,7 @@ class EmDetectorSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_DETECTOR']"='EM_DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, signal: 'AxisValueInput | None'=None, inner_angle: 'AxisValueInput | None'=None, outer_angle: 'AxisValueInput | None'=None, mode: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_DETECTOR']"='EM_DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, signal: 'AxisValueInput | PlainValue | None'=None, inner_angle: 'AxisValueInput | PlainValue | None'=None, outer_angle: 'AxisValueInput | PlainValue | None'=None, mode: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -877,7 +877,7 @@ class EmEnergyFilterSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_ENERGY_FILTER']"='EM_ENERGY_FILTER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, energy_loss: 'AxisValueInput | None'=None, energy_width: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_ENERGY_FILTER']"='EM_ENERGY_FILTER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, energy_loss: 'AxisValueInput | PlainValue | None'=None, energy_width: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -920,7 +920,7 @@ class EmIonColumnSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_ION_COLUMN']"='EM_ION_COLUMN', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | None'=None, current: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_ION_COLUMN']"='EM_ION_COLUMN', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, current: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -960,7 +960,7 @@ class EmLensSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_LENS']"='EM_LENS', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, defocus: 'AxisValueInput | None'=None, working_distance: 'AxisValueInput | None'=None, convergence_angle: 'AxisValueInput | None'=None, magnification: 'AxisValueInput | None'=None, camera_length: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_LENS']"='EM_LENS', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, defocus: 'AxisValueInput | PlainValue | None'=None, working_distance: 'AxisValueInput | PlainValue | None'=None, convergence_angle: 'AxisValueInput | PlainValue | None'=None, magnification: 'AxisValueInput | PlainValue | None'=None, camera_length: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -992,7 +992,7 @@ class EmMicroscopeSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_MICROSCOPE']"='EM_MICROSCOPE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, pressure: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_MICROSCOPE']"='EM_MICROSCOPE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, pressure: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1025,7 +1025,7 @@ class EmMonochromatorSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_MONOCHROMATOR']"='EM_MONOCHROMATOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_MONOCHROMATOR']"='EM_MONOCHROMATOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1057,7 +1057,7 @@ class EmPhasePlateSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_PHASE_PLATE']"='EM_PHASE_PLATE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_PHASE_PLATE']"='EM_PHASE_PLATE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1093,7 +1093,7 @@ class EmSourceSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_SOURCE']"='EM_SOURCE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | None'=None, current: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_SOURCE']"='EM_SOURCE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, current: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1109,7 +1109,7 @@ class EmSpecimenSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_SPECIMEN']"='EM_SPECIMEN', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, temperature: 'AxisValueInput | None'=None, section_thickness: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_SPECIMEN']"='EM_SPECIMEN', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, temperature: 'AxisValueInput | PlainValue | None'=None, section_thickness: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1149,7 +1149,7 @@ class EmStageSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_STAGE']"='EM_STAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | None'=None, y: 'AxisValueInput | None'=None, z: 'AxisValueInput | None'=None, tilt: 'AxisValueInput | None'=None, second_tilt: 'AxisValueInput | None'=None, rotation: 'AxisValueInput | None'=None, bias: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_STAGE']"='EM_STAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | PlainValue | None'=None, y: 'AxisValueInput | PlainValue | None'=None, z: 'AxisValueInput | PlainValue | None'=None, tilt: 'AxisValueInput | PlainValue | None'=None, second_tilt: 'AxisValueInput | PlainValue | None'=None, rotation: 'AxisValueInput | PlainValue | None'=None, bias: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1195,7 +1195,7 @@ class FilterSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['FILTER']"='FILTER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, band_min: 'AxisValueInput | None'=None, band_max: 'AxisValueInput | None'=None, transmission: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['FILTER']"='FILTER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, band_min: 'AxisValueInput | PlainValue | None'=None, band_max: 'AxisValueInput | PlainValue | None'=None, transmission: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1230,7 +1230,7 @@ class HoldInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['HOLD']"='HOLD', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None, settings: 'Iterable[SettingsInput]', duration: 'AxisValueInput | None'=None, role: 'HoldRole | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['HOLD']"='HOLD', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | PlainValue | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None, settings: 'Iterable[SettingsInput]', duration: 'AxisValueInput | PlainValue | None'=None, role: 'HoldRole | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1281,7 +1281,7 @@ class LampSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LAMP']"='LAMP', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, wavelength: 'AxisValueInput | None'=None, power: 'AxisValueInput | None'=None, intensity: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LAMP']"='LAMP', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, wavelength: 'AxisValueInput | PlainValue | None'=None, power: 'AxisValueInput | PlainValue | None'=None, intensity: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1329,7 +1329,7 @@ class LaserSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LASER']"='LASER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, wavelength: 'AxisValueInput | None'=None, power: 'AxisValueInput | None'=None, intensity: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LASER']"='LASER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, wavelength: 'AxisValueInput | PlainValue | None'=None, power: 'AxisValueInput | PlainValue | None'=None, intensity: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1386,7 +1386,7 @@ class LensSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LENS']"='LENS', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LENS']"='LENS', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1471,7 +1471,7 @@ class LoopInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LOOP']"='LOOP', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None, over: 'Iterable[SliceInput] | None'=None, name: 'str | None'=None, times: 'int | None'=None, every: 'AxisValueInput | None'=None, starts: 'AxisValueInput | None'=None, ordered: 'bool | None'=None, triggered_by: 'IDCoercible | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LOOP']"='LOOP', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | PlainValue | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None, over: 'Iterable[SliceInput] | None'=None, name: 'str | None'=None, times: 'int | None'=None, every: 'AxisValueInput | PlainValue | None'=None, starts: 'AxisValueInput | PlainValue | None'=None, ordered: 'bool | None'=None, triggered_by: 'IDCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1592,7 +1592,7 @@ class MirrorSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MIRROR']"='MIRROR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, tilt: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MIRROR']"='MIRROR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, tilt: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1610,7 +1610,7 @@ class ModulatorSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MODULATOR']"='MODULATOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, open: 'AxisValueInput | None'=None, angle: 'AxisValueInput | None'=None, phase: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MODULATOR']"='MODULATOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, open: 'AxisValueInput | PlainValue | None'=None, angle: 'AxisValueInput | PlainValue | None'=None, phase: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1637,7 +1637,7 @@ class MrCoilInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrCoilSettingsInput(BaseModel):
+class MrCoilSettingsInput(NamedValueSettingsInputTrait, BaseModel):
     """The fields MR_COIL reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['MR_COIL'] = Field(default='MR_COIL')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -1654,7 +1654,7 @@ class MrCoilSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MR_COIL']"='MR_COIL', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, flip_angle: 'AxisValueInput | None'=None, thickness: 'AxisValueInput | None'=None, pixel_bandwidth: 'AxisValueInput | None'=None, elements: 'AxisValueInput | None'=None, reference_voltage: 'AxisValueInput | None'=None, selects: 'AxisValueInput | None'=None, multiband_factor: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MR_COIL']"='MR_COIL', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, flip_angle: 'AxisValueInput | PlainValue | None'=None, thickness: 'AxisValueInput | PlainValue | None'=None, pixel_bandwidth: 'AxisValueInput | PlainValue | None'=None, elements: 'AxisValueInput | PlainValue | None'=None, reference_voltage: 'AxisValueInput | PlainValue | None'=None, selects: 'AxisValueInput | PlainValue | None'=None, multiband_factor: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1757,7 +1757,7 @@ class MrGradientSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MR_GRADIENT']"='MR_GRADIENT', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, b_value: 'AxisValueInput | None'=None, direction_x: 'AxisValueInput | None'=None, direction_y: 'AxisValueInput | None'=None, direction_z: 'AxisValueInput | None'=None, gradient_duration: 'AxisValueInput | None'=None, gradient_separation: 'AxisValueInput | None'=None, velocity_encoding: 'AxisValueInput | None'=None, flow_compensated: 'AxisValueInput | None'=None, angle: 'AxisValueInput | None'=None, trajectory: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MR_GRADIENT']"='MR_GRADIENT', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, b_value: 'AxisValueInput | PlainValue | None'=None, direction_x: 'AxisValueInput | PlainValue | None'=None, direction_y: 'AxisValueInput | PlainValue | None'=None, direction_z: 'AxisValueInput | PlainValue | None'=None, gradient_duration: 'AxisValueInput | PlainValue | None'=None, gradient_separation: 'AxisValueInput | PlainValue | None'=None, velocity_encoding: 'AxisValueInput | PlainValue | None'=None, flow_compensated: 'AxisValueInput | PlainValue | None'=None, angle: 'AxisValueInput | PlainValue | None'=None, trajectory: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1891,7 +1891,7 @@ class MrScannerSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MR_SCANNER']"='MR_SCANNER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, imaging_frequency: 'AxisValueInput | None'=None, nucleus: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MR_SCANNER']"='MR_SCANNER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, imaging_frequency: 'AxisValueInput | PlainValue | None'=None, nucleus: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1975,7 +1975,7 @@ class MrTableSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MR_TABLE']"='MR_TABLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | None'=None, y: 'AxisValueInput | None'=None, z: 'AxisValueInput | None'=None, patient_position: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MR_TABLE']"='MR_TABLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | PlainValue | None'=None, y: 'AxisValueInput | PlainValue | None'=None, z: 'AxisValueInput | PlainValue | None'=None, patient_position: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2052,7 +2052,7 @@ class ObjectiveSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['OBJECTIVE']"='OBJECTIVE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, focus: 'AxisValueInput | None'=None, correction_collar: 'AxisValueInput | None'=None, iris: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['OBJECTIVE']"='OBJECTIVE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, focus: 'AxisValueInput | PlainValue | None'=None, correction_collar: 'AxisValueInput | PlainValue | None'=None, iris: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2527,7 +2527,7 @@ class PhasePlateSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['PHASE_PLATE']"='PHASE_PLATE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['PHASE_PLATE']"='PHASE_PLATE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2581,7 +2581,7 @@ class PinholeSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['PINHOLE']"='PINHOLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, diameter: 'AxisValueInput | None'=None, inner_diameter: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['PINHOLE']"='PINHOLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, diameter: 'AxisValueInput | PlainValue | None'=None, inner_diameter: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2621,7 +2621,7 @@ class PolarizerSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['POLARIZER']"='POLARIZER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, angle: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['POLARIZER']"='POLARIZER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, angle: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2641,7 +2641,7 @@ class ReadInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['READ']"='READ', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, part: 'IDCoercible | None'=None, gives: 'Iterable[str] | None'=None, into: 'Iterable[SliceInput] | None'=None, settings: 'Iterable[SettingsInput] | None'=None, duration: 'AxisValueInput | None'=None, measured_at: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['READ']"='READ', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | PlainValue | None'=None, part: 'IDCoercible | None'=None, gives: 'Iterable[str] | None'=None, into: 'Iterable[SliceInput] | None'=None, settings: 'Iterable[SettingsInput] | None'=None, duration: 'AxisValueInput | PlainValue | None'=None, measured_at: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2661,7 +2661,7 @@ class ReconstructionInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['RECONSTRUCTION']"='RECONSTRUCTION', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, axes: 'Iterable[RawAxisInput]', method: 'str | None'=None, kernel: 'str | None'=None, corrections: 'Iterable[str] | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['RECONSTRUCTION']"='RECONSTRUCTION', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | PlainValue | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, axes: 'Iterable[RawAxisInput]', method: 'str | None'=None, kernel: 'str | None'=None, corrections: 'Iterable[str] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2699,7 +2699,7 @@ class RigAmplifierSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['RIG_AMPLIFIER']"='RIG_AMPLIFIER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, clamp: 'AxisValueInput | None'=None, voltage: 'AxisValueInput | None'=None, current: 'AxisValueInput | None'=None, gain: 'AxisValueInput | None'=None, high_pass: 'AxisValueInput | None'=None, low_pass: 'AxisValueInput | None'=None, series_compensation: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['RIG_AMPLIFIER']"='RIG_AMPLIFIER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, clamp: 'AxisValueInput | PlainValue | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, current: 'AxisValueInput | PlainValue | None'=None, gain: 'AxisValueInput | PlainValue | None'=None, high_pass: 'AxisValueInput | PlainValue | None'=None, low_pass: 'AxisValueInput | PlainValue | None'=None, series_compensation: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2720,7 +2720,7 @@ class RigBathInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigBathSettingsInput(BaseModel):
+class RigBathSettingsInput(NamedValueSettingsInputTrait, BaseModel):
     """The fields RIG_BATH reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['RIG_BATH'] = Field(default='RIG_BATH')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -2732,7 +2732,7 @@ class RigBathSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['RIG_BATH']"='RIG_BATH', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, temperature: 'AxisValueInput | None'=None, solution: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['RIG_BATH']"='RIG_BATH', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, temperature: 'AxisValueInput | PlainValue | None'=None, solution: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2822,7 +2822,7 @@ class RigElectrodeSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['RIG_ELECTRODE']"='RIG_ELECTRODE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | None'=None, y: 'AxisValueInput | None'=None, z: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['RIG_ELECTRODE']"='RIG_ELECTRODE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | PlainValue | None'=None, y: 'AxisValueInput | PlainValue | None'=None, z: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2860,7 +2860,7 @@ class RigHeadstageSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['RIG_HEADSTAGE']"='RIG_HEADSTAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, clamp: 'AxisValueInput | None'=None, voltage: 'AxisValueInput | None'=None, current: 'AxisValueInput | None'=None, gain: 'AxisValueInput | None'=None, high_pass: 'AxisValueInput | None'=None, low_pass: 'AxisValueInput | None'=None, series_compensation: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['RIG_HEADSTAGE']"='RIG_HEADSTAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, clamp: 'AxisValueInput | PlainValue | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, current: 'AxisValueInput | PlainValue | None'=None, gain: 'AxisValueInput | PlainValue | None'=None, high_pass: 'AxisValueInput | PlainValue | None'=None, low_pass: 'AxisValueInput | PlainValue | None'=None, series_compensation: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2902,7 +2902,7 @@ class RigStimulatorSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['RIG_STIMULATOR']"='RIG_STIMULATOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | None'=None, current: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['RIG_STIMULATOR']"='RIG_STIMULATOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, current: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2937,7 +2937,7 @@ class RoutineInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['ROUTINE']"='ROUTINE', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, name: 'str', parts: 'Iterable[IDCoercible]', description: 'str | None'=None, found: 'Iterable[SettingsInput] | None'=None, duration: 'AxisValueInput | None'=None, steps: 'Iterable[RecordingBlockInput] | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['ROUTINE']"='ROUTINE', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | PlainValue | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, name: 'str', parts: 'Iterable[IDCoercible]', description: 'str | None'=None, found: 'Iterable[SettingsInput] | None'=None, duration: 'AxisValueInput | PlainValue | None'=None, steps: 'Iterable[RecordingBlockInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2978,7 +2978,7 @@ class SampleSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['SAMPLE']"='SAMPLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, temperature: 'AxisValueInput | None'=None, humidity: 'AxisValueInput | None'=None, co2: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['SAMPLE']"='SAMPLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, temperature: 'AxisValueInput | PlainValue | None'=None, humidity: 'AxisValueInput | PlainValue | None'=None, co2: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3008,7 +3008,7 @@ class ScannerSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['SCANNER']"='SCANNER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, zoom: 'AxisValueInput | None'=None, bidirectional: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['SCANNER']"='SCANNER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, zoom: 'AxisValueInput | PlainValue | None'=None, bidirectional: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3066,7 +3066,7 @@ class StageSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['STAGE']"='STAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | None'=None, y: 'AxisValueInput | None'=None, z: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['STAGE']"='STAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | PlainValue | None'=None, y: 'AxisValueInput | PlainValue | None'=None, z: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3116,7 +3116,7 @@ class SumValueInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['SUM']"='SUM', known_by: 'KnownBy | None'=None, values: 'Iterable[AxisValueInput]') -> None:
+    def __init__(self, *, kind: "Literal['SUM']"='SUM', known_by: 'KnownBy | None'=None, values: 'Iterable[AxisValueInput | PlainValue]') -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3223,7 +3223,7 @@ class WaveplateSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['WAVEPLATE']"='WAVEPLATE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, angle: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['WAVEPLATE']"='WAVEPLATE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, angle: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3571,7 +3571,7 @@ class AxisInput(AxisInputTrait, BaseModel):
     long_name: str | None = Field(validation_alias=AliasChoices('long_name', 'longName'), serialization_alias='longName', default=None)
     description: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
-AxisValueInput = Annotated[ConstantValueInput | LinearValueInput | ListValueInput | LookupValueInput | PiecesValueInput | SumValueInput, Field(discriminator='kind')]
+AxisValueInput = Annotated[ConstantValueInput | LinearValueInput | ListValueInput | LookupValueInput | PiecesValueInput | SumValueInput, Field(discriminator='kind'), BeforeValidator(axis_value)]
 
 class BarcodedInput(BaseModel):
     """How the code on each one's label is drawn"""
@@ -3828,7 +3828,7 @@ class ClaimInput(BaseModel):
     of: str | None = Field(default=None, description="What it is of, where the machine states several: 'whole body' and 'head', '32 cm phantom'")
 
     @_signature_only
-    def __init__(self, *, kind: 'ClaimKind', value: 'AxisValueInput', part: 'IDCoercible | None'=None, name: 'str | None'=None, of: 'str | None'=None) -> None:
+    def __init__(self, *, kind: 'ClaimKind', value: 'AxisValueInput | PlainValue', part: 'IDCoercible | None'=None, name: 'str | None'=None, of: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -7104,6 +7104,10 @@ class NamedSettingInput(BaseModel):
     """A setting only the vendor has a name for"""
     name: str = Field(description='What the vendor calls it')
     value: AxisValueInput = Field(description='What it was')
+
+    @_signature_only
+    def __init__(self, *, name: 'str', value: 'AxisValueInput | PlainValue') -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class NetworkCollectionFilter(BaseModel):
@@ -7439,7 +7443,7 @@ class PieceInput(BaseModel):
     value: AxisValueInput = Field(description='What it was there: any kind but PIECES. A LINEAR or a LIST counts through the part')
 
     @_signature_only
-    def __init__(self, *, where: 'Iterable[SliceInput]', value: 'AxisValueInput') -> None:
+    def __init__(self, *, where: 'Iterable[SliceInput]', value: 'AxisValueInput | PlainValue') -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
