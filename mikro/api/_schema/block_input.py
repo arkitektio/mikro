@@ -431,7 +431,7 @@ class FilterSettingsInput(BaseModel):
     in_beam: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light, or the beam, went through it; out, it goes on as if the part were not there')
     band_min: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('band_min', 'bandMin'), serialization_alias='bandMin', default=None, description='(FILTER) Where the band it let through begins')
     band_max: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('band_max', 'bandMax'), serialization_alias='bandMax', default=None, description='(FILTER) Where the band it let through ends')
-    transmission: 'AxisValueInput | None' = Field(default=None, description='(FILTER) The fraction let through, 0-1')
+    transmission: 'AxisValueInput | None' = Field(default=None, description='(FILTER, MODULATOR) The fraction let through, 0-1')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -560,6 +560,7 @@ class ModulatorSettingsInput(BaseModel):
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     in_beam: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light, or the beam, went through it; out, it goes on as if the part were not there')
     open: 'AxisValueInput | None' = Field(default=None, description='(MODULATOR) Whether it let light through: a shutter, or a modulator used as one')
+    transmission: 'AxisValueInput | None' = Field(default=None, description='(FILTER, MODULATOR) The fraction let through, 0-1')
     angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, MR_GRADIENT, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis, and so does a gradient's for the spokes of a radial scan")
     phase: 'AxisValueInput | None' = Field(default=None, description='(MODULATOR) How far its stripes were shifted; 360 deg is from one to the next')
 
@@ -567,7 +568,7 @@ class ModulatorSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MODULATOR']"='MODULATOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, open: 'AxisValueInput | PlainValue | None'=None, angle: 'AxisValueInput | PlainValue | None'=None, phase: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MODULATOR']"='MODULATOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, open: 'AxisValueInput | PlainValue | None'=None, transmission: 'AxisValueInput | PlainValue | None'=None, angle: 'AxisValueInput | PlainValue | None'=None, phase: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

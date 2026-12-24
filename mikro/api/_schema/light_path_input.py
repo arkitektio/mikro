@@ -613,9 +613,10 @@ class ModulatorConfigInput(BaseModel):
     angle: Angle | None = Field(default=None, description="Rotation of a polarizer or waveplate, or of a modulator's stripes")
     phase: Angle | None = Field(default=None, description="How far a modulator's stripes are shifted; 360 deg is one period")
     frequency: Frequency | None = Field(default=None, description='How fast a modulator switches the beam')
+    transmission: float | None = Field(default=None, description='Fraction let through, 0-1')
 
     @_signature_only
-    def __init__(self, *, period: 'LengthCoercible | None'=None, angle: 'AngleCoercible | None'=None, phase: 'AngleCoercible | None'=None, frequency: 'FrequencyCoercible | None'=None) -> None:
+    def __init__(self, *, period: 'LengthCoercible | None'=None, angle: 'AngleCoercible | None'=None, phase: 'AngleCoercible | None'=None, frequency: 'FrequencyCoercible | None'=None, transmission: 'float | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
