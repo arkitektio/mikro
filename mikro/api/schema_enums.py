@@ -200,11 +200,12 @@ class BlindHide(str, Enum):
     __str__ = str.__str__
 
 class BlockKind(str, Enum):
-    """A kind of block. LOOP: Repeats what is in it, over axes or a number of times. HOLD: Settings that were kept while everything in it ran, or for a time. READ: A detector making data. BLOCK: Only groups what is in it"""
+    """A kind of block. LOOP: Repeats what is in it, over axes or a number of times. HOLD: Settings that were kept while everything in it ran, or for a time. READ: A detector making data. BLOCK: Only groups what is in it. ROUTINE: Describes how something was gone about, such as an autofocus; nothing is worked out from it"""
     LOOP = 'LOOP'
     HOLD = 'HOLD'
     READ = 'READ'
     BLOCK = 'BLOCK'
+    ROUTINE = 'ROUTINE'
     __str__ = str.__str__
 
 class BlockOrder(str, Enum):

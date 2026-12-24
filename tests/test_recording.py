@@ -24,9 +24,12 @@ from mikro.api.schema import (
     RecordedBlockRecordedGroup,
     RecordedBlockRecordedHold,
     RecordedBlockRecordedRead,
+    RecordedBlockRecordedRoutine,
     RecordedRigHardwareComponentsBaseRigElectrode,
     RecordedWith,
+    RoutineInput,
     SliceInput,
+    StageSettingsInput,
     StateRecordingInput,
     SumValueInput,
 )
@@ -206,3 +209,50 @@ def test_what_is_no_light_path_is_read_with_its_parts() -> None:
     (pipette,) = read.rig.hardware.components
     assert isinstance(pipette, RecordedRigHardwareComponentsBaseRigElectrode)
     assert pipette.electrode_type == "PATCH_PIPETTE"
+
+
+def test_a_routine_says_what_took_part_and_what_it_found() -> None:
+    found = StageSettingsInput(part="stage", z=ConstantValueInput(quantity="909.7 um"))
+    routine = RoutineInput(name="Autofocus", parts=["stage"], found=[found])
+    sent = routine.model_dump(mode="json", by_alias=True, exclude_unset=True)
+    assert sent["kind"] == "ROUTINE" and sent["parts"] == ["stage"]
+    assert sent["found"][0]["z"]["kind"] == "CONSTANT"
+    assert "description" not in sent
+    with pytest.raises(ValidationError):
+        RoutineInput.model_validate({"name": "Autofocus"})
+
+
+def test_a_routine_is_read_with_what_it_found() -> None:
+    height = {
+        "__typename": "ConstantValue",
+        "knownBy": "MEASURED",
+        "quantity": "909.7 um",
+        "number": None,
+        "text": None,
+        "flag": None,
+    }
+    routine = RecordedBlockRecordedRoutine.model_validate(
+        {
+            "__typename": "RecordedRoutine",
+            "index": 1,
+            "parent": 0,
+            "kind": "ROUTINE",
+            "where": [],
+            "at": None,
+            "how": "UNKNOWN",
+            "name": "Autofocus",
+            "parts": ["stage"],
+            "description": "The sharpest of eleven won.",
+            "found": [
+                {
+                    "part": "stage",
+                    "kind": "STAGE",
+                    "settings": [{"name": "z", "value": height}],
+                }
+            ],
+            "duration": None,
+        }
+    )
+    assert (routine.name, routine.parts) == ("Autofocus", ("stage",))
+    (stage,) = routine.found
+    assert (stage.part, stage.settings[0].name) == ("stage", "z")

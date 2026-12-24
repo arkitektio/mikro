@@ -190,8 +190,8 @@ class BlockInput(BaseModel):
     kind: Literal['BLOCK'] = Field(default='BLOCK')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
     at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. For the pulses and readouts of an MR sequence, its middle, counted from the middle of the first excitation: TE, and -TI")
-    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the blocks in `do` ran. Left out: UNKNOWN')
-    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK) The blocks in it')
+    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
+    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
     combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
 
     def model_post_init(self, context: object, /) -> None:
@@ -1198,11 +1198,11 @@ class HoldInput(BaseModel):
     kind: Literal['HOLD'] = Field(default='HOLD')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
     at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. For the pulses and readouts of an MR sequence, its middle, counted from the middle of the first excitation: TE, and -TI")
-    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the blocks in `do` ran. Left out: UNKNOWN')
-    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK) The blocks in it')
+    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
+    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
     combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
     settings: tuple['SettingsInput', ...] = Field(description='(HOLD, READ) What was held, one entry per part. A READ has those of its own part. A setting a block further in holds differently is overruled there')
-    duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ) How long it took: an exposure, a pulse, a pixel. A HOLD without one lasted as long as what is in it')
+    duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it')
     role: LightRole | None = Field(default=None, description='(HOLD) What the light was for, where the light path does not say: DEPLETION')
 
     def model_post_init(self, context: object, /) -> None:
@@ -1435,11 +1435,11 @@ class LoopInput(BaseModel):
     kind: Literal['LOOP'] = Field(default='LOOP')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
     at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. For the pulses and readouts of an MR sequence, its middle, counted from the middle of the first excitation: TE, and -TI")
-    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the blocks in `do` ran. Left out: UNKNOWN')
-    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK) The blocks in it')
+    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
+    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
     combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
     over: tuple['SliceInput', ...] | None = Field(default=None, description='(LOOP) The axes it runs over, the slowest first, and which of their positions. Or, when the data does not show it, a `name` or `times`')
-    name: str | None = Field(default=None, description='(LOOP) What a loop the data does not show is called. With `times`, values in it can follow it as they follow an axis')
+    name: str | None = Field(default=None, description="(LOOP) What a loop the data does not show is called. With `times`, values in it can follow it as they follow an axis. (ROUTINE) What it is called, e.g. 'Autofocus'")
     times: int | None = Field(default=None, description='(LOOP) How often a loop the data does not show ran')
     every: 'AxisValueInput | None' = Field(default=None, description="(LOOP) From the start of one turn to the start of the next, e.g. '30 s'")
     starts: 'AxisValueInput | None' = Field(default=None, description="(LOOP) When each turn began, counted from the loop's start. This or `every`")
@@ -2699,7 +2699,7 @@ class ReadInput(BaseModel):
     gives: tuple[str, ...] | None = Field(default=None, description="(READ) The axes one readout makes at once: a camera's y and x")
     into: tuple['SliceInput', ...] | None = Field(default=None, description='(READ) Which positions it made, along axes no loop around it runs over: its channel')
     settings: tuple['SettingsInput', ...] | None = Field(default=None, description='(HOLD, READ) What was held, one entry per part. A READ has those of its own part. A setting a block further in holds differently is overruled there')
-    duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ) How long it took: an exposure, a pulse, a pixel. A HOLD without one lasted as long as what is in it')
+    duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it')
     measured_at: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('measured_at', 'measuredAt'), serialization_alias='measuredAt', default=None, description="(READ) When each readout really began, counted from the recording's `startedAt`, whatever is around it. It wins over what the blocks add up to")
 
     def model_post_init(self, context: object, /) -> None:
@@ -2961,6 +2961,27 @@ class RotationTransformInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['ROTATION']"='ROTATION', affine: 'Iterable[Iterable[float]]') -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RoutineInput(BaseModel):
+    """The fields ROUTINE reads. Published for codegen; the wire type is the flat RecordingBlockInput"""
+    kind: Literal['ROUTINE'] = Field(default='ROUTINE')
+    where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
+    at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. For the pulses and readouts of an MR sequence, its middle, counted from the middle of the first excitation: TE, and -TI")
+    name: str = Field(description="(LOOP) What a loop the data does not show is called. With `times`, values in it can follow it as they follow an axis. (ROUTINE) What it is called, e.g. 'Autofocus'")
+    parts: tuple[ID, ...] = Field(description='(ROUTINE) The ids in `recordedWith` of everything that took part, at least one. What no part of the instrument did is not part of a recording')
+    description: str | None = Field(default=None, description='(ROUTINE) How it was gone about, in your own words. Only of one that ran: a file that merely plans it does not say that it did')
+    found: tuple['SettingsInput', ...] | None = Field(default=None, description='(ROUTINE) What it came up with, one entry per part. That is not how the part was set afterwards, which only a HOLD says')
+    duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it')
+    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
+    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['ROUTINE']"='ROUTINE', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, name: 'str', parts: 'Iterable[IDCoercible]', description: 'str | None'=None, found: 'Iterable[SettingsInput] | None'=None, duration: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -7767,7 +7788,7 @@ class RecordStockCheckInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 RecordedWithInput = Annotated[CtInstrumentInput | EmInstrumentInput | LightPathInstrumentInput | MrInstrumentInput | RigInstrumentInput, Field(discriminator='kind')]
-RecordingBlockInput = Annotated[BlockInput | HoldInput | LoopInput | ReadInput, Field(discriminator='kind')]
+RecordingBlockInput = Annotated[BlockInput | HoldInput | LoopInput | ReadInput | RoutineInput, Field(discriminator='kind')]
 
 class RefreshUploadInput(BaseModel):
     """No documentation"""
@@ -9484,6 +9505,7 @@ RigElectrodeSettingsInput.model_rebuild()
 RigHeadstageSettingsInput.model_rebuild()
 RigInstrumentInput.model_rebuild()
 RigStimulatorSettingsInput.model_rebuild()
+RoutineInput.model_rebuild()
 SampleElementInput.model_rebuild()
 SampleSettingsInput.model_rebuild()
 ScalarDatasetFilter.model_rebuild()

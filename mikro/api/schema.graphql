@@ -3106,10 +3106,14 @@ input BlockInput @unionElementOf(union: "RecordingBlockInput", discriminator: "k
   """
   at: AxisValueInput = null
 
-  """(LOOP, HOLD, BLOCK) How the blocks in `do` ran. Left out: UNKNOWN"""
+  """
+  (LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN
+  """
   how: BlockOrder = null
 
-  """(LOOP, HOLD, BLOCK) The blocks in it"""
+  """
+  (LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made
+  """
   do: [RecordingBlockInput!] = null
 
   """
@@ -3122,13 +3126,14 @@ input BlockInput @unionElementOf(union: "RecordingBlockInput", discriminator: "k
 }
 
 """
-A kind of block. LOOP: Repeats what is in it, over axes or a number of times. HOLD: Settings that were kept while everything in it ran, or for a time. READ: A detector making data. BLOCK: Only groups what is in it
+A kind of block. LOOP: Repeats what is in it, over axes or a number of times. HOLD: Settings that were kept while everything in it ran, or for a time. READ: A detector making data. BLOCK: Only groups what is in it. ROUTINE: Describes how something was gone about, such as an autofocus; nothing is worked out from it
 """
 enum BlockKind {
   LOOP
   HOLD
   READ
   BLOCK
+  ROUTINE
 }
 
 """
@@ -13670,10 +13675,14 @@ input HoldInput @unionElementOf(union: "RecordingBlockInput", discriminator: "ki
   """
   at: AxisValueInput = null
 
-  """(LOOP, HOLD, BLOCK) How the blocks in `do` ran. Left out: UNKNOWN"""
+  """
+  (LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN
+  """
   how: BlockOrder = null
 
-  """(LOOP, HOLD, BLOCK) The blocks in it"""
+  """
+  (LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made
+  """
   do: [RecordingBlockInput!] = null
 
   """
@@ -13690,7 +13699,7 @@ input HoldInput @unionElementOf(union: "RecordingBlockInput", discriminator: "ki
   settings: [SettingsInput!]!
 
   """
-  (HOLD, READ) How long it took: an exposure, a pulse, a pixel. A HOLD without one lasted as long as what is in it
+  (HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it
   """
   duration: AxisValueInput = null
 
@@ -17408,10 +17417,14 @@ input LoopInput @unionElementOf(union: "RecordingBlockInput", discriminator: "ki
   """
   at: AxisValueInput = null
 
-  """(LOOP, HOLD, BLOCK) How the blocks in `do` ran. Left out: UNKNOWN"""
+  """
+  (LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN
+  """
   how: BlockOrder = null
 
-  """(LOOP, HOLD, BLOCK) The blocks in it"""
+  """
+  (LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made
+  """
   do: [RecordingBlockInput!] = null
 
   """
@@ -17428,7 +17441,7 @@ input LoopInput @unionElementOf(union: "RecordingBlockInput", discriminator: "ki
   over: [SliceInput!] = null
 
   """
-  (LOOP) What a loop the data does not show is called. With `times`, values in it can follow it as they follow an axis
+  (LOOP) What a loop the data does not show is called. With `times`, values in it can follow it as they follow an axis. (ROUTINE) What it is called, e.g. 'Autofocus'
   """
   name: String = null
 
@@ -26487,7 +26500,7 @@ input ReadInput @unionElementOf(union: "RecordingBlockInput", discriminator: "ki
   settings: [SettingsInput!] = null
 
   """
-  (HOLD, READ) How long it took: an exposure, a pulse, a pixel. A HOLD without one lasted as long as what is in it
+  (HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it
   """
   duration: AxisValueInput = null
 
@@ -27240,6 +27253,46 @@ type RecordedRead implements RecordedBlock {
 }
 
 """
+How something was gone about, such as an autofocus. Only a description: nothing the server says of a position is worked out from it, or from the blocks in it
+"""
+type RecordedRoutine implements RecordedBlock {
+  """Its place in the list"""
+  index: Int!
+
+  """The place of the block it is in. Null for the outermost"""
+  parent: Int
+
+  """What sort of block"""
+  kind: BlockKind!
+
+  """Only at these positions; empty: at all"""
+  where: [Slice!]!
+
+  """
+  When it began, counted from the start of what is around it. Of an MR sequence's pulses and readouts, the middle. Null: nobody said
+  """
+  at: AxisValue
+
+  """What it is called"""
+  name: String
+
+  """The ids in `recordedWith` of everything that took part"""
+  parts: [ID!]!
+
+  """How it was gone about, in somebody's own words"""
+  description: String
+
+  """What it came up with. Empty: nobody said, or nothing"""
+  found: [HeldSettings!]!
+
+  """How long it took"""
+  duration: AxisValue
+
+  """How the steps in it ran"""
+  how: BlockOrder!
+}
+
+"""
 What a dataset was recorded with: every part, and how they were connected
 """
 type RecordedWith @key(fields: "id", resolvable: true) {
@@ -27322,7 +27375,7 @@ type Recording @key(fields: "id", resolvable: true) {
 }
 
 """
-One block of a recording: a tree of what was held, repeated and read. What nobody mentions is not known; it is never taken to have been off. The member inputs annotated `@unionElementOf(union: "RecordingBlockInput")` say which fields each kind reads
+One block of a recording: a tree of what was held, repeated and read. It says what happened, and is no program: every value is written out, nothing refers to another block, and it is looked up and never run. What nobody mentions is not known; it is never taken to have been off. The member inputs annotated `@unionElementOf(union: "RecordingBlockInput")` say which fields each kind reads
 """
 input RecordingBlockInput {
   """What sort of block"""
@@ -27338,10 +27391,14 @@ input RecordingBlockInput {
   """
   at: AxisValueInput = null
 
-  """(LOOP, HOLD, BLOCK) How the blocks in `do` ran. Left out: UNKNOWN"""
+  """
+  (LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN
+  """
   how: BlockOrder = null
 
-  """(LOOP, HOLD, BLOCK) The blocks in it"""
+  """
+  (LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made
+  """
   do: [RecordingBlockInput!] = null
 
   """
@@ -27355,7 +27412,7 @@ input RecordingBlockInput {
   over: [SliceInput!] = null
 
   """
-  (LOOP) What a loop the data does not show is called. With `times`, values in it can follow it as they follow an axis
+  (LOOP) What a loop the data does not show is called. With `times`, values in it can follow it as they follow an axis. (ROUTINE) What it is called, e.g. 'Autofocus'
   """
   name: String = null
 
@@ -27383,7 +27440,7 @@ input RecordingBlockInput {
   settings: [SettingsInput!] = null
 
   """
-  (HOLD, READ) How long it took: an exposure, a pulse, a pixel. A HOLD without one lasted as long as what is in it
+  (HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it
   """
   duration: AxisValueInput = null
 
@@ -27391,6 +27448,21 @@ input RecordingBlockInput {
   (HOLD) What the light was for, where the light path does not say: DEPLETION
   """
   role: LightRole = null
+
+  """
+  (ROUTINE) The ids in `recordedWith` of everything that took part, at least one. What no part of the instrument did is not part of a recording
+  """
+  parts: [ID!] = null
+
+  """
+  (ROUTINE) How it was gone about, in your own words. Only of one that ran: a file that merely plans it does not say that it did
+  """
+  description: String = null
+
+  """
+  (ROUTINE) What it came up with, one entry per part. That is not how the part was set afterwards, which only a HOLD says
+  """
+  found: [SettingsInput!] = null
 
   """
   (READ) The id in `recordedWith` of what made the data: a detector, a receiving coil, a readout of an MR sequence, or an electrode or the headstage or amplifier behind it. Left out: not known which
@@ -28737,6 +28809,59 @@ type RotationTransformation implements Transformation @key(fields: "id", resolva
 
   """The rotation matrix"""
   affine: [[Float!]!]!
+}
+
+"""
+The fields ROUTINE reads. Published for codegen; the wire type is the flat RecordingBlockInput
+"""
+input RoutineInput @unionElementOf(union: "RecordingBlockInput", discriminator: "kind", key: "ROUTINE") {
+  """
+  Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all
+  """
+  where: [SliceInput!] = null
+
+  """
+  When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. For the pulses and readouts of an MR sequence, its middle, counted from the middle of the first excitation: TE, and -TI
+  """
+  at: AxisValueInput = null
+
+  """What sort of block"""
+  kind: BlockKind!
+
+  """
+  (LOOP) What a loop the data does not show is called. With `times`, values in it can follow it as they follow an axis. (ROUTINE) What it is called, e.g. 'Autofocus'
+  """
+  name: String!
+
+  """
+  (ROUTINE) The ids in `recordedWith` of everything that took part, at least one. What no part of the instrument did is not part of a recording
+  """
+  parts: [ID!]!
+
+  """
+  (ROUTINE) How it was gone about, in your own words. Only of one that ran: a file that merely plans it does not say that it did
+  """
+  description: String = null
+
+  """
+  (ROUTINE) What it came up with, one entry per part. That is not how the part was set afterwards, which only a HOLD says
+  """
+  found: [SettingsInput!] = null
+
+  """
+  (HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it
+  """
+  duration: AxisValueInput = null
+
+  """
+  (LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN
+  """
+  how: BlockOrder = null
+
+  """
+  (LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made
+  """
+  do: [RecordingBlockInput!] = null
 }
 
 """

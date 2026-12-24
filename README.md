@@ -231,10 +231,17 @@ Two things say how a dataset came to be:
 - `recorded_with` is what it was recorded with: a light path with every part and every way the light could
   go, an MR scanner, an electron microscope, a CT scanner or an electrophysiology rig. It says nothing about
   how anything was set.
-- `recording` is what happened, as a tree of four blocks. A `LoopInput` repeats what is in it along the
+- `recording` is what happened, as a tree of blocks. A `LoopInput` repeats what is in it along the
   data's axes, the slowest first. A `HoldInput` keeps settings for a `duration`, or while everything in it
   runs. A `ReadInput` is a detector making data. A `BlockInput` groups several. What a block has in `do`
-  ran one after the other or at the same time: that is its `how`.
+  ran one after the other or at the same time: that is its `how`. A `RoutineInput` describes how something
+  was gone about, such as an autofocus.
+
+A recording is a **record, not a program**. It looks like one because it has loops, but it has no
+variables, no conditions and nothing that is worked out: every value is written where it was held. Nobody
+runs it; it is read, one position of the data at a time. So what you would have to run to understand does
+not belong in it. A stage that was moved to where the autofocus had found the focus is written down as
+both: the routine found 909.7 um, and a hold kept the stage there.
 
 Times and settings are values over the axes: constant, linear, a list, pieces, a lookup in another
 dataset, or a sum of those. A block's `at` counts from the start of what is around it.
@@ -242,6 +249,20 @@ dataset, or a sum of those. A block's `at` counts from the start of what is arou
 Several reads that became one value say so on the block around them: `combined` is `MEAN` for a scan that
 averaged its lines, `SUM` for one that added them up, `RECONSTRUCTED` for an image solved from all of them.
 What was calculated from the data later is a dataset of its own, derived from this one.
+
+A routine is optional, and only a description. It names the `parts` that took part, and can say in words
+how it went, what it `found` and which steps it took. Nothing is worked out from it: what it found is not
+how a part was set (a hold says that), and what was read in it is not data. State one when it ran, not
+when it was only planned.
+
+```python
+RoutineInput(
+    name="Autofocus",
+    parts=["stage", "camera"],
+    description="Eleven images over 10 um around the last focus; the sharpest won.",
+    found=[StageSettingsInput(part="stage", z=ConstantValueInput(quantity="909.7 um"))],
+)
+```
 
 A camera or detector that can work in several ways has two places for it: `modes` on the part, in what it
 is sold as, lists what it can do (`INTEGRATING`, `COUNTING`, or `CHANGES` for an event camera), and `mode`

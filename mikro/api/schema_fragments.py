@@ -6811,6 +6811,22 @@ class RecordedBlockRecordedRead(RecordedBlockBase, BaseModel):
     measured_at: AxisValue | None = Field(default=None, alias='measuredAt')
     "When each readout really began, counted from the recording's `startedAt`"
 
+class RecordedBlockRecordedRoutine(RecordedBlockBase, BaseModel):
+    """How something was gone about, such as an autofocus. Only a description: nothing the server says of a position is worked out from it, or from the blocks in it"""
+    typename: Literal['RecordedRoutine'] = Field(alias='__typename', default='RecordedRoutine', exclude=True)
+    how: BlockOrder
+    'How the steps in it ran'
+    name: str | None = Field(default=None)
+    'What it is called'
+    parts: tuple[ID, ...]
+    'The ids in `recordedWith` of everything that took part'
+    description: str | None = Field(default=None)
+    "How it was gone about, in somebody's own words"
+    found: tuple[StatedSettings, ...]
+    'What it came up with. Empty: nobody said, or nothing'
+    duration: AxisValue | None = Field(default=None)
+    'How long it took'
+
 class SparseDataset(SparseDatasetTrait, MikroFetchable, BaseModel):
     """A sparse matrix over two enumerated axes -- objects on one, features on the other -- stored as anndata-spelled zarr groups. It exists because a colouring names one *column*, so a colourable measurement is a column of a table: right for a few hundred features and impossible for a transcriptome, where a feature stops being a schema fact and becomes a data one. **Each axis is identified exactly once**, by its own `identifiedBy` -- a source whose contents are the ids, or the table whose rows the positions are. Its stores, axes and coordinate system are fixed at creation; a recomputation is a new dataset"""
     __identifier__: ClassVar[Literal['@mikro/sparsedataset']] = '@mikro/sparsedataset'
@@ -7534,6 +7550,9 @@ class RecordingBlocksBaseRecordedLoop(RecordedBlockRecordedLoop, RecordingBlocks
 class RecordingBlocksBaseRecordedRead(RecordedBlockRecordedRead, RecordingBlocksBase, BaseModel):
     typename: Literal['RecordedRead'] = Field(alias='__typename', default='RecordedRead', exclude=True)
 
+class RecordingBlocksBaseRecordedRoutine(RecordedBlockRecordedRoutine, RecordingBlocksBase, BaseModel):
+    typename: Literal['RecordedRoutine'] = Field(alias='__typename', default='RecordedRoutine', exclude=True)
+
 class RecordingBlocksBaseCatchAll(RecordedBlockCatch, RecordingBlocksBase, BaseModel):
     """Catch all class for RecordingBlocksBase"""
     typename: str = Field(alias='__typename', exclude=True)
@@ -7549,7 +7568,7 @@ class Recording(MikroFetchable, BaseModel):
     'When it was over, as somebody said it. Null: nobody said'
     stated: tuple[RecordingStated, ...]
     'What the machine states about its own doing: a dose, the angle its light met the sample at'
-    blocks: tuple[Annotated[RecordingBlocksBaseRecordedGroup | RecordingBlocksBaseRecordedHold | RecordingBlocksBaseRecordedLoop | RecordingBlocksBaseRecordedRead, Field(discriminator='typename')] | RecordingBlocksBaseCatchAll, ...]
+    blocks: tuple[Annotated[RecordingBlocksBaseRecordedGroup | RecordingBlocksBaseRecordedHold | RecordingBlocksBaseRecordedLoop | RecordingBlocksBaseRecordedRead | RecordingBlocksBaseRecordedRoutine, Field(discriminator='typename')] | RecordingBlocksBaseCatchAll, ...]
     'Its blocks, each before what is in it: a tree, by their `parent`'
     model_config = ConfigDict(frozen=True)
 
