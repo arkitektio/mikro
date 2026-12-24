@@ -327,7 +327,7 @@ mikro.state_recording(
             elements=[
                 PathLaserInput(id="violet", label="405 nm"),
                 PathLaserInput(id="blue", label="488 nm"),
-                PathSampleInput(id="sample", label="Slice"),
+                PathSampleInput(id="sample"),
                 PathCameraInput(id="camera", label="Camera"),
             ],
             edges=[
@@ -393,6 +393,31 @@ called stays a coordinate anchor.
 `mikro.get_recording(stack)` reads it all back, and
 `mikro.get_recording_at(stack, at=[CoordinateInput(name="c", value=1)])` answers for one position: what read
 it, when, what was held meanwhile, and what was stated of it.
+
+#### What was so at one position
+
+`state_at` asks the same of a dataset, with the parts under the names a person gave them:
+
+```python
+here = stack.state_at(c=1, z=20)
+
+here["488 nm"]["power"]     # 18.5 mW, a quantity: .to("W").magnitude
+here["Camera"].get("mode")  # None: nobody said. ["mode"] is an error that lists what is known
+here.light_path             # what this light met, each part as it was set
+here.start, here.duration   # when, and for how long
+print(here)                 # all of it
+```
+
+- A **part** goes by its label or its id, a **setting** or a **stated** result by its name. `.stated` on a
+  part lists which of its values were stated, and on the state holds all of them: `here.stated["sequence"]`.
+- An **axis** can be left out, unless what you ask for changes along it. The error then says which to add.
+- **Several reads** made some positions, as when two cameras saw the same channel. `states_at` gives them all.
+- A value is what it was **while the read ran**, if it was held then, else what it was just before or after.
+  `here.during`, `here.before` and `here.after` have only those. A part that was held several times, as a coil
+  that sends two pulses, is picked by what it was for: `here.role("EXCITATION")["Body coil"]["flip_angle"]`.
+
+It is one request per position. To correct a whole stack for its laser power, read the recording once
+(`mikro.get_recording(stack)`) instead.
 
 #### What was done, and what came of it
 

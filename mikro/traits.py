@@ -146,6 +146,7 @@ if TYPE_CHECKING:
     from mikro.io.xarray import AnchorSpec, Scales
     from mikro.mikro import Mikro, MikroReader
     from mikro.sourced import IndexSelection, PositionSelection, SourcedArray
+    from mikro.state import State
 
     #: What `create_transformation` hands back: the shared base of every edge
     #: kind the mutation can return, the catch-all included.
@@ -933,6 +934,30 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
     ) -> SourcedArray:
         """Select by physical position: ``sel(z=slice(2.0, 5.0))``; see `SourcedArray.sel`."""
         return self.isel().sel(mikro, **indexers)
+
+    def state_at(self, mikro: MikroReader | None = None, **at: int) -> State:
+        """What the instrument was doing when one position was recorded.
+
+        ``dataset.state_at(c=0, z=5)["488 nm"]["power"]`` is ``5 mW``. An axis can be left
+        out if nothing asked for changes along it; a loop of the recording that the data
+        does not show can be named too.
+
+        Raises:
+            NotRecorded: Nobody said what read that position.
+            ValueError: Several reads made it: see `states_at`.
+        """
+        from mikro.state import the_one_of
+
+        return the_one_of(self.states_at(mikro, **at), at)
+
+    def states_at(self, mikro: MikroReader | None = None, **at: int) -> list[State]:
+        """What the instrument was doing for every read that made one position.
+
+        Empty if nobody said what read it; see `state_at`.
+        """
+        from mikro.state import states_at
+
+        return states_at(reader_of(self, mikro), self, at)
 
     def lens(
         self,

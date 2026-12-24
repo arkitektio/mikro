@@ -123,3 +123,16 @@ query GetRecordingAt($id: ID!, $at: [CoordinateInput!]!) {
     }
   }
 }
+
+# The same, with the instrument, whose labels are what a person calls the parts: `dataset.state_at`.
+query GetStateAt($id: ID!, $at: [CoordinateInput!]!) {
+  arrayDataset(id: $id) {
+    id
+    recordedWith {
+      ...RecordedWith
+    }
+    recordingAt(at: $at) {
+      ...ReadoutAt
+    }
+  }
+}
