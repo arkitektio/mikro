@@ -9,7 +9,7 @@ from .checks import ArrayDeclarationError, SparseDeclarationError, TableDeclarat
 from .hierarchy import ancestors, subtree
 from .inputs.spaces import create_space, space_2d, space_3d, timelapse_3d
 from .io.chunking import ChunkLayout
-from .mikro import Mikro
+from .mikro import Mikro, MikroReader
 from .pyramid import axes_for, build_pyramid, canonical, dataset_arrays, scales_from
 from .vocabulary import (
     AxisSelection,
@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "Mikro",
+    "MikroReader",
     "ancestors",
     "box",
     "create_box_table",

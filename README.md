@@ -84,6 +84,23 @@ Datasets, tables, meshes, annotations, lenses, coordinate systems, scenes, folde
 between actions by id (`@mikro/arraydataset`, `@mikro/arraylens` for an array lens, `@mikro/tablelens`,
 `@mikro/scene`, ...), so an action can take them and return them directly.
 
+### Reading only
+
+`MikroReader` has only the operations that read, and an app that uses nothing else asks for the
+scope `mikro_read` alone at login:
+
+```python
+from mikro import MikroReader
+
+with connect(MikroReader) as mikro:
+    peak = mikro.get_array_dataset(dataset_id).data.max().compute()
+```
+
+An action can take `mikro: MikroReader` too. If it takes or returns a mikro type (`Volume`,
+`ArrayDataset`, ...) the app uses `Mikro` all the same, which is what fetches those. Making a lens
+(`.lens()`) writes to mikro and needs a `Mikro`. A `Mikro` is a `MikroReader`, so a function of
+yours that only reads can take either.
+
 ### From a script
 
 `connect` logs in and returns the client:

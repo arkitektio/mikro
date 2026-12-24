@@ -30,11 +30,11 @@ from mikro.io.obstore import (
 if TYPE_CHECKING:
     from duckdb import DuckDBPyConnection, DuckDBPyRelation
 
-    from mikro.mikro import Mikro
+    from mikro.mikro import MikroReader
 
 
 async def aget_zarr_credentials_and_endpoint(
-    mikro: "Mikro", store: str
+    mikro: "MikroReader", store: str
 ) -> tuple[ZarrAccessGrant, str]:
     """Fetch zarr access credentials and the datalayer endpoint URL."""
     credentials = await mikro.arequest_zarr_access(ID.validate(store))
@@ -42,7 +42,7 @@ async def aget_zarr_credentials_and_endpoint(
 
 
 async def aget_table_credentials_and_endpoint(
-    mikro: "Mikro", store: str
+    mikro: "MikroReader", store: str
 ) -> tuple[ParquetAccessGrant, str]:
     """Fetch parquet access credentials and the datalayer endpoint URL."""
     credentials = await mikro.arequest_parquet_access(ID.validate(store))
@@ -50,7 +50,7 @@ async def aget_table_credentials_and_endpoint(
 
 
 async def aget_bigfile_credentials_and_endpoint(
-    mikro: "Mikro", store: str
+    mikro: "MikroReader", store: str
 ) -> tuple[BigFileAccessGrant, str]:
     """Fetch big-file access credentials and the datalayer endpoint URL."""
     credentials = await mikro.arequest_bigfile_access(ID.validate(store))
@@ -58,7 +58,7 @@ async def aget_bigfile_credentials_and_endpoint(
 
 
 async def aget_media_credentials_and_endpoint(
-    mikro: "Mikro", store: str
+    mikro: "MikroReader", store: str
 ) -> tuple[MediaAccessGrant, str]:
     """Fetch media access credentials and the datalayer endpoint URL."""
     credentials = await mikro.arequest_media_access(ID.validate(store))
@@ -66,7 +66,7 @@ async def aget_media_credentials_and_endpoint(
 
 
 async def aopen_zarr_store(
-    mikro: "Mikro", store_id: str, cache: int = 2**30
+    mikro: "MikroReader", store_id: str, cache: int = 2**30
 ) -> StorePath:
     """Open a zarr store for the given store ID asynchronously."""
     credentials, endpoint_url = await aget_zarr_credentials_and_endpoint(
@@ -80,7 +80,9 @@ async def aopen_zarr_store(
     )
 
 
-def open_zarr_store(mikro: "Mikro", store_id: str, cache: int = 2**30) -> StorePath:
+def open_zarr_store(
+    mikro: "MikroReader", store_id: str, cache: int = 2**30
+) -> StorePath:
     """Open a zarr store for the given store ID synchronously."""
     credentials, endpoint_url = unkoil(
         aget_zarr_credentials_and_endpoint, mikro, store_id
@@ -101,7 +103,7 @@ def _require_pyarrow() -> None:
 
 
 async def aopen_parquet_filesytem(
-    mikro: "Mikro", store_id: str
+    mikro: "MikroReader", store_id: str
 ) -> ParquetDatasetViaObstore:
     """Open a parquet dataset for the given store ID asynchronously."""
     _require_pyarrow()
@@ -119,7 +121,9 @@ async def aopen_parquet_filesytem(
     )
 
 
-def open_parquet_filesystem(mikro: "Mikro", store_id: str) -> ParquetDatasetViaObstore:
+def open_parquet_filesystem(
+    mikro: "MikroReader", store_id: str
+) -> ParquetDatasetViaObstore:
     """Open a parquet dataset for the given store ID synchronously."""
     _require_pyarrow()
     credentials, endpoint_url = unkoil(
@@ -137,7 +141,7 @@ def open_parquet_filesystem(mikro: "Mikro", store_id: str) -> ParquetDatasetViaO
 
 
 async def aopen_parquet_duckdb(
-    mikro: "Mikro", store_id: str
+    mikro: "MikroReader", store_id: str
 ) -> tuple["DuckDBPyConnection", "DuckDBPyRelation"]:
     """Open a lazy DuckDB relation over the parquet object asynchronously.
 
@@ -161,7 +165,7 @@ async def aopen_parquet_duckdb(
 
 
 def open_parquet_duckdb(
-    mikro: "Mikro", store_id: str
+    mikro: "MikroReader", store_id: str
 ) -> tuple["DuckDBPyConnection", "DuckDBPyRelation"]:
     """Open a lazy DuckDB relation over the parquet object synchronously.
 
@@ -178,7 +182,7 @@ def _ensure_parent_directory(file_name: str) -> None:
 
 
 async def _awrite_object(
-    mikro: "Mikro",
+    mikro: "MikroReader",
     credentials: BigFileAccessGrant | MediaAccessGrant,
     endpoint_url: str,
     file_name: str,
@@ -204,7 +208,7 @@ async def _awrite_object(
 
 
 def _write_object(
-    mikro: "Mikro",
+    mikro: "MikroReader",
     credentials: BigFileAccessGrant | MediaAccessGrant,
     endpoint_url: str,
     file_name: str,
@@ -226,7 +230,7 @@ def _write_object(
     return file_name
 
 
-async def adownload_file(mikro: "Mikro", store_id: str, file_name: str) -> str:
+async def adownload_file(mikro: "MikroReader", store_id: str, file_name: str) -> str:
     """Download a big file from the store and save it to ``file_name``.
 
     Returns:
@@ -238,7 +242,7 @@ async def adownload_file(mikro: "Mikro", store_id: str, file_name: str) -> str:
     return await _awrite_object(mikro, credentials, endpoint_url, file_name)
 
 
-def download_file(mikro: "Mikro", store_id: str, file_name: str) -> str:
+def download_file(mikro: "MikroReader", store_id: str, file_name: str) -> str:
     """Download a big file from the store synchronously (see the async twin)."""
     credentials, endpoint_url = unkoil(
         aget_bigfile_credentials_and_endpoint, mikro, store_id
@@ -246,7 +250,9 @@ def download_file(mikro: "Mikro", store_id: str, file_name: str) -> str:
     return _write_object(mikro, credentials, endpoint_url, file_name)
 
 
-async def adownload_media_file(mikro: "Mikro", store_id: str, file_name: str) -> str:
+async def adownload_media_file(
+    mikro: "MikroReader", store_id: str, file_name: str
+) -> str:
     """Download a media object (a rendered scene snapshot, say) and save it to ``file_name``.
 
     Returns:
@@ -258,7 +264,7 @@ async def adownload_media_file(mikro: "Mikro", store_id: str, file_name: str) ->
     return await _awrite_object(mikro, credentials, endpoint_url, file_name)
 
 
-def download_media_file(mikro: "Mikro", store_id: str, file_name: str) -> str:
+def download_media_file(mikro: "MikroReader", store_id: str, file_name: str) -> str:
     """Download a media object synchronously (see the async twin)."""
     credentials, endpoint_url = unkoil(
         aget_media_credentials_and_endpoint, mikro, store_id

@@ -6,6 +6,7 @@ from mikro.traits import AnnotationTrait, ChartTrait, CoordinateSystemTrait, Dat
 from pydantic import BaseModel, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
+from .schema_documents import _fragment_AddedAxisValue, _fragment_AnchorState, _fragment_Animation, _fragment_AnimationWaypoint, _fragment_Annotation, _fragment_AnnotationCollection, _fragment_AnnotationCollectionRef, _fragment_AnnotationLens, _fragment_AnnotationSource, _fragment_Archive, _fragment_ArchivedProject, _fragment_ArrayDataset, _fragment_ArrayLens, _fragment_Atlas, _fragment_AtlasVolume, _fragment_Axis, _fragment_AxisValue, _fragment_BigFileAccessGrant, _fragment_BigFileStore, _fragment_BigFileUploadGrant, _fragment_CameraState, _fragment_Chart, _fragment_ChartLayer, _fragment_ClassMention, _fragment_ClassMentionLink, _fragment_Collaboration, _fragment_ColorByOption, _fragment_ColumnOptionJoinStep, _fragment_Comment, _fragment_CommentThread, _fragment_CoordinateSystem, _fragment_CtState, _fragment_CuratedEntity, _fragment_DeletePreflight, _fragment_DeviceState, _fragment_ElementConfig, _fragment_ElementState, _fragment_EmHardware, _fragment_EmState, _fragment_Entity, _fragment_EntityGraph, _fragment_EntityGraphEdge, _fragment_EntityGraphNode, _fragment_EntityKind, _fragment_Event, _fragment_EventRule, _fragment_FabriksAccessGrant, _fragment_FabriksStore, _fragment_FabriksUploadGrant, _fragment_File, _fragment_FilterByOption, _fragment_Fixture, _fragment_FixtureLens, _fragment_Folder, _fragment_Grid, _fragment_GridLayer, _fragment_Imaging, _fragment_ImportPlan, _fragment_ImportReport, _fragment_InstanceMention, _fragment_Instrument, _fragment_KeptPositions, _fragment_KindFeature, _fragment_KindShape, _fragment_KonnektionAccessGrant, _fragment_KonnektionStore, _fragment_KonnektionUploadGrant, _fragment_KulisseAccessGrant, _fragment_KulisseStore, _fragment_KulisseUploadGrant, _fragment_LensPlacement, _fragment_LightPath, _fragment_Lineage, _fragment_LineageExport, _fragment_LineageManifest, _fragment_MarkingOption, _fragment_MeasuredNode, _fragment_MediaAccessGrant, _fragment_MediaStore, _fragment_MediaUploadGrant, _fragment_MentionLink, _fragment_MeshCollection, _fragment_MeshLens, _fragment_MicroscopeState, _fragment_MrHardware, _fragment_MrPulseTrain, _fragment_MrState, _fragment_NetworkCollection, _fragment_NetworkLens, _fragment_Nominal, _fragment_Parameter, _fragment_ParquetAccessGrant, _fragment_ParquetStore, _fragment_ParquetUploadGrant, _fragment_Part, _fragment_Participant, _fragment_PathPiece, _fragment_PhasorCalibration, _fragment_PhasorHistogram, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_PlannedEvent, _fragment_PlannedParticipant, _fragment_Project, _fragment_ProjectDesign, _fragment_Protocol, _fragment_ReadoutAt, _fragment_ReadoutCandidate, _fragment_ReadoutCellPlan, _fragment_ReadoutMeasure, _fragment_ReadoutPage, _fragment_ReadoutPath, _fragment_ReadoutRowPlan, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, _fragment_RigState, _fragment_RootNode, _fragment_ScalarDataset, _fragment_Scale, _fragment_ScaleRoute, _fragment_Scene, _fragment_SceneSnapshot, _fragment_ScheduleTemplate, _fragment_SettingAt, _fragment_Setup, _fragment_Slice, _fragment_SparseArray, _fragment_SparseAxisReference, _fragment_SparseDataset, _fragment_SparseLens, _fragment_SparseStore, _fragment_SparseUploadGrant, _fragment_SpecimenFrame, _fragment_StatedSettings, _fragment_Stock, _fragment_StockCheck, _fragment_Subject, _fragment_TableDataset, _fragment_TableLens, _fragment_Transformation, _fragment_TransformationPart, _fragment_TrustedHub, _fragment_Window, _fragment_WorkflowShare, _fragment_ZarrAccessGrant, _fragment_ZarrStore, _fragment_ZarrUploadGrant
 from .schema_enums import AllocationStatus, AnnotationKind, AnnotationRelation, AxisType, BehaviourType, BlindHide, BlockKind, BlockOrder, BoundSide, ChartLayerKind, ChartLayout, ChartMark, ChartMarkerShape, ClaimKind, ClampMode, ClassVerb, ColorMap, ColorSourceKind, ColumnControl, ColumnRole, Combination, CtAcquisitionKind, CtComponentKind, CtDetectorType, CtReconstructionMethod, DerivedSource, DescriptorOperator, DetectorMode, Easing, ElementKind, EmAberration, EmComponentKind, EmDetectorType, EmEmitterType, EmLensRole, EmMode, EmRemovalMethod, EmSignal, EntityGraphEdgeKind, EntityGraphNodeKind, EventCategory, FeatureCardinality, FrameRelation, GraphTarget, GridLayerKind, HeldRelation, ImportOutcome, ImportState, InstanceVerb, InstrumentKind, InstrumentModality, KindCategory, KindSource, KnownBy, LayerKind, LensKind, LightRole, LineageEdgeKind, LineageNodeKind, MeshShading, MrAcquisitionKind, MrCoilType, MrComponentKind, MrNucleus, MrPreparation, MrScanningSequence, MrSpoiling, MrSteadyState, MrStepKind, MrTrajectory, Origin, ParameterType, PartKind, PartScope, PathElementKind, PathElementSubkind, PathVia, PhasorColorMode, PhasorCursorKind, PlacementState, PlacementValidity, PlanStatus, PreferredView, ProjectionMode, ReadoutAggregate, ReadoutPick, ReadoutSource, RigComponentKind, RigElectrodeType, RoleDirection, RuleMode, ScaleMethod, SettingsKind, SparseDatasetSpec, StatedBasis, StatedKind, StatedTrust, TransformInvariance, TransformKind, VolumeRole
 
 class DeviceStateSettings(BaseModel):
@@ -29,13 +30,11 @@ class DeviceState(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for DeviceState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_DeviceState
         name = 'DeviceState'
         type = 'DeviceState'
 
 class ElementStateSettings(BaseModel):
-    """One named device setting, exactly one value slot filled"""
     typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
     name: str
     quantity: GenericQuantity | None = Field(default=None)
@@ -76,8 +75,7 @@ class ElementState(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ElementState"""
-        document = 'fragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}'
+        document = _fragment_ElementState
         name = 'ElementState'
         type = 'ElementState'
 
@@ -147,8 +145,7 @@ class MrPulseTrain(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MrPulseTrain"""
-        document = 'fragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}'
+        document = _fragment_MrPulseTrain
         name = 'MrPulseTrain'
         type = 'MrPulseTrain'
 
@@ -168,8 +165,7 @@ class CameraState(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for CameraState"""
-        document = 'fragment CameraState on CameraState {\n  position\n  crossSectionOrientation\n  crossSectionScale\n  projectionOrientation\n  projectionScale\n  __typename\n}'
+        document = _fragment_CameraState
         name = 'CameraState'
         type = 'CameraState'
 
@@ -181,8 +177,7 @@ class AnnotationCollectionRef(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for AnnotationCollectionRef"""
-        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}'
+        document = _fragment_AnnotationCollectionRef
         name = 'AnnotationCollectionRef'
         type = 'AnnotationCollection'
 
@@ -192,37 +187,30 @@ class AnnotationSourceLensBase(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class AnnotationSourceLensBaseAnnotationLens(AnnotationSourceLensBase, BaseModel):
-    """A selection over an annotation collection by windows in its drawing space"""
     __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
 
 class AnnotationSourceLensBaseArrayLens(AnnotationSourceLensBase, Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
 
 class AnnotationSourceLensBaseFixtureLens(AnnotationSourceLensBase, BaseModel):
-    """A selection over a fixture by windows in its own space: a clip box, or the whole model"""
     __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
     typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)
 
 class AnnotationSourceLensBaseMeshLens(AnnotationSourceLensBase, BaseModel):
-    """A selection over a mesh collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
 
 class AnnotationSourceLensBaseNetworkLens(AnnotationSourceLensBase, BaseModel):
-    """A selection over a network collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
 
 class AnnotationSourceLensBaseSparseLens(AnnotationSourceLensBase, BaseModel):
-    """A selection over a sparse dataset by windows on its axes: the positions kept, never re-indexed. Lives in the dataset's own space"""
     __identifier__: ClassVar[Literal['@mikro/sparselens']] = '@mikro/sparselens'
     typename: Literal['SparseLens'] = Field(alias='__typename', default='SparseLens', exclude=True)
 
 class AnnotationSourceLensBaseTableLens(AnnotationSourceLensBase, BaseModel):
-    """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
 
@@ -231,7 +219,6 @@ class AnnotationSourceLensBaseCatchAll(AnnotationSourceLensBase, BaseModel):
     typename: str = Field(alias='__typename', exclude=True)
 
 class AnnotationSourceSource(AnnotationTrait, BaseModel):
-    """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
     id: ID
@@ -240,7 +227,6 @@ class AnnotationSourceSource(AnnotationTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class AnnotationSourceChild(AnnotationTrait, BaseModel):
-    """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
     id: ID
@@ -267,8 +253,7 @@ class AnnotationSource(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for AnnotationSource"""
-        document = 'fragment AnnotationSource on AnnotationSource {\n  id\n  relation\n  lens {\n    id\n    __typename\n  }\n  reason\n  createdAt\n  source {\n    id\n    name\n    kind\n    __typename\n  }\n  child {\n    id\n    name\n    kind\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_AnnotationSource
         name = 'AnnotationSource'
         type = 'AnnotationSource'
 
@@ -284,7 +269,6 @@ class LensPlacementAffine(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LensPlacementPathTransformationBase(BaseModel):
-    """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
     id: ID
     kind: TransformKind
     model_config = ConfigDict(frozen=True)
@@ -363,13 +347,11 @@ class LensPlacement(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for LensPlacement"""
-        document = 'fragment LensPlacement on LensPlacement {\n  columns\n  validity\n  problem\n  affine {\n    matrix\n    inputAxes\n    outputAxes\n    __typename\n  }\n  path {\n    inverted\n    transformation {\n      id\n      kind\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_LensPlacement
         name = 'LensPlacement'
         type = 'LensPlacement'
 
 class AtlasVolumeDataset(DatasetTrait, BaseModel):
-    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
     __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
     typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
     id: ID
@@ -386,13 +368,11 @@ class AtlasVolume(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for AtlasVolume"""
-        document = 'fragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_AtlasVolume
         name = 'AtlasVolume'
         type = 'AtlasVolume'
 
 class ChartLayerChart(ChartTrait, BaseModel):
-    """A composition that shows **how much**: values drawn as position. The counterpart of a scene, which shows **where**: in a scene every screen axis is a world axis, data is placed by the graph's edges and values are drawn as appearance (a colour, a size); in a chart at most one axis is drawn from the world and every other position is a value. Every chart has a world -- the domain its layers' rows live in -- and every layer is placed into it. An **AXIS** chart draws its world, one metric axis with a unit, and lays TRACE, SERIES and ANNOTATION layers along it: a timelapse's intensity against `t`. A **VALUES** chart does not draw its world, which says whose rows -- a table's space, usually its INDEX axis -- and its POINTS and DISTRIBUTION layers draw those rows at the values of the columns they name: nuclei at `area` against `volume`, a histogram of `area` per `condition`. Two layers in one VALUES world are about the same rows (a table and the PCA derived from it). The same table lens may be drawn as a scene, at its `(y, x)` coloured by `area`, and as a chart at `(area, volume)`. A chart names data through lenses and owns none of it; if rotating its view would mix units, it is a chart, and if it would not, a scene"""
     __identifier__: ClassVar[Literal['@mikro/chart']] = '@mikro/chart'
     typename: Literal['Chart'] = Field(alias='__typename', default='Chart', exclude=True)
     id: ID
@@ -400,7 +380,6 @@ class ChartLayerChart(ChartTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerAsAffineFieldsDataset(DatasetTrait, BaseModel):
-    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
     __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
     typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
     id: ID
@@ -432,7 +411,6 @@ class ChartLayerAsAffineFields(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerAsAffine(BaseModel):
-    """A whole placement path composed into one affine map, labelled with the axes it is written over. `matrix` is M x (N+1) with rows outermost -- the same layout an AffineTransformation's `affine` uses -- its columns in `inputAxes` order and its last column the translation. **`outputAxes` names only the destination axes the path actually constrains**: a (c,y,x) dataset registered on (y,x) into a (t,z,y,x) world gets two rows, not four, because the registration says nothing about t and z and a zero row there would pin the data at their origin rather than leave it unstated. `total` is whether the map covers every destination axis"""
     typename: Literal['AffinePlacement'] = Field(alias='__typename', default='AffinePlacement', exclude=True)
     matrix: tuple[tuple[float, ...], ...]
     'The composed map, M x (N+1), rows outermost. One row per axis in `outputAxes`, one column per axis in `inputAxes`, plus a final translation column'
@@ -447,7 +425,6 @@ class ChartLayerAsAffine(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerLensDataset(DatasetTrait, BaseModel):
-    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
     __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
     typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
     id: ID
@@ -455,7 +432,6 @@ class ChartLayerLensDataset(DatasetTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerLens(Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
     id: ID
@@ -463,7 +439,6 @@ class ChartLayerLens(Lensable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerTableLensWindows(BaseModel):
-    """A value window along a named axis of a container that is not an array: the positions kept, by value, with an open side as null"""
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -474,7 +449,6 @@ class ChartLayerTableLensWindows(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerTableLens(BaseModel):
-    """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
@@ -485,7 +459,6 @@ class ChartLayerTableLens(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
@@ -493,7 +466,6 @@ class ChartLayerTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseM
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerPointsLensWindows(BaseModel):
-    """A value window along a named axis of a container that is not an array: the positions kept, by value, with an open side as null"""
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -504,7 +476,6 @@ class ChartLayerPointsLensWindows(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerPointsLens(BaseModel):
-    """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
@@ -515,7 +486,6 @@ class ChartLayerPointsLens(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerPointsTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
@@ -523,7 +493,6 @@ class ChartLayerPointsTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseMo
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerDistributionLensWindows(BaseModel):
-    """A value window along a named axis of a container that is not an array: the positions kept, by value, with an open side as null"""
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -534,7 +503,6 @@ class ChartLayerDistributionLensWindows(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerDistributionLens(BaseModel):
-    """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
@@ -545,7 +513,6 @@ class ChartLayerDistributionLens(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerDistributionTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
@@ -553,7 +520,6 @@ class ChartLayerDistributionTable(HasParquestStoreTrait, TableDatasetLensTrait, 
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerAnnotationLensWindows(BaseModel):
-    """A value window along a named axis of a container that is not an array: the positions kept, by value, with an open side as null"""
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -564,7 +530,6 @@ class ChartLayerAnnotationLensWindows(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerAnnotationLens(BaseModel):
-    """A selection over an annotation collection by windows in its drawing space"""
     __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
     id: ID
@@ -575,7 +540,6 @@ class ChartLayerAnnotationLens(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ChartLayerAnnotationCollection(BaseModel):
-    """A named set of human-drawn annotations, owning the coordinate system they are drawn in. The CRUD counterpart of a table dataset's machine-produced rows: shapes a person draws and edits, sharing one drawing space and one registration story"""
     __identifier__: ClassVar[Literal['@mikro/annotationcollection']] = '@mikro/annotationcollection'
     typename: Literal['AnnotationCollection'] = Field(alias='__typename', default='AnnotationCollection', exclude=True)
     id: ID
@@ -732,8 +696,7 @@ class Collaboration(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Collaboration"""
-        document = 'fragment Collaboration on Collaboration {\n  id\n  key\n  name\n  description\n  createdAt\n  itemCount\n  __typename\n}'
+        document = _fragment_Collaboration
         name = 'Collaboration'
         type = 'Collaboration'
 
@@ -777,8 +740,7 @@ class WorkflowShare(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for WorkflowShare"""
-        document = 'fragment WorkflowShare on WorkflowShare {\n  collaboration\n  dryRun\n  added {\n    identifier\n    object\n    __typename\n  }\n  covered\n  skipped {\n    identifier\n    object\n    wholeIdentifier\n    whole\n    __typename\n  }\n  unknown\n  __typename\n}'
+        document = _fragment_WorkflowShare
         name = 'WorkflowShare'
         type = 'WorkflowShare'
 
@@ -809,8 +771,7 @@ class Comment(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Comment"""
-        document = 'fragment Comment on Comment {\n  id\n  identifier\n  object\n  descendants\n  text\n  author\n  mentions\n  parent\n  createdAt\n  editedAt\n  resolvedAt\n  resolvedBy\n  __typename\n}'
+        document = _fragment_Comment
         name = 'Comment'
         type = 'Comment'
 
@@ -828,8 +789,7 @@ class Axis(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Axis"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}'
+        document = _fragment_Axis
         name = 'Axis'
         type = 'Axis'
 
@@ -856,7 +816,6 @@ class KindFeatureSymbol(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class KindFeatureWhenConditionsProtocol(BaseModel):
-    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
     typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
     id: ID
@@ -864,7 +823,6 @@ class KindFeatureWhenConditionsProtocol(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class KindFeatureWhenConditionsAppliedKinds(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -908,13 +866,11 @@ class KindFeature(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for KindFeature"""
-        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  when {\n    mode\n    conditions {\n      protocol {\n        id\n        name\n        __typename\n      }\n      appliedKinds {\n        id\n        key\n        label\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_KindFeature
         name = 'KindFeature'
         type = 'KindFeature'
 
 class CuratedEntityKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -922,7 +878,6 @@ class CuratedEntityKind(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class CuratedEntityPartOfKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -930,7 +885,6 @@ class CuratedEntityPartOfKind(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class CuratedEntityPartOf(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -940,7 +894,6 @@ class CuratedEntityPartOf(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class CuratedEntityProjects(BaseModel):
-    """One piece of work, such as a study: the entities added to it, and everything they are made of"""
     __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
     typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)
     id: ID
@@ -954,14 +907,12 @@ class CuratedEntityRelationsType(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class CuratedEntityRelationsSource(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class CuratedEntityRelationsTarget(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -981,7 +932,6 @@ class CuratedEntityRelations(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class CuratedEntityHistory(BaseModel):
-    """An entity in a role of an event"""
     typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
@@ -1007,13 +957,11 @@ class CuratedEntity(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for CuratedEntity"""
-        document = 'fragment CuratedEntity on Entity {\n  id\n  name\n  kind {\n    id\n    key\n    __typename\n  }\n  partOf {\n    id\n    name\n    kind {\n      id\n      key\n      __typename\n    }\n    __typename\n  }\n  projects {\n    id\n    __typename\n  }\n  relations {\n    id\n    type {\n      id\n      label\n      __typename\n    }\n    source {\n      id\n      __typename\n    }\n    target {\n      id\n      __typename\n    }\n    sourceFeature\n    targetFeature\n    __typename\n  }\n  history(inherited: false) {\n    id\n    __typename\n  }\n  attributes\n  __typename\n}'
+        document = _fragment_CuratedEntity
         name = 'CuratedEntity'
         type = 'Entity'
 
 class MentionLinkEntityKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -1021,7 +969,6 @@ class MentionLinkEntityKind(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class MentionLinkEntity(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -1041,13 +988,11 @@ class MentionLink(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MentionLink"""
-        document = 'fragment MentionLink on InstanceMention {\n  id\n  verb\n  feature\n  entity {\n    id\n    name\n    kind {\n      id\n      key\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_MentionLink
         name = 'MentionLink'
         type = 'InstanceMention'
 
 class ClassMentionLinkKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -1065,8 +1010,7 @@ class ClassMentionLink(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ClassMentionLink"""
-        document = 'fragment ClassMentionLink on ClassMention {\n  id\n  verb\n  feature\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_ClassMentionLink
         name = 'ClassMentionLink'
         type = 'ClassMention'
 
@@ -1084,8 +1028,7 @@ class BigFileUploadGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for BigFileUploadGrant"""
-        document = 'fragment BigFileUploadGrant on BigFileUploadGrant {\n  accessKey\n  secretKey\n  sessionToken\n  path\n  key\n  bucket\n  expiresIn\n  store\n  __typename\n}'
+        document = _fragment_BigFileUploadGrant
         name = 'BigFileUploadGrant'
         type = 'BigFileUploadGrant'
 
@@ -1104,8 +1047,7 @@ class MediaUploadGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MediaUploadGrant"""
-        document = 'fragment MediaUploadGrant on MediaUploadGrant {\n  accessKey\n  secretKey\n  sessionToken\n  path\n  key\n  bucket\n  expiresIn\n  maxBytes\n  store\n  __typename\n}'
+        document = _fragment_MediaUploadGrant
         name = 'MediaUploadGrant'
         type = 'MediaUploadGrant'
 
@@ -1124,8 +1066,7 @@ class ZarrUploadGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ZarrUploadGrant"""
-        document = 'fragment ZarrUploadGrant on ZarrUploadGrant {\n  accessKey\n  secretKey\n  sessionToken\n  path\n  key\n  bucket\n  expiresIn\n  maxBytes\n  store\n  __typename\n}'
+        document = _fragment_ZarrUploadGrant
         name = 'ZarrUploadGrant'
         type = 'ZarrUploadGrant'
 
@@ -1144,8 +1085,7 @@ class ParquetUploadGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ParquetUploadGrant"""
-        document = 'fragment ParquetUploadGrant on ParquetUploadGrant {\n  accessKey\n  secretKey\n  sessionToken\n  path\n  key\n  bucket\n  expiresIn\n  maxBytes\n  store\n  __typename\n}'
+        document = _fragment_ParquetUploadGrant
         name = 'ParquetUploadGrant'
         type = 'ParquetUploadGrant'
 
@@ -1164,8 +1104,7 @@ class FabriksUploadGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for FabriksUploadGrant"""
-        document = 'fragment FabriksUploadGrant on FabriksUploadGrant {\n  accessKey\n  secretKey\n  sessionToken\n  path\n  key\n  bucket\n  expiresIn\n  maxBytes\n  store\n  __typename\n}'
+        document = _fragment_FabriksUploadGrant
         name = 'FabriksUploadGrant'
         type = 'FabriksUploadGrant'
 
@@ -1184,8 +1123,7 @@ class KonnektionUploadGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for KonnektionUploadGrant"""
-        document = 'fragment KonnektionUploadGrant on KonnektionUploadGrant {\n  accessKey\n  secretKey\n  sessionToken\n  path\n  key\n  bucket\n  expiresIn\n  maxBytes\n  store\n  __typename\n}'
+        document = _fragment_KonnektionUploadGrant
         name = 'KonnektionUploadGrant'
         type = 'KonnektionUploadGrant'
 
@@ -1202,8 +1140,7 @@ class BigFileAccessGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for BigFileAccessGrant"""
-        document = 'fragment BigFileAccessGrant on BigFileAccessGrant {\n  accessKey\n  secretKey\n  sessionToken\n  expiresIn\n  path\n  key\n  bucket\n  __typename\n}'
+        document = _fragment_BigFileAccessGrant
         name = 'BigFileAccessGrant'
         type = 'BigFileAccessGrant'
 
@@ -1220,8 +1157,7 @@ class MediaAccessGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MediaAccessGrant"""
-        document = 'fragment MediaAccessGrant on MediaAccessGrant {\n  accessKey\n  secretKey\n  sessionToken\n  expiresIn\n  path\n  key\n  bucket\n  __typename\n}'
+        document = _fragment_MediaAccessGrant
         name = 'MediaAccessGrant'
         type = 'MediaAccessGrant'
 
@@ -1238,8 +1174,7 @@ class ZarrAccessGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ZarrAccessGrant"""
-        document = 'fragment ZarrAccessGrant on ZarrAccessGrant {\n  accessKey\n  secretKey\n  sessionToken\n  expiresIn\n  path\n  key\n  bucket\n  __typename\n}'
+        document = _fragment_ZarrAccessGrant
         name = 'ZarrAccessGrant'
         type = 'ZarrAccessGrant'
 
@@ -1256,8 +1191,7 @@ class ParquetAccessGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ParquetAccessGrant"""
-        document = 'fragment ParquetAccessGrant on ParquetAccessGrant {\n  accessKey\n  secretKey\n  sessionToken\n  expiresIn\n  path\n  key\n  bucket\n  __typename\n}'
+        document = _fragment_ParquetAccessGrant
         name = 'ParquetAccessGrant'
         type = 'ParquetAccessGrant'
 
@@ -1274,8 +1208,7 @@ class FabriksAccessGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for FabriksAccessGrant"""
-        document = 'fragment FabriksAccessGrant on FabriksAccessGrant {\n  accessKey\n  secretKey\n  sessionToken\n  expiresIn\n  path\n  key\n  bucket\n  __typename\n}'
+        document = _fragment_FabriksAccessGrant
         name = 'FabriksAccessGrant'
         type = 'FabriksAccessGrant'
 
@@ -1292,8 +1225,7 @@ class KonnektionAccessGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for KonnektionAccessGrant"""
-        document = 'fragment KonnektionAccessGrant on KonnektionAccessGrant {\n  accessKey\n  secretKey\n  sessionToken\n  expiresIn\n  path\n  key\n  bucket\n  __typename\n}'
+        document = _fragment_KonnektionAccessGrant
         name = 'KonnektionAccessGrant'
         type = 'KonnektionAccessGrant'
 
@@ -1312,8 +1244,7 @@ class SparseUploadGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for SparseUploadGrant"""
-        document = 'fragment SparseUploadGrant on SparseUploadGrant {\n  accessKey\n  secretKey\n  sessionToken\n  path\n  key\n  bucket\n  expiresIn\n  maxBytes\n  store\n  __typename\n}'
+        document = _fragment_SparseUploadGrant
         name = 'SparseUploadGrant'
         type = 'SparseUploadGrant'
 
@@ -1332,8 +1263,7 @@ class KulisseUploadGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for KulisseUploadGrant"""
-        document = 'fragment KulisseUploadGrant on KulisseUploadGrant {\n  accessKey\n  secretKey\n  sessionToken\n  path\n  key\n  bucket\n  expiresIn\n  maxBytes\n  store\n  __typename\n}'
+        document = _fragment_KulisseUploadGrant
         name = 'KulisseUploadGrant'
         type = 'KulisseUploadGrant'
 
@@ -1352,8 +1282,7 @@ class KulisseAccessGrant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for KulisseAccessGrant"""
-        document = 'fragment KulisseAccessGrant on KulisseAccessGrant {\n  accessKey\n  secretKey\n  sessionToken\n  path\n  key\n  bucket\n  region\n  expiresIn\n  store\n  __typename\n}'
+        document = _fragment_KulisseAccessGrant
         name = 'KulisseAccessGrant'
         type = 'KulisseAccessGrant'
 
@@ -1380,8 +1309,7 @@ class KulisseStore(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for KulisseStore"""
-        document = 'fragment KulisseStore on KulisseStore {\n  id\n  key\n  bucket\n  path\n  sizeBytes\n  ref\n  bounds\n  nodes\n  joints\n  warnings\n  __typename\n}'
+        document = _fragment_KulisseStore
         name = 'KulisseStore'
         type = 'KulisseStore'
 
@@ -1444,8 +1372,7 @@ class DeletePreflight(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for DeletePreflight"""
-        document = 'fragment DeletePreflight on DeletePreflight {\n  target\n  casualties {\n    key\n    kind\n    id\n    name\n    depth\n    parent\n    __typename\n  }\n  blockers {\n    key\n    kind\n    id\n    reason\n    __typename\n  }\n  cascadeCounts {\n    label\n    count\n    __typename\n  }\n  truncated\n  needsCascade\n  deletable\n  __typename\n}'
+        document = _fragment_DeletePreflight
         name = 'DeletePreflight'
         type = 'DeletePreflight'
 
@@ -1468,8 +1395,7 @@ class Parameter(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Parameter"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_Parameter
         name = 'Parameter'
         type = 'Parameter'
 
@@ -1493,13 +1419,11 @@ class MarkingOption(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MarkingOption"""
-        document = 'fragment MarkingOption on MarkingOption {\n  value\n  label\n  description\n  group\n  entity\n  feature\n  taken\n  marks\n  __typename\n}'
+        document = _fragment_MarkingOption
         name = 'MarkingOption'
         type = 'MarkingOption'
 
 class InstanceMentionEntity(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -1508,35 +1432,30 @@ class InstanceMentionEntity(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class InstanceMentionAnchor(BaseModel):
-    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class InstanceMentionAnnotation(AnnotationTrait, BaseModel):
-    """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class InstanceMentionSegmentation(BaseModel):
-    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class InstanceMentionScalar(BaseModel):
-    """One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it"""
     __identifier__: ClassVar[Literal['@mikro/scalardataset']] = '@mikro/scalardataset'
     typename: Literal['ScalarDataset'] = Field(alias='__typename', default='ScalarDataset', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class InstanceMentionMeasurement(BaseModel):
-    """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
     __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
     typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
     id: ID
@@ -1561,13 +1480,11 @@ class InstanceMention(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for InstanceMention"""
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_InstanceMention
         name = 'InstanceMention'
         type = 'InstanceMention'
 
 class ClassMentionKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -1575,21 +1492,18 @@ class ClassMentionKind(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ClassMentionAnchor(BaseModel):
-    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class ClassMentionAnnotation(AnnotationTrait, BaseModel):
-    """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class ClassMentionSegmentation(BaseModel):
-    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
@@ -1608,13 +1522,11 @@ class ClassMention(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ClassMention"""
-        document = 'fragment ClassMention on ClassMention {\n  id\n  verb\n  kind {\n    id\n    key\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  __typename\n}'
+        document = _fragment_ClassMention
         name = 'ClassMention'
         type = 'ClassMention'
 
 class ParticipantEntity(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -1623,7 +1535,6 @@ class ParticipantEntity(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ParticipantMadeFromEntity(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -1632,7 +1543,6 @@ class ParticipantMadeFromEntity(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ParticipantMadeFrom(BaseModel):
-    """An entity in a role of an event"""
     typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
     id: ID
     role: str
@@ -1656,8 +1566,7 @@ class Participant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Participant"""
-        document = 'fragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  amount\n  entity {\n    id\n    name\n    __typename\n  }\n  madeFrom {\n    id\n    role\n    entity {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_Participant
         name = 'Participant'
         type = 'Participant'
 
@@ -1673,8 +1582,7 @@ class Project(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Project"""
-        document = 'fragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}'
+        document = _fragment_Project
         name = 'Project'
         type = 'Project'
 
@@ -1709,8 +1617,7 @@ class MeasuredNode(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MeasuredNode"""
-        document = 'fragment MeasuredNode on MeasuredNode {\n  key\n  kind\n  id\n  name\n  root\n  source {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_MeasuredNode
         name = 'MeasuredNode'
         type = 'MeasuredNode'
 
@@ -1729,7 +1636,6 @@ class EventRuleHas(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EventRuleWithKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -1755,8 +1661,7 @@ class EventRule(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for EventRule"""
-        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind {\n    id\n    key\n    label\n    __typename\n  }\n  withEntity\n  after\n  before\n  __typename\n}'
+        document = _fragment_EventRule
         name = 'EventRule'
         type = 'EventRule'
 
@@ -1783,13 +1688,11 @@ class Archive(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Archive"""
-        document = 'fragment Archive on Archive {\n  id\n  reason\n  contents\n  createdAt\n  unarchivedAt\n  user {\n    sub\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_Archive
         name = 'Archive'
         type = 'Archive'
 
 class SpecimenFrameFrame(CoordinateSystemTrait, BaseModel):
-    """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
     __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
     typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)
     id: ID
@@ -1797,7 +1700,6 @@ class SpecimenFrameFrame(CoordinateSystemTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class SpecimenFrameEvent(BaseModel):
-    """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
     __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
     typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
     id: ID
@@ -1818,8 +1720,7 @@ class SpecimenFrame(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for SpecimenFrame"""
-        document = 'fragment SpecimenFrame on SpecimenFrame {\n  id\n  frame {\n    id\n    name\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  main\n  aligned\n  createdAt\n  __typename\n}'
+        document = _fragment_SpecimenFrame
         name = 'SpecimenFrame'
         type = 'SpecimenFrame'
 
@@ -1831,7 +1732,6 @@ class EntityGraphNodeMore(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntityGraphNodeEntityKindSymbol(BaseModel):
-    """What a kind or a protocol is drawn as: a LOGO blok"""
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     hash: str
     '`sha256:` of what it draws: keep a drawing under it'
@@ -1840,7 +1740,6 @@ class EntityGraphNodeEntityKindSymbol(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntityGraphNodeEntityKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -1852,7 +1751,6 @@ class EntityGraphNodeEntityKind(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntityGraphNodeProtocolSymbol(BaseModel):
-    """What a kind or a protocol is drawn as: a LOGO blok"""
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     hash: str
     '`sha256:` of what it draws: keep a drawing under it'
@@ -1861,7 +1759,6 @@ class EntityGraphNodeProtocolSymbol(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntityGraphNodeProtocol(BaseModel):
-    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
     typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
     id: ID
@@ -1906,8 +1803,7 @@ class EntityGraphNode(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for EntityGraphNode"""
-        document = 'fragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  more {\n    kind\n    count\n    __typename\n  }\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  protocol {\n    id\n    name\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_EntityGraphNode
         name = 'EntityGraphNode'
         type = 'EntityGraphNode'
 
@@ -1945,13 +1841,11 @@ class EntityGraphEdge(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for EntityGraphEdge"""
-        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  entity\n  direction\n  verb\n  event\n  __typename\n}'
+        document = _fragment_EntityGraphEdge
         name = 'EntityGraphEdge'
         type = 'EntityGraphEdge'
 
 class FolderParent(BaseModel):
-    """A folder is a collection of the things mikro stores. It mimics a folder in a file system and is the top-level container for organising data."""
     __identifier__: ClassVar[Literal['@mikro/folder']] = '@mikro/folder'
     typename: Literal['Folder'] = Field(alias='__typename', default='Folder', exclude=True)
     id: ID
@@ -1971,13 +1865,11 @@ class Folder(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Folder"""
-        document = 'fragment Folder on Folder {\n  descriptors\n  id\n  name\n  description\n  parent {\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_Folder
         name = 'Folder'
         type = 'Folder'
 
 class GridLayerGrid(GridTrait, BaseModel):
-    """A composition that shows **which**: its rows and columns are the members of its world's one or two enumerating axes (INDEX, CHANNEL, CATEGORY), in order and with no distance between them, and a value is drawn as a cell's colour. Beside a scene, which shows *where* (screen axes a place), and a chart, which shows *how much* (values as position): row 3 of a grid comes after row 2, it is not one unit from it. Examples: a sparse matrix of genes against cells as a heatmap; a long-form table's mean per cell and channel; a plate's wells. It adopts its world -- the space whose members it lays out -- names data through lenses and owns none of it"""
     __identifier__: ClassVar[Literal['@mikro/grid']] = '@mikro/grid'
     typename: Literal['Grid'] = Field(alias='__typename', default='Grid', exclude=True)
     id: ID
@@ -1985,7 +1877,6 @@ class GridLayerGrid(GridTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class GridLayerAsAffine(BaseModel):
-    """A whole placement path composed into one affine map, labelled with the axes it is written over. `matrix` is M x (N+1) with rows outermost -- the same layout an AffineTransformation's `affine` uses -- its columns in `inputAxes` order and its last column the translation. **`outputAxes` names only the destination axes the path actually constrains**: a (c,y,x) dataset registered on (y,x) into a (t,z,y,x) world gets two rows, not four, because the registration says nothing about t and z and a zero row there would pin the data at their origin rather than leave it unstated. `total` is whether the map covers every destination axis"""
     typename: Literal['AffinePlacement'] = Field(alias='__typename', default='AffinePlacement', exclude=True)
     matrix: tuple[tuple[float, ...], ...]
     'The composed map, M x (N+1), rows outermost. One row per axis in `outputAxes`, one column per axis in `inputAxes`, plus a final translation column'
@@ -1998,44 +1889,36 @@ class GridLayerAsAffine(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class GridLayerHeatmapLensBase(BaseModel):
-    """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
     id: ID
     name: str | None = Field(default=None)
     "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
     model_config = ConfigDict(frozen=True)
 
 class GridLayerHeatmapLensBaseAnnotationLens(GridLayerHeatmapLensBase, BaseModel):
-    """A selection over an annotation collection by windows in its drawing space"""
     __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
 
 class GridLayerHeatmapLensBaseArrayLens(GridLayerHeatmapLensBase, Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
 
 class GridLayerHeatmapLensBaseFixtureLens(GridLayerHeatmapLensBase, BaseModel):
-    """A selection over a fixture by windows in its own space: a clip box, or the whole model"""
     __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
     typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)
 
 class GridLayerHeatmapLensBaseMeshLens(GridLayerHeatmapLensBase, BaseModel):
-    """A selection over a mesh collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
 
 class GridLayerHeatmapLensBaseNetworkLens(GridLayerHeatmapLensBase, BaseModel):
-    """A selection over a network collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
 
 class GridLayerHeatmapLensBaseSparseLens(GridLayerHeatmapLensBase, BaseModel):
-    """A selection over a sparse dataset by windows on its axes: the positions kept, never re-indexed. Lives in the dataset's own space"""
     __identifier__: ClassVar[Literal['@mikro/sparselens']] = '@mikro/sparselens'
     typename: Literal['SparseLens'] = Field(alias='__typename', default='SparseLens', exclude=True)
 
 class GridLayerHeatmapLensBaseTableLens(GridLayerHeatmapLensBase, BaseModel):
-    """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
 
@@ -2044,7 +1927,6 @@ class GridLayerHeatmapLensBaseCatchAll(GridLayerHeatmapLensBase, BaseModel):
     typename: str = Field(alias='__typename', exclude=True)
 
 class GridLayerCellsLensWindows(BaseModel):
-    """A value window along a named axis of a container that is not an array: the positions kept, by value, with an open side as null"""
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -2055,7 +1937,6 @@ class GridLayerCellsLensWindows(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class GridLayerCellsLens(BaseModel):
-    """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
@@ -2066,7 +1947,6 @@ class GridLayerCellsLens(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class GridLayerCellsTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
@@ -2134,7 +2014,6 @@ class GridLayerHeatmapGridLayer(GridLayerBase, BaseModel):
     'The array or sparse lens whose values are drawn'
 
 class PartStandsFor(BaseModel):
-    """What one piece of hardware is -- a lens type, one detector, a laser, a microscope stand -- by the key the app that saw it gave it. The same `app`, `scope` and `key` in any instrument is the same part. It holds what is true wherever it is used; where it sat and how it was set is a light path's. Parts found to be one are merged, keys and instruments untouched"""
     typename: Literal['Part'] = Field(alias='__typename', default='Part', exclude=True)
     id: ID
     key: str
@@ -2164,13 +2043,11 @@ class Part(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Part"""
-        document = 'fragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_Part
         name = 'Part'
         type = 'Part'
 
 class MrHardwareComponentsSettings(BaseModel):
-    """One named device setting, exactly one value slot filled"""
     typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
     name: str
     quantity: GenericQuantity | None = Field(default=None)
@@ -2246,13 +2123,11 @@ class MrHardware(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MrHardware"""
-        document = 'fragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_MrHardware
         name = 'MrHardware'
         type = 'MrHardware'
 
 class EmHardwareComponentsSettings(BaseModel):
-    """One named device setting, exactly one value slot filled"""
     typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
     name: str
     quantity: GenericQuantity | None = Field(default=None)
@@ -2351,7 +2226,6 @@ class EmHardwareComponentsBaseCatchAll(EmHardwareComponentsBase, BaseModel):
     typename: str = Field(alias='__typename', exclude=True)
 
 class EmHardwareGroups(BaseModel):
-    """Components of which at most one is engaged at a time"""
     typename: Literal['DeviceComponentGroup'] = Field(alias='__typename', default='DeviceComponentGroup', exclude=True)
     name: str
     components: tuple[ID, ...]
@@ -2365,13 +2239,11 @@ class EmHardware(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for EmHardware"""
-        document = 'fragment EmHardware on EmHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on EmSource {\n      emitter\n      material\n      energySpread\n    }\n    ... on EmLens {\n      role\n      sphericalAberration\n      chromaticAberration\n      focalLength\n    }\n    ... on EmAperture {\n      role\n      diameter\n    }\n    ... on EmCorrector {\n      role\n      corrects\n    }\n    ... on EmMonochromator {\n      energySpread\n    }\n    ... on EmEnergyFilter {\n      inColumn\n    }\n    ... on EmDetector {\n      detectorType\n      pixelSize\n    }\n    ... on EmStage {\n      maxTilt\n      cryo\n    }\n    ... on EmIonColumn {\n      species\n    }\n    ... on EmCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_EmHardware
         name = 'EmHardware'
         type = 'EmHardware'
 
 class LayerScene(SceneTrait, BaseModel):
-    """A composition that shows **where**: every screen axis is an axis of its world -- a place, with a time or space axis -- and each layer is placed there by the graph's edges, so refining a registration moves what is drawn. Values are drawn as appearance: an image's intensity as colour, a table's `area` as the colour or size of its points. The counterpart of a chart, which shows *how much*: there values are drawn as position. The same table lens may be drawn both ways -- nuclei at their `(y, x)` on the image here, at `(area, volume)` in a VALUES chart. If rotating the view makes sense, it is a scene. The scene carries no units of its own -- they are per-axis, on the axes of its world system"""
     __identifier__: ClassVar[Literal['@mikro/scene']] = '@mikro/scene'
     typename: Literal['Scene'] = Field(alias='__typename', default='Scene', exclude=True)
     id: ID
@@ -2379,28 +2251,24 @@ class LayerScene(SceneTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerLens(Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class LayerLens(Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class LayerLens(Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class LayerRedLensSlices(BaseModel):
-    """A slice along a named axis, with optional start, stop and step"""
     typename: Literal['Slice'] = Field(alias='__typename', default='Slice', exclude=True)
     axis: str
     "The name of the axis the slice acts on, e.g. 'x', 'y', 'z', 'c', or 't'"
@@ -2413,7 +2281,6 @@ class LayerRedLensSlices(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerRedLens(Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
     id: ID
@@ -2422,7 +2289,6 @@ class LayerRedLens(Lensable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerGreenLensSlices(BaseModel):
-    """A slice along a named axis, with optional start, stop and step"""
     typename: Literal['Slice'] = Field(alias='__typename', default='Slice', exclude=True)
     axis: str
     "The name of the axis the slice acts on, e.g. 'x', 'y', 'z', 'c', or 't'"
@@ -2435,7 +2301,6 @@ class LayerGreenLensSlices(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerGreenLens(Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
     id: ID
@@ -2444,7 +2309,6 @@ class LayerGreenLens(Lensable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerBlueLensSlices(BaseModel):
-    """A slice along a named axis, with optional start, stop and step"""
     typename: Literal['Slice'] = Field(alias='__typename', default='Slice', exclude=True)
     axis: str
     "The name of the axis the slice acts on, e.g. 'x', 'y', 'z', 'c', or 't'"
@@ -2457,7 +2321,6 @@ class LayerBlueLensSlices(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerBlueLens(Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
     id: ID
@@ -2466,7 +2329,6 @@ class LayerBlueLens(Lensable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerLens(Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
     id: ID
@@ -2518,7 +2380,6 @@ class LayerPhasorRender(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerLens(Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
     id: ID
@@ -2546,7 +2407,6 @@ class LayerLabelRenderColorBys(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerLabelRenderFilterBysJoinPath(BaseModel):
-    """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
@@ -2583,7 +2443,6 @@ class LayerLabelRender(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerMeshLensWindows(BaseModel):
-    """A value window along a named axis of a container that is not an array: the positions kept, by value, with an open side as null"""
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -2594,7 +2453,6 @@ class LayerMeshLensWindows(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerMeshLens(BaseModel):
-    """A selection over a mesh collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
     id: ID
@@ -2605,7 +2463,6 @@ class LayerMeshLens(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerCollection(MeshCollectionTrait, BaseModel):
-    """An immutable collection of meshes, stored as one fabriks prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating meshes through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/meshcollection']] = '@mikro/meshcollection'
     typename: Literal['MeshCollection'] = Field(alias='__typename', default='MeshCollection', exclude=True)
     id: ID
@@ -2615,7 +2472,6 @@ class LayerCollection(MeshCollectionTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerColorBysJoinPath(BaseModel):
-    """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
@@ -2636,7 +2492,6 @@ class LayerColorBys(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerFilterBysJoinPath(BaseModel):
-    """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
@@ -2656,7 +2511,6 @@ class LayerFilterBys(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerTableLensWindows(BaseModel):
-    """A value window along a named axis of a container that is not an array: the positions kept, by value, with an open side as null"""
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -2667,7 +2521,6 @@ class LayerTableLensWindows(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerTableLens(BaseModel):
-    """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
@@ -2678,7 +2531,6 @@ class LayerTableLens(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
@@ -2686,7 +2538,6 @@ class LayerTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel)
     model_config = ConfigDict(frozen=True)
 
 class LayerNetworkLensWindows(BaseModel):
-    """A value window along a named axis of a container that is not an array: the positions kept, by value, with an open side as null"""
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -2697,7 +2548,6 @@ class LayerNetworkLensWindows(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerNetworkLens(BaseModel):
-    """A selection over a network collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
     id: ID
@@ -2708,14 +2558,12 @@ class LayerNetworkLens(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerNetworkCollection(NetworkCollectionTrait, BaseModel):
-    """An immutable collection of networks, stored as one konnektion prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating nodes through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/networkcollection']] = '@mikro/networkcollection'
     typename: Literal['NetworkCollection'] = Field(alias='__typename', default='NetworkCollection', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class LayerNetworkColorBysJoinPath(BaseModel):
-    """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
@@ -2738,7 +2586,6 @@ class LayerNetworkColorBys(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerNetworkFilterBysJoinPath(BaseModel):
-    """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
@@ -2762,14 +2609,12 @@ class LayerNetworkFilterBys(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerAnnotationColorBysJoinPath(BaseModel):
-    """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
     model_config = ConfigDict(frozen=True)
 
 class LayerAnnotationColorBys(BaseModel):
-    """One entry of a label layer's colour picker: colour the mask's objects by a column of the table its FIELD edge keys into, instead of by hashing their id. The table is named, never the join: which of its columns holds row identity is already declared there, and the edge that makes the lookup possible is already in the coordinate graph"""
     typename: Literal['LabelColorBy'] = Field(alias='__typename', default='LabelColorBy', exclude=True)
     kind: ColorSourceKind
     table: ID | None = Field(default=None)
@@ -2783,7 +2628,6 @@ class LayerAnnotationColorBys(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerTableLensWindows(BaseModel):
-    """A value window along a named axis of a container that is not an array: the positions kept, by value, with an open side as null"""
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -2794,7 +2638,6 @@ class LayerTableLensWindows(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerTableLens(BaseModel):
-    """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
@@ -2805,7 +2648,6 @@ class LayerTableLens(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
@@ -2813,14 +2655,12 @@ class LayerTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel)
     model_config = ConfigDict(frozen=True)
 
 class LayerPointColorBysJoinPath(BaseModel):
-    """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
     model_config = ConfigDict(frozen=True)
 
 class LayerPointColorBys(BaseModel):
-    """One entry of a label layer's colour picker: colour the mask's objects by a column of the table its FIELD edge keys into, instead of by hashing their id. The table is named, never the join: which of its columns holds row identity is already declared there, and the edge that makes the lookup possible is already in the coordinate graph"""
     typename: Literal['LabelColorBy'] = Field(alias='__typename', default='LabelColorBy', exclude=True)
     kind: ColorSourceKind
     table: ID | None = Field(default=None)
@@ -2834,14 +2674,12 @@ class LayerPointColorBys(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerPointFilterBysJoinPath(BaseModel):
-    """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
     model_config = ConfigDict(frozen=True)
 
 class LayerPointFilterBys(BaseModel):
-    """One entry of a label layer's filter picker: draw only the objects whose row in the keyed table satisfies this rule. The sibling of `LabelColorBy` over the same FIELD edge -- same table, same column check -- deciding whether an object is drawn rather than what colour it takes"""
     typename: Literal['LabelFilterBy'] = Field(alias='__typename', default='LabelFilterBy', exclude=True)
     table: ID | None = Field(default=None)
     column: str | None = Field(default=None)
@@ -2854,14 +2692,12 @@ class LayerPointFilterBys(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerLens(Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class LayerFixtureLensWindows(BaseModel):
-    """A value window along a named axis of a container that is not an array: the positions kept, by value, with an open side as null"""
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -2872,7 +2708,6 @@ class LayerFixtureLensWindows(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerFixtureLens(BaseModel):
-    """A selection over a fixture by windows in its own space: a clip box, or the whole model"""
     __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
     typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)
     id: ID
@@ -2881,7 +2716,6 @@ class LayerFixtureLens(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LayerFixture(BaseModel):
-    """A piece of hardware around the sample -- a coverslip, a dish, a holder -- stored as one binary glTF. Ask its `store` for an `accessGrant` and load the file whole; its space's axes carry the units its vertices are in"""
     __identifier__: ClassVar[Literal['@mikro/fixture']] = '@mikro/fixture'
     typename: Literal['Fixture'] = Field(alias='__typename', default='Fixture', exclude=True)
     id: ID
@@ -3088,8 +2922,7 @@ class Slice(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Slice"""
-        document = 'fragment Slice on Slice {\n  axis\n  start\n  stop\n  step\n  __typename\n}'
+        document = _fragment_Slice
         name = 'Slice'
         type = 'Slice'
 
@@ -3105,8 +2938,7 @@ class Window(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Window"""
-        document = 'fragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}'
+        document = _fragment_Window
         name = 'Window'
         type = 'Window'
 
@@ -3118,7 +2950,6 @@ class NominalTunable(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class NominalBands(BaseModel):
-    """Spectral window"""
     typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
     min: Length
     max: Length
@@ -3172,13 +3003,11 @@ class Nominal(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Nominal"""
-        document = 'fragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  modes\n  __typename\n}'
+        document = _fragment_Nominal
         name = 'Nominal'
         type = 'Nominal'
 
 class ElementConfigBand(BaseModel):
-    """Spectral window"""
     typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
     min: Length
     max: Length
@@ -3202,7 +3031,6 @@ class ElementConfigPosition(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ElementConfigSettings(BaseModel):
-    """One named device setting, exactly one value slot filled"""
     typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
     name: str
     quantity: GenericQuantity | None = Field(default=None)
@@ -3287,8 +3115,7 @@ class ElementConfig(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ElementConfig"""
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  mode\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_ElementConfig
         name = 'ElementConfig'
         type = 'ElementConfig'
 
@@ -3315,7 +3142,6 @@ class ImagingPixelAtSample(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ImagingNumericalAperture(BaseModel):
-    """One answer, and where it came from"""
     typename: Literal['DerivedNumber'] = Field(alias='__typename', default='DerivedNumber', exclude=True)
     value: float
     'The value'
@@ -3326,7 +3152,6 @@ class ImagingNumericalAperture(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ImagingResolution(BaseModel):
-    """One answer, and where it came from"""
     typename: Literal['DerivedLength'] = Field(alias='__typename', default='DerivedLength', exclude=True)
     value: Length
     'The value'
@@ -3337,7 +3162,6 @@ class ImagingResolution(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ImagingScanMagnification(BaseModel):
-    """One answer, and where it came from"""
     typename: Literal['DerivedNumber'] = Field(alias='__typename', default='DerivedNumber', exclude=True)
     value: float
     'The value'
@@ -3367,8 +3191,7 @@ class Imaging(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Imaging"""
-        document = 'fragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}'
+        document = _fragment_Imaging
         name = 'Imaging'
         type = 'Imaging'
 
@@ -3452,8 +3275,7 @@ class Lineage(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Lineage"""
-        document = 'fragment Lineage on Lineage {\n  root\n  truncated\n  nodes {\n    key\n    kind\n    id\n    name\n    depth\n    createdAt\n    taskId\n    hasMoreUp\n    hasMoreDown\n    app {\n      identifier\n      version\n      __typename\n    }\n    creator\n    steps\n    __typename\n  }\n  edges {\n    key\n    kind\n    source\n    target\n    taskId\n    primary\n    action {\n      hash\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_Lineage
         name = 'Lineage'
         type = 'Lineage'
 
@@ -3473,8 +3295,7 @@ class RootNode(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for RootNode"""
-        document = 'fragment RootNode on RootNode {\n  key\n  kind\n  id\n  name\n  createdAt\n  __typename\n}'
+        document = _fragment_RootNode
         name = 'RootNode'
         type = 'RootNode'
 
@@ -3490,8 +3311,7 @@ class PhasorCalibration(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for PhasorCalibration"""
-        document = 'fragment PhasorCalibration on PhasorCalibration {\n  id\n  axis\n  harmonic\n  phaseOffset\n  modulationFactor\n  reference\n  __typename\n}'
+        document = _fragment_PhasorCalibration
         name = 'PhasorCalibration'
         type = 'PhasorCalibration'
 
@@ -3515,13 +3335,11 @@ class PhasorHistogram(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for PhasorHistogram"""
-        document = 'fragment PhasorHistogram on PhasorHistogram {\n  id\n  axis\n  harmonic\n  bins\n  gMin\n  gMax\n  sMin\n  sMax\n  total\n  calibrated\n  counts\n  profile\n  __typename\n}'
+        document = _fragment_PhasorHistogram
         name = 'PhasorHistogram'
         type = 'PhasorHistogram'
 
 class SetupFrames(CoordinateSystemTrait, BaseModel):
-    """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
     __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
     typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)
     id: ID
@@ -3543,8 +3361,7 @@ class Setup(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Setup"""
-        document = 'fragment Setup on Setup {\n  id\n  name\n  category\n  description\n  frames {\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_Setup
         name = 'Setup'
         type = 'Setup'
 
@@ -3571,13 +3388,11 @@ class Stock(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Stock"""
-        document = 'fragment Stock on Stock {\n  unit\n  amount\n  since\n  sinceCheck\n  used\n  uses\n  uncountedUses\n  leftover\n  probablyEmpty\n  __typename\n}'
+        document = _fragment_Stock
         name = 'Stock'
         type = 'Stock'
 
 class StockCheckEntity(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -3597,13 +3412,11 @@ class StockCheck(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for StockCheck"""
-        document = 'fragment StockCheck on StockCheck {\n  id\n  amount\n  at\n  note\n  entity {\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_StockCheck
         name = 'StockCheck'
         type = 'StockCheck'
 
 class PlannedParticipantEntity(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -3612,7 +3425,6 @@ class PlannedParticipantEntity(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class PlannedParticipantKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -3632,8 +3444,7 @@ class PlannedParticipant(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for PlannedParticipant"""
-        document = 'fragment PlannedParticipant on PlannedParticipant {\n  id\n  role\n  count\n  entity {\n    id\n    name\n    __typename\n  }\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_PlannedParticipant
         name = 'PlannedParticipant'
         type = 'PlannedParticipant'
 
@@ -3674,8 +3485,7 @@ class ScheduleTemplate(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ScheduleTemplate"""
-        document = 'fragment ScheduleTemplate on ScheduleTemplate {\n  id\n  name\n  description\n  steps {\n    key\n    category\n    protocol\n    name\n    after\n    offsetDays\n    setup\n    parameters\n    participants {\n      role\n      subject\n      kind\n      count\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_ScheduleTemplate
         name = 'ScheduleTemplate'
         type = 'ScheduleTemplate'
 
@@ -3700,13 +3510,11 @@ class ReadoutPath(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ReadoutPath"""
-        document = 'fragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  pick\n  __typename\n}'
+        document = _fragment_ReadoutPath
         name = 'ReadoutPath'
         type = 'ReadoutPath'
 
 class ReadoutCandidateEvent(BaseModel):
-    """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
     __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
     typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
     id: ID
@@ -3739,8 +3547,7 @@ class ReadoutCandidate(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ReadoutCandidate"""
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  id\n  name\n  app\n  version\n  createdAt\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_ReadoutCandidate
         name = 'ReadoutCandidate'
         type = 'ReadoutCandidate'
 
@@ -3822,13 +3629,11 @@ class KeptPositions(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for KeptPositions"""
-        document = 'fragment KeptPositions on Slice {\n  axis\n  start\n  stop\n  step\n  __typename\n}'
+        document = _fragment_KeptPositions
         name = 'KeptPositions'
         type = 'Slice'
 
 class RecordedMrHardwareComponentsBase(BaseModel):
-    """One part of an MR scanner"""
     id: ID
     'Its id in the instrument'
     kind: MrComponentKind
@@ -3844,7 +3649,6 @@ class RecordedMrHardwareComponentsBase(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class RecordedMrHardwareComponentsBaseMrCoil(RecordedMrHardwareComponentsBase, BaseModel):
-    """A coil that transmits, receives or both"""
     typename: Literal['MrCoil'] = Field(alias='__typename', default='MrCoil', exclude=True)
     coil_type: MrCoilType | None = Field(default=None, alias='coilType')
     transmits: bool | None = Field(default=None)
@@ -3852,24 +3656,20 @@ class RecordedMrHardwareComponentsBaseMrCoil(RecordedMrHardwareComponentsBase, B
     channels: int | None = Field(default=None)
 
 class RecordedMrHardwareComponentsBaseMrCustomComponent(RecordedMrHardwareComponentsBase, BaseModel):
-    """A part no other kind fits. It may have done any step"""
     typename: Literal['MrCustomComponent'] = Field(alias='__typename', default='MrCustomComponent', exclude=True)
     custom_kind: str = Field(alias='customKind')
 
 class RecordedMrHardwareComponentsBaseMrGradient(RecordedMrHardwareComponentsBase, BaseModel):
-    """The gradient system"""
     typename: Literal['MrGradient'] = Field(alias='__typename', default='MrGradient', exclude=True)
     max_amplitude: GenericQuantity | None = Field(default=None, alias='maxAmplitude')
     max_slew_rate: GenericQuantity | None = Field(default=None, alias='maxSlewRate')
 
 class RecordedMrHardwareComponentsBaseMrMagnet(RecordedMrHardwareComponentsBase, BaseModel):
-    """The static field"""
     typename: Literal['MrMagnet'] = Field(alias='__typename', default='MrMagnet', exclude=True)
     field_strength: MagneticFluxDensity | None = Field(default=None, alias='fieldStrength')
     bore: Length | None = Field(default=None)
 
 class RecordedMrHardwareComponentsBaseMrScanner(RecordedMrHardwareComponentsBase, BaseModel):
-    """The system as its maker sells it: where the maker, model and serial number of a header belong"""
     typename: Literal['MrScanner'] = Field(alias='__typename', default='MrScanner', exclude=True)
 
 class RecordedMrHardwareComponentsBaseCatchAll(RecordedMrHardwareComponentsBase, BaseModel):
@@ -3877,7 +3677,6 @@ class RecordedMrHardwareComponentsBaseCatchAll(RecordedMrHardwareComponentsBase,
     typename: str = Field(alias='__typename', exclude=True)
 
 class RecordedMrHardware(BaseModel):
-    """An MR scanner in typed parts, their wiring and groups"""
     typename: Literal['MrHardware'] = Field(alias='__typename', default='MrHardware', exclude=True)
     components: tuple[Annotated[RecordedMrHardwareComponentsBaseMrCoil | RecordedMrHardwareComponentsBaseMrCustomComponent | RecordedMrHardwareComponentsBaseMrGradient | RecordedMrHardwareComponentsBaseMrMagnet | RecordedMrHardwareComponentsBaseMrScanner, Field(discriminator='typename')] | RecordedMrHardwareComponentsBaseCatchAll, ...]
     model_config = ConfigDict(frozen=True)
@@ -3891,7 +3690,6 @@ class RecordedMrSequencePhaseEncoding(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class RecordedMrSequenceSliceEncoding(BaseModel):
-    """A dataset axis an encoding ran along, and the sense it was traversed in"""
     typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
     axis: str
     "A dataset axis name, e.g. 'y'"
@@ -3954,8 +3752,7 @@ class RecordedMr(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for RecordedMr"""
-        document = 'fragment RecordedMr on MrRecording {\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on MrMagnet {\n        fieldStrength\n        bore\n      }\n      ... on MrGradient {\n        maxAmplitude\n        maxSlewRate\n      }\n      ... on MrCoil {\n        coilType\n        transmits\n        receives\n        channels\n      }\n      ... on MrCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  sequence {\n    id\n    name\n    families\n    acquisition\n    nucleus\n    steadyState\n    without\n    phaseEncoding {\n      axis\n      reversed\n      __typename\n    }\n    sliceEncoding {\n      axis\n      reversed\n      __typename\n    }\n    steps {\n      id\n      kind\n      component\n      inferred\n      preparation\n      trajectory\n      partialFourier\n      spoiling\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_RecordedMr
         name = 'RecordedMr'
         type = 'MrRecording'
 
@@ -3971,7 +3768,6 @@ class RecordedEmSpecimen(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class RecordedEmHardwareComponentsBase(BaseModel):
-    """One part of an electron microscope"""
     id: ID
     'Its id in the instrument'
     kind: EmComponentKind
@@ -3987,41 +3783,34 @@ class RecordedEmHardwareComponentsBase(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class RecordedEmHardwareComponentsBaseEmAperture(RecordedEmHardwareComponentsBase, BaseModel):
-    """One hole. The holes of a strip are a group, of which one is engaged"""
     typename: Literal['EmAperture'] = Field(alias='__typename', default='EmAperture', exclude=True)
     role: EmLensRole | None = Field(default=None)
     diameter: Length | None = Field(default=None)
 
 class RecordedEmHardwareComponentsBaseEmCorrector(RecordedEmHardwareComponentsBase, BaseModel):
-    """What takes a lens's aberrations away"""
     typename: Literal['EmCorrector'] = Field(alias='__typename', default='EmCorrector', exclude=True)
     role: EmLensRole | None = Field(default=None)
     corrects: tuple[EmAberration, ...]
 
 class RecordedEmHardwareComponentsBaseEmCustomComponent(RecordedEmHardwareComponentsBase, BaseModel):
-    """A part no other kind fits"""
     typename: Literal['EmCustomComponent'] = Field(alias='__typename', default='EmCustomComponent', exclude=True)
     custom_kind: str = Field(alias='customKind')
 
 class RecordedEmHardwareComponentsBaseEmDetector(RecordedEmHardwareComponentsBase, BaseModel):
-    """A detector"""
     typename: Literal['EmDetector'] = Field(alias='__typename', default='EmDetector', exclude=True)
     detector_type: EmDetectorType | None = Field(default=None, alias='detectorType')
     pixel_size: Length | None = Field(default=None, alias='pixelSize')
     modes: tuple[DetectorMode, ...]
 
 class RecordedEmHardwareComponentsBaseEmEnergyFilter(RecordedEmHardwareComponentsBase, BaseModel):
-    """What sorts the electrons by the energy they lost"""
     typename: Literal['EmEnergyFilter'] = Field(alias='__typename', default='EmEnergyFilter', exclude=True)
     in_column: bool | None = Field(default=None, alias='inColumn')
 
 class RecordedEmHardwareComponentsBaseEmIonColumn(RecordedEmHardwareComponentsBase, BaseModel):
-    """The focused ion beam of a FIB-SEM"""
     typename: Literal['EmIonColumn'] = Field(alias='__typename', default='EmIonColumn', exclude=True)
     species: str | None = Field(default=None)
 
 class RecordedEmHardwareComponentsBaseEmLens(RecordedEmHardwareComponentsBase, BaseModel):
-    """A magnetic lens"""
     typename: Literal['EmLens'] = Field(alias='__typename', default='EmLens', exclude=True)
     role: EmLensRole | None = Field(default=None)
     spherical_aberration: Length | None = Field(default=None, alias='sphericalAberration')
@@ -4029,27 +3818,22 @@ class RecordedEmHardwareComponentsBaseEmLens(RecordedEmHardwareComponentsBase, B
     focal_length: Length | None = Field(default=None, alias='focalLength')
 
 class RecordedEmHardwareComponentsBaseEmMicroscope(RecordedEmHardwareComponentsBase, BaseModel):
-    """The system as its maker sells it: where the maker, model and serial number of a header belong"""
     typename: Literal['EmMicroscope'] = Field(alias='__typename', default='EmMicroscope', exclude=True)
 
 class RecordedEmHardwareComponentsBaseEmMonochromator(RecordedEmHardwareComponentsBase, BaseModel):
-    """What narrows the beam's energies"""
     typename: Literal['EmMonochromator'] = Field(alias='__typename', default='EmMonochromator', exclude=True)
     energy_spread: GenericQuantity | None = Field(default=None, alias='energySpread')
 
 class RecordedEmHardwareComponentsBaseEmPhasePlate(RecordedEmHardwareComponentsBase, BaseModel):
-    """What shifts the phase of the electrons that did not scatter"""
     typename: Literal['EmPhasePlate'] = Field(alias='__typename', default='EmPhasePlate', exclude=True)
 
 class RecordedEmHardwareComponentsBaseEmSource(RecordedEmHardwareComponentsBase, BaseModel):
-    """What frees the electrons"""
     typename: Literal['EmSource'] = Field(alias='__typename', default='EmSource', exclude=True)
     emitter: EmEmitterType | None = Field(default=None)
     material: str | None = Field(default=None)
     energy_spread: GenericQuantity | None = Field(default=None, alias='energySpread')
 
 class RecordedEmHardwareComponentsBaseEmStage(RecordedEmHardwareComponentsBase, BaseModel):
-    """What holds the specimen"""
     typename: Literal['EmStage'] = Field(alias='__typename', default='EmStage', exclude=True)
     max_tilt: Angle | None = Field(default=None, alias='maxTilt')
     cryo: bool | None = Field(default=None)
@@ -4059,7 +3843,6 @@ class RecordedEmHardwareComponentsBaseCatchAll(RecordedEmHardwareComponentsBase,
     typename: str = Field(alias='__typename', exclude=True)
 
 class RecordedEmHardware(BaseModel):
-    """An electron microscope in typed parts, their order in the beam and groups"""
     typename: Literal['EmHardware'] = Field(alias='__typename', default='EmHardware', exclude=True)
     components: tuple[Annotated[RecordedEmHardwareComponentsBaseEmAperture | RecordedEmHardwareComponentsBaseEmCorrector | RecordedEmHardwareComponentsBaseEmCustomComponent | RecordedEmHardwareComponentsBaseEmDetector | RecordedEmHardwareComponentsBaseEmEnergyFilter | RecordedEmHardwareComponentsBaseEmIonColumn | RecordedEmHardwareComponentsBaseEmLens | RecordedEmHardwareComponentsBaseEmMicroscope | RecordedEmHardwareComponentsBaseEmMonochromator | RecordedEmHardwareComponentsBaseEmPhasePlate | RecordedEmHardwareComponentsBaseEmSource | RecordedEmHardwareComponentsBaseEmStage, Field(discriminator='typename')] | RecordedEmHardwareComponentsBaseCatchAll, ...]
     model_config = ConfigDict(frozen=True)
@@ -4076,8 +3859,7 @@ class RecordedEm(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for RecordedEm"""
-        document = 'fragment RecordedEm on EmRecording {\n  mode\n  specimen {\n    id\n    label\n    sectioning\n    __typename\n  }\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on EmSource {\n        emitter\n        material\n        energySpread\n      }\n      ... on EmLens {\n        role\n        sphericalAberration\n        chromaticAberration\n        focalLength\n      }\n      ... on EmAperture {\n        role\n        diameter\n      }\n      ... on EmCorrector {\n        role\n        corrects\n      }\n      ... on EmMonochromator {\n        energySpread\n      }\n      ... on EmEnergyFilter {\n        inColumn\n      }\n      ... on EmDetector {\n        detectorType\n        pixelSize\n        modes\n      }\n      ... on EmStage {\n        maxTilt\n        cryo\n      }\n      ... on EmIonColumn {\n        species\n      }\n      ... on EmCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_RecordedEm
         name = 'RecordedEm'
         type = 'EmRecording'
 
@@ -4166,8 +3948,7 @@ class RecordedCt(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for RecordedCt"""
-        document = 'fragment RecordedCt on CtRecording {\n  acquisition\n  contrastAgent\n  reconstruction {\n    id\n    method\n    __typename\n  }\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on CtTube {\n        anode\n      }\n      ... on CtFilter {\n        material\n        thickness\n      }\n      ... on CtGantry {\n        bore\n      }\n      ... on CtDetector {\n        detectorType\n        rows\n        pixelSize\n      }\n      ... on CtCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_RecordedCt
         name = 'RecordedCt'
         type = 'CtRecording'
 
@@ -4247,8 +4028,7 @@ class RecordedRig(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for RecordedRig"""
-        document = 'fragment RecordedRig on RigRecording {\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on RigElectrode {\n        electrodeType\n        resistance\n        contacts\n        filling\n      }\n      ... on RigDigitizer {\n        bits\n      }\n      ... on RigCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    connections {\n      source\n      target\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_RecordedRig
         name = 'RecordedRig'
         type = 'RigRecording'
 
@@ -4285,13 +4065,11 @@ class SettingAt(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for SettingAt"""
-        document = 'fragment SettingAt on SettingAt {\n  name\n  quantity\n  number\n  text\n  flag\n  knownBy\n  needs\n  lookup {\n    dataset\n    axes\n    indices\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_SettingAt
         name = 'SettingAt'
         type = 'SettingAt'
 
 class ScalarDatasetSupersedes(BaseModel):
-    """One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it"""
     __identifier__: ClassVar[Literal['@mikro/scalardataset']] = '@mikro/scalardataset'
     typename: Literal['ScalarDataset'] = Field(alias='__typename', default='ScalarDataset', exclude=True)
     id: ID
@@ -4321,13 +4099,11 @@ class ScalarDataset(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ScalarDataset"""
-        document = 'fragment ScalarDataset on ScalarDataset {\n  descriptors\n  id\n  name\n  key\n  magnitude\n  unit\n  code\n  origin\n  supersedes {\n    id\n    __typename\n  }\n  createdAt\n  __typename\n}'
+        document = _fragment_ScalarDataset
         name = 'ScalarDataset'
         type = 'ScalarDataset'
 
 class SparseAxisReferenceReferences(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
@@ -4345,8 +4121,7 @@ class SparseAxisReference(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for SparseAxisReference"""
-        document = 'fragment SparseAxisReference on SparseAxisReference {\n  id\n  axis\n  references {\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_SparseAxisReference
         name = 'SparseAxisReference'
         type = 'SparseAxisReference'
 
@@ -4361,8 +4136,7 @@ class ZarrStore(HasZarrStoreAccessor, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ZarrStore"""
-        document = 'fragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}'
+        document = _fragment_ZarrStore
         name = 'ZarrStore'
         type = 'ZarrStore'
 
@@ -4377,8 +4151,7 @@ class ParquetStore(HasParquetStoreAccesor, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ParquetStore"""
-        document = 'fragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}'
+        document = _fragment_ParquetStore
         name = 'ParquetStore'
         type = 'ParquetStore'
 
@@ -4393,8 +4166,7 @@ class BigFileStore(HasDownloadAccessor, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for BigFileStore"""
-        document = 'fragment BigFileStore on BigFileStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}'
+        document = _fragment_BigFileStore
         name = 'BigFileStore'
         type = 'BigFileStore'
 
@@ -4409,8 +4181,7 @@ class MediaStore(HasMediaDownloadAccessor, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MediaStore"""
-        document = 'fragment MediaStore on MediaStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}'
+        document = _fragment_MediaStore
         name = 'MediaStore'
         type = 'MediaStore'
 
@@ -4431,8 +4202,7 @@ class FabriksStore(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for FabriksStore"""
-        document = 'fragment FabriksStore on FabriksStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  __typename\n}'
+        document = _fragment_FabriksStore
         name = 'FabriksStore'
         type = 'FabriksStore'
 
@@ -4455,8 +4225,7 @@ class KonnektionStore(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for KonnektionStore"""
-        document = 'fragment KonnektionStore on KonnektionStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  attributes\n  __typename\n}'
+        document = _fragment_KonnektionStore
         name = 'KonnektionStore'
         type = 'KonnektionStore'
 
@@ -4500,13 +4269,11 @@ class SparseStore(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for SparseStore"""
-        document = 'fragment SparseStore on SparseStore {\n  id\n  key\n  bucket\n  path\n  spec\n  shape\n  layouts {\n    path\n    encoding\n    encodingVersion\n    indexedAxis\n    indexOrder\n    nnz\n    dtype\n    chunks\n    rangeReadable\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_SparseStore
         name = 'SparseStore'
         type = 'SparseStore'
 
 class TransformationPartFieldField(CoordinateSystemTrait, BaseModel):
-    """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
     __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
     typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)
     id: ID
@@ -4551,8 +4318,7 @@ class TransformationPart(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for TransformationPart"""
-        document = 'fragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_TransformationPart
         name = 'TransformationPart'
         type = 'TransformationPart'
 
@@ -4581,8 +4347,7 @@ class LineageExport(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for LineageExport"""
-        document = 'fragment LineageExport on LineageExport {\n  id\n  sequence\n  digest\n  previous\n  roots\n  nodeCount\n  keyid\n  envelope\n  keys\n  createdAt\n  __typename\n}'
+        document = _fragment_LineageExport
         name = 'LineageExport'
         type = 'LineageExport'
 
@@ -4619,8 +4384,7 @@ class LineageManifest(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for LineageManifest"""
-        document = 'fragment LineageManifest on LineageManifest {\n  roots\n  exportable\n  nodes {\n    key\n    kind\n    name\n    depth\n    digest\n    statement\n    parents\n    problems\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_LineageManifest
         name = 'LineageManifest'
         type = 'LineageManifest'
 
@@ -4639,8 +4403,7 @@ class TrustedHub(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for TrustedHub"""
-        document = 'fragment TrustedHub on TrustedHub {\n  id\n  hub\n  name\n  keys\n  createdAt\n  __typename\n}'
+        document = _fragment_TrustedHub
         name = 'TrustedHub'
         type = 'TrustedHub'
 
@@ -4681,13 +4444,11 @@ class ImportReport(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ImportReport"""
-        document = 'fragment ImportReport on ImportReport {\n  bundle {\n    id\n    digest\n    keyid\n    createdAt\n    __typename\n  }\n  entries {\n    digest\n    outcome\n    node\n    name\n    reason\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_ImportReport
         name = 'ImportReport'
         type = 'ImportReport'
 
 class ColumnOptionJoinStepTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
@@ -4710,8 +4471,7 @@ class ColumnOptionJoinStep(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ColumnOptionJoinStep"""
-        document = 'fragment ColumnOptionJoinStep on ColumnOptionJoinStep {\n  table {\n    id\n    name\n    __typename\n  }\n  column {\n    name\n    __typename\n  }\n  __typename\n}'
+        document = _fragment_ColumnOptionJoinStep
         name = 'ColumnOptionJoinStep'
         type = 'ColumnOptionJoinStep'
 
@@ -4728,8 +4488,7 @@ class RigState(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for RigState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_DeviceState, _fragment_RigState))
         name = 'RigState'
         type = 'RigStateGraph'
 
@@ -4755,8 +4514,7 @@ class CtState(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for CtState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_DeviceState, _fragment_CtState))
         name = 'CtState'
         type = 'CtStateGraph'
 
@@ -4824,8 +4582,7 @@ class EmState(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for EmState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_DeviceState, _fragment_EmState))
         name = 'EmState'
         type = 'EmStateGraph'
 
@@ -4839,7 +4596,6 @@ class MicroscopeStateBeams(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class MicroscopeStateStage(BaseModel):
-    """Where the stage was, per axis, as physical lengths"""
     typename: Literal['StageState'] = Field(alias='__typename', default='StageState', exclude=True)
     x: Length | None = Field(default=None)
     y: Length | None = Field(default=None)
@@ -4856,7 +4612,6 @@ class MicroscopeStateScan(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class MicroscopeStateChannelDetection(BaseModel):
-    """Spectral window"""
     typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
     min: Length
     max: Length
@@ -4887,13 +4642,11 @@ class MicroscopeState(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MicroscopeState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_DeviceState, _fragment_ElementState, _fragment_MicroscopeState))
         name = 'MicroscopeState'
         type = 'OptikitStateGraph'
 
 class MrStatePhaseEncoding(BaseModel):
-    """A dataset axis an encoding ran along, and the sense it was traversed in"""
     typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
     axis: str
     "A dataset axis name, e.g. 'y'"
@@ -4901,7 +4654,6 @@ class MrStatePhaseEncoding(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class MrStateSliceEncoding(BaseModel):
-    """A dataset axis an encoding ran along, and the sense it was traversed in"""
     typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
     axis: str
     "A dataset axis name, e.g. 'y'"
@@ -4940,8 +4692,7 @@ class MrState(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MrState"""
-        document = 'fragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_DeviceState, _fragment_MrPulseTrain, _fragment_MrState))
         name = 'MrState'
         type = 'MrStateGraph'
 
@@ -4962,8 +4713,7 @@ class AnimationWaypoint(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for AnimationWaypoint"""
-        document = 'fragment CameraState on CameraState {\n  position\n  crossSectionOrientation\n  crossSectionScale\n  projectionOrientation\n  projectionScale\n  __typename\n}\n\nfragment AnimationWaypoint on AnimationWaypoint {\n  id\n  order\n  name\n  durationMs\n  easing\n  camera {\n    ...CameraState\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_CameraState, _fragment_AnimationWaypoint))
         name = 'AnimationWaypoint'
         type = 'AnimationWaypoint'
 
@@ -4975,8 +4725,7 @@ class CommentThread(Comment, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for CommentThread"""
-        document = 'fragment Comment on Comment {\n  id\n  identifier\n  object\n  descendants\n  text\n  author\n  mentions\n  parent\n  createdAt\n  editedAt\n  resolvedAt\n  resolvedBy\n  __typename\n}\n\nfragment CommentThread on Comment {\n  ...Comment\n  replies {\n    ...Comment\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Comment, _fragment_CommentThread))
         name = 'CommentThread'
         type = 'Comment'
 
@@ -4997,20 +4746,17 @@ class CoordinateSystem(CoordinateSystemTrait, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for CoordinateSystem"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem))
         name = 'CoordinateSystem'
         type = 'CoordinateSystem'
 
 class KindShapeSymbol(BaseModel):
-    """What a kind or a protocol is drawn as: a LOGO blok"""
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     source: str
     'The blok in BSX'
     model_config = ConfigDict(frozen=True)
 
 class KindShapeMeasures(BaseModel):
-    """One measure of a readout (or a kind's default): what it reads, on which feature, and how it makes one value"""
     typename: Literal['ReadoutMeasure'] = Field(alias='__typename', default='ReadoutMeasure', exclude=True)
     key: str
     feature: str
@@ -5024,7 +4770,6 @@ class KindShapeBehaviours(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class KindShapeContains(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -5055,13 +4800,11 @@ class KindShape(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for KindShape"""
-        document = 'fragment KindFeature on KindFeature {\n  key\n  label\n  description\n  cardinality\n  linkables {\n    identifier\n    requires {\n      key\n      operator\n      value\n      __typename\n    }\n    __typename\n  }\n  symbol {\n    source\n    __typename\n  }\n  when {\n    mode\n    conditions {\n      protocol {\n        id\n        name\n        __typename\n      }\n      appliedKinds {\n        id\n        key\n        label\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment KindShape on EntityKind {\n  id\n  key\n  label\n  category\n  symbol {\n    source\n    __typename\n  }\n  features {\n    ...KindFeature\n    __typename\n  }\n  measures {\n    key\n    feature\n    __typename\n  }\n  behaviours {\n    id\n    type\n    __typename\n  }\n  contains {\n    id\n    key\n    label\n    __typename\n  }\n  containsMode\n  __typename\n}'
+        document = '\n\n'.join((_fragment_KindFeature, _fragment_KindShape))
         name = 'KindShape'
         type = 'EntityKind'
 
 class EntityKindBinds(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -5069,7 +4812,6 @@ class EntityKindBinds(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntityKindBears(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -5077,7 +4819,6 @@ class EntityKindBears(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntityKindSymbol(BaseModel):
-    """What a kind or a protocol is drawn as: a LOGO blok"""
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     hash: str
     '`sha256:` of what it draws: keep a drawing under it'
@@ -5094,7 +4835,6 @@ class EntityKindIdentifiers(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntityKindBehavioursTarget(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -5114,7 +4854,6 @@ class EntityKindBehavioursOffer(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntityKindBehaviours(BaseModel):
-    """One thing a kind does: FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS or BEARS a `target` kind, EXPIRES (on a day), STORABLE (how kept), ORDERABLE (an `offer`); the same for every one of its entities, or different for each, when `attribute` names the column holding each one's own"""
     typename: Literal['KindBehaviour'] = Field(alias='__typename', default='KindBehaviour', exclude=True)
     id: ID
     type: BehaviourType
@@ -5166,13 +4905,11 @@ class EntityKind(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for EntityKind"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Parameter, _fragment_EntityKind))
         name = 'EntityKind'
         type = 'EntityKind'
 
 class ProtocolSymbol(BaseModel):
-    """What a kind or a protocol is drawn as: a LOGO blok"""
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     hash: str
     '`sha256:` of what it draws: keep a drawing under it'
@@ -5181,7 +4918,6 @@ class ProtocolSymbol(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ProtocolRolesKinds(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -5237,13 +4973,11 @@ class Protocol(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Protocol"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment Protocol on Protocol {\n  descriptors\n  id\n  name\n  symbol {\n    hash\n    source\n    __typename\n  }\n  description\n  document\n  action\n  roles {\n    key\n    direction\n    madeFrom\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    parameters {\n      ...Parameter\n      __typename\n    }\n    __typename\n  }\n  parameters {\n    ...Parameter\n    __typename\n  }\n  version {\n    id\n    number\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Parameter, _fragment_Protocol))
         name = 'Protocol'
         type = 'Protocol'
 
 class SubjectVia(BaseModel):
-    """A lineage node, named"""
     typename: Literal['LineageRef'] = Field(alias='__typename', default='LineageRef', exclude=True)
     key: ID
     '`<kind>:<id>`, the key `lineage` gives it'
@@ -5267,13 +5001,11 @@ class Subject(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Subject"""
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Subject on Subject {\n  mention {\n    ...InstanceMention\n    __typename\n  }\n  depth\n  via {\n    key\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_InstanceMention, _fragment_Subject))
         name = 'Subject'
         type = 'Subject'
 
 class EventProtocol(BaseModel):
-    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
     typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
     id: ID
@@ -5281,7 +5013,6 @@ class EventProtocol(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EventProtocolVersion(BaseModel):
-    """A protocol as it read after one save: what an event that pinned it followed"""
     typename: Literal['ProtocolVersion'] = Field(alias='__typename', default='ProtocolVersion', exclude=True)
     id: ID
     "The history row's id"
@@ -5290,7 +5021,6 @@ class EventProtocolVersion(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EventSetup(BaseModel):
-    """One physical setup, by the `parts` it has or had (`setSetupParts`), and by instruments grouped in it by hand (`revisions`). A label over content: no instrument's ref changes"""
     typename: Literal['Setup'] = Field(alias='__typename', default='Setup', exclude=True)
     id: ID
     name: str
@@ -5330,13 +5060,11 @@ class Event(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Event"""
-        document = 'fragment InstanceMention on InstanceMention {\n  id\n  verb\n  entity {\n    id\n    name\n    __typename\n  }\n  anchor {\n    id\n    __typename\n  }\n  annotation {\n    id\n    __typename\n  }\n  segmentation {\n    id\n    __typename\n  }\n  label\n  scalar {\n    id\n    __typename\n  }\n  measurement {\n    id\n    start\n    __typename\n  }\n  __typename\n}\n\nfragment Participant on Participant {\n  id\n  role\n  direction\n  parameters\n  amount\n  entity {\n    id\n    name\n    __typename\n  }\n  madeFrom {\n    id\n    role\n    entity {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Event on Event {\n  descriptors\n  id\n  category\n  name\n  protocol {\n    id\n    name\n    __typename\n  }\n  protocolVersion {\n    id\n    number\n    __typename\n  }\n  start\n  end\n  note\n  revision\n  parameters\n  setup {\n    id\n    name\n    category\n    __typename\n  }\n  participants {\n    ...Participant\n    __typename\n  }\n  measured {\n    ...InstanceMention\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_InstanceMention, _fragment_Participant, _fragment_Event))
         name = 'Event'
         type = 'Event'
 
 class ProjectDesignLayoutKinds(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -5345,7 +5073,6 @@ class ProjectDesignLayoutKinds(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ProjectDesignLayoutMembers(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -5372,7 +5099,6 @@ class ProjectDesignLayout(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ProjectDesignGroupsMembers(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -5392,7 +5118,6 @@ class ProjectDesignGroups(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ProjectDesignAllocationEntity(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -5409,7 +5134,6 @@ class ProjectDesignAllocation(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ProjectDesignBlindToProtocol(BaseModel):
-    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
     typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
     id: ID
@@ -5425,7 +5149,6 @@ class ProjectDesignBlindTo(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ProjectDesignBlindAttributesKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -5464,8 +5187,7 @@ class ProjectDesign(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ProjectDesign"""
-        document = 'fragment EventRule on EventRule {\n  protocol\n  role\n  where {\n    parameter\n    equals\n    __typename\n  }\n  has {\n    attribute\n    equals\n    __typename\n  }\n  withKind {\n    id\n    key\n    label\n    __typename\n  }\n  withEntity\n  after\n  before\n  __typename\n}\n\nfragment ProjectDesign on Project {\n  id\n  name\n  blinded\n  owned\n  codeNames\n  layout {\n    key\n    label\n    kinds {\n      id\n      key\n      label\n      __typename\n    }\n    categories\n    min\n    max\n    include {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    included\n    __typename\n  }\n  groups {\n    key\n    label\n    slot\n    rule {\n      ...EventRule\n      __typename\n    }\n    members {\n      id\n      name\n      __typename\n    }\n    __typename\n  }\n  allocation {\n    entity {\n      id\n      name\n      __typename\n    }\n    groups\n    status\n    __typename\n  }\n  blindTo {\n    protocol {\n      id\n      name\n      __typename\n    }\n    hide\n    roles\n    __typename\n  }\n  blindAttributes {\n    kind {\n      id\n      key\n      __typename\n    }\n    attributes\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_EventRule, _fragment_ProjectDesign))
         name = 'ProjectDesign'
         type = 'Project'
 
@@ -5478,8 +5200,7 @@ class ArchivedProject(Project, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ArchivedProject"""
-        document = 'fragment Archive on Archive {\n  id\n  reason\n  contents\n  createdAt\n  unarchivedAt\n  user {\n    sub\n    __typename\n  }\n  __typename\n}\n\nfragment Project on Project {\n  descriptors\n  id\n  name\n  description\n  __typename\n}\n\nfragment ArchivedProject on Project {\n  ...Project\n  archive {\n    ...Archive\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Archive, _fragment_Project, _fragment_ArchivedProject))
         name = 'ArchivedProject'
         type = 'Project'
 
@@ -5496,8 +5217,7 @@ class EntityGraph(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for EntityGraph"""
-        document = 'fragment EntityGraphEdge on EntityGraphEdge {\n  key\n  kind\n  source\n  target\n  label\n  inverseLabel\n  relationType\n  sourceFeature\n  targetFeature\n  role\n  sourceRole\n  entity\n  direction\n  verb\n  event\n  __typename\n}\n\nfragment EntityGraphNode on EntityGraphNode {\n  key\n  kind\n  id\n  name\n  depth\n  hasMore\n  more {\n    kind\n    count\n    __typename\n  }\n  lineageKind\n  entityKind {\n    id\n    key\n    label\n    category\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  coded\n  category\n  start\n  end\n  setup\n  setupName\n  protocol {\n    id\n    name\n    symbol {\n      hash\n      source\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment EntityGraph on EntityGraph {\n  roots\n  truncated\n  nodes {\n    ...EntityGraphNode\n    __typename\n  }\n  edges {\n    ...EntityGraphEdge\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_EntityGraphEdge, _fragment_EntityGraphNode, _fragment_EntityGraph))
         name = 'EntityGraph'
         type = 'EntityGraph'
 
@@ -5640,13 +5360,11 @@ class Instrument(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Instrument"""
-        document = 'fragment EmHardware on EmHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on EmSource {\n      emitter\n      material\n      energySpread\n    }\n    ... on EmLens {\n      role\n      sphericalAberration\n      chromaticAberration\n      focalLength\n    }\n    ... on EmAperture {\n      role\n      diameter\n    }\n    ... on EmCorrector {\n      role\n      corrects\n    }\n    ... on EmMonochromator {\n      energySpread\n    }\n    ... on EmEnergyFilter {\n      inColumn\n    }\n    ... on EmDetector {\n      detectorType\n      pixelSize\n    }\n    ... on EmStage {\n      maxTilt\n      cryo\n    }\n    ... on EmIonColumn {\n      species\n    }\n    ... on EmCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment MrHardware on MrHardware {\n  components {\n    __typename\n    id\n    kind\n    label\n    manufacturer\n    model\n    serialNumber\n    ... on MrMagnet {\n      fieldStrength\n      bore\n    }\n    ... on MrGradient {\n      maxAmplitude\n      maxSlewRate\n    }\n    ... on MrCoil {\n      coilType\n      transmits\n      receives\n      channels\n      nuclei\n    }\n    ... on MrCustomComponent {\n      customKind\n      description\n      settings {\n        name\n        quantity\n        number\n        text\n        flag\n      }\n    }\n  }\n  groups {\n    name\n    components\n    __typename\n  }\n  __typename\n}\n\nfragment Instrument on Instrument {\n  id\n  ref\n  name\n  modality\n  createdAt\n  mrHardware {\n    ...MrHardware\n    __typename\n  }\n  emHardware {\n    ...EmHardware\n    __typename\n  }\n  graph {\n    elements {\n      id\n      label\n      kind\n      manufacturer\n      model\n      serialNumber\n      partKey\n      asset\n      __typename\n    }\n    edges {\n      id\n      sourceElementId\n      sourcePortId\n      targetElementId\n      targetPortId\n      __typename\n    }\n    groups {\n      name\n      elements\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_EmHardware, _fragment_MrHardware, _fragment_Instrument))
         name = 'Instrument'
         type = 'Instrument'
 
 class TableLensTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
@@ -5670,13 +5388,11 @@ class TableLens(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for TableLens"""
-        document = 'fragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment TableLens on TableLens {\n  descriptors\n  id\n  name\n  kind\n  tableDataset {\n    id\n    name\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Window, _fragment_TableLens))
         name = 'TableLens'
         type = 'TableLens'
 
 class SparseLensSparseDataset(SparseDatasetTrait, BaseModel):
-    """A sparse matrix over two enumerated axes -- objects on one, features on the other -- stored as anndata-spelled zarr groups. It exists because a colouring names one *column*, so a colourable measurement is a column of a table: right for a few hundred features and impossible for a transcriptome, where a feature stops being a schema fact and becomes a data one. **Each axis is identified exactly once**, by its own `identifiedBy` -- a source whose contents are the ids, or the table whose rows the positions are. Its stores, axes and coordinate system are fixed at creation; a recomputation is a new dataset"""
     __identifier__: ClassVar[Literal['@mikro/sparsedataset']] = '@mikro/sparsedataset'
     typename: Literal['SparseDataset'] = Field(alias='__typename', default='SparseDataset', exclude=True)
     id: ID
@@ -5702,13 +5418,11 @@ class SparseLens(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for SparseLens"""
-        document = 'fragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment SparseLens on SparseLens {\n  descriptors\n  id\n  name\n  kind\n  sparseDataset {\n    id\n    name\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  spec\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Window, _fragment_SparseLens))
         name = 'SparseLens'
         type = 'SparseLens'
 
 class MeshLensMeshCollection(MeshCollectionTrait, BaseModel):
-    """An immutable collection of meshes, stored as one fabriks prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating meshes through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/meshcollection']] = '@mikro/meshcollection'
     typename: Literal['MeshCollection'] = Field(alias='__typename', default='MeshCollection', exclude=True)
     id: ID
@@ -5731,13 +5445,11 @@ class MeshLens(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MeshLens"""
-        document = 'fragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment MeshLens on MeshLens {\n  descriptors\n  id\n  name\n  kind\n  meshCollection {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Window, _fragment_MeshLens))
         name = 'MeshLens'
         type = 'MeshLens'
 
 class NetworkLensNetworkCollection(NetworkCollectionTrait, BaseModel):
-    """An immutable collection of networks, stored as one konnektion prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating nodes through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/networkcollection']] = '@mikro/networkcollection'
     typename: Literal['NetworkCollection'] = Field(alias='__typename', default='NetworkCollection', exclude=True)
     id: ID
@@ -5760,13 +5472,11 @@ class NetworkLens(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for NetworkLens"""
-        document = 'fragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment NetworkLens on NetworkLens {\n  descriptors\n  id\n  name\n  kind\n  networkCollection {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Window, _fragment_NetworkLens))
         name = 'NetworkLens'
         type = 'NetworkLens'
 
 class FixtureLensFixture(BaseModel):
-    """A piece of hardware around the sample -- a coverslip, a dish, a holder -- stored as one binary glTF. Ask its `store` for an `accessGrant` and load the file whole; its space's axes carry the units its vertices are in"""
     __identifier__: ClassVar[Literal['@mikro/fixture']] = '@mikro/fixture'
     typename: Literal['Fixture'] = Field(alias='__typename', default='Fixture', exclude=True)
     id: ID
@@ -5790,13 +5500,11 @@ class FixtureLens(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for FixtureLens"""
-        document = 'fragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment FixtureLens on FixtureLens {\n  descriptors\n  id\n  name\n  kind\n  fixture {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Window, _fragment_FixtureLens))
         name = 'FixtureLens'
         type = 'FixtureLens'
 
 class AnnotationLensAnnotationCollection(BaseModel):
-    """A named set of human-drawn annotations, owning the coordinate system they are drawn in. The CRUD counterpart of a table dataset's machine-produced rows: shapes a person draws and edits, sharing one drawing space and one registration story"""
     __identifier__: ClassVar[Literal['@mikro/annotationcollection']] = '@mikro/annotationcollection'
     typename: Literal['AnnotationCollection'] = Field(alias='__typename', default='AnnotationCollection', exclude=True)
     id: ID
@@ -5820,8 +5528,7 @@ class AnnotationLens(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for AnnotationLens"""
-        document = 'fragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment AnnotationLens on AnnotationLens {\n  descriptors\n  id\n  name\n  kind\n  annotationCollection {\n    id\n    name\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Window, _fragment_AnnotationLens))
         name = 'AnnotationLens'
         type = 'AnnotationLens'
 
@@ -5860,13 +5567,11 @@ class PathPiece(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for PathPiece"""
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  mode\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  modes\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece))
         name = 'PathPiece'
         type = 'LightPathElement'
 
 class PlannedEventProtocol(BaseModel):
-    """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
     typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
     id: ID
@@ -5874,7 +5579,6 @@ class PlannedEventProtocol(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class PlannedEventSetup(BaseModel):
-    """One physical setup, by the `parts` it has or had (`setSetupParts`), and by instruments grouped in it by hand (`revisions`). A label over content: no instrument's ref changes"""
     typename: Literal['Setup'] = Field(alias='__typename', default='Setup', exclude=True)
     id: ID
     name: str
@@ -5882,27 +5586,23 @@ class PlannedEventSetup(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class PlannedEventAssignee(BaseModel):
-    """A user account. The sub is the stable subject identifier from the identity provider; creator and assigner fields across the API reference this type."""
     typename: Literal['User'] = Field(alias='__typename', default='User', exclude=True)
     id: ID
     sub: str
     model_config = ConfigDict(frozen=True)
 
 class PlannedEventEvent(BaseModel):
-    """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
     __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
     typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class PlannedEventAfterPlan(BaseModel):
-    """An event still to happen, on the lab calendar. Recording an event with `plan` does it"""
     typename: Literal['PlannedEvent'] = Field(alias='__typename', default='PlannedEvent', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class PlannedEventAfterEvent(BaseModel):
-    """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
     __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
     typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
     id: ID
@@ -5943,8 +5643,7 @@ class PlannedEvent(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for PlannedEvent"""
-        document = 'fragment PlannedParticipant on PlannedParticipant {\n  id\n  role\n  count\n  entity {\n    id\n    name\n    __typename\n  }\n  kind {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment PlannedEvent on PlannedEvent {\n  id\n  category\n  status\n  name\n  start\n  end\n  parameters\n  note\n  reason\n  series\n  offsetDays\n  overdue\n  protocol {\n    id\n    name\n    __typename\n  }\n  setup {\n    id\n    name\n    __typename\n  }\n  assignee {\n    id\n    sub\n    __typename\n  }\n  event {\n    id\n    __typename\n  }\n  afterPlan {\n    id\n    __typename\n  }\n  afterEvent {\n    id\n    __typename\n  }\n  participants {\n    ...PlannedParticipant\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_PlannedParticipant, _fragment_PlannedEvent))
         name = 'PlannedEvent'
         type = 'PlannedEvent'
 
@@ -5966,8 +5665,7 @@ class ReadoutMeasure(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ReadoutMeasure"""
-        document = 'fragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  pick\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  path {\n    ...ReadoutPath\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_ReadoutPath, _fragment_ReadoutMeasure))
         name = 'ReadoutMeasure'
         type = 'ReadoutMeasure'
 
@@ -5994,8 +5692,7 @@ class ReadoutRowPlan(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ReadoutRowPlan"""
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  id\n  name\n  app\n  version\n  createdAt\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutRowPlan on ReadoutRowPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  columns {\n    measure\n    column\n    factor\n    unit\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_ReadoutCandidate, _fragment_ReadoutRowPlan))
         name = 'ReadoutRowPlan'
         type = 'ReadoutRowPlan'
 
@@ -6012,13 +5709,11 @@ class ReadoutCellPlan(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ReadoutCellPlan"""
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  id\n  name\n  app\n  version\n  createdAt\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutCellPlan on ReadoutCellPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  column\n  factor\n  unit\n  aggregate\n  __typename\n}'
+        document = '\n\n'.join((_fragment_ReadoutCandidate, _fragment_ReadoutCellPlan))
         name = 'ReadoutCellPlan'
         type = 'ReadoutCellPlan'
 
 class AddedAxisValuePiecesWhere(BaseModel):
-    """A slice along a named axis, with optional start, stop and step"""
     typename: Literal['Slice'] = Field(alias='__typename', default='Slice', exclude=True)
     axis: str
     "The name of the axis the slice acts on, e.g. 'x', 'y', 'z', 'c', or 't'"
@@ -6086,7 +5781,6 @@ PieceAxisValue = PieceAxisValueConstantValue | PieceAxisValueLinearValue | Piece
 'What a setting was, over the axes'
 
 class AxisValuePiecesWhere(BaseModel):
-    """A slice along a named axis, with optional start, stop and step"""
     typename: Literal['Slice'] = Field(alias='__typename', default='Slice', exclude=True)
     axis: str
     "The name of the axis the slice acts on, e.g. 'x', 'y', 'z', 'c', or 't'"
@@ -6097,7 +5791,6 @@ class AxisValuePiecesWhere(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class AxisValuePieces(BaseModel):
-    """One part of the dataset, and what a setting was there"""
     typename: Literal['Piece'] = Field(alias='__typename', default='Piece', exclude=True)
     where: tuple[AxisValuePiecesWhere, ...]
     'Which part'
@@ -6145,8 +5838,7 @@ class File(FileTrait, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for File"""
-        document = 'fragment BigFileStore on BigFileStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment File on File {\n  descriptors\n  id\n  name\n  store {\n    ...BigFileStore\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_BigFileStore, _fragment_File))
         name = 'File'
         type = 'File'
 
@@ -6165,8 +5857,7 @@ class SparseArray(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for SparseArray"""
-        document = 'fragment SparseStore on SparseStore {\n  id\n  key\n  bucket\n  path\n  spec\n  shape\n  layouts {\n    path\n    encoding\n    encodingVersion\n    indexedAxis\n    indexOrder\n    nnz\n    dtype\n    chunks\n    rangeReadable\n    __typename\n  }\n  __typename\n}\n\nfragment SparseArray on SparseArray {\n  id\n  indexedAxis\n  indexedAxisName\n  path\n  store {\n    ...SparseStore\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_SparseStore, _fragment_SparseArray))
         name = 'SparseArray'
         type = 'SparseArray'
 
@@ -6205,13 +5896,11 @@ class ImportPlan(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ImportPlan"""
-        document = 'fragment TrustedHub on TrustedHub {\n  id\n  hub\n  name\n  keys\n  createdAt\n  __typename\n}\n\nfragment ImportPlan on ImportPlan {\n  hub {\n    ...TrustedHub\n    __typename\n  }\n  service\n  organization\n  signer\n  createdAt\n  digest\n  entries {\n    digest\n    state\n    kind\n    name\n    held\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_TrustedHub, _fragment_ImportPlan))
         name = 'ImportPlan'
         type = 'ImportPlan'
 
 class ColorByOptionTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
@@ -6219,7 +5908,6 @@ class ColorByOptionTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel
     model_config = ConfigDict(frozen=True)
 
 class ColorByOptionSparseDataset(SparseDatasetTrait, BaseModel):
-    """A sparse matrix over two enumerated axes -- objects on one, features on the other -- stored as anndata-spelled zarr groups. It exists because a colouring names one *column*, so a colourable measurement is a column of a table: right for a few hundred features and impossible for a transcriptome, where a feature stops being a schema fact and becomes a data one. **Each axis is identified exactly once**, by its own `identifiedBy` -- a source whose contents are the ids, or the table whose rows the positions are. Its stores, axes and coordinate system are fixed at creation; a recomputation is a new dataset"""
     __identifier__: ClassVar[Literal['@mikro/sparsedataset']] = '@mikro/sparsedataset'
     typename: Literal['SparseDataset'] = Field(alias='__typename', default='SparseDataset', exclude=True)
     id: ID
@@ -6227,7 +5915,6 @@ class ColorByOptionSparseDataset(SparseDatasetTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ColorByOptionColumn(BaseModel):
-    """One declared column of a table dataset: its name, dtype and role. A COORDINATE column is also an axis of the table's space"""
     typename: Literal['Column'] = Field(alias='__typename', default='Column', exclude=True)
     id: ID
     name: str
@@ -6260,13 +5947,11 @@ class ColorByOption(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ColorByOption"""
-        document = 'fragment ColumnOptionJoinStep on ColumnOptionJoinStep {\n  table {\n    id\n    name\n    __typename\n  }\n  column {\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ColorByOption on ColorByOption {\n  table {\n    id\n    name\n    __typename\n  }\n  sparseDataset {\n    id\n    name\n    __typename\n  }\n  axes\n  graphAttribute\n  target\n  column {\n    id\n    name\n    dtype\n    role\n    unit\n    longName\n    description\n    __typename\n  }\n  control\n  joinPath {\n    ...ColumnOptionJoinStep\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_ColumnOptionJoinStep, _fragment_ColorByOption))
         name = 'ColorByOption'
         type = 'ColorByOption'
 
 class FilterByOptionTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
@@ -6274,7 +5959,6 @@ class FilterByOptionTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseMode
     model_config = ConfigDict(frozen=True)
 
 class FilterByOptionSparseDataset(SparseDatasetTrait, BaseModel):
-    """A sparse matrix over two enumerated axes -- objects on one, features on the other -- stored as anndata-spelled zarr groups. It exists because a colouring names one *column*, so a colourable measurement is a column of a table: right for a few hundred features and impossible for a transcriptome, where a feature stops being a schema fact and becomes a data one. **Each axis is identified exactly once**, by its own `identifiedBy` -- a source whose contents are the ids, or the table whose rows the positions are. Its stores, axes and coordinate system are fixed at creation; a recomputation is a new dataset"""
     __identifier__: ClassVar[Literal['@mikro/sparsedataset']] = '@mikro/sparsedataset'
     typename: Literal['SparseDataset'] = Field(alias='__typename', default='SparseDataset', exclude=True)
     id: ID
@@ -6282,7 +5966,6 @@ class FilterByOptionSparseDataset(SparseDatasetTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class FilterByOptionColumn(BaseModel):
-    """One declared column of a table dataset: its name, dtype and role. A COORDINATE column is also an axis of the table's space"""
     typename: Literal['Column'] = Field(alias='__typename', default='Column', exclude=True)
     id: ID
     name: str
@@ -6313,8 +5996,7 @@ class FilterByOption(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for FilterByOption"""
-        document = 'fragment ColumnOptionJoinStep on ColumnOptionJoinStep {\n  table {\n    id\n    name\n    __typename\n  }\n  column {\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment FilterByOption on FilterByOption {\n  table {\n    id\n    name\n    __typename\n  }\n  sparseDataset {\n    id\n    name\n    __typename\n  }\n  axes\n  graphAttribute\n  column {\n    id\n    name\n    dtype\n    role\n    unit\n    longName\n    description\n    __typename\n  }\n  control\n  joinPath {\n    ...ColumnOptionJoinStep\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_ColumnOptionJoinStep, _fragment_FilterByOption))
         name = 'FilterByOption'
         type = 'FilterByOption'
 
@@ -6337,42 +6019,34 @@ class AnnotationIntrinsicBbox(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class AnnotationJudgedOnBase(BaseModel):
-    """A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation."""
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class AnnotationJudgedOnBaseAnnotationLens(AnnotationJudgedOnBase, BaseModel):
-    """A selection over an annotation collection by windows in its drawing space"""
     __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
 
 class AnnotationJudgedOnBaseArrayLens(AnnotationJudgedOnBase, Lensable, BaseModel):
-    """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
 
 class AnnotationJudgedOnBaseFixtureLens(AnnotationJudgedOnBase, BaseModel):
-    """A selection over a fixture by windows in its own space: a clip box, or the whole model"""
     __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
     typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)
 
 class AnnotationJudgedOnBaseMeshLens(AnnotationJudgedOnBase, BaseModel):
-    """A selection over a mesh collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
 
 class AnnotationJudgedOnBaseNetworkLens(AnnotationJudgedOnBase, BaseModel):
-    """A selection over a network collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
 
 class AnnotationJudgedOnBaseSparseLens(AnnotationJudgedOnBase, BaseModel):
-    """A selection over a sparse dataset by windows on its axes: the positions kept, never re-indexed. Lives in the dataset's own space"""
     __identifier__: ClassVar[Literal['@mikro/sparselens']] = '@mikro/sparselens'
     typename: Literal['SparseLens'] = Field(alias='__typename', default='SparseLens', exclude=True)
 
 class AnnotationJudgedOnBaseTableLens(AnnotationJudgedOnBase, BaseModel):
-    """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
 
@@ -6417,13 +6091,11 @@ class Annotation(AnnotationTrait, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Annotation"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_AnnotationCollectionRef, _fragment_CoordinateSystem, _fragment_Annotation))
         name = 'Annotation'
         type = 'Annotation'
 
 class ArrayDatasetDataArrays(DataArrayTrait, BaseModel):
-    """One level of a dataset's resolution pyramid: a zarr-backed array, with its own voxel-index coordinate system and a stored edge into the dataset's intrinsic space"""
     typename: Literal['DataArray'] = Field(alias='__typename', default='DataArray', exclude=True)
     id: ID
     level: int
@@ -6459,33 +6131,27 @@ class ArrayDataset(DatasetTrait, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ArrayDataset"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayDataset on ArrayDataset {\n  key\n  descriptors\n  id\n  name\n  axisNames\n  shape\n  multiscale\n  acquisitionStart\n  acquisitionEnd\n  intrinsicSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  dataArrays {\n    id\n    level\n    shape\n    chunkShape\n    store {\n      ...ZarrStore\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_ZarrStore, _fragment_ArrayDataset))
         name = 'ArrayDataset'
         type = 'ArrayDataset'
 
 class ChartLayersBase(BaseModel):
-    """A layer drawn in a chart. It carries view state only. A placed layer's position along the chart's axis -- `pathToWorld`, `asAffine`, `alongAxis`, `placement`, `placementValidity`, `placementInvariance` -- is derived from the graph on read and stored nowhere, so refining one registration moves every layer that looks through it. A value layer is placed the same way -- its rows into the chart's world, which says they are the same rows as the others' -- and drawn at the values of the columns it names. The concrete kind says what the layer reads: TraceChartLayer an array, SeriesChartLayer a table's value column, AnnotationChartLayer drawn marks -- along the chart's axis -- and PointsChartLayer and DistributionChartLayer a table's columns, by their values -- the kind says which, and one chart may hold both"""
+    pass
     model_config = ConfigDict(frozen=True)
 
 class ChartLayersBaseAnnotationChartLayer(ChartLayerAnnotationChartLayer, ChartLayersBase, BaseModel):
-    """A layer that draws an annotation collection's marks in a chart. One layer per collection: per-mark styling lives on the annotations themselves"""
     typename: Literal['AnnotationChartLayer'] = Field(alias='__typename', default='AnnotationChartLayer', exclude=True)
 
 class ChartLayersBaseDistributionChartLayer(ChartLayerDistributionChartLayer, ChartLayersBase, BaseModel):
-    """A layer that summarises the values of one column of a table lens' rows: a HISTOGRAM (`bins`) or a BOX, over every row or once per value of `groupColumn` -- a condition, a cluster, a long-form channel. The rows are placed in the chart's world; their values are the horizontal axis. Example: the `area` of nuclei, one histogram per `condition`"""
     typename: Literal['DistributionChartLayer'] = Field(alias='__typename', default='DistributionChartLayer', exclude=True)
 
 class ChartLayersBasePointsChartLayer(ChartLayerPointsChartLayer, ChartLayersBase, BaseModel):
-    """A layer that draws a table lens' rows at the values of its columns: each row a point at (`xColumn`, `yColumn`), and at `zColumn` too for depth -- a scatter. The rows are placed in the chart's world -- whose rows -- and drawn at their values: the position is the measurement, read from the row. A row with a null in a named column is not drawn. MARKERS, or a LINE through the rows sorted along x. Example: nuclei at (`area`, `volume`), through a lens that keeps `area >= 50`"""
     typename: Literal['PointsChartLayer'] = Field(alias='__typename', default='PointsChartLayer', exclude=True)
 
 class ChartLayersBaseSeriesChartLayer(ChartLayerSeriesChartLayer, ChartLayersBase, BaseModel):
-    """A layer that reads one numeric column of a table against a coordinate column. The value column is the layer's; the coordinate column is the graph's -- whichever of the table's coordinate columns its registration lays along the chart's axis"""
     typename: Literal['SeriesChartLayer'] = Field(alias='__typename', default='SeriesChartLayer', exclude=True)
 
 class ChartLayersBaseTraceChartLayer(ChartLayerTraceChartLayer, ChartLayersBase, BaseModel):
-    """A layer that reads an array along one axis. Its lens leaves one metric axis free -- `alongAxis`, laid along the chart -- and optionally one enumerating axis, `seriesAxis`, drawn as one line per position. Whether it is drawn as a line, markers, both or steps is `mark`"""
     typename: Literal['TraceChartLayer'] = Field(alias='__typename', default='TraceChartLayer', exclude=True)
 
 class ChartLayersBaseCatchAll(ChartLayerCatch, ChartLayersBase, BaseModel):
@@ -6512,21 +6178,18 @@ class Chart(ChartTrait, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Chart"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment ChartLayer on ChartLayer {\n  id\n  kind\n  name\n  chart {\n    id\n    name\n    __typename\n  }\n  visible\n  order\n  opacity\n  color\n  alongAxis\n  placement\n  placementValidity\n  asAffine {\n    matrix\n    inputAxes\n    outputAxes\n    total\n    fields {\n      outputAxis\n      inner\n      base\n      component\n      scale\n      offset\n      inputAxis\n      innerScale\n      innerOffset\n      dataset {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  ... on TraceChartLayer {\n    lens {\n      id\n      dataset {\n        id\n        name\n      }\n    }\n    seriesAxis\n    mark\n    lineWidth\n    markerSize\n    markerShape\n  }\n  ... on SeriesChartLayer {\n    tableLens: lens {\n      id\n      name\n      windows {\n        axis\n        min\n        max\n      }\n    }\n    tableDataset {\n      id\n      name\n    }\n    valueColumn\n    coordinateColumn\n    valueUnit\n    mark\n    lineWidth\n    markerSize\n    markerShape\n  }\n  ... on PointsChartLayer {\n    pointsLens: lens {\n      id\n      name\n      windows {\n        axis\n        min\n        max\n      }\n    }\n    pointsTable: tableDataset {\n      id\n      name\n    }\n    xColumn\n    yColumn\n    zColumn\n    xUnit\n    yUnit\n    zUnit\n    pointsMark: mark\n    pointsLineWidth: lineWidth\n    pointsMarkerSize: markerSize\n    pointsMarkerShape: markerShape\n  }\n  ... on DistributionChartLayer {\n    distributionLens: lens {\n      id\n      name\n      windows {\n        axis\n        min\n        max\n      }\n    }\n    distributionTable: tableDataset {\n      id\n      name\n    }\n    distributionValueColumn: valueColumn\n    distributionLineWidth: lineWidth\n    groupColumn\n    bins\n    distributionValueUnit: valueUnit\n    distributionMark: mark\n  }\n  ... on AnnotationChartLayer {\n    annotationLens: lens {\n      id\n      name\n      windows {\n        axis\n        min\n        max\n      }\n    }\n    annotationCollection {\n      id\n      name\n    }\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Chart on Chart {\n  descriptors\n  id\n  name\n  description\n  layout\n  axis {\n    ...Axis\n    __typename\n  }\n  worldCoordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  layers {\n    ...ChartLayer\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_ChartLayer, _fragment_CoordinateSystem, _fragment_Chart))
         name = 'Chart'
         type = 'Chart'
 
 class GridGridLayersBase(BaseModel):
-    """A layer drawn in a grid: a lens placed in the grid's world, covering its rows and columns, each cell coloured by a value. It carries view state only; where its data sits (`asAffine`, `placement`) is derived from the graph on read. The concrete kind says what it reads: HeatmapGridLayer an array or a sparse matrix, CellsGridLayer a table's rows"""
+    pass
     model_config = ConfigDict(frozen=True)
 
 class GridGridLayersBaseCellsGridLayer(GridLayerCellsGridLayer, GridGridLayersBase, BaseModel):
-    """A layer that draws a table's rows as cells: each row at its position along the grid's axes (the table's frame), coloured by the value of `valueColumn`. Example: a long-form `(cell, c, mean)` table, cells against channels coloured by `mean`; a plate's `(row, column)` wells coloured by a readout"""
     typename: Literal['CellsGridLayer'] = Field(alias='__typename', default='CellsGridLayer', exclude=True)
 
 class GridGridLayersBaseHeatmapGridLayer(GridLayerHeatmapGridLayer, GridGridLayersBase, BaseModel):
-    """A layer that draws an array or a sparse matrix as a heatmap: its lens leaves free exactly the grid's axes, and each position is a cell coloured by the value there. Example: a sparse matrix of genes against cells, read through its whole lens"""
     typename: Literal['HeatmapGridLayer'] = Field(alias='__typename', default='HeatmapGridLayer', exclude=True)
 
 class GridGridLayersBaseCatchAll(GridLayerCatch, GridGridLayersBase, BaseModel):
@@ -6553,13 +6216,11 @@ class Grid(GridTrait, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Grid"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment GridLayer on GridLayer {\n  id\n  kind\n  name\n  grid {\n    id\n    name\n    __typename\n  }\n  visible\n  order\n  opacity\n  colormap\n  min\n  max\n  placement\n  asAffine {\n    matrix\n    inputAxes\n    outputAxes\n    total\n    __typename\n  }\n  ... on HeatmapGridLayer {\n    heatmapLens: lens {\n      id\n      name\n    }\n  }\n  ... on CellsGridLayer {\n    cellsLens: lens {\n      id\n      name\n      windows {\n        axis\n        min\n        max\n      }\n    }\n    cellsTable: tableDataset {\n      id\n      name\n    }\n    valueColumn\n    valueUnit\n  }\n  __typename\n}\n\nfragment Grid on Grid {\n  descriptors\n  id\n  name\n  description\n  rowAxis {\n    ...Axis\n    __typename\n  }\n  columnAxis {\n    ...Axis\n    __typename\n  }\n  worldCoordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  gridLayers: layers {\n    ...GridLayer\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_GridLayer, _fragment_Grid))
         name = 'Grid'
         type = 'Grid'
 
 class ArrayLensDatasetDataArrays(DataArrayTrait, BaseModel):
-    """One level of a dataset's resolution pyramid: a zarr-backed array, with its own voxel-index coordinate system and a stored edge into the dataset's intrinsic space"""
     typename: Literal['DataArray'] = Field(alias='__typename', default='DataArray', exclude=True)
     id: ID
     level: int
@@ -6567,7 +6228,6 @@ class ArrayLensDatasetDataArrays(DataArrayTrait, BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ArrayLensDataset(DatasetTrait, BaseModel):
-    """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
     __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
     typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
     id: ID
@@ -6617,8 +6277,7 @@ class ArrayLens(Lensable, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ArrayLens"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Slice on Slice {\n  axis\n  start\n  stop\n  step\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment ArrayLens on ArrayLens {\n  descriptors\n  id\n  name\n  label\n  kind\n  dataset {\n    id\n    axisNames\n    dataArrays {\n      id\n      level\n      store {\n        ...ZarrStore\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  shape\n  axisNames\n  voxelSize {\n    axis\n    size\n    unit\n    type\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  slices {\n    ...Slice\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_Slice, _fragment_ZarrStore, _fragment_ArrayLens))
         name = 'ArrayLens'
         type = 'ArrayLens'
 
@@ -6648,8 +6307,7 @@ class Scale(DataArrayTrait, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Scale"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ZarrStore on ZarrStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Scale on DataArray {\n  id\n  level\n  shape\n  chunkShape\n  scaleMethod\n  store {\n    ...ZarrStore\n    __typename\n  }\n  relativeScale {\n    axis\n    factor\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_ZarrStore, _fragment_Scale))
         name = 'Scale'
         type = 'DataArray'
 
@@ -6670,8 +6328,7 @@ class Scene(SceneTrait, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Scene"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Scene on Scene {\n  descriptors\n  name\n  id\n  preferredView\n  backgroundColor\n  worldCoordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_Scene))
         name = 'Scene'
         type = 'Scene'
 
@@ -6753,14 +6410,12 @@ class TransformationCatch(TransformationBase):
     'The system this edge maps to'
 
 class TransformationAffineTransformation(TransformationBase, TransformationTrait, BaseModel):
-    """A general affine map, given as an M x (N+1) matrix with rows outermost"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
     affine: tuple[tuple[float, ...], ...]
     'The affine matrix, M x (N+1), rows outermost. The last column is the translation'
 
 class TransformationByDimensionTransformation(TransformationBase, TransformationTrait, BaseModel):
-    """Parts side by side, each mapping its own input axes onto its own output axes by one kind -- a pixel size on (y, x), the instants of each frame read from an array on t, a label mask's ids. Disjoint on both sides, so every axis has one map. An axis no part names is one the edge says nothing about: nothing passes through implicitly, which is how a registration crosses a rank boundary -- a (c,y,x) dataset placed into a (t,z,y,x) world names y and x and says nothing about c, t and z. `inputAxes` and `outputAxes` are the parts' axes, in part order"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
     input_axes: tuple[str, ...] = Field(alias='inputAxes')
@@ -6771,12 +6426,10 @@ class TransformationByDimensionTransformation(TransformationBase, Transformation
     'The parts, in order: each maps its own axes by one kind'
 
 class TransformationIdentityTransformation(TransformationBase, TransformationTrait, BaseModel):
-    """The identity map: input and output coordinates are the same"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
 
 class TransformationMapAxisTransformation(TransformationBase, TransformationTrait, BaseModel):
-    """A permutation of axes, mapping each input axis to an output axis by name"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
     input_axes: tuple[str, ...] = Field(alias='inputAxes')
@@ -6785,40 +6438,34 @@ class TransformationMapAxisTransformation(TransformationBase, TransformationTrai
     'The names of the output axes, positionally matched to `inputAxes`'
 
 class TransformationRotationTransformation(TransformationBase, TransformationTrait, BaseModel):
-    """A rotation, given as an orthonormal matrix"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
     affine: tuple[tuple[float, ...], ...]
     'The rotation matrix'
 
 class TransformationScaleTransformation(TransformationBase, TransformationTrait, BaseModel):
-    """A per-axis multiplication, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
     scale: tuple[float, ...]
     "The per-axis scale factors, in the axis order of the input system, expressed in the units of the output system's axes (dimensionless between pixel systems, e.g. within a pyramid). Absolute, not relative to another level"
 
 class TransformationSequenceTransformation(TransformationBase, TransformationTrait, BaseModel):
-    """An ordered composition of steps, applied first to last: one edge, carrying its map as `steps`. The ingest writes one for a stepped lens and for a downsampled pyramid level (a scale, then the half-voxel translation)"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
     steps: tuple[TransformationSteps, ...]
     "The steps, applied first to last, each in the axis order of this edge's input. Composing them is composing the edge"
 
 class TransformationTranslationTransformation(TransformationBase, TransformationTrait, BaseModel):
-    """A per-axis offset, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
     translation: tuple[float, ...]
     'The per-axis offsets, in the axis order of the input system'
 
 class TransformationUnmappableTransformation(TransformationBase, TransformationTrait, BaseModel):
-    """A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
 
 class EntityPartOf(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -6827,7 +6474,6 @@ class EntityPartOf(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntitySample(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -6836,7 +6482,6 @@ class EntitySample(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class EntitySubject(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -6870,13 +6515,11 @@ class Entity(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Entity"""
-        document = 'fragment Parameter on Parameter {\n  key\n  type\n  unit\n  choices {\n    value\n    label\n    description\n    __typename\n  }\n  __typename\n}\n\nfragment EntityKind on EntityKind {\n  descriptors\n  id\n  key\n  label\n  description\n  category\n  measurable\n  binds {\n    id\n    key\n    __typename\n  }\n  bears {\n    id\n    key\n    __typename\n  }\n  smiles\n  symbol {\n    hash\n    __typename\n  }\n  identifiers {\n    source\n    accession\n    url\n    __typename\n  }\n  fluoresces\n  stains\n  behaviours {\n    id\n    type\n    target {\n      id\n      key\n      __typename\n    }\n    excitation\n    emission\n    absorbance\n    stainVector\n    offer {\n      vendor\n      catalogNumber\n      packSize\n      url\n      __typename\n    }\n    __typename\n  }\n  attributes {\n    ...Parameter\n    __typename\n  }\n  __typename\n}\n\nfragment Entity on Entity {\n  descriptors\n  id\n  name\n  reference\n  kind {\n    ...EntityKind\n    __typename\n  }\n  partOf {\n    id\n    name\n    __typename\n  }\n  sample {\n    id\n    name\n    __typename\n  }\n  subject {\n    id\n    name\n    __typename\n  }\n  attributes\n  withheldAttributes\n  createdAt\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Parameter, _fragment_EntityKind, _fragment_Entity))
         name = 'Entity'
         type = 'Entity'
 
 class LightPathIdentifiers(BaseModel):
-    """Names a part: `app` is held to `value` being unique within `scope`"""
     typename: Literal['PartIdentifier'] = Field(alias='__typename', default='PartIdentifier', exclude=True)
     app: str
     'The app whose name it is'
@@ -6896,7 +6539,6 @@ class LightPathElementsSlots(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class LightPathElements(PathPiece, BaseModel):
-    """One thing the light met"""
     typename: Literal['LightPathElement'] = Field(alias='__typename', default='LightPathElement', exclude=True)
     slot: str | None = Field(default=None)
     '(CHANGER) The slot it was at'
@@ -6974,8 +6616,7 @@ class LightPath(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for LightPath"""
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  mode\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  modes\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece, _fragment_LightPath))
         name = 'LightPath'
         type = 'LightPath'
 
@@ -6990,7 +6631,6 @@ class ReadoutPageReadout(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ReadoutPageRowsEntityKind(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -6998,7 +6638,6 @@ class ReadoutPageRowsEntityKind(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class ReadoutPageRowsEntity(BaseModel):
-    """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -7057,8 +6696,7 @@ class ReadoutPage(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ReadoutPage"""
-        document = 'fragment ReadoutCandidate on ReadoutCandidate {\n  id\n  name\n  app\n  version\n  createdAt\n  event {\n    id\n    __typename\n  }\n  trail {\n    kind\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutCellPlan on ReadoutCellPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  column\n  factor\n  unit\n  aggregate\n  __typename\n}\n\nfragment ReadoutMeasure on ReadoutMeasure {\n  key\n  label\n  feature\n  source\n  sourceKey\n  protocol\n  unit\n  aggregate\n  path {\n    ...ReadoutPath\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPath on ReadoutPath {\n  feature\n  protocol\n  steps {\n    app\n    action\n    kinds\n    direct\n    __typename\n  }\n  pick\n  __typename\n}\n\nfragment ReadoutRowPlan on ReadoutRowPlan {\n  found {\n    ...ReadoutCandidate\n    __typename\n  }\n  store\n  sql\n  columns {\n    measure\n    column\n    factor\n    unit\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutPage on ReadoutTable {\n  total\n  coded\n  measures {\n    ...ReadoutMeasure\n    __typename\n  }\n  path {\n    ...ReadoutPath\n    __typename\n  }\n  readout {\n    id\n    version\n    slot\n    measures {\n      ...ReadoutMeasure\n      __typename\n    }\n    path {\n      ...ReadoutPath\n      __typename\n    }\n    __typename\n  }\n  rows {\n    entity {\n      id\n      name\n      kind {\n        id\n        key\n        __typename\n      }\n      __typename\n    }\n    groups\n    cells {\n      measure\n      value\n      unit\n      code\n      count\n      warnings\n      plan {\n        ...ReadoutCellPlan\n        __typename\n      }\n      __typename\n    }\n    plan {\n      ...ReadoutRowPlan\n      __typename\n    }\n    candidates {\n      ...ReadoutCandidate\n      __typename\n    }\n    warnings\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_ReadoutCandidate, _fragment_ReadoutCellPlan, _fragment_ReadoutMeasure, _fragment_ReadoutPath, _fragment_ReadoutRowPlan, _fragment_ReadoutPage))
         name = 'ReadoutPage'
         type = 'ReadoutTable'
 
@@ -7083,8 +6721,7 @@ class StatedSettings(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for StatedSettings"""
-        document = 'fragment AddedAxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PlainAxisValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment PieceAxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedAxisValue\n    }\n  }\n  __typename\n}\n\nfragment PlainAxisValue on AxisValue {\n  ... on ConstantValue {\n    knownBy\n    quantity\n    number\n    text\n    flag\n  }\n  ... on LinearValue {\n    knownBy\n    axis\n    start\n    stop\n    step\n  }\n  ... on ListValue {\n    knownBy\n    axes\n    numbers\n    unit\n    texts\n    flags\n  }\n  ... on LookupValue {\n    knownBy\n    dataset\n    axes\n    unit\n    low\n    high\n  }\n  __typename\n}\n\nfragment AxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedAxisValue\n    }\n  }\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PieceAxisValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment StatedSettings on HeldSettings {\n  part\n  kind\n  settings {\n    name\n    value {\n      ...AxisValue\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_AddedAxisValue, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_AxisValue, _fragment_StatedSettings))
         name = 'StatedSettings'
         type = 'HeldSettings'
 
@@ -7200,8 +6837,7 @@ class SparseDataset(SparseDatasetTrait, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for SparseDataset"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment SparseStore on SparseStore {\n  id\n  key\n  bucket\n  path\n  spec\n  shape\n  layouts {\n    path\n    encoding\n    encodingVersion\n    indexedAxis\n    indexOrder\n    nnz\n    dtype\n    chunks\n    rangeReadable\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment SparseArray on SparseArray {\n  id\n  indexedAxis\n  indexedAxisName\n  path\n  store {\n    ...SparseStore\n    __typename\n  }\n  __typename\n}\n\nfragment SparseAxisReference on SparseAxisReference {\n  id\n  axis\n  references {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment SparseDataset on SparseDataset {\n  key\n  descriptors\n  id\n  name\n  description\n  axisNames\n  shape\n  indexableAxes\n  arrays {\n    ...SparseArray\n    __typename\n  }\n  axisReferences {\n    ...SparseAxisReference\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_SparseStore, _fragment_CoordinateSystem, _fragment_SparseArray, _fragment_SparseAxisReference, _fragment_SparseDataset))
         name = 'SparseDataset'
         type = 'SparseDataset'
 
@@ -7223,8 +6859,7 @@ class AnnotationCollection(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for AnnotationCollection"""
-        document = 'fragment AnnotationCollectionRef on AnnotationCollection {\n  id\n  __typename\n}\n\nfragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment Annotation on Annotation {\n  descriptors\n  id\n  index\n  name\n  kind\n  vectors\n  coordinates {\n    name\n    value\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  intrinsicBbox {\n    min\n    max\n    __typename\n  }\n  strokeColor\n  fillColor\n  strokeWidth\n  filled\n  sourceIds\n  origin\n  judgedOn {\n    id\n    __typename\n  }\n  collection {\n    ...AnnotationCollectionRef\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnnotationCollection on AnnotationCollection {\n  key\n  descriptors\n  id\n  name\n  description\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  annotations {\n    ...Annotation\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_AnnotationCollectionRef, _fragment_Axis, _fragment_Annotation, _fragment_CoordinateSystem, _fragment_AnnotationCollection))
         name = 'AnnotationCollection'
         type = 'AnnotationCollection'
 
@@ -7244,8 +6879,7 @@ class Animation(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Animation"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CameraState on CameraState {\n  position\n  crossSectionOrientation\n  crossSectionScale\n  projectionOrientation\n  projectionScale\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment AnimationWaypoint on AnimationWaypoint {\n  id\n  order\n  name\n  durationMs\n  easing\n  camera {\n    ...CameraState\n    __typename\n  }\n  __typename\n}\n\nfragment Scene on Scene {\n  descriptors\n  name\n  id\n  preferredView\n  backgroundColor\n  worldCoordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  __typename\n}\n\nfragment Animation on Animation {\n  descriptors\n  id\n  name\n  description\n  scene {\n    ...Scene\n    __typename\n  }\n  waypoints {\n    ...AnimationWaypoint\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_CameraState, _fragment_CoordinateSystem, _fragment_AnimationWaypoint, _fragment_Scene, _fragment_Animation))
         name = 'Animation'
         type = 'Animation'
 
@@ -7264,57 +6898,47 @@ class SceneSnapshot(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for SceneSnapshot"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment MediaStore on MediaStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Scene on Scene {\n  descriptors\n  name\n  id\n  preferredView\n  backgroundColor\n  worldCoordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  __typename\n}\n\nfragment SceneSnapshot on SceneSnapshot {\n  descriptors\n  id\n  name\n  scene {\n    ...Scene\n    __typename\n  }\n  store {\n    ...MediaStore\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_MediaStore, _fragment_Scene, _fragment_SceneSnapshot))
         name = 'SceneSnapshot'
         type = 'SceneSnapshot'
 
 class FixtureDerivedFromBase(BaseModel):
-    """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
+    pass
     model_config = ConfigDict(frozen=True)
 
 class FixtureDerivedFromBaseAffineTransformation(TransformationAffineTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
-    """A general affine map, given as an M x (N+1) matrix with rows outermost"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
 
 class FixtureDerivedFromBaseByDimensionTransformation(TransformationByDimensionTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
-    """Parts side by side, each mapping its own input axes onto its own output axes by one kind -- a pixel size on (y, x), the instants of each frame read from an array on t, a label mask's ids. Disjoint on both sides, so every axis has one map. An axis no part names is one the edge says nothing about: nothing passes through implicitly, which is how a registration crosses a rank boundary -- a (c,y,x) dataset placed into a (t,z,y,x) world names y and x and says nothing about c, t and z. `inputAxes` and `outputAxes` are the parts' axes, in part order"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
 
 class FixtureDerivedFromBaseIdentityTransformation(TransformationIdentityTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
-    """The identity map: input and output coordinates are the same"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
 
 class FixtureDerivedFromBaseMapAxisTransformation(TransformationMapAxisTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
-    """A permutation of axes, mapping each input axis to an output axis by name"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
 
 class FixtureDerivedFromBaseRotationTransformation(TransformationRotationTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
-    """A rotation, given as an orthonormal matrix"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
 
 class FixtureDerivedFromBaseScaleTransformation(TransformationScaleTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
-    """A per-axis multiplication, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
 
 class FixtureDerivedFromBaseSequenceTransformation(TransformationSequenceTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
-    """An ordered composition of steps, applied first to last: one edge, carrying its map as `steps`. The ingest writes one for a stepped lens and for a downsampled pyramid level (a scale, then the half-voxel translation)"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
 
 class FixtureDerivedFromBaseTranslationTransformation(TransformationTranslationTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
-    """A per-axis offset, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
 
 class FixtureDerivedFromBaseUnmappableTransformation(TransformationUnmappableTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
-    """A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
 
@@ -7349,57 +6973,47 @@ class Fixture(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Fixture"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment Window on Window {\n  axis\n  min\n  max\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FixtureLens on FixtureLens {\n  descriptors\n  id\n  name\n  kind\n  fixture {\n    id\n    __typename\n  }\n  windows {\n    ...Window\n    __typename\n  }\n  __typename\n}\n\nfragment KulisseStore on KulisseStore {\n  id\n  key\n  bucket\n  path\n  sizeBytes\n  ref\n  bounds\n  nodes\n  joints\n  warnings\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment Fixture on Fixture {\n  key\n  descriptors\n  id\n  name\n  label\n  bounds\n  createdAt\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KulisseStore\n    __typename\n  }\n  fullLens {\n    ...FixtureLens\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_TransformationPart, _fragment_Window, _fragment_CoordinateSystem, _fragment_FixtureLens, _fragment_KulisseStore, _fragment_Transformation, _fragment_Fixture))
         name = 'Fixture'
         type = 'Fixture'
 
 class MeshCollectionDerivedFromBase(BaseModel):
-    """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
+    pass
     model_config = ConfigDict(frozen=True)
 
 class MeshCollectionDerivedFromBaseAffineTransformation(TransformationAffineTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A general affine map, given as an M x (N+1) matrix with rows outermost"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
 
 class MeshCollectionDerivedFromBaseByDimensionTransformation(TransformationByDimensionTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """Parts side by side, each mapping its own input axes onto its own output axes by one kind -- a pixel size on (y, x), the instants of each frame read from an array on t, a label mask's ids. Disjoint on both sides, so every axis has one map. An axis no part names is one the edge says nothing about: nothing passes through implicitly, which is how a registration crosses a rank boundary -- a (c,y,x) dataset placed into a (t,z,y,x) world names y and x and says nothing about c, t and z. `inputAxes` and `outputAxes` are the parts' axes, in part order"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
 
 class MeshCollectionDerivedFromBaseIdentityTransformation(TransformationIdentityTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """The identity map: input and output coordinates are the same"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
 
 class MeshCollectionDerivedFromBaseMapAxisTransformation(TransformationMapAxisTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A permutation of axes, mapping each input axis to an output axis by name"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
 
 class MeshCollectionDerivedFromBaseRotationTransformation(TransformationRotationTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A rotation, given as an orthonormal matrix"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
 
 class MeshCollectionDerivedFromBaseScaleTransformation(TransformationScaleTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A per-axis multiplication, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
 
 class MeshCollectionDerivedFromBaseSequenceTransformation(TransformationSequenceTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """An ordered composition of steps, applied first to last: one edge, carrying its map as `steps`. The ingest writes one for a stepped lens and for a downsampled pyramid level (a scale, then the half-voxel translation)"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
 
 class MeshCollectionDerivedFromBaseTranslationTransformation(TransformationTranslationTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A per-axis offset, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
 
 class MeshCollectionDerivedFromBaseUnmappableTransformation(TransformationUnmappableTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
 
@@ -7434,57 +7048,47 @@ class MeshCollection(MeshCollectionTrait, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for MeshCollection"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment FabriksStore on FabriksStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment MeshCollection on MeshCollection {\n  key\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...FabriksStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_TransformationPart, _fragment_CoordinateSystem, _fragment_FabriksStore, _fragment_Transformation, _fragment_MeshCollection))
         name = 'MeshCollection'
         type = 'MeshCollection'
 
 class NetworkCollectionDerivedFromBase(BaseModel):
-    """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
+    pass
     model_config = ConfigDict(frozen=True)
 
 class NetworkCollectionDerivedFromBaseAffineTransformation(TransformationAffineTransformation, NetworkCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A general affine map, given as an M x (N+1) matrix with rows outermost"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
 
 class NetworkCollectionDerivedFromBaseByDimensionTransformation(TransformationByDimensionTransformation, NetworkCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """Parts side by side, each mapping its own input axes onto its own output axes by one kind -- a pixel size on (y, x), the instants of each frame read from an array on t, a label mask's ids. Disjoint on both sides, so every axis has one map. An axis no part names is one the edge says nothing about: nothing passes through implicitly, which is how a registration crosses a rank boundary -- a (c,y,x) dataset placed into a (t,z,y,x) world names y and x and says nothing about c, t and z. `inputAxes` and `outputAxes` are the parts' axes, in part order"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
 
 class NetworkCollectionDerivedFromBaseIdentityTransformation(TransformationIdentityTransformation, NetworkCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """The identity map: input and output coordinates are the same"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
 
 class NetworkCollectionDerivedFromBaseMapAxisTransformation(TransformationMapAxisTransformation, NetworkCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A permutation of axes, mapping each input axis to an output axis by name"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
 
 class NetworkCollectionDerivedFromBaseRotationTransformation(TransformationRotationTransformation, NetworkCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A rotation, given as an orthonormal matrix"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
 
 class NetworkCollectionDerivedFromBaseScaleTransformation(TransformationScaleTransformation, NetworkCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A per-axis multiplication, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
 
 class NetworkCollectionDerivedFromBaseSequenceTransformation(TransformationSequenceTransformation, NetworkCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """An ordered composition of steps, applied first to last: one edge, carrying its map as `steps`. The ingest writes one for a stepped lens and for a downsampled pyramid level (a scale, then the half-voxel translation)"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
 
 class NetworkCollectionDerivedFromBaseTranslationTransformation(TransformationTranslationTransformation, NetworkCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A per-axis offset, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
 
 class NetworkCollectionDerivedFromBaseUnmappableTransformation(TransformationUnmappableTransformation, NetworkCollectionDerivedFromBase, TransformationTrait, BaseModel):
-    """A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
 
@@ -7519,57 +7123,47 @@ class NetworkCollection(NetworkCollectionTrait, MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for NetworkCollection"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment KonnektionStore on KonnektionStore {\n  id\n  key\n  bucket\n  path\n  specVersion\n  grid\n  encoding\n  axes\n  counts\n  files\n  attributes\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment NetworkCollection on NetworkCollection {\n  key\n  descriptors\n  id\n  name\n  label\n  specVersion\n  grid\n  encoding\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  store {\n    ...KonnektionStore\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_TransformationPart, _fragment_CoordinateSystem, _fragment_KonnektionStore, _fragment_Transformation, _fragment_NetworkCollection))
         name = 'NetworkCollection'
         type = 'NetworkCollection'
 
 class ScaleRouteRouteBase(BaseModel):
-    """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
+    pass
     model_config = ConfigDict(frozen=True)
 
 class ScaleRouteRouteBaseAffineTransformation(TransformationAffineTransformation, ScaleRouteRouteBase, TransformationTrait, BaseModel):
-    """A general affine map, given as an M x (N+1) matrix with rows outermost"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
 
 class ScaleRouteRouteBaseByDimensionTransformation(TransformationByDimensionTransformation, ScaleRouteRouteBase, TransformationTrait, BaseModel):
-    """Parts side by side, each mapping its own input axes onto its own output axes by one kind -- a pixel size on (y, x), the instants of each frame read from an array on t, a label mask's ids. Disjoint on both sides, so every axis has one map. An axis no part names is one the edge says nothing about: nothing passes through implicitly, which is how a registration crosses a rank boundary -- a (c,y,x) dataset placed into a (t,z,y,x) world names y and x and says nothing about c, t and z. `inputAxes` and `outputAxes` are the parts' axes, in part order"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
 
 class ScaleRouteRouteBaseIdentityTransformation(TransformationIdentityTransformation, ScaleRouteRouteBase, TransformationTrait, BaseModel):
-    """The identity map: input and output coordinates are the same"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
 
 class ScaleRouteRouteBaseMapAxisTransformation(TransformationMapAxisTransformation, ScaleRouteRouteBase, TransformationTrait, BaseModel):
-    """A permutation of axes, mapping each input axis to an output axis by name"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
 
 class ScaleRouteRouteBaseRotationTransformation(TransformationRotationTransformation, ScaleRouteRouteBase, TransformationTrait, BaseModel):
-    """A rotation, given as an orthonormal matrix"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
 
 class ScaleRouteRouteBaseScaleTransformation(TransformationScaleTransformation, ScaleRouteRouteBase, TransformationTrait, BaseModel):
-    """A per-axis multiplication, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
 
 class ScaleRouteRouteBaseSequenceTransformation(TransformationSequenceTransformation, ScaleRouteRouteBase, TransformationTrait, BaseModel):
-    """An ordered composition of steps, applied first to last: one edge, carrying its map as `steps`. The ingest writes one for a stepped lens and for a downsampled pyramid level (a scale, then the half-voxel translation)"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
 
 class ScaleRouteRouteBaseTranslationTransformation(TransformationTranslationTransformation, ScaleRouteRouteBase, TransformationTrait, BaseModel):
-    """A per-axis offset, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
 
 class ScaleRouteRouteBaseUnmappableTransformation(TransformationUnmappableTransformation, ScaleRouteRouteBase, TransformationTrait, BaseModel):
-    """A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
 
@@ -7591,20 +7185,17 @@ class ScaleRoute(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ScaleRoute"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment ScaleRoute on VoxelSize {\n  canonical\n  problem\n  system {\n    ...CoordinateSystem\n    __typename\n  }\n  route {\n    ...Transformation\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_TransformationPart, _fragment_CoordinateSystem, _fragment_Transformation, _fragment_ScaleRoute))
         name = 'ScaleRoute'
         type = 'VoxelSize'
 
 class TableDatasetColumnsReferences(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
-    """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
 class TableDatasetColumnsNodeReferences(NetworkCollectionTrait, BaseModel):
-    """An immutable collection of networks, stored as one konnektion prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating nodes through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/networkcollection']] = '@mikro/networkcollection'
     typename: Literal['NetworkCollection'] = Field(alias='__typename', default='NetworkCollection', exclude=True)
     id: ID
@@ -7618,7 +7209,6 @@ class TableDatasetColumnsBounds(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class TableDatasetColumns(BaseModel):
-    """One declared column of a table dataset: its name, dtype and role. A COORDINATE column is also an axis of the table's space"""
     typename: Literal['Column'] = Field(alias='__typename', default='Column', exclude=True)
     id: ID
     order: int
@@ -7639,51 +7229,42 @@ class TableDatasetColumns(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class TableDatasetDerivedFromBase(BaseModel):
-    """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
+    pass
     model_config = ConfigDict(frozen=True)
 
 class TableDatasetDerivedFromBaseAffineTransformation(TransformationAffineTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
-    """A general affine map, given as an M x (N+1) matrix with rows outermost"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
 
 class TableDatasetDerivedFromBaseByDimensionTransformation(TransformationByDimensionTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
-    """Parts side by side, each mapping its own input axes onto its own output axes by one kind -- a pixel size on (y, x), the instants of each frame read from an array on t, a label mask's ids. Disjoint on both sides, so every axis has one map. An axis no part names is one the edge says nothing about: nothing passes through implicitly, which is how a registration crosses a rank boundary -- a (c,y,x) dataset placed into a (t,z,y,x) world names y and x and says nothing about c, t and z. `inputAxes` and `outputAxes` are the parts' axes, in part order"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
 
 class TableDatasetDerivedFromBaseIdentityTransformation(TransformationIdentityTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
-    """The identity map: input and output coordinates are the same"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
 
 class TableDatasetDerivedFromBaseMapAxisTransformation(TransformationMapAxisTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
-    """A permutation of axes, mapping each input axis to an output axis by name"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
 
 class TableDatasetDerivedFromBaseRotationTransformation(TransformationRotationTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
-    """A rotation, given as an orthonormal matrix"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
 
 class TableDatasetDerivedFromBaseScaleTransformation(TransformationScaleTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
-    """A per-axis multiplication, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
 
 class TableDatasetDerivedFromBaseSequenceTransformation(TransformationSequenceTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
-    """An ordered composition of steps, applied first to last: one edge, carrying its map as `steps`. The ingest writes one for a stepped lens and for a downsampled pyramid level (a scale, then the half-voxel translation)"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
 
 class TableDatasetDerivedFromBaseTranslationTransformation(TransformationTranslationTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
-    """A per-axis offset, with one entry per input axis"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
 
 class TableDatasetDerivedFromBaseUnmappableTransformation(TransformationUnmappableTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
-    """A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like"""
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
 
@@ -7698,17 +7279,14 @@ class TableDatasetVisualizationsBase(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class TableDatasetVisualizationsBaseChart(TableDatasetVisualizationsBase, ChartTrait, BaseModel):
-    """A composition that shows **how much**: values drawn as position. The counterpart of a scene, which shows **where**: in a scene every screen axis is a world axis, data is placed by the graph's edges and values are drawn as appearance (a colour, a size); in a chart at most one axis is drawn from the world and every other position is a value. Every chart has a world -- the domain its layers' rows live in -- and every layer is placed into it. An **AXIS** chart draws its world, one metric axis with a unit, and lays TRACE, SERIES and ANNOTATION layers along it: a timelapse's intensity against `t`. A **VALUES** chart does not draw its world, which says whose rows -- a table's space, usually its INDEX axis -- and its POINTS and DISTRIBUTION layers draw those rows at the values of the columns they name: nuclei at `area` against `volume`, a histogram of `area` per `condition`. Two layers in one VALUES world are about the same rows (a table and the PCA derived from it). The same table lens may be drawn as a scene, at its `(y, x)` coloured by `area`, and as a chart at `(area, volume)`. A chart names data through lenses and owns none of it; if rotating its view would mix units, it is a chart, and if it would not, a scene"""
     __identifier__: ClassVar[Literal['@mikro/chart']] = '@mikro/chart'
     typename: Literal['Chart'] = Field(alias='__typename', default='Chart', exclude=True)
 
 class TableDatasetVisualizationsBaseGrid(TableDatasetVisualizationsBase, GridTrait, BaseModel):
-    """A composition that shows **which**: its rows and columns are the members of its world's one or two enumerating axes (INDEX, CHANNEL, CATEGORY), in order and with no distance between them, and a value is drawn as a cell's colour. Beside a scene, which shows *where* (screen axes a place), and a chart, which shows *how much* (values as position): row 3 of a grid comes after row 2, it is not one unit from it. Examples: a sparse matrix of genes against cells as a heatmap; a long-form table's mean per cell and channel; a plate's wells. It adopts its world -- the space whose members it lays out -- names data through lenses and owns none of it"""
     __identifier__: ClassVar[Literal['@mikro/grid']] = '@mikro/grid'
     typename: Literal['Grid'] = Field(alias='__typename', default='Grid', exclude=True)
 
 class TableDatasetVisualizationsBaseScene(TableDatasetVisualizationsBase, SceneTrait, BaseModel):
-    """A composition that shows **where**: every screen axis is an axis of its world -- a place, with a time or space axis -- and each layer is placed there by the graph's edges, so refining a registration moves what is drawn. Values are drawn as appearance: an image's intensity as colour, a table's `area` as the colour or size of its points. The counterpart of a chart, which shows *how much*: there values are drawn as position. The same table lens may be drawn both ways -- nuclei at their `(y, x)` on the image here, at `(area, volume)` in a VALUES chart. If rotating the view makes sense, it is a scene. The scene carries no units of its own -- they are per-axis, on the axes of its world system"""
     __identifier__: ClassVar[Literal['@mikro/scene']] = '@mikro/scene'
     typename: Literal['Scene'] = Field(alias='__typename', default='Scene', exclude=True)
 
@@ -7744,8 +7322,7 @@ class TableDataset(HasParquestStoreTrait, TableDatasetLensTrait, MikroFetchable,
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for TableDataset"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  key\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    bounds {\n      axis\n      side\n      __typename\n    }\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_TransformationPart, _fragment_CoordinateSystem, _fragment_ParquetStore, _fragment_Transformation, _fragment_TableDataset))
         name = 'TableDataset'
         type = 'TableDataset'
 
@@ -7847,8 +7424,7 @@ class AnchorState(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for AnchorState"""
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  mode\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  modes\n  __typename\n}\n\nfragment DeviceState on DeviceState {\n  label\n  kind\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment ElementState on ElementState {\n  element\n  kind\n  engaged\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  on\n  power\n  wavelength\n  repetitionRate\n  intensity\n  open\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  correctionCollar\n  iris\n  focalLength\n  transmittance\n  tiltX\n  tiltY\n  rFraction\n  diameter\n  angle\n  retardance\n  __typename\n}\n\nfragment MrPulseTrain on MrPulseTrain {\n  averages\n  steadyState\n  without\n  steps {\n    __typename\n    kind\n    at\n    duration\n    component\n    inferred\n    ... on MrPrepareStep {\n      preparation\n      flipAngle\n    }\n    ... on MrExciteStep {\n      flipAngle\n      variableFlipAngle\n      thickness\n    }\n    ... on MrRefocusStep {\n      flipAngle\n    }\n    ... on MrDiffuseStep {\n      gradientDuration\n      gradientSeparation\n    }\n    ... on MrReadStep {\n      trajectory\n      pixelBandwidth\n      echoTrainLength\n      partialFourier\n      partialFourierFraction\n    }\n    ... on MrSpoilStep {\n      spoiling\n    }\n  }\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment CtState on CtStateGraph {\n  tubeVoltage\n  tubeCurrent\n  exposureTime\n  exposure\n  acquisition\n  pitch\n  gantryTilt\n  sliceThickness\n  convolutionKernel\n  focalSpot\n  sourceToDetector\n  sourceToIsocenter\n  projections\n  doseIndex\n  contrastAgent\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment EmState on EmStateGraph {\n  mode\n  accelerationVoltage\n  stageBias\n  beamCurrent\n  convergenceAngle\n  defocus\n  magnification\n  cameraLength\n  workingDistance\n  dose\n  doseRate\n  dwellTime\n  exposureTime\n  frames\n  chamberPressure\n  temperature\n  stage {\n    x\n    y\n    z\n    tilt\n    secondTilt\n    rotation\n    __typename\n  }\n  detection {\n    signal\n    component\n    innerAngle\n    outerAngle\n    counting\n    __typename\n  }\n  energyWindow {\n    component\n    loss\n    width\n    __typename\n  }\n  removal {\n    method\n    thickness\n    component\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment MicroscopeState on OptikitStateGraph {\n  instrument\n  elements {\n    ...ElementState\n    __typename\n  }\n  beams {\n    edge\n    wavelength\n    power\n    polarization\n    __typename\n  }\n  stage {\n    x\n    y\n    z\n    __typename\n  }\n  focus\n  temperature\n  humidity\n  co2\n  scan {\n    dwellTime\n    zoom\n    averaging\n    bidirectional\n    __typename\n  }\n  channel {\n    excitation\n    emission\n    detection {\n      min\n      max\n      __typename\n    }\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment MrState on MrStateGraph {\n  fieldStrength\n  imagingFrequency\n  nucleus\n  pulseTrain {\n    ...MrPulseTrain\n    __typename\n  }\n  sequence\n  sequenceName\n  acquisition\n  repetitionTime\n  echoTime\n  inversionTime\n  flipAngle\n  phaseEncoding {\n    axis\n    reversed\n    __typename\n  }\n  sliceEncoding {\n    axis\n    reversed\n    __typename\n  }\n  totalReadoutTime\n  inPlaneAcceleration\n  multibandFactor\n  diffusion {\n    bValue\n    direction\n    __typename\n  }\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment RigState on RigStateGraph {\n  mode\n  holdingPotential\n  holdingCurrent\n  seriesResistance\n  membraneCapacitance\n  temperature\n  devices {\n    ...DeviceState\n    __typename\n  }\n  __typename\n}\n\nfragment AnchorState on CoordinateAnchor {\n  id\n  coordinates\n  microscope {\n    state {\n      ...MicroscopeState\n      __typename\n    }\n    lightPath {\n      ...LightPath\n      __typename\n    }\n    imaging {\n      ...Imaging\n      __typename\n    }\n    __typename\n  }\n  rig {\n    state {\n      ...RigState\n      __typename\n    }\n    __typename\n  }\n  mr {\n    state {\n      ...MrState\n      __typename\n    }\n    __typename\n  }\n  ct {\n    state {\n      ...CtState\n      __typename\n    }\n    __typename\n  }\n  em {\n    wavelength\n    state {\n      ...EmState\n      __typename\n    }\n    __typename\n  }\n  acquisitionMetadata {\n    metadata\n    __typename\n  }\n  acquisitionWindow {\n    start\n    end\n    __typename\n  }\n  channelLabel {\n    label\n    __typename\n  }\n  positionLabel {\n    label\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_DeviceState, _fragment_ElementState, _fragment_MrPulseTrain, _fragment_PathPiece, _fragment_CtState, _fragment_EmState, _fragment_Imaging, _fragment_LightPath, _fragment_MicroscopeState, _fragment_MrState, _fragment_RigState, _fragment_AnchorState))
         name = 'AnchorState'
         type = 'CoordinateAnchor'
 
@@ -7874,8 +7450,7 @@ class RecordedWith(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for RecordedWith"""
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  mode\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  modes\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedCt on CtRecording {\n  acquisition\n  contrastAgent\n  reconstruction {\n    id\n    method\n    __typename\n  }\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on CtTube {\n        anode\n      }\n      ... on CtFilter {\n        material\n        thickness\n      }\n      ... on CtGantry {\n        bore\n      }\n      ... on CtDetector {\n        detectorType\n        rows\n        pixelSize\n      }\n      ... on CtCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedEm on EmRecording {\n  mode\n  specimen {\n    id\n    label\n    sectioning\n    __typename\n  }\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on EmSource {\n        emitter\n        material\n        energySpread\n      }\n      ... on EmLens {\n        role\n        sphericalAberration\n        chromaticAberration\n        focalLength\n      }\n      ... on EmAperture {\n        role\n        diameter\n      }\n      ... on EmCorrector {\n        role\n        corrects\n      }\n      ... on EmMonochromator {\n        energySpread\n      }\n      ... on EmEnergyFilter {\n        inColumn\n      }\n      ... on EmDetector {\n        detectorType\n        pixelSize\n        modes\n      }\n      ... on EmStage {\n        maxTilt\n        cryo\n      }\n      ... on EmIonColumn {\n        species\n      }\n      ... on EmCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedMr on MrRecording {\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on MrMagnet {\n        fieldStrength\n        bore\n      }\n      ... on MrGradient {\n        maxAmplitude\n        maxSlewRate\n      }\n      ... on MrCoil {\n        coilType\n        transmits\n        receives\n        channels\n      }\n      ... on MrCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  sequence {\n    id\n    name\n    families\n    acquisition\n    nucleus\n    steadyState\n    without\n    phaseEncoding {\n      axis\n      reversed\n      __typename\n    }\n    sliceEncoding {\n      axis\n      reversed\n      __typename\n    }\n    steps {\n      id\n      kind\n      component\n      inferred\n      preparation\n      trajectory\n      partialFourier\n      spoiling\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedRig on RigRecording {\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on RigElectrode {\n        electrodeType\n        resistance\n        contacts\n        filling\n      }\n      ... on RigDigitizer {\n        bits\n      }\n      ... on RigCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    connections {\n      source\n      target\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedWith on RecordedWith {\n  id\n  kind\n  parts {\n    ...Part\n    __typename\n  }\n  lightPath {\n    ...LightPath\n    __typename\n  }\n  mr {\n    ...RecordedMr\n    __typename\n  }\n  em {\n    ...RecordedEm\n    __typename\n  }\n  ct {\n    ...RecordedCt\n    __typename\n  }\n  rig {\n    ...RecordedRig\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece, _fragment_LightPath, _fragment_Part, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith))
         name = 'RecordedWith'
         type = 'RecordedWith'
 
@@ -7926,8 +7501,7 @@ class ReadoutAt(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for ReadoutAt"""
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  mode\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  modes\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment Imaging on Imaging {\n  detector\n  magnification {\n    value\n    source\n    missing\n    __typename\n  }\n  pixelAtSample {\n    value\n    source\n    missing\n    __typename\n  }\n  numericalAperture {\n    value\n    source\n    missing\n    __typename\n  }\n  resolution {\n    value\n    source\n    missing\n    __typename\n  }\n  scanMagnification {\n    value\n    source\n    missing\n    __typename\n  }\n  contradicts\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment SettingAt on SettingAt {\n  name\n  quantity\n  number\n  text\n  flag\n  knownBy\n  needs\n  lookup {\n    dataset\n    axes\n    indices\n    __typename\n  }\n  __typename\n}\n\nfragment ReadoutAt on ReadoutAt {\n  block\n  part\n  start\n  end\n  after\n  duration {\n    ...SettingAt\n    __typename\n  }\n  needs\n  unsaid\n  held {\n    block\n    part\n    kind\n    relation\n    role\n    duration {\n      ...SettingAt\n      __typename\n    }\n    settings {\n      ...SettingAt\n      __typename\n    }\n    __typename\n  }\n  lightPath {\n    ...LightPath\n    __typename\n  }\n  imaging {\n    ...Imaging\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece, _fragment_Imaging, _fragment_LightPath, _fragment_SettingAt, _fragment_ReadoutAt))
         name = 'ReadoutAt'
         type = 'ReadoutAt'
 
@@ -7945,23 +7519,19 @@ class RecordingStated(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class RecordingBlocksBase(BaseModel):
-    """One block of a recording. They are listed as they were said, each before what is in it. A client that does not know a block's type says that there is something it cannot show"""
+    pass
     model_config = ConfigDict(frozen=True)
 
 class RecordingBlocksBaseRecordedGroup(RecordedBlockRecordedGroup, RecordingBlocksBase, BaseModel):
-    """Several blocks as one"""
     typename: Literal['RecordedGroup'] = Field(alias='__typename', default='RecordedGroup', exclude=True)
 
 class RecordingBlocksBaseRecordedHold(RecordedBlockRecordedHold, RecordingBlocksBase, BaseModel):
-    """Settings that were kept, for a `duration` or while everything in it ran"""
     typename: Literal['RecordedHold'] = Field(alias='__typename', default='RecordedHold', exclude=True)
 
 class RecordingBlocksBaseRecordedLoop(RecordedBlockRecordedLoop, RecordingBlocksBase, BaseModel):
-    """Repeats what is in it"""
     typename: Literal['RecordedLoop'] = Field(alias='__typename', default='RecordedLoop', exclude=True)
 
 class RecordingBlocksBaseRecordedRead(RecordedBlockRecordedRead, RecordingBlocksBase, BaseModel):
-    """A detector making data"""
     typename: Literal['RecordedRead'] = Field(alias='__typename', default='RecordedRead', exclude=True)
 
 class RecordingBlocksBaseCatchAll(RecordedBlockCatch, RecordingBlocksBase, BaseModel):
@@ -7984,13 +7554,11 @@ class Recording(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Recording"""
-        document = 'fragment AddedAxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PlainAxisValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment KeptPositions on Slice {\n  axis\n  start\n  stop\n  step\n  __typename\n}\n\nfragment PieceAxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedAxisValue\n    }\n  }\n  __typename\n}\n\nfragment PlainAxisValue on AxisValue {\n  ... on ConstantValue {\n    knownBy\n    quantity\n    number\n    text\n    flag\n  }\n  ... on LinearValue {\n    knownBy\n    axis\n    start\n    stop\n    step\n  }\n  ... on ListValue {\n    knownBy\n    axes\n    numbers\n    unit\n    texts\n    flags\n  }\n  ... on LookupValue {\n    knownBy\n    dataset\n    axes\n    unit\n    low\n    high\n  }\n  __typename\n}\n\nfragment StatedSettings on HeldSettings {\n  part\n  kind\n  settings {\n    name\n    value {\n      ...AxisValue\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment AxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedAxisValue\n    }\n  }\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PieceAxisValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment RecordedBlock on RecordedBlock {\n  index\n  parent\n  kind\n  where {\n    ...KeptPositions\n    __typename\n  }\n  at {\n    ...AxisValue\n    __typename\n  }\n  ... on RecordedLoop {\n    how\n    combined\n    over {\n      ...KeptPositions\n    }\n    name\n    times\n    ordered\n    every {\n      ...AxisValue\n    }\n    starts {\n      ...AxisValue\n    }\n  }\n  ... on RecordedHold {\n    how\n    combined\n    role\n    settings {\n      ...StatedSettings\n    }\n    duration {\n      ...AxisValue\n    }\n  }\n  ... on RecordedRead {\n    part\n    gives\n    into {\n      ...KeptPositions\n    }\n    settings {\n      ...StatedSettings\n    }\n    duration {\n      ...AxisValue\n    }\n    measuredAt {\n      ...AxisValue\n    }\n  }\n  ... on RecordedGroup {\n    how\n    combined\n  }\n  __typename\n}\n\nfragment Recording on Recording {\n  id\n  startedAt\n  endedAt\n  stated {\n    kind\n    name\n    part\n    value {\n      ...AxisValue\n      __typename\n    }\n    __typename\n  }\n  blocks {\n    ...RecordedBlock\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_AddedAxisValue, _fragment_KeptPositions, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_StatedSettings, _fragment_AxisValue, _fragment_RecordedBlock, _fragment_Recording))
         name = 'Recording'
         type = 'Recording'
 
 class AtlasSpecies(BaseModel):
-    """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -7998,7 +7566,6 @@ class AtlasSpecies(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class AtlasFrame(CoordinateSystemTrait, BaseModel):
-    """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
     __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
     typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)
     id: ID
@@ -8027,7 +7594,6 @@ class Atlas(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        """Meta class for Atlas"""
-        document = 'fragment Axis on Axis {\n  id\n  order\n  name\n  type\n  unit\n  longName\n  metricGroup\n  __typename\n}\n\nfragment TransformationPart on TransformationPart {\n  kind\n  inputAxes\n  outputAxes\n  scale\n  translation\n  affine\n  field {\n    unit\n    min\n    max\n    values\n    spatial\n    dereference\n    field {\n      id\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment CoordinateSystem on CoordinateSystem {\n  id\n  name\n  epoch\n  reference\n  referenceApp\n  axes {\n    ...Axis\n    __typename\n  }\n  __typename\n}\n\nfragment ParquetStore on ParquetStore {\n  id\n  key\n  bucket\n  path\n  __typename\n}\n\nfragment Transformation on Transformation {\n  id\n  kind\n  name\n  version\n  frameRelation\n  validity\n  selector {\n    axis\n    index\n    __typename\n  }\n  region {\n    annotation\n    mask\n    label\n    __typename\n  }\n  input {\n    ...CoordinateSystem\n    __typename\n  }\n  output {\n    ...CoordinateSystem\n    __typename\n  }\n  ... on ScaleTransformation {\n    scale\n  }\n  ... on TranslationTransformation {\n    translation\n  }\n  ... on AffineTransformation {\n    affine\n  }\n  ... on RotationTransformation {\n    affine\n  }\n  ... on MapAxisTransformation {\n    inputAxes\n    outputAxes\n  }\n  ... on SequenceTransformation {\n    steps {\n      kind\n      scale\n      translation\n      affine\n      reason\n    }\n  }\n  ... on ByDimensionTransformation {\n    inputAxes\n    outputAxes\n    parts {\n      ...TransformationPart\n    }\n  }\n  __typename\n}\n\nfragment AtlasVolume on AtlasVolume {\n  id\n  role\n  resolution\n  dataset {\n    id\n    name\n    __typename\n  }\n  __typename\n}\n\nfragment TableDataset on TableDataset {\n  key\n  descriptors\n  id\n  name\n  description\n  store {\n    ...ParquetStore\n    __typename\n  }\n  columns {\n    id\n    order\n    name\n    dtype\n    role\n    axisType\n    unit\n    longName\n    references {\n      id\n      __typename\n    }\n    nodeReferences {\n      id\n      __typename\n    }\n    variesOver\n    bounds {\n      axis\n      side\n      __typename\n    }\n    __typename\n  }\n  coordinateSystem {\n    ...CoordinateSystem\n    __typename\n  }\n  derivedFrom {\n    ...Transformation\n    __typename\n  }\n  axisNames\n  provenanceMetadata\n  visualizations {\n    __typename\n    id\n    name\n  }\n  __typename\n}\n\nfragment Atlas on Atlas {\n  descriptors\n  id\n  name\n  version\n  description\n  source\n  reference\n  species {\n    id\n    key\n    __typename\n  }\n  frame {\n    id\n    name\n    __typename\n  }\n  structureTable {\n    ...TableDataset\n    __typename\n  }\n  volumes {\n    ...AtlasVolume\n    __typename\n  }\n  __typename\n}'
+        document = '\n\n'.join((_fragment_Axis, _fragment_TransformationPart, _fragment_CoordinateSystem, _fragment_ParquetStore, _fragment_Transformation, _fragment_AtlasVolume, _fragment_TableDataset, _fragment_Atlas))
         name = 'Atlas'
         type = 'Atlas'

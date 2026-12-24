@@ -67,7 +67,7 @@ from mikro.io.chunking import lay_out_pyramid
 from mikro.io.scheduling import compute_numpy
 from mikro.scalars import axis_name
 
-from .client import client_of
+from .client import client_of, reader_of
 from .scalars import ArrayCoercible, DerivationKey, _require_xarray, labelled
 from .vocabulary import (
     COMPOSABLE_KINDS,
@@ -145,7 +145,7 @@ if TYPE_CHECKING:
     )
     from mikro.io.obstore import ParquetDatasetViaObstore
     from mikro.io.xarray import AnchorSpec, Scales
-    from mikro.mikro import Mikro
+    from mikro.mikro import Mikro, MikroReader
 
     #: What `create_transformation` hands back: the shared base of every edge
     #: kind the mutation can return, the catch-all included.
@@ -278,7 +278,7 @@ class MikroFetchable(ContextBound, FederationFetchable):
     """
 
     @classmethod
-    def fetch_origin(cls, client: Mikro) -> dict:
+    def fetch_origin(cls, client: MikroReader) -> dict:
         """Bind what is fetched by id to its client, as any other result is.
 
         Without it an object expanded through ``_entities`` would have its rath
@@ -336,7 +336,7 @@ class HasZarrStoreAccessor(ContextBound):
 
         if self._openstore is None:
             id = get_attributes_or_error(self, "id")
-            self._openstore = open_zarr_store(client_of(self), id)
+            self._openstore = open_zarr_store(reader_of(self), id)
         return self._openstore
 
 
@@ -355,7 +355,7 @@ class HasParquetStoreAccesor(ContextBound):
         dataset = self._dataset
         if dataset is None:
             dataset = open_parquet_filesystem(
-                client_of(self), get_attributes_or_error(self, "id")
+                reader_of(self), get_attributes_or_error(self, "id")
             )
             self._dataset = dataset
         return dataset
@@ -373,7 +373,7 @@ class HasParquetStoreAccesor(ContextBound):
         relation = self._duckdb_rel
         if relation is None:
             self._duckdb_con, relation = open_parquet_duckdb(
-                client_of(self), get_attributes_or_error(self, "id")
+                reader_of(self), get_attributes_or_error(self, "id")
             )
             self._duckdb_rel = relation
         return relation
@@ -397,7 +397,7 @@ class HasDownloadAccessor(ContextBound):
 
         store_id, key = get_attributes_or_error(self, "id", "key")
         return download_file(
-            client_of(self), store_id, file_name or key.rsplit("/", 1)[-1]
+            reader_of(self), store_id, file_name or key.rsplit("/", 1)[-1]
         )
 
     @contextmanager
@@ -450,7 +450,7 @@ class HasDownloadAccessor(ContextBound):
 
         store_id = get_attributes_or_error(self, "id")
         handle = open_remote_file(
-            client_of(self),
+            reader_of(self),
             store_id,
             block_size=block_size,
             cache=cache,
@@ -478,7 +478,7 @@ class HasMediaDownloadAccessor(ContextBound):
 
         store_id, key = get_attributes_or_error(self, "id", "key")
         return download_media_file(
-            client_of(self), store_id, file_name or key.rsplit("/", 1)[-1]
+            reader_of(self), store_id, file_name or key.rsplit("/", 1)[-1]
         )
 
 
@@ -544,7 +544,7 @@ class FileTrait:
         # `a3f9c2e1.tif`. The name is what the file was uploaded as.
         name = getattr(self, "name", None) or os.path.basename(key) or "download"
         # The File's own origin: it fetched the store it names.
-        path = download_to_scratch(client_of(self), store_id, file_name=name)
+        path = download_to_scratch(reader_of(self), store_id, file_name=name)
         try:
             yield path
         finally:
@@ -578,11 +578,11 @@ class _RemembersLenses:
 
     def _remembered(
         self,
-        mikro: Mikro | None,
+        mikro: MikroReader | None,
         selection: Mapping[str, object],
         fetch: Callable[[], _Given],
     ) -> _Given:
-        client = client_of(self, mikro)
+        client = reader_of(self, mikro)
         try:
             memo = _LENS_MEMO.setdefault(client, OrderedDict())
         except TypeError:  # a client that cannot be weakly referenced
@@ -616,7 +616,7 @@ class DataArrayTrait:
         anchors: AnchorSpec = (),
         *,
         dataset: IDCoercible | None = None,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> xr.DataArray:
         """This level as an ``xarray.DataArray``, axes named.
 
@@ -743,19 +743,19 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
         self,
         level: int | None = None,
         filters: DataArrayFilter | None = None,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> Scales:
         """This dataset's pyramid levels, finest first, fetched on first use."""
         from mikro.io.xarray import scales
 
-        return scales(client_of(self, mikro), self, level=level, filters=filters)
+        return scales(reader_of(self, mikro), self, level=level, filters=filters)
 
     def to_xarray(
         self,
         level: int = 0,
         with_coords: bool = True,
         anchors: AnchorSpec = (),
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> xr.DataArray:
         """One level as an ``xarray.DataArray``; see `DataArrayTrait.to_xarray`."""
         return (
@@ -768,13 +768,13 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
         self,
         with_coords: bool = True,
         anchors: AnchorSpec = (),
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> xr.DataTree:
         """Every level as a node of an ``xarray.DataTree`` (``/0``, ``/1``, ...), variable ``data``."""
         from mikro.io.xarray import all_anchors, extractors, scale_to_xarray
 
         xr = _require_xarray()
-        client = client_of(self, mikro)
+        client = reader_of(self, mikro)
         dataset_id = str(get_attributes_or_error(self, "id"))
         found = all_anchors(client, dataset_id) if extractors(anchors) else ()
         return xr.DataTree.from_dict(
@@ -965,7 +965,7 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
         *,
         kind: AnnotationKind | None = ...,
         placed: Literal[False] = ...,
-        mikro: Mikro | None = ...,
+        mikro: MikroReader | None = ...,
     ) -> list[Annotation]: ...
     @overload
     def annotations(
@@ -974,7 +974,7 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
         *,
         kind: AnnotationKind | None = ...,
         placed: Literal[True],
-        mikro: Mikro | None = ...,
+        mikro: MikroReader | None = ...,
     ) -> list[tuple[Annotation, AnnotationFrame | None]]: ...
     def annotations(
         self,
@@ -982,7 +982,7 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
         *,
         kind: AnnotationKind | None = None,
         placed: bool = False,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> list[Any]:
         """`ArrayLens.annotations` over this dataset's whole lens; asked by dataset unless `placed`."""
         return _annotations_related_to(self, relation, kind, placed, mikro)
@@ -1009,12 +1009,14 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
         """`ArrayLens.anchor_states` over this dataset's whole lens."""
         return self.lens(mikro).anchor_states(mikro=mikro)
 
-    def shape_labels(self, mikro: Mikro | None = None) -> dict[int, Annotation | None]:
+    def shape_labels(
+        self, mikro: MikroReader | None = None
+    ) -> dict[int, Annotation | None]:
         """Which shape each label value of this label map is; None for a deleted shape.
 
         Written with `mikro.inputs.labels.labelled_by`.
         """
-        dataset = client_of(self, mikro).get_shape_labels(
+        dataset = reader_of(self, mikro).get_shape_labels(
             ID(str(get_attributes_or_error(self, "id")))
         )
         return {
@@ -2005,11 +2007,11 @@ class Lensable(HasNamedAxes):
         self,
         with_coords: bool = True,
         anchors: AnchorSpec = (),
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> xr.DataArray:
         """The dataset's level 0 as an ``xarray.DataArray``, cut to this lens' slices, coordinates and anchors kept."""
         store = self._lens_dataset()
-        whole = store.to_xarray(0, with_coords, anchors, mikro=client_of(self, mikro))
+        whole = store.to_xarray(0, with_coords, anchors, mikro=reader_of(self, mikro))
         slices = self._lens_slices()
         return whole.isel({s.axis: slice(s.start, s.stop, s.step) for s in slices})
 
@@ -2135,7 +2137,7 @@ class Lensable(HasNamedAxes):
         *,
         kind: AnnotationKind | None = ...,
         placed: Literal[False] = ...,
-        mikro: Mikro | None = ...,
+        mikro: MikroReader | None = ...,
     ) -> list[Annotation]: ...
     @overload
     def annotations(
@@ -2144,7 +2146,7 @@ class Lensable(HasNamedAxes):
         *,
         kind: AnnotationKind | None = ...,
         placed: Literal[True],
-        mikro: Mikro | None = ...,
+        mikro: MikroReader | None = ...,
     ) -> list[tuple[Annotation, AnnotationFrame | None]]: ...
     def annotations(
         self,
@@ -2152,7 +2154,7 @@ class Lensable(HasNamedAxes):
         *,
         kind: AnnotationKind | None = None,
         placed: bool = False,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> list[Any]:
         """The annotations related to this lens; OVERLAPS unless `relation` says otherwise.
 
@@ -2169,7 +2171,7 @@ class Lensable(HasNamedAxes):
         labelled_by: AnnotationKind | None = ...,
         depth: int = ...,
         placed: Literal[False] = ...,
-        mikro: Mikro | None = ...,
+        mikro: MikroReader | None = ...,
     ) -> list[ArrayDataset]: ...
     @overload
     def derived(
@@ -2179,7 +2181,7 @@ class Lensable(HasNamedAxes):
         labelled_by: AnnotationKind | None = ...,
         depth: int = ...,
         placed: Literal[True],
-        mikro: Mikro | None = ...,
+        mikro: MikroReader | None = ...,
     ) -> list[tuple[ArrayDataset, Frame | None]]: ...
     def derived(
         self,
@@ -2188,7 +2190,7 @@ class Lensable(HasNamedAxes):
         labelled_by: AnnotationKind | None = None,
         depth: int = 5,
         placed: bool = False,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> list[Any]:
         """The datasets computed from this lens' dataset, up to `depth` derivations down.
 
@@ -2201,13 +2203,13 @@ class Lensable(HasNamedAxes):
     def anchor_states(
         self,
         within: Sequence[WindowInput] | None = None,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> tuple[AnchorState, ...]:
         """The anchors inside this lens with their instrument state (microscope, rig, MR, CT).
 
         A fact stated on `{}` is not repeated on a pinned anchor: overlay them by `coordinates`.
         """
-        lens = client_of(self, mikro).get_lens_anchor_states(
+        lens = reader_of(self, mikro).get_lens_anchor_states(
             ID(str(get_attributes_or_error(self, "id"))),
             within=list(within) if within is not None else None,
         )
@@ -2662,7 +2664,7 @@ def _derived_datasets(
     labelled_by: AnnotationKind | None,
     depth: int,
     placed: bool,
-    mikro: Mikro | None,
+    mikro: MikroReader | None,
 ) -> list[Any]:
     from mikro.api.schema import ArrayDatasetFilter, DescendantOfInput
 
@@ -2672,7 +2674,7 @@ def _derived_datasets(
         segmentation=segmentation,
         labelled_by=labelled_by,
     )
-    client = client_of(lens, mikro)
+    client = reader_of(lens, mikro)
     if not placed:
         return list(client.get_array_datasets(filters=filters))
     return [
@@ -2686,7 +2688,7 @@ def _annotations_related_to(
     relation: AnnotationLensRelation | None,
     kind: AnnotationKind | None,
     placed: bool,
-    mikro: Mikro | None,
+    mikro: MikroReader | None,
 ) -> list[Any]:
     """`target` is a lens, or a dataset standing for its whole lens."""
     from mikro.api.schema import (
@@ -2698,7 +2700,7 @@ def _annotations_related_to(
 
     if placed and isinstance(target, DatasetTrait):
         # A placement lands on a lens.
-        target = target.lens(mikro)
+        target = target.lens(client_of(target, mikro))
     target_id = ID(str(get_attributes_or_error(target, "id")))
     by = "dataset" if isinstance(target, DatasetTrait) else "lens"
     filters = AnnotationFilter(
@@ -2708,7 +2710,7 @@ def _annotations_related_to(
         ),
         kind=AnnotationKindChoices(enum_value(kind)) if kind is not None else None,
     )
-    client = client_of(target, mikro)
+    client = reader_of(target, mikro)
     if not placed:
         return list(client.get_annotations(filters=filters))
 
@@ -2803,7 +2805,7 @@ class AnnotationTrait:
         self,
         relation: AnnotationLensRelation | None = None,
         *,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> list[Any]:
         """The lenses related to this annotation; OVERLAPS unless `relation` says otherwise. Rows carry id, name and kind: fetch one with `get_lens` to read it."""
         from mikro.api.schema import (
@@ -2818,14 +2820,14 @@ class AnnotationTrait:
                 relation=relation or AnnotationLensRelation.OVERLAPS,
             )
         )
-        return list(client_of(self, mikro).get_lenses(filters=filters))
+        return list(reader_of(self, mikro).get_lenses(filters=filters))
 
     def vertices_in(
         self,
         lens: IDCoercible | DatasetTrait | Lensable,
         *,
         assume_indices: bool = False,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> AnnotationFrame:
         """This annotation's vertices on a lens' voxel grid, placed by the server's route.
 
@@ -2833,12 +2835,12 @@ class AnnotationTrait:
         `assume_indices=True` reads its vertices as the lens' own indices instead.
         """
         if isinstance(lens, DatasetTrait):
-            lens = lens.lens(mikro)
+            lens = lens.lens(client_of(lens, mikro))
         lens_id = str(
             lens if isinstance(lens, str) else get_attributes_or_error(lens, "id")
         )
         placed = (
-            client_of(self, mikro)
+            reader_of(self, mikro)
             .get_annotation_placement(
                 annotation=str(get_attributes_or_error(self, "id")), lens=lens_id
             )
@@ -4235,7 +4237,7 @@ class CoordinateSystemTrait:
         )
 
     def graph(
-        self, max_depth: int | None = None, mikro: Mikro | None = None
+        self, max_depth: int | None = None, mikro: MikroReader | None = None
     ) -> GetCoordinateGraphQueryCoordinateGraph:
         """Fetch the coordinate graph reachable from this system.
 
@@ -4248,7 +4250,7 @@ class CoordinateSystemTrait:
         """
         from mikro.api.schema import UNSET
 
-        return client_of(self, mikro).get_coordinate_graph(
+        return reader_of(self, mikro).get_coordinate_graph(
             coordinate_system=get_attributes_or_error(self, "id"),
             max_depth=max_depth if max_depth is not None else UNSET,
         )
@@ -4259,7 +4261,7 @@ class CoordinateSystemTrait:
         *,
         max_depth: int | None = None,
         graph: GetCoordinateGraphQueryCoordinateGraph | None = None,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
         at: Mapping[str, int] | None = None,
         within: Sequence[RegionInput] | None = None,
     ) -> list[PathStep]:
@@ -4288,7 +4290,7 @@ class CoordinateSystemTrait:
         *,
         max_depth: int | None = None,
         graph: GetCoordinateGraphQueryCoordinateGraph | None = None,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
         at: Mapping[str, int] | None = None,
         within: Sequence[RegionInput] | None = None,
     ) -> AxisMap:
@@ -4309,7 +4311,7 @@ class CoordinateSystemTrait:
         *,
         max_depth: int | None = None,
         graph: GetCoordinateGraphQueryCoordinateGraph | None = None,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
         at: Mapping[str, int] | None = None,
         within: Sequence[RegionInput] | None = None,
     ) -> NDArray[np.float64]:
@@ -4347,7 +4349,7 @@ class CoordinateSystemTrait:
         axes: Sequence[str] | None = None,
         max_depth: int | None = None,
         graph: GetCoordinateGraphQueryCoordinateGraph | None = None,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
         at: Mapping[str, int] | None = None,
         within: Sequence[RegionInput] | None = None,
     ) -> NDArray[np.float64]:

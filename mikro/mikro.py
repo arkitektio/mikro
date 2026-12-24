@@ -1,6 +1,6 @@
 from collections.abc import AsyncGenerator, Generator
 from pathlib import Path
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, ClassVar, Self
 
 from arkitekt_spec.declare.client import client
 from arkitekt_spec.declare.tested import tested_against
@@ -12,7 +12,7 @@ from rath.origin import origin_context
 from rath.task import TASK_HEADER, TaskLike, current_task, token_of
 from rath.turms.funcs import TOperation
 
-from mikro.api.schema import DataArrayFilter, MikroApi
+from mikro.api.schema import DataArrayFilter, MikroApi, MikroReaderApi
 from mikro.datalayer import DataLayer
 from mikro.io.xarray import Scales
 from mikro.rath import MikroRath
@@ -29,23 +29,31 @@ MIKRO = Require(
 S3 = Require("live.arkitekt.s3", "Where the user's files are stored")
 
 
-@client(
+_mikro_client = client(
     schema=_API / "schema.graphql",
     turms=_API / "project.json",
     # The server this release is written against: what a hub made for an app's
     # tests runs. Moves with the server's major, not with this package's.
     image="jhnnsrs/mikro:17",
 )
-class Mikro(Composition, MikroApi):
-    """The Mikro Composition
 
-    This composition provides a datalayer and a rath for interacting with the
-    mikro api and beyond. Every operation of the API is a method of it, mixed in
-    from the generated ``MikroApi``; each hands its operation class and variables
-    to ``execute``/``aexecute`` (queries and mutations) or
+
+@_mikro_client
+class MikroReader(Composition, MikroReaderApi):
+    """The part of mikro that only reads: an app using it asks for ``mikro_read`` alone.
+
+    ``App(clients=[MikroReader])``, or an action that takes ``mikro: MikroReader``.
+    Every operation that reads is a method of it, mixed in from the generated
+    ``MikroReaderApi``, and what it fetches can be read (``.data``, ``.download()``).
+    What writes, ``.lens()`` included, needs a :class:`Mikro`.
+
+    An action whose signature names a mikro structure still uses :class:`Mikro`,
+    which is what expands it.
+
+    Each operation is handed to ``execute``/``aexecute`` (queries and mutations) or
     ``subscribe``/``asubscribe`` (subscriptions), implemented here over the rath.
     Nothing is looked up. The objects a call returns remember this client, so
-    what they fetch later (``.data``, ``.download()``) goes through it too.
+    what they fetch later goes through it too.
 
     Middleware:
         Serialized variables pass through the rath's ``middlewares`` chain
@@ -217,3 +225,12 @@ class Mikro(Composition, MikroApi):
             operation.Meta.document, serialized, headers=self._headers(task)
         ):
             yield operation.model_validate(event.data, context=self._origin())
+
+
+@_mikro_client
+class Mikro(MikroReader, MikroApi):
+    """The mikro client: every operation of the API is a method of it, mixed in from the
+    generated ``MikroApi``. It is a :class:`MikroReader` that also writes."""
+
+    __scopes__: ClassVar[tuple[str, ...]] = MikroApi.__scopes__
+    """All of them: inherited, the reader's would win."""

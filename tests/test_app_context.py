@@ -12,10 +12,12 @@ from typing import Any, cast
 import pytest
 from pydantic import BaseModel, ConfigDict
 
+from mikro.api.schema import MikroApi
+from mikro.client import client_of, reader_of
 from mikro.datalayer import DataLayer
 from mikro.errors import NoMikroFound
 from mikro.middleware.base import OperationMiddleware
-from mikro.mikro import TASK_HEADER, Mikro
+from mikro.mikro import TASK_HEADER, Mikro, MikroReader
 from mikro.traits import HasDownloadAccessor, HasZarrStoreAccessor, MikroFetchable
 
 
@@ -399,3 +401,39 @@ async def test_a_task_without_a_token_stamps_no_header_at_all() -> None:
         await client.aexecute(GetStore, {"id": "store-1"})
 
     assert rath.headers == [None]
+
+
+class Thing(MikroFetchable, BaseModel):
+    """A fetched object."""
+
+    id: str
+
+
+# --------------------------------------------------------------------------- #
+# A client that only reads
+# --------------------------------------------------------------------------- #
+
+
+def test_a_reader_asks_for_reading_alone_and_mikro_for_everything() -> None:
+    """``Mikro`` is a reader too: inherited, its scopes would be the reader's."""
+    assert MikroReader.__scopes__ == ("mikro_read",)
+    assert Mikro.__scopes__ == MikroApi.__scopes__
+    assert set(MikroReader.__scopes__) < set(Mikro.__scopes__)
+    assert not hasattr(MikroReader, "create_folder")
+
+
+def test_what_a_reader_fetched_reads_through_it_and_refuses_to_write() -> None:
+    rath = FakeRath("reader")
+    reader = MikroReader.model_construct(
+        rath=rath, datalayer=DataLayer(endpoint_url="http://reader.invalid")
+    )
+    fetched = Thing.model_validate({"id": "1"}, context=reader._origin())
+
+    assert reader_of(fetched) is reader
+    with pytest.raises(NoMikroFound, match="only reads"):
+        client_of(fetched)
+    with pytest.raises(NoMikroFound, match="only reads"):
+        client_of(fetched, reader)
+
+    writer = FakeApp("writer").mikro
+    assert client_of(fetched, writer) is writer

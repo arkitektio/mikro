@@ -58,6 +58,14 @@ projects:
                   directive: auth
                   argument: required_scopes
                 combine: union
+            # One mixin per scope (`MikroReadOperations`, ...). MikroApi is all of them,
+            # MikroReaderApi what `mikro.MikroReader` mixes in: it asks to read only.
+            group_by:
+              type: root_field_directive
+              directive: auth
+              argument: required_scopes
+            clients:
+              MikroReaderApi: [mikro_read]
             # Every operation takes an optional `task=`: the task its request is
             # attributed to. Omitted, the client falls back to the ambient one
             # (`rath.task.current_task`), which is what an action gets for free.

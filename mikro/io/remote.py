@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from obstore.store import S3Store
 
     from mikro.io.obstore import S3UploadGrantLike
-    from mikro.mikro import Mikro
+    from mikro.mikro import MikroReader
 
 
 logger = logging.getLogger(__name__)
@@ -379,7 +379,7 @@ class RemoteFile(AbstractBufferedFile):
         raise NotImplementedError("RemoteFile is read-only")
 
 
-def _bigfile_granted_object(mikro: Mikro, store_id: str) -> GrantedObject:
+def _bigfile_granted_object(mikro: MikroReader, store_id: str) -> GrantedObject:
     """Build a :class:`GrantedObject` for a big-file store.
 
     The client is captured here: a refresh happens inside a read, and a read runs
@@ -400,7 +400,7 @@ def _bigfile_granted_object(mikro: Mikro, store_id: str) -> GrantedObject:
 
 
 def open_remote_file(
-    mikro: Mikro,
+    mikro: MikroReader,
     store_id: str,
     *,
     block_size: int | None = None,
@@ -437,7 +437,7 @@ def open_remote_file(
 
 
 async def aopen_remote_file(
-    mikro: Mikro,
+    mikro: MikroReader,
     store_id: str,
     *,
     block_size: int | None = None,
@@ -462,7 +462,7 @@ async def aopen_remote_file(
 
 
 def download_to_scratch(
-    mikro: Mikro,
+    mikro: MikroReader,
     store_id: str,
     file_name: str | None = None,
     *,

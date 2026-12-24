@@ -14,7 +14,7 @@ from mikro.io.duckdb_io import create_duckdb_s3_connection
 
 if TYPE_CHECKING:
     from mikro.api.schema import ReadoutCellPlan, ReadoutRowPlan
-    from mikro.mikro import Mikro
+    from mikro.mikro import MikroReader
 
 
 @dataclasses.dataclass
@@ -35,7 +35,7 @@ class PlannedRow:
     values: dict[str, PlannedValue]
 
 
-async def _records(mikro: "Mikro", store: str, sql: str) -> list[dict]:
+async def _records(mikro: "MikroReader", store: str, sql: str) -> list[dict]:
     credentials, endpoint = await aget_table_credentials_and_endpoint(mikro, store)
     con = create_duckdb_s3_connection(
         endpoint, credentials, mikro.datalayer.certificates
@@ -48,7 +48,7 @@ async def _records(mikro: "Mikro", store: str, sql: str) -> list[dict]:
         con.close()
 
 
-async def arun_cell_plan(mikro: "Mikro", plan: "ReadoutCellPlan") -> PlannedValue:
+async def arun_cell_plan(mikro: "MikroReader", plan: "ReadoutCellPlan") -> PlannedValue:
     """One member's TABLE column down its own path: its table made one value."""
     (record,) = await _records(mikro, plan.store, plan.sql)
     n = record.get("n") or 0
@@ -68,12 +68,12 @@ async def arun_cell_plan(mikro: "Mikro", plan: "ReadoutCellPlan") -> PlannedValu
     )
 
 
-def run_cell_plan(mikro: "Mikro", plan: "ReadoutCellPlan") -> PlannedValue:
+def run_cell_plan(mikro: "MikroReader", plan: "ReadoutCellPlan") -> PlannedValue:
     """One member's TABLE column down its own path: its table made one value."""
     return unkoil(arun_cell_plan, mikro, plan)
 
 
-async def arun_plan(mikro: "Mikro", plan: "ReadoutRowPlan") -> list[PlannedRow]:
+async def arun_plan(mikro: "MikroReader", plan: "ReadoutRowPlan") -> list[PlannedRow]:
     """The plan's rows: one per row of the table its path ends at."""
     records = await _records(mikro, plan.store, plan.sql)
     out = []
@@ -91,6 +91,6 @@ async def arun_plan(mikro: "Mikro", plan: "ReadoutRowPlan") -> list[PlannedRow]:
     return out
 
 
-def run_plan(mikro: "Mikro", plan: "ReadoutRowPlan") -> list[PlannedRow]:
+def run_plan(mikro: "MikroReader", plan: "ReadoutRowPlan") -> list[PlannedRow]:
     """The plan's rows: one per row of the table its path ends at."""
     return unkoil(arun_plan, mikro, plan)

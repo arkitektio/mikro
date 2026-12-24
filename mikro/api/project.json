@@ -130,6 +130,7 @@
                 "include": null
             },
             "skip_forwards": false,
+            "defer_build": false,
             "min_python_version": "3.10",
             "type_annotation_style": "auto",
             "external_modules": [],
@@ -333,6 +334,16 @@
                             "combine": "union"
                         }
                     ],
+                    "group_by": {
+                        "type": "root_field_directive",
+                        "directive": "auth",
+                        "argument": "required_scopes"
+                    },
+                    "clients": {
+                        "MikroReaderApi": [
+                            "mikro_read"
+                        ]
+                    },
                     "global_kwargs": [
                         {
                             "key": "task",

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, overload
 
 import numpy as np
 
-from mikro.client import client_of
+from mikro.client import reader_of
 from mikro.io.scheduling import compute_numpy
 
 if TYPE_CHECKING:
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from typing_extensions import TypeIs
 
     from mikro.api.schema import AnchorState, DataArrayFilter, Scale, ScaleRoute
-    from mikro.mikro import Mikro
+    from mikro.mikro import MikroReader
 
 #: Reads one value off an anchor; None (or an attribute of a missing spoke) is "nothing here".
 AnchorExtractor = Callable[["AnchorState"], Any]
@@ -164,7 +164,7 @@ class Scales(Sequence["Scale"]):
     """Pyramid levels, finest first, fetched on first use."""
 
     def __init__(
-        self, mikro: Mikro, filters: DataArrayFilter, dataset: str | None = None
+        self, mikro: MikroReader, filters: DataArrayFilter, dataset: str | None = None
     ) -> None:
         self._mikro, self._filters, self._dataset = mikro, filters, dataset
         self._items: tuple[Scale, ...] | None = None
@@ -201,7 +201,7 @@ class Scales(Sequence["Scale"]):
 
 
 def scales(
-    mikro: Mikro,
+    mikro: MikroReader,
     dataset: Any = None,  # noqa: ANN401 -- an ID or anything with `.id`
     *,
     level: int | None = None,
@@ -346,7 +346,7 @@ def route_coords(
     return coords
 
 
-def read_field_array(mikro: Mikro) -> Callable[[str], np.ndarray]:
+def read_field_array(mikro: MikroReader) -> Callable[[str], np.ndarray]:
     """Reads the 1-D array living in a field part's system, once per system."""
     seen: dict[str, np.ndarray] = {}
 
@@ -458,7 +458,7 @@ def anchor_coords(
 
 
 def labelling_coords(
-    mikro: Mikro,
+    mikro: MikroReader,
     dataset: str,
     wanted: Mapping[str, str],
     dims: Sequence[str],
@@ -484,7 +484,7 @@ def labelling_coords(
     }
 
 
-def all_anchors(mikro: Mikro, dataset: str) -> tuple[AnchorState, ...]:
+def all_anchors(mikro: MikroReader, dataset: str) -> tuple[AnchorState, ...]:
     """Every anchor of `dataset`, page by page."""
     from rath.scalars import ID
 
@@ -514,14 +514,14 @@ def scale_to_xarray(
     with_coords: bool = True,
     anchors: AnchorSpec = (),
     dataset: str | None = None,
-    mikro: Mikro | None = None,
+    mikro: MikroReader | None = None,
     fetched_anchors: Sequence[AnchorState] | None = None,
 ) -> xr.DataArray:
     """`scale` as an ``xarray.DataArray``; see `DataArrayTrait.to_xarray`."""
     from mikro.scalars import _require_xarray
 
     xr_ = _require_xarray()
-    client = client_of(scale, mikro)
+    client = reader_of(scale, mikro)
     if scale.coordinate_system is None:
         raise ValueError(
             "This scale was fetched without its coordinateSystem, so its axes cannot be named"
