@@ -1,0 +1,164 @@
+"""How a dataset was recorded, as the generated inputs send it and the queries read it."""
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import pytest
+from pydantic import ValidationError
+
+from mikro.api.schema import (
+    BlockOrder,
+    CameraSettingsInput,
+    ConstantValueInput,
+    GetRecordingQuery,
+    HoldInput,
+    KnownBy,
+    LaserSettingsInput,
+    LightRole,
+    LinearValueInput,
+    LoopInput,
+    PieceInput,
+    PiecesValueInput,
+    ReadInput,
+    RecordedBlockRecordedGroup,
+    SliceInput,
+    StateRecordingInput,
+    SumValueInput,
+)
+
+
+def test_a_recording_is_sent_as_it_is_stated() -> None:
+    """Every block, setting and value brings its kind, and nothing that was not given."""
+    exposure = ConstantValueInput(quantity="50 ms", known_by=KnownBy.SET)
+    deeper = LinearValueInput(axis="z", start="5 mW", stop="40 mW")
+    blue = HoldInput(
+        settings=[LaserSettingsInput(part="blue", power=deeper)],
+        duration=exposure,
+        role=LightRole.EXCITATION,
+    )
+    gain = CameraSettingsInput(part="camera", gain=ConstantValueInput(number=2))
+    frame = ReadInput(
+        part="camera", gives=["y", "x"], duration=exposure, settings=[gain]
+    )
+    given = StateRecordingInput(
+        dataset="1",
+        started_at=datetime(2026, 3, 1, 10, tzinfo=ZoneInfo("Europe/Berlin")),
+        recording=LoopInput(
+            over=[SliceInput(axis="z")],
+            every=ConstantValueInput(quantity="1 s"),
+            how=BlockOrder.TOGETHER,
+            do=[blue, frame],
+        ),
+    )
+    sent = given.model_dump(mode="json", by_alias=True, exclude_unset=True)
+    assert sent["startedAt"] == "2026-03-01T10:00:00+01:00"
+    root = sent["recording"]
+    assert root["kind"] == "LOOP" and root["how"] == "TOGETHER"
+    assert [block["kind"] for block in root["do"]] == ["HOLD", "READ"]
+    (laser,) = root["do"][0]["settings"]
+    assert laser["kind"] == "LASER" and laser["power"]["kind"] == "LINEAR"
+    assert root["do"][1]["settings"][0]["kind"] == "CCD"
+    assert root["do"][1]["duration"]["knownBy"] == "SET"
+    assert "at" not in root["do"][1]
+
+
+def test_what_a_block_and_a_value_need() -> None:
+    for incomplete in (SumValueInput, PiecesValueInput, HoldInput):
+        with pytest.raises(ValidationError):
+            incomplete.model_validate({})
+    off = ConstantValueInput(quantity="0 mW")
+    where = [SliceInput(axis="c", start=0, stop=1)]
+    power = PiecesValueInput(pieces=[PieceInput(where=where, value=off)])
+    assert LaserSettingsInput(part="blue", power=power).power == power
+
+
+def test_a_recording_is_read_whole() -> None:
+    """Every level of a value has a class of its own; the innermost must keep its parts."""
+    one = {"__typename": "ConstantValue", "quantity": "1 mW"}
+    ramp = {"__typename": "LinearValue", "axis": "z", "start": "0 mW", "stop": "4 mW"}
+    added = {"__typename": "SumValue", "knownBy": "MEASURED", "values": [one, ramp]}
+    where = [{"__typename": "Slice", "axis": "c", "start": 1, "stop": 2}]
+    power = {
+        "__typename": "PiecesValue",
+        "pieces": [{"__typename": "Piece", "where": where, "value": added}],
+    }
+    held = {
+        "part": "blue",
+        "kind": "LASER",
+        "settings": [{"name": "power", "value": power}],
+    }
+    shared = {"where": [], "at": None}
+    blocks = [
+        {
+            "__typename": "RecordedHold",
+            "index": 0,
+            "parent": None,
+            "kind": "HOLD",
+            "how": "UNKNOWN",
+            "settings": [held],
+            **shared,
+        },
+        {
+            "__typename": "RecordedRead",
+            "index": 1,
+            "parent": 0,
+            "kind": "READ",
+            "part": "camera",
+            "gives": ["y", "x"],
+            "into": [],
+            "settings": [],
+            "combined": False,
+            **shared,
+        },
+    ]
+    read = GetRecordingQuery.model_validate(
+        {
+            "arrayDataset": {
+                "id": "1",
+                "recordedWith": None,
+                "recording": {"id": "1", "stated": [], "blocks": blocks},
+            }
+        }
+    )
+    recording = read.array_dataset.recording
+    assert recording is not None
+    hold, frame = recording.blocks
+    assert hold.typename == "RecordedHold" and frame.typename == "RecordedRead"
+    assert frame.parent == hold.index and frame.part == "camera"
+    value = hold.settings[0].settings[0].value
+    assert value.typename == "PiecesValue"
+    inner = value.pieces[0].value
+    assert inner.typename == "SumValue"
+    assert inner.known_by is KnownBy.MEASURED
+    assert [added.typename for added in inner.values] == [
+        "ConstantValue",
+        "LinearValue",
+    ]
+
+
+def test_a_time_made_of_parts_keeps_them() -> None:
+    """A block's times can be null, so they name two fragments: the fuller one must win."""
+    ramp = {"__typename": "LinearValue", "axis": "z", "start": "0 s", "step": "1 s"}
+    one = {"__typename": "ConstantValue", "quantity": "2 s"}
+    where = [{"__typename": "Slice", "axis": "c", "start": 1, "stop": 2}]
+    piece = {"__typename": "Piece", "where": where, "value": one}
+    times = {
+        "ConstantValue": one,
+        "LinearValue": ramp,
+        "SumValue": {"__typename": "SumValue", "values": [one, ramp]},
+        "PiecesValue": {"__typename": "PiecesValue", "pieces": [piece]},
+    }
+    for kind, at in times.items():
+        read = RecordedBlockRecordedGroup.model_validate(
+            {
+                "index": 0,
+                "parent": None,
+                "kind": "BLOCK",
+                "where": [],
+                "at": at,
+                "how": "IN_TURN",
+            }
+        )
+        assert read.at is not None and type(read.at).__name__ == f"AxisValue{kind}"
+        told = read.at.model_dump(by_alias=True, exclude_unset=True)
+        assert told.keys() == at.keys() - {"__typename"}

@@ -207,46 +207,123 @@ that is its slice. Which axis faces the screen is no field of the layer: a viewe
 layer's placement (`layer.as_affine`) under its own view; the GraphQL field `ArrayLens.suggestedRenderAxes` states the server's
 convention for a lens nothing places yet.
 
-### Facts: names, times and settings along the axes
+### The recording: how a dataset was made
 
-`facts` say what is true of a dataset, each once for the whole of it: what its channels are called,
-when it was acquired, and how each part of `recorded_with` was set. Every setting is a value over the
-axes: constant, linear, a list, pieces, a lookup in another dataset, or a sum of those.
+Two things say how a dataset came to be:
+
+- `recorded_with` is what it was recorded with: every part, and every way the light could go. It says
+  nothing about how anything was set.
+- `recording` is what happened, as a tree of four blocks. A `LoopInput` repeats what is in it along the
+  data's axes, the slowest first. A `HoldInput` keeps settings for a `duration`, or while everything in it
+  runs. A `ReadInput` is a detector making data. A `BlockInput` groups several. What a block has in `do`
+  ran one after the other or at the same time: that is its `how`.
+
+Times and settings are values over the axes: constant, linear, a list, pieces, a lookup in another
+dataset, or a sum of those. A block's `at` counts from the start of what is around it.
 
 ```python
 from datetime import datetime, timezone
 
 from mikro.api.schema import (
-    AcquiredFactInput,
+    BlockOrder,
+    CameraSettingsInput,
     ConstantValueInput,
+    HoldInput,
     KnownBy,
-    LabelFactInput,
+    LaserSettingsInput,
+    LightPathEdgeInput,
+    LightPathInput,
+    LightPathInstrumentInput,
+    LightRole,
     LinearValueInput,
-    ListValueInput,
-    SumValueInput,
+    LoopInput,
+    PathCameraInput,
+    PathLaserInput,
+    PathSampleInput,
+    ReadInput,
+    SliceInput,
 )
 
-mikro.state_facts(
+exposure = ConstantValueInput(quantity="50 ms", known_by=KnownBy.SET)
+gain = CameraSettingsInput(part="camera", gain=ConstantValueInput(number=2))
+
+mikro.state_recording(
     dataset=stack,
-    facts=[
-        LabelFactInput(value=ListValueInput(axes=["c"], texts=["DAPI", "GFP"])),
-        AcquiredFactInput(
-            start=datetime(2026, 3, 1, 9, 0, tzinfo=timezone.utc),
-            # Added up. A step runs from the start of one position to the start of the next.
-            delay=SumValueInput(
-                values=[
-                    ListValueInput(axes=["c"], numbers=[0, 2], unit="s"),
-                    LinearValueInput(axis="z", start="0 ms", step="100 ms"),
-                ]
+    started_at=datetime(2026, 3, 1, 9, 0, tzinfo=timezone.utc),
+    recorded_with=LightPathInstrumentInput(
+        light_path=LightPathInput(
+            elements=[
+                PathLaserInput(id="violet", label="405 nm"),
+                PathLaserInput(id="blue", label="488 nm"),
+                PathSampleInput(id="sample", label="Slice"),
+                PathCameraInput(id="camera", label="Camera"),
+            ],
+            edges=[
+                LightPathEdgeInput(
+                    source="violet", target="sample", roles=[LightRole.EXCITATION]
+                ),
+                LightPathEdgeInput(
+                    source="blue", target="sample", roles=[LightRole.EXCITATION]
+                ),
+                LightPathEdgeInput(
+                    source="sample", target="camera", roles=[LightRole.EMISSION]
+                ),
+            ],
+        )
+    ),
+    # Every 200 ms one step deeper; at each step first DAPI, then GFP.
+    recording=LoopInput(
+        over=[SliceInput(axis="z")],
+        every=ConstantValueInput(quantity="200 ms"),
+        how=BlockOrder.IN_TURN,
+        do=[
+            HoldInput(
+                settings=[
+                    LaserSettingsInput(
+                        part="violet", power=ConstantValueInput(quantity="2 mW")
+                    ),
+                ],
+                do=[
+                    ReadInput(
+                        part="camera",
+                        gives=["y", "x"],
+                        into=[SliceInput(axis="c", start=0, stop=1)],
+                        duration=exposure,
+                        settings=[gain],
+                    )
+                ],
             ),
-            lasting=ConstantValueInput(quantity="50 ms", known_by=KnownBy.SET),
-        ),
-    ],
+            HoldInput(
+                at=ConstantValueInput(quantity="100 ms"),
+                settings=[
+                    # More light the deeper it looks.
+                    LaserSettingsInput(
+                        part="blue",
+                        power=LinearValueInput(axis="z", start="5 mW", stop="40 mW"),
+                    ),
+                ],
+                do=[
+                    ReadInput(
+                        part="camera",
+                        gives=["y", "x"],
+                        into=[SliceInput(axis="c", start=1, stop=2)],
+                        duration=exposure,
+                        settings=[gain],
+                    )
+                ],
+            ),
+        ],
+    ),
 )
 ```
 
-`create_array_dataset` takes the same `facts`, and `recorded_with`. `mikro.get_facts(stack)` reads them
-back, and `mikro.get_facts_at(stack, at=[CoordinateInput(name="c", value=1)])` answers for one position.
+`create_array_dataset` takes the same `recorded_with`, `recording`, `started_at` and `ended_at`. What the
+machine itself says it comes to, such as a light sheet's thickness, goes in `stated`. What a channel is
+called stays a coordinate anchor.
+
+`mikro.get_recording(stack)` reads it all back, and
+`mikro.get_recording_at(stack, at=[CoordinateInput(name="c", value=1)])` answers for one position: what read
+it, when, and what was held meanwhile.
 
 ### A chart: data along one axis
 

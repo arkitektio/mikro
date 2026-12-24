@@ -1,0 +1,250 @@
+# What a setting was, over the axes. GraphQL cannot spell a value inside a value to any depth,
+# so each level has a fragment of its own.
+fragment PlainAxisValue on AxisValue {
+  ... on ConstantValue {
+    knownBy
+    quantity
+    number
+    text
+    flag
+  }
+  ... on LinearValue {
+    knownBy
+    axis
+    start
+    stop
+    step
+  }
+  ... on ListValue {
+    knownBy
+    axes
+    numbers
+    unit
+    texts
+    flags
+  }
+  ... on LookupValue {
+    knownBy
+    dataset
+    axes
+    unit
+    low
+    high
+  }
+}
+
+# What a SUM adds: no sum in it again.
+fragment AddedAxisValue on AxisValue {
+  ...PlainAxisValue
+  ... on PiecesValue {
+    knownBy
+    pieces {
+      where {
+        axis
+        start
+        stop
+      }
+      value {
+        ...PlainAxisValue
+      }
+    }
+  }
+}
+
+# What a piece holds: no pieces in it again.
+fragment PieceAxisValue on AxisValue {
+  ...PlainAxisValue
+  ... on SumValue {
+    knownBy
+    values {
+      ...AddedAxisValue
+    }
+  }
+}
+
+fragment AxisValue on AxisValue {
+  ...PlainAxisValue
+  ... on SumValue {
+    knownBy
+    values {
+      ...AddedAxisValue
+    }
+  }
+  ... on PiecesValue {
+    knownBy
+    pieces {
+      where {
+        axis
+        start
+        stop
+      }
+      value {
+        ...PieceAxisValue
+      }
+    }
+  }
+}
+
+fragment StatedSettings on HeldSettings {
+  part
+  kind
+  settings {
+    name
+    value {
+      ...AxisValue
+    }
+  }
+}
+
+fragment KeptPositions on Slice {
+  axis
+  start
+  stop
+  step
+}
+
+# One block of a recording: a tree, by `parent`.
+#
+# A time nobody said is null. turms 3.3 forgets the null of a union field with a single spread in
+# it, so each of them names a second one: it asks for nothing more.
+fragment RecordedBlock on RecordedBlock {
+  index
+  parent
+  kind
+  where {
+    ...KeptPositions
+  }
+  at {
+    ...AxisValue
+    ...PlainAxisValue
+  }
+  ... on RecordedLoop {
+    how
+    over {
+      ...KeptPositions
+    }
+    name
+    times
+    ordered
+    every {
+      ...AxisValue
+      ...PlainAxisValue
+    }
+    starts {
+      ...AxisValue
+      ...PlainAxisValue
+    }
+  }
+  ... on RecordedHold {
+    how
+    role
+    settings {
+      ...StatedSettings
+    }
+    duration {
+      ...AxisValue
+      ...PlainAxisValue
+    }
+  }
+  ... on RecordedRead {
+    part
+    gives
+    into {
+      ...KeptPositions
+    }
+    combined
+    settings {
+      ...StatedSettings
+    }
+    duration {
+      ...AxisValue
+      ...PlainAxisValue
+    }
+    measuredAt {
+      ...AxisValue
+      ...PlainAxisValue
+    }
+  }
+  ... on RecordedGroup {
+    how
+  }
+}
+
+# How a dataset was recorded, once and over its axes: what was held, repeated and read.
+fragment Recording on Recording {
+  id
+  startedAt
+  endedAt
+  stated {
+    kind
+    name
+    part
+    value {
+      ...AxisValue
+    }
+  }
+  blocks {
+    ...RecordedBlock
+  }
+}
+
+# What a dataset was recorded with: every part, and every way the light could go.
+fragment RecordedWith on RecordedWith {
+  id
+  kind
+  parts {
+    ...Part
+  }
+  lightPath {
+    ...LightPath
+  }
+}
+
+# What something was at one position. What `needs` an axis the position left out has no value.
+fragment SettingAt on SettingAt {
+  name
+  quantity
+  number
+  text
+  flag
+  knownBy
+  needs
+  lookup {
+    dataset
+    axes
+    indices
+  }
+}
+
+# One read that made a position: when, what was held meanwhile, and what the light met.
+fragment ReadoutAt on ReadoutAt {
+  block
+  part
+  start
+  end
+  after
+  duration {
+    ...SettingAt
+  }
+  needs
+  unsaid
+  held {
+    block
+    part
+    kind
+    relation
+    role
+    duration {
+      ...SettingAt
+    }
+    settings {
+      ...SettingAt
+    }
+  }
+  lightPath {
+    ...LightPath
+  }
+  imaging {
+    ...Imaging
+  }
+}

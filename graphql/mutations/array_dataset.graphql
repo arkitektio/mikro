@@ -14,9 +14,9 @@ mutation DeleteArrayDataset($input: DeleteArrayDatasetInput!) {
   deleteArrayDataset(input: $input)
 }
 
-# What is true along a dataset's axes: its labels, its times, and how its parts were set.
-mutation StateFacts($input: StateFactsInput!) {
-  stateFacts(input: $input) {
+# How a dataset was recorded. Each thing given replaces what was said of it before.
+mutation StateRecording($input: StateRecordingInput!) {
+  stateRecording(input: $input) {
     ...ArrayDataset
   }
 }
