@@ -8,7 +8,7 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any, Literal, TYPE_CHECKING, TypeVar
 from .schema_base import GraphQLDefault
-from .schema_enums import AnchorSpoke, AnnotationKind, AnnotationKindChoices, AnnotationLensRelation, AnnotationRelation, ArrayDatasetSpec, AxisType, BarcodeSymbology, BehaviourType, Blending, BlendingChoices, BlindHide, BlockOrder, BootstrapLayerKind, BoundSide, ChannelEvidence, ChannelKind, ChartLayerKind, ChartLayerKindChoices, ChartLayout, ChartMark, ChartMarkerShape, ClaimKind, ClampMode, ClassVerb, ColorMap, ColorSourceKind, ColumnControl, ColumnRole, CtAcquisitionKind, CtDetectorType, CtReconstructionMethod, DescriptorOperator, Easing, EmAberration, EmDetectorType, EmEmitterType, EmLensRole, EmMode, EmRemovalMethod, EmSignal, EntityGraphRootKind, EventCategory, FeatureCardinality, FilterKind, FrameRelation, GraphTarget, InstanceVerb, KindCategory, KindSource, KnownBy, LayerKind, LayerKindChoices, LensKind, LightRole, LineageNodeKind, MeshShading, MrAcquisitionKind, MrCoilType, MrNucleus, MrPreparation, MrScanningSequence, MrSpoiling, MrSteadyState, MrTrajectory, ObjectiveImmersion, Origin, ParameterType, PartKind, PartScope, PathElementSubkind, PathVia, PhasorColorMode, PhasorCursorKind, PlacementValidity, PlanStatus, PortRole, PreferredView, ProjectionMode, PulseKind, ReadoutAggregate, ReadoutPick, ReadoutSource, ReadoutWithin, RigElectrodeType, RoleDirection, RuleMode, ScaleMethod, SegmentationKind, SourceCompression, SparseDatasetSpec, StatedBasis, StatedTrust, TableDatasetSpec, TransformKindChoices, ValueRelation, VolumeRole
+from .schema_enums import AnchorSpoke, AnnotationKind, AnnotationKindChoices, AnnotationLensRelation, AnnotationRelation, ArrayDatasetSpec, AxisType, BarcodeSymbology, BehaviourType, Blending, BlendingChoices, BlindHide, BlockOrder, BootstrapLayerKind, BoundSide, ChannelEvidence, ChannelKind, ChartLayerKind, ChartLayerKindChoices, ChartLayout, ChartMark, ChartMarkerShape, ClaimKind, ClampMode, ClassVerb, ColorMap, ColorSourceKind, ColumnControl, ColumnRole, Combination, CtAcquisitionKind, CtDetectorType, CtReconstructionMethod, DescriptorOperator, DetectorMode, Easing, EmAberration, EmDetectorType, EmEmitterType, EmLensRole, EmMode, EmRemovalMethod, EmSignal, EntityGraphRootKind, EventCategory, FeatureCardinality, FilterKind, FrameRelation, GraphTarget, InstanceVerb, KindCategory, KindSource, KnownBy, LayerKind, LayerKindChoices, LensKind, LightRole, LineageNodeKind, MeshShading, MrAcquisitionKind, MrCoilType, MrNucleus, MrPreparation, MrScanningSequence, MrSpoiling, MrSteadyState, MrTrajectory, ObjectiveImmersion, Origin, ParameterType, PartKind, PartScope, PathElementSubkind, PathVia, PhasorColorMode, PhasorCursorKind, PlacementValidity, PlanStatus, PortRole, PreferredView, ProjectionMode, PulseKind, ReadoutAggregate, ReadoutPick, ReadoutSource, ReadoutWithin, RigElectrodeType, RoleDirection, RuleMode, ScaleMethod, SegmentationKind, SourceCompression, SparseDatasetSpec, StatedBasis, StatedTrust, TableDatasetSpec, TransformKindChoices, ValueRelation, VolumeRole
 if TYPE_CHECKING:
     _Init = TypeVar('_Init')
 
@@ -192,12 +192,13 @@ class BlockInput(BaseModel):
     at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. For the pulses and readouts of an MR sequence, its middle, counted from the middle of the first excitation: TE, and -TI")
     how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the blocks in `do` ran. Left out: UNKNOWN')
     do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK) The blocks in it')
+    combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['BLOCK']"='BLOCK', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['BLOCK']"='BLOCK', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -245,6 +246,7 @@ class CameraSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     in_beam: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light, or the beam, went through it; out, it goes on as if the part were not there')
+    mode: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, EM_DETECTOR) What made it report: INTEGRATING, COUNTING, CHANGES. One of the `modes` its part has, where those are known; a part that has only one need not say it')
     gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, RIG_HEADSTAGE, RIG_AMPLIFIER) Its gain')
     offset: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its offset')
     voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
@@ -256,7 +258,7 @@ class CameraSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CCD']"='CCD', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, gain: 'AxisValueInput | None'=None, offset: 'AxisValueInput | None'=None, voltage: 'AxisValueInput | None'=None, binning: 'AxisValueInput | None'=None, dead_time: 'AxisValueInput | None'=None, time_resolution: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CCD']"='CCD', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, mode: 'AxisValueInput | None'=None, gain: 'AxisValueInput | None'=None, offset: 'AxisValueInput | None'=None, voltage: 'AxisValueInput | None'=None, binning: 'AxisValueInput | None'=None, dead_time: 'AxisValueInput | None'=None, time_resolution: 'AxisValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -666,6 +668,7 @@ class DetectorSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     in_beam: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light, or the beam, went through it; out, it goes on as if the part were not there')
+    mode: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, EM_DETECTOR) What made it report: INTEGRATING, COUNTING, CHANGES. One of the `modes` its part has, where those are known; a part that has only one need not say it')
     gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, RIG_HEADSTAGE, RIG_AMPLIFIER) Its gain')
     offset: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its offset')
     voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
@@ -677,7 +680,7 @@ class DetectorSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, gain: 'AxisValueInput | None'=None, offset: 'AxisValueInput | None'=None, voltage: 'AxisValueInput | None'=None, binning: 'AxisValueInput | None'=None, dead_time: 'AxisValueInput | None'=None, time_resolution: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | None'=None, mode: 'AxisValueInput | None'=None, gain: 'AxisValueInput | None'=None, offset: 'AxisValueInput | None'=None, voltage: 'AxisValueInput | None'=None, binning: 'AxisValueInput | None'=None, dead_time: 'AxisValueInput | None'=None, time_resolution: 'AxisValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -794,12 +797,13 @@ class EmDetectorInput(BaseModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
     detector_type: EmDetectorType | None = Field(validation_alias=AliasChoices('detector_type', 'detectorType'), serialization_alias='detectorType', default=None, description='(DETECTOR) How it turns a hit into a signal')
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None, description="(DETECTOR) The physical pixel on the chip, e.g. '5 um'. Not the image's pixel size: that is an edge")
+    modes: tuple[DetectorMode, ...] | None = Field(default=None, description='(DETECTOR) The modes it can work in. One: it can only ever work in that. Empty: not stated')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, detector_type: 'EmDetectorType | None'=None, pixel_size: 'LengthCoercible | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, detector_type: 'EmDetectorType | None'=None, pixel_size: 'LengthCoercible | None'=None, modes: 'Iterable[DetectorMode] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -811,13 +815,13 @@ class EmDetectorSettingsInput(BaseModel):
     signal: 'AxisValueInput | None' = Field(default=None, description='(EM_DETECTOR) What it heard: TRANSMITTED, BRIGHT_FIELD, DARK_FIELD, HIGH_ANGLE_DARK_FIELD, DIFFRACTION, ENERGY_LOSS, SECONDARY, BACKSCATTERED, XRAY, CATHODOLUMINESCENCE, SPECIMEN_CURRENT')
     inner_angle: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('inner_angle', 'innerAngle'), serialization_alias='innerAngle', default=None, description='(EM_DETECTOR) The smallest scattering angle it collected')
     outer_angle: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('outer_angle', 'outerAngle'), serialization_alias='outerAngle', default=None, description='(EM_DETECTOR) The largest scattering angle it collected')
-    counting: 'AxisValueInput | None' = Field(default=None, description='(EM_DETECTOR) Whether it counted single electrons')
+    mode: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, EM_DETECTOR) What made it report: INTEGRATING, COUNTING, CHANGES. One of the `modes` its part has, where those are known; a part that has only one need not say it')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_DETECTOR']"='EM_DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, signal: 'AxisValueInput | None'=None, inner_angle: 'AxisValueInput | None'=None, outer_angle: 'AxisValueInput | None'=None, counting: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_DETECTOR']"='EM_DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, signal: 'AxisValueInput | None'=None, inner_angle: 'AxisValueInput | None'=None, outer_angle: 'AxisValueInput | None'=None, mode: 'AxisValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1196,6 +1200,7 @@ class HoldInput(BaseModel):
     at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. For the pulses and readouts of an MR sequence, its middle, counted from the middle of the first excitation: TE, and -TI")
     how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the blocks in `do` ran. Left out: UNKNOWN')
     do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK) The blocks in it')
+    combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
     settings: tuple['SettingsInput', ...] = Field(description='(HOLD, READ) What was held, one entry per part. A READ has those of its own part. A setting a block further in holds differently is overruled there')
     duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ) How long it took: an exposure, a pulse, a pixel. A HOLD without one lasted as long as what is in it')
     role: LightRole | None = Field(default=None, description='(HOLD) What the light was for, where the light path does not say: DEPLETION')
@@ -1204,7 +1209,7 @@ class HoldInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['HOLD']"='HOLD', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, settings: 'Iterable[SettingsInput]', duration: 'AxisValueInput | None'=None, role: 'LightRole | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['HOLD']"='HOLD', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None, settings: 'Iterable[SettingsInput]', duration: 'AxisValueInput | None'=None, role: 'LightRole | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1432,6 +1437,7 @@ class LoopInput(BaseModel):
     at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. For the pulses and readouts of an MR sequence, its middle, counted from the middle of the first excitation: TE, and -TI")
     how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the blocks in `do` ran. Left out: UNKNOWN')
     do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK) The blocks in it')
+    combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
     over: tuple['SliceInput', ...] | None = Field(default=None, description='(LOOP) The axes it runs over, the slowest first, and which of their positions. Or, when the data does not show it, a `name` or `times`')
     name: str | None = Field(default=None, description='(LOOP) What a loop the data does not show is called. With `times`, values in it can follow it as they follow an axis')
     times: int | None = Field(default=None, description='(LOOP) How often a loop the data does not show ran')
@@ -1443,7 +1449,7 @@ class LoopInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LOOP']"='LOOP', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, over: 'Iterable[SliceInput] | None'=None, name: 'str | None'=None, times: 'int | None'=None, every: 'AxisValueInput | None'=None, starts: 'AxisValueInput | None'=None, ordered: 'bool | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LOOP']"='LOOP', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None, over: 'Iterable[SliceInput] | None'=None, name: 'str | None'=None, times: 'int | None'=None, every: 'AxisValueInput | None'=None, starts: 'AxisValueInput | None'=None, ordered: 'bool | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2695,13 +2701,12 @@ class ReadInput(BaseModel):
     settings: tuple['SettingsInput', ...] | None = Field(default=None, description='(HOLD, READ) What was held, one entry per part. A READ has those of its own part. A setting a block further in holds differently is overruled there')
     duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ) How long it took: an exposure, a pulse, a pixel. A HOLD without one lasted as long as what is in it')
     measured_at: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('measured_at', 'measuredAt'), serialization_alias='measuredAt', default=None, description="(READ) When each readout really began, counted from the recording's `startedAt`, whatever is around it. It wins over what the blocks add up to")
-    combined: bool | None = Field(default=None, description='(READ) True when the data adds up what several detectors saw. Otherwise two detectors cannot have made the same data')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['READ']"='READ', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, part: 'IDCoercible | None'=None, gives: 'Iterable[str] | None'=None, into: 'Iterable[SliceInput] | None'=None, settings: 'Iterable[SettingsInput] | None'=None, duration: 'AxisValueInput | None'=None, measured_at: 'AxisValueInput | None'=None, combined: 'bool | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['READ']"='READ', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, part: 'IDCoercible | None'=None, gives: 'Iterable[str] | None'=None, into: 'Iterable[SliceInput] | None'=None, settings: 'Iterable[SettingsInput] | None'=None, duration: 'AxisValueInput | None'=None, measured_at: 'AxisValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3713,9 +3718,10 @@ class CameraNominalInput(BaseModel):
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None, description="A camera's physical pixel, unbinned")
     width: int | None = Field(default=None, description='Pixels across')
     height: int | None = Field(default=None, description='Pixels down')
+    modes: tuple[DetectorMode, ...] | None = Field(default=None, description='The modes a detector or camera can work in. One: it can only ever work in that')
 
     @_signature_only
-    def __init__(self, *, pixel_size: 'LengthCoercible | None'=None, width: 'int | None'=None, height: 'int | None'=None) -> None:
+    def __init__(self, *, pixel_size: 'LengthCoercible | None'=None, width: 'int | None'=None, height: 'int | None'=None, modes: 'Iterable[DetectorMode] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -5575,6 +5581,7 @@ class DesignProjectInput(BaseModel):
 
 class DetectorConfigInput(BaseModel):
     """What DETECTOR was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
+    mode: DetectorMode | None = Field(default=None, description='The mode a detector worked in, of those it has')
     exposure: Duration | None = Field(default=None, description='Exposure')
     gain: float | None = Field(default=None, description='Gain')
     offset: float | None = Field(default=None, description='Offset')
@@ -5585,7 +5592,7 @@ class DetectorConfigInput(BaseModel):
     time_resolution: Duration | None = Field(validation_alias=AliasChoices('time_resolution', 'timeResolution'), serialization_alias='timeResolution', default=None, description="How finely a photon's arrival was timed (FLIM)")
 
     @_signature_only
-    def __init__(self, *, exposure: 'DurationCoercible | None'=None, gain: 'float | None'=None, offset: 'float | None'=None, voltage: 'ElectricPotentialCoercible | None'=None, binning: 'int | None'=None, gate: 'DetectorGateInput | None'=None, dead_time: 'DurationCoercible | None'=None, time_resolution: 'DurationCoercible | None'=None) -> None:
+    def __init__(self, *, mode: 'DetectorMode | None'=None, exposure: 'DurationCoercible | None'=None, gain: 'float | None'=None, offset: 'float | None'=None, voltage: 'ElectricPotentialCoercible | None'=None, binning: 'int | None'=None, gate: 'DetectorGateInput | None'=None, dead_time: 'DurationCoercible | None'=None, time_resolution: 'DurationCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -5602,6 +5609,11 @@ class DetectorGateInput(BaseModel):
 class DetectorNominalInput(BaseModel):
     """What DETECTOR is sold as. Published for codegen; the wire type is the flat NominalInput"""
     elements: int | None = Field(default=None, description='How many detectors are read as this one: 32 for an Airyscan')
+    modes: tuple[DetectorMode, ...] | None = Field(default=None, description='The modes a detector or camera can work in. One: it can only ever work in that')
+
+    @_signature_only
+    def __init__(self, *, elements: 'int | None'=None, modes: 'Iterable[DetectorMode] | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class DeviceComponentGroupInput(BaseModel):
@@ -5734,7 +5746,7 @@ class EdgeBeamInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ElementConfigInput(BaseModel):
-    """How an element was set. Only the fields its kind has: LASER and LAMP wavelength/power/intensity/repetitionRate/pulseWidth/pulseDelay; FILTER band/transmission; DETECTOR and CCD exposure/gain/offset/voltage/binning/gate/deadTime/timeResolution; SCANNER zoom/dwellTime/averaging/bidirectional; OBJECTIVE focus/correctionCollar/iris; PINHOLE and APERTURE diameter/innerDiameter; POLARIZER and WAVEPLATE angle; MODULATOR period/angle/phase/frequency; STAGE position; SAMPLE temperature/humidity/co2; CUSTOM settings"""
+    """How an element was set. Only the fields its kind has: LASER and LAMP wavelength/power/intensity/repetitionRate/pulseWidth/pulseDelay; FILTER band/transmission; DETECTOR and CCD mode/exposure/gain/offset/voltage/binning/gate/deadTime/timeResolution; SCANNER zoom/dwellTime/averaging/bidirectional; OBJECTIVE focus/correctionCollar/iris; PINHOLE and APERTURE diameter/innerDiameter; POLARIZER and WAVEPLATE angle; MODULATOR period/angle/phase/frequency; STAGE position; SAMPLE temperature/humidity/co2; CUSTOM settings"""
     wavelength: Length | None = Field(default=None, description='The wavelength emitted')
     power: Power | None = Field(default=None, description="Output power, e.g. '20 mW'")
     intensity: float | None = Field(default=None, description='Relative intensity, 0-1')
@@ -5743,6 +5755,7 @@ class ElementConfigInput(BaseModel):
     pulse_delay: Duration | None = Field(validation_alias=AliasChoices('pulse_delay', 'pulseDelay'), serialization_alias='pulseDelay', default=None, description="When it fires, on the clock a detector's gate counts from")
     band: 'SpectrumInput | None' = Field(default=None, description='What a tunable filter let through')
     transmission: float | None = Field(default=None, description='Fraction let through, 0-1')
+    mode: DetectorMode | None = Field(default=None, description='The mode a detector worked in, of those it has')
     exposure: Duration | None = Field(default=None, description='Exposure')
     gain: float | None = Field(default=None, description='Gain')
     offset: float | None = Field(default=None, description='Offset')
@@ -5771,7 +5784,7 @@ class ElementConfigInput(BaseModel):
     settings: tuple['SettingInput', ...] | None = Field(default=None, description='Named settings of a CUSTOM element')
 
     @_signature_only
-    def __init__(self, *, wavelength: 'LengthCoercible | None'=None, power: 'PowerCoercible | None'=None, intensity: 'float | None'=None, repetition_rate: 'FrequencyCoercible | None'=None, pulse_width: 'DurationCoercible | None'=None, pulse_delay: 'DurationCoercible | None'=None, band: 'SpectrumInput | LengthRange | None'=None, transmission: 'float | None'=None, exposure: 'DurationCoercible | None'=None, gain: 'float | None'=None, offset: 'float | None'=None, voltage: 'ElectricPotentialCoercible | None'=None, binning: 'int | None'=None, gate: 'DetectorGateInput | None'=None, dead_time: 'DurationCoercible | None'=None, time_resolution: 'DurationCoercible | None'=None, zoom: 'float | None'=None, dwell_time: 'DurationCoercible | None'=None, averaging: 'int | None'=None, bidirectional: 'bool | None'=None, focus: 'LengthCoercible | None'=None, correction_collar: 'LengthCoercible | None'=None, iris: 'LengthCoercible | None'=None, diameter: 'LengthCoercible | None'=None, inner_diameter: 'LengthCoercible | None'=None, angle: 'AngleCoercible | None'=None, period: 'LengthCoercible | None'=None, phase: 'AngleCoercible | None'=None, frequency: 'FrequencyCoercible | None'=None, position: 'StageStateInput | None'=None, temperature: 'TemperatureCoercible | None'=None, humidity: 'float | None'=None, co2: 'float | None'=None, settings: 'Iterable[SettingInput] | None'=None) -> None:
+    def __init__(self, *, wavelength: 'LengthCoercible | None'=None, power: 'PowerCoercible | None'=None, intensity: 'float | None'=None, repetition_rate: 'FrequencyCoercible | None'=None, pulse_width: 'DurationCoercible | None'=None, pulse_delay: 'DurationCoercible | None'=None, band: 'SpectrumInput | LengthRange | None'=None, transmission: 'float | None'=None, mode: 'DetectorMode | None'=None, exposure: 'DurationCoercible | None'=None, gain: 'float | None'=None, offset: 'float | None'=None, voltage: 'ElectricPotentialCoercible | None'=None, binning: 'int | None'=None, gate: 'DetectorGateInput | None'=None, dead_time: 'DurationCoercible | None'=None, time_resolution: 'DurationCoercible | None'=None, zoom: 'float | None'=None, dwell_time: 'DurationCoercible | None'=None, averaging: 'int | None'=None, bidirectional: 'bool | None'=None, focus: 'LengthCoercible | None'=None, correction_collar: 'LengthCoercible | None'=None, iris: 'LengthCoercible | None'=None, diameter: 'LengthCoercible | None'=None, inner_diameter: 'LengthCoercible | None'=None, angle: 'AngleCoercible | None'=None, period: 'LengthCoercible | None'=None, phase: 'AngleCoercible | None'=None, frequency: 'FrequencyCoercible | None'=None, position: 'StageStateInput | None'=None, temperature: 'TemperatureCoercible | None'=None, humidity: 'float | None'=None, co2: 'float | None'=None, settings: 'Iterable[SettingInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -7212,7 +7225,7 @@ class NewEntityInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class NominalInput(BaseModel):
-    """What a piece is sold as. Only the fields its kind has: LASER and LAMP wavelength/bandwidth/tunable/lampType; LENS focalLength/numericalAperture/magnification; OBJECTIVE magnification/designTubeLength/numericalAperture/immersion/workingDistance; FILTER bands; BEAM_SPLITTER reflects; WAVEPLATE retardance; PHASE_PLATE retardance/vortexCharge; DISPERSER lineSpacing/freeSpectralRange; DETECTOR elements; CCD pixelSize/width/height"""
+    """What a piece is sold as. Only the fields its kind has: LASER and LAMP wavelength/bandwidth/tunable/lampType; LENS focalLength/numericalAperture/magnification; OBJECTIVE magnification/designTubeLength/numericalAperture/immersion/workingDistance; FILTER bands; BEAM_SPLITTER reflects; WAVEPLATE retardance; PHASE_PLATE retardance/vortexCharge; DISPERSER lineSpacing/freeSpectralRange; DETECTOR elements/modes; CCD pixelSize/width/height/modes"""
     wavelength: Length | None = Field(default=None, description="A source's line, e.g. '488 nm'")
     bandwidth: Length | None = Field(default=None, description='How broad a source is: the full width at half maximum')
     tunable: 'SpectrumInput | None' = Field(default=None, description='The range a source can be tuned over')
@@ -7233,9 +7246,10 @@ class NominalInput(BaseModel):
     line_spacing: Length | None = Field(validation_alias=AliasChoices('line_spacing', 'lineSpacing'), serialization_alias='lineSpacing', default=None, description='From one line of a grating to the next')
     free_spectral_range: Frequency | None = Field(validation_alias=AliasChoices('free_spectral_range', 'freeSpectralRange'), serialization_alias='freeSpectralRange', default=None, description="After how much an etalon's spectrum repeats")
     elements: int | None = Field(default=None, description='How many detectors are read as this one: 32 for an Airyscan')
+    modes: tuple[DetectorMode, ...] | None = Field(default=None, description='The modes a detector or camera can work in. One: it can only ever work in that')
 
     @_signature_only
-    def __init__(self, *, wavelength: 'LengthCoercible | None'=None, bandwidth: 'LengthCoercible | None'=None, tunable: 'SpectrumInput | LengthRange | None'=None, lamp_type: 'str | None'=None, focal_length: 'LengthCoercible | None'=None, numerical_aperture: 'float | None'=None, magnification: 'float | None'=None, design_tube_length: 'LengthCoercible | None'=None, immersion: 'str | None'=None, working_distance: 'LengthCoercible | None'=None, bands: 'Iterable[SpectrumInput | LengthRange] | None'=None, reflects: 'float | None'=None, pixel_size: 'LengthCoercible | None'=None, width: 'int | None'=None, height: 'int | None'=None, retardance: 'float | None'=None, vortex_charge: 'int | None'=None, line_spacing: 'LengthCoercible | None'=None, free_spectral_range: 'FrequencyCoercible | None'=None, elements: 'int | None'=None) -> None:
+    def __init__(self, *, wavelength: 'LengthCoercible | None'=None, bandwidth: 'LengthCoercible | None'=None, tunable: 'SpectrumInput | LengthRange | None'=None, lamp_type: 'str | None'=None, focal_length: 'LengthCoercible | None'=None, numerical_aperture: 'float | None'=None, magnification: 'float | None'=None, design_tube_length: 'LengthCoercible | None'=None, immersion: 'str | None'=None, working_distance: 'LengthCoercible | None'=None, bands: 'Iterable[SpectrumInput | LengthRange] | None'=None, reflects: 'float | None'=None, pixel_size: 'LengthCoercible | None'=None, width: 'int | None'=None, height: 'int | None'=None, retardance: 'float | None'=None, vortex_charge: 'int | None'=None, line_spacing: 'LengthCoercible | None'=None, free_spectral_range: 'FrequencyCoercible | None'=None, elements: 'int | None'=None, modes: 'Iterable[DetectorMode] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

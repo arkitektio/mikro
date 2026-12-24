@@ -26,6 +26,7 @@ fragment Nominal on Nominal {
   lineSpacing
   freeSpectralRange
   elements
+  modes
 }
 
 # How a piece was set; only the fields its kind has are set.
@@ -41,6 +42,7 @@ fragment ElementConfig on ElementConfig {
     max
   }
   transmission
+  mode
   exposure
   gain
   offset

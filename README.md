@@ -222,6 +222,14 @@ Two things say how a dataset came to be:
 Times and settings are values over the axes: constant, linear, a list, pieces, a lookup in another
 dataset, or a sum of those. A block's `at` counts from the start of what is around it.
 
+Several reads that became one value say so on the block around them: `combined` is `MEAN` for a scan that
+averaged its lines, `SUM` for one that added them up, `RECONSTRUCTED` for an image solved from all of them.
+What was calculated from the data later is a dataset of its own, derived from this one.
+
+A camera or detector that can work in several ways has two places for it: `modes` on the part, in what it
+is sold as, lists what it can do (`INTEGRATING`, `COUNTING`, or `CHANGES` for an event camera), and `mode`
+in its settings says which it did. One with a single mode need not say it again.
+
 ```python
 from datetime import datetime, timezone
 

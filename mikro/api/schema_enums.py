@@ -423,6 +423,15 @@ class ColumnRole(str, Enum):
     "One side of the row's box along one axis of the mask keying the table (`bounds`), in its level-0 voxels: MIN inclusive, MAX exclusive. Paired per axis; together they say where each label lies, so a client crops to it."
     __str__ = str.__str__
 
+class Combination(str, Enum):
+    """How several reads became one value. SUM: Added up. MEAN: Averaged. MAX: The largest was kept. ROOT_SUM_OF_SQUARES: The root of their squares added up, as for the coils of an MR scanner. RECONSTRUCTED: No value is of one read: the image was solved from all of them, as from the lines of an MR scan, the angles of a CT, the stripes of a SIM"""
+    SUM = 'SUM'
+    MEAN = 'MEAN'
+    MAX = 'MAX'
+    ROOT_SUM_OF_SQUARES = 'ROOT_SUM_OF_SQUARES'
+    RECONSTRUCTED = 'RECONSTRUCTED'
+    __str__ = str.__str__
+
 class CreatableTransformKind(str, Enum):
     """The kind of a transformation a client can author directly: the discriminator of `TransformInput`. SEQUENCE is absent on purpose -- it is the edge the ingest writes with its steps (pyramid levels, stepped lenses), never authored."""
     IDENTITY = 'IDENTITY'
@@ -526,6 +535,13 @@ class DescriptorOperator(str, Enum):
     CONTAINS = 'CONTAINS'
     IN = 'IN'
     NOT_IN = 'NOT_IN'
+    __str__ = str.__str__
+
+class DetectorMode(str, Enum):
+    """What makes a detector report. INTEGRATING: It adds up what arrived, and is read out. COUNTING: It counts photons or electrons one by one. CHANGES: Each pixel reports by itself, when what it sees gets brighter or darker: an event camera"""
+    INTEGRATING = 'INTEGRATING'
+    COUNTING = 'COUNTING'
+    CHANGES = 'CHANGES'
     __str__ = str.__str__
 
 class Easing(str, Enum):

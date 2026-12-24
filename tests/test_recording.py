@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from mikro.api.schema import (
     BlockOrder,
     CameraSettingsInput,
+    Combination,
     ConstantValueInput,
     GetRecordingQuery,
     HoldInput,
@@ -99,6 +100,7 @@ def test_a_recording_is_read_whole() -> None:
             "parent": None,
             "kind": "HOLD",
             "how": "UNKNOWN",
+            "combined": "SUM",
             "settings": [held],
             **shared,
         },
@@ -111,7 +113,6 @@ def test_a_recording_is_read_whole() -> None:
             "gives": ["y", "x"],
             "into": [],
             "settings": [],
-            "combined": False,
             **shared,
         },
         {
@@ -135,6 +136,7 @@ def test_a_recording_is_read_whole() -> None:
     assert recording is not None
     hold, frame, later = recording.blocks
     assert isinstance(hold, RecordedBlockRecordedHold)
+    assert hold.combined is Combination.SUM
     assert isinstance(frame, RecordedBlockRecordedRead)
     # a kind of block this client does not know yet says so, and where it is
     assert (later.typename, later.parent, later.index) == ("RecordedWait", 0, 2)
