@@ -21,6 +21,7 @@ from mikro.api.schema import (
     PiecesValueInput,
     ReadInput,
     RecordedBlockRecordedGroup,
+    RecordedWith,
     SliceInput,
     StateRecordingInput,
     SumValueInput,
@@ -162,3 +163,31 @@ def test_a_time_made_of_parts_keeps_them() -> None:
         assert read.at is not None and type(read.at).__name__ == f"AxisValue{kind}"
         told = read.at.model_dump(by_alias=True, exclude_unset=True)
         assert told.keys() == at.keys() - {"__typename"}
+
+
+def test_what_is_no_light_path_is_read_with_its_parts() -> None:
+    read = RecordedWith.model_validate(
+        {
+            "id": "1",
+            "kind": "RIG",
+            "parts": [],
+            "lightPath": None,
+            "rig": {
+                "hardware": {
+                    "components": [
+                        {
+                            "__typename": "RigElectrode",
+                            "id": "pipette",
+                            "kind": "ELECTRODE",
+                            "electrodeType": "PATCH_PIPETTE",
+                        }
+                    ],
+                    "connections": [],
+                }
+            },
+        }
+    )
+    assert read.rig is not None and read.light_path is None
+    (pipette,) = read.rig.hardware.components
+    assert pipette.typename == "RigElectrode"
+    assert pipette.electrode_type == "PATCH_PIPETTE"

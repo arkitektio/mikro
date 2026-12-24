@@ -188,6 +188,190 @@ fragment Recording on Recording {
   }
 }
 
+# An MR scanner's parts and what it played. TE, TI and flip angle are in the recording.
+fragment RecordedMr on MrRecording {
+  hardware {
+    components {
+      id
+      kind
+      label
+      manufacturer
+      model
+      serialNumber
+      ... on MrMagnet {
+        fieldStrength
+        bore
+      }
+      ... on MrGradient {
+        maxAmplitude
+        maxSlewRate
+      }
+      ... on MrCoil {
+        coilType
+        transmits
+        receives
+        channels
+      }
+      ... on MrCustomComponent {
+        customKind
+      }
+    }
+  }
+  sequence {
+    id
+    name
+    families
+    acquisition
+    nucleus
+    steadyState
+    without
+    phaseEncoding {
+      axis
+      reversed
+    }
+    sliceEncoding {
+      axis
+      reversed
+    }
+    steps {
+      id
+      kind
+      component
+      inferred
+      preparation
+      trajectory
+      partialFourier
+      spoiling
+    }
+  }
+}
+
+# An electron microscope, its parts in the order the beam meets them.
+fragment RecordedEm on EmRecording {
+  mode
+  specimen {
+    id
+    label
+    sectioning
+  }
+  hardware {
+    components {
+      id
+      kind
+      label
+      manufacturer
+      model
+      serialNumber
+      ... on EmSource {
+        emitter
+        material
+        energySpread
+      }
+      ... on EmLens {
+        role
+        sphericalAberration
+        chromaticAberration
+        focalLength
+      }
+      ... on EmAperture {
+        role
+        diameter
+      }
+      ... on EmCorrector {
+        role
+        corrects
+      }
+      ... on EmMonochromator {
+        energySpread
+      }
+      ... on EmEnergyFilter {
+        inColumn
+      }
+      ... on EmDetector {
+        detectorType
+        pixelSize
+      }
+      ... on EmStage {
+        maxTilt
+        cryo
+      }
+      ... on EmIonColumn {
+        species
+      }
+      ... on EmCustomComponent {
+        customKind
+      }
+    }
+  }
+}
+
+fragment RecordedCt on CtRecording {
+  acquisition
+  contrastAgent
+  reconstruction {
+    id
+    method
+  }
+  hardware {
+    components {
+      id
+      kind
+      label
+      manufacturer
+      model
+      serialNumber
+      ... on CtTube {
+        anode
+      }
+      ... on CtFilter {
+        material
+        thickness
+      }
+      ... on CtGantry {
+        bore
+      }
+      ... on CtDetector {
+        detectorType
+        rows
+        pixelSize
+      }
+      ... on CtCustomComponent {
+        customKind
+      }
+    }
+  }
+}
+
+# An electrophysiology rig's parts and their wiring. Clamp and level are in the recording.
+fragment RecordedRig on RigRecording {
+  hardware {
+    components {
+      id
+      kind
+      label
+      manufacturer
+      model
+      serialNumber
+      ... on RigElectrode {
+        electrodeType
+        resistance
+        contacts
+        filling
+      }
+      ... on RigDigitizer {
+        bits
+      }
+      ... on RigCustomComponent {
+        customKind
+      }
+    }
+    connections {
+      source
+      target
+    }
+  }
+}
+
 # What a dataset was recorded with: every part, and every way the light could go.
 fragment RecordedWith on RecordedWith {
   id
@@ -197,6 +381,18 @@ fragment RecordedWith on RecordedWith {
   }
   lightPath {
     ...LightPath
+  }
+  mr {
+    ...RecordedMr
+  }
+  em {
+    ...RecordedEm
+  }
+  ct {
+    ...RecordedCt
+  }
+  rig {
+    ...RecordedRig
   }
 }
 

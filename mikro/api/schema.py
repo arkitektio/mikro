@@ -350,7 +350,7 @@ class ChartMarkerShape(str, Enum):
     __str__ = str.__str__
 
 class ClaimKind(str, Enum):
-    """What a machine claims. INCIDENCE_ANGLE: How steeply the light met the sample, off the optical axis. SHEET_THICKNESS, FIELD_WIDTH: How thick and how wide it lit the sample. STRIPE_PERIOD: From one stripe to the next, at the sample. DOSE, DOSE_RATE: The electrons the specimen took, e.g. '40 e/angstrom**2', and per time, e.g. '5 e/angstrom**2/s'. CT_DOSE_INDEX: The volume CT dose index (CTDIvol), e.g. '12 mGy'. TUBE_CHARGE: The tube current-time product, e.g. '125 mA*s'. RECONSTRUCTION_KERNEL: As the scanner named it, e.g. 'B30f'. SLICE_THICKNESS: The nominal thickness of a slice; not from one slice to the next. OTHER: Whatever its `name` says"""
+    """What a machine claims. INCIDENCE_ANGLE: How steeply the light met the sample, off the optical axis. SHEET_THICKNESS, FIELD_WIDTH: How thick and how wide it lit the sample. STRIPE_PERIOD: From one stripe to the next, at the sample. DOSE, DOSE_RATE: The electrons the specimen took, e.g. '40 e/angstrom**2', and per time, e.g. '5 e/angstrom**2/s'. CT_DOSE_INDEX: The volume CT dose index (CTDIvol), e.g. '12 mGy'. TUBE_CHARGE: The tube current-time product, e.g. '125 mA*s'. RECONSTRUCTION_KERNEL: As the scanner named it, e.g. 'B30f'. SLICE_THICKNESS: The nominal thickness of a slice; not from one slice to the next. SERIES_RESISTANCE, MEMBRANE_CAPACITANCE: What an amplifier measured of the cell, e.g. '12 Mohm' and '25 pF'. OTHER: Whatever its `name` says"""
     INCIDENCE_ANGLE = 'INCIDENCE_ANGLE'
     SHEET_THICKNESS = 'SHEET_THICKNESS'
     FIELD_WIDTH = 'FIELD_WIDTH'
@@ -361,6 +361,8 @@ class ClaimKind(str, Enum):
     TUBE_CHARGE = 'TUBE_CHARGE'
     RECONSTRUCTION_KERNEL = 'RECONSTRUCTION_KERNEL'
     SLICE_THICKNESS = 'SLICE_THICKNESS'
+    SERIES_RESISTANCE = 'SERIES_RESISTANCE'
+    MEMBRANE_CAPACITANCE = 'MEMBRANE_CAPACITANCE'
     OTHER = 'OTHER'
     __str__ = str.__str__
 
@@ -842,11 +844,12 @@ class InstanceVerb(str, Enum):
     __str__ = str.__str__
 
 class InstrumentKind(str, Enum):
-    """What sort of instrument recorded a dataset. LIGHT_PATH: A microscope, as what its light went through. MR: A magnetic resonance scanner and the sequence it played. EM: An electron microscope. CT: An X-ray computed tomography scanner"""
+    """What sort of instrument recorded a dataset. LIGHT_PATH: A microscope, as what its light went through. MR: A magnetic resonance scanner and the sequence it played. EM: An electron microscope. CT: An X-ray computed tomography scanner. RIG: An electrophysiology rig"""
     LIGHT_PATH = 'LIGHT_PATH'
     MR = 'MR'
     EM = 'EM'
     CT = 'CT'
+    RIG = 'RIG'
     __str__ = str.__str__
 
 class InstrumentModality(str, Enum):
@@ -1301,6 +1304,27 @@ class ReadoutWithin(str, Enum):
     INSIDE = 'INSIDE'
     __str__ = str.__str__
 
+class RigComponentKind(str, Enum):
+    """What a part of an electrophysiology rig is"""
+    ELECTRODE = 'ELECTRODE'
+    HEADSTAGE = 'HEADSTAGE'
+    AMPLIFIER = 'AMPLIFIER'
+    STIMULATOR = 'STIMULATOR'
+    DIGITIZER = 'DIGITIZER'
+    BATH = 'BATH'
+    CUSTOM = 'CUSTOM'
+    __str__ = str.__str__
+
+class RigElectrodeType(str, Enum):
+    """What sort of electrode it is. PATCH_PIPETTE: Glass, sealed to a membrane. SHARP: Glass, pushed through it. FIELD: One contact outside the cells. PROBE: A shank with many contacts. ARRAY: Contacts in the bottom of a dish. REFERENCE: What the others are measured against"""
+    PATCH_PIPETTE = 'PATCH_PIPETTE'
+    SHARP = 'SHARP'
+    FIELD = 'FIELD'
+    PROBE = 'PROBE'
+    ARRAY = 'ARRAY'
+    REFERENCE = 'REFERENCE'
+    __str__ = str.__str__
+
 class RoleDirection(str, Enum):
     """How a role takes part: IN (taken in: the antibody, the fixative, the brains pooled, the egg; a helper when nothing is made from it), THROUGH (the subject, which carries on: the mouse injected, the slice stained, the patient operated on), OUT (made by the event: the slices cut, the pups)"""
     IN = 'IN'
@@ -1351,7 +1375,7 @@ class SegmentationKind(str, Enum):
     __str__ = str.__str__
 
 class SettingsKind(str, Enum):
-    """Which kind of part settings are of. Those of an MR scanner and the steps of its sequence, an electron microscope and a CT scanner begin with MR_, EM_ and CT_"""
+    """Which kind of part settings are of. Those of an MR scanner and the steps of its sequence, an electron microscope, a CT scanner and an electrophysiology rig begin with MR_, EM_, CT_ and RIG_"""
     LASER = 'LASER'
     LAMP = 'LAMP'
     LENS = 'LENS'
@@ -1398,6 +1422,12 @@ class SettingsKind(str, Enum):
     CT_FILTER = 'CT_FILTER'
     CT_GANTRY = 'CT_GANTRY'
     CT_TABLE = 'CT_TABLE'
+    RIG_ELECTRODE = 'RIG_ELECTRODE'
+    RIG_HEADSTAGE = 'RIG_HEADSTAGE'
+    RIG_AMPLIFIER = 'RIG_AMPLIFIER'
+    RIG_STIMULATOR = 'RIG_STIMULATOR'
+    RIG_DIGITIZER = 'RIG_DIGITIZER'
+    RIG_BATH = 'RIG_BATH'
     __str__ = str.__str__
 
 class SourceCompression(str, Enum):
@@ -1756,9 +1786,9 @@ class CameraSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     in_beam: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light, or the beam, went through it; out, it goes on as if the part were not there')
-    gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its gain')
+    gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, RIG_HEADSTAGE, RIG_AMPLIFIER) Its gain')
     offset: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its offset')
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
     binning: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its binning')
     dead_time: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('dead_time', 'deadTime'), serialization_alias='deadTime', default=None, description='(DETECTOR, CCD) How long it is blind after a photon')
     time_resolution: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('time_resolution', 'timeResolution'), serialization_alias='timeResolution', default=None, description="(DETECTOR, CCD) How finely a photon's arrival was timed")
@@ -2045,8 +2075,8 @@ class CtTubeSettingsInput(BaseModel):
     kind: Literal['CT_TUBE'] = Field(default='CT_TUBE')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV'")
-    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
     focal_spot: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('focal_spot', 'focalSpot'), serialization_alias='focalSpot', default=None, description='(CT_TUBE) The size of its focal spot')
 
     def model_post_init(self, context: object, /) -> None:
@@ -2177,9 +2207,9 @@ class DetectorSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     in_beam: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light, or the beam, went through it; out, it goes on as if the part were not there')
-    gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its gain')
+    gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, RIG_HEADSTAGE, RIG_AMPLIFIER) Its gain')
     offset: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its offset')
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
     binning: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its binning')
     dead_time: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('dead_time', 'deadTime'), serialization_alias='deadTime', default=None, description='(DETECTOR, CCD) How long it is blind after a photon')
     time_resolution: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('time_resolution', 'timeResolution'), serialization_alias='timeResolution', default=None, description="(DETECTOR, CCD) How finely a photon's arrival was timed")
@@ -2399,8 +2429,8 @@ class EmIonColumnSettingsInput(BaseModel):
     kind: Literal['EM_ION_COLUMN'] = Field(default='EM_ION_COLUMN')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV'")
-    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -2572,8 +2602,8 @@ class EmSourceSettingsInput(BaseModel):
     kind: Literal['EM_SOURCE'] = Field(default='EM_SOURCE')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV'")
-    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -2588,7 +2618,7 @@ class EmSpecimenSettingsInput(BaseModel):
     kind: Literal['EM_SPECIMEN'] = Field(default='EM_SPECIMEN')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    temperature: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE, EM_SPECIMEN) Its temperature, or that around it')
+    temperature: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE, EM_SPECIMEN, RIG_BATH) Its temperature, or that around it')
     section_thickness: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('section_thickness', 'sectionThickness'), serialization_alias='sectionThickness', default=None, description='(EM_SPECIMEN) What was taken off between one section and the next')
 
     def model_post_init(self, context: object, /) -> None:
@@ -2623,9 +2653,9 @@ class EmStageSettingsInput(BaseModel):
     kind: Literal['EM_STAGE'] = Field(default='EM_STAGE')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE) Where it was along x, as the stage reads')
-    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE) Where it was along y, as the stage reads')
-    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE) Where it was along z, as the stage reads')
+    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along x, as the stage reads')
+    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along y, as the stage reads')
+    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along z, as the stage reads')
     tilt: 'AxisValueInput | None' = Field(default=None, description="(MIRROR, EM_STAGE, CT_GANTRY) Its own tilt: a mirror's, a gantry's, or a stage's first (alpha). Not the angle the light met the sample at: a machine that says so makes a claim, in `stated`")
     second_tilt: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('second_tilt', 'secondTilt'), serialization_alias='secondTilt', default=None, description='(EM_STAGE) Its second tilt (beta)')
     rotation: 'AxisValueInput | None' = Field(default=None, description='(EM_STAGE) How it was turned in its plane')
@@ -4200,7 +4230,7 @@ class ReadInput(BaseModel):
     kind: Literal['READ'] = Field(default='READ')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
     at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. For the pulses and readouts of an MR sequence, its middle, counted from the middle of the first excitation: TE, and -TI")
-    part: ID | None = Field(default=None, description='(READ) The id in `recordedWith` of what made the data: a detector, a receiving coil, or a readout of an MR sequence. Left out: not known which')
+    part: ID | None = Field(default=None, description='(READ) The id in `recordedWith` of what made the data: a detector, a receiving coil, a readout of an MR sequence, or an electrode or the headstage or amplifier behind it. Left out: not known which')
     gives: tuple[str, ...] | None = Field(default=None, description="(READ) The axes one readout makes at once: a camera's y and x")
     into: tuple['SliceInput', ...] | None = Field(default=None, description='(READ) Which positions it made, along axes no loop around it runs over: its channel')
     settings: tuple['SettingsInput', ...] | None = Field(default=None, description='(HOLD, READ) What was held, one entry per part. A READ has those of its own part. A setting a block further in holds differently is overruled there')
@@ -4213,6 +4243,247 @@ class ReadInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['READ']"='READ', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, part: 'IDCoercible | None'=None, gives: 'Iterable[str] | None'=None, into: 'Iterable[SliceInput] | None'=None, settings: 'Iterable[SettingsInput] | None'=None, duration: 'AxisValueInput | None'=None, measured_at: 'AxisValueInput | None'=None, combined: 'bool | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigAmplifierInput(BaseModel):
+    """The fields AMPLIFIER reads. Published for codegen; the wire type is the flat RigComponentInput"""
+    kind: Literal['AMPLIFIER'] = Field(default='AMPLIFIER')
+    id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name, e.g. 'MultiClamp 700B'")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['AMPLIFIER']"='AMPLIFIER', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigAmplifierSettingsInput(BaseModel):
+    """The fields RIG_AMPLIFIER reads. Published for codegen; the wire type is the flat SettingsInput"""
+    kind: Literal['RIG_AMPLIFIER'] = Field(default='RIG_AMPLIFIER')
+    part: ID = Field(description="The part's id in `recordedWith`")
+    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
+    clamp: 'AxisValueInput | None' = Field(default=None, description='(RIG_HEADSTAGE, RIG_AMPLIFIER) What it held, and so what it left to the cell: VOLTAGE_CLAMP, CURRENT_CLAMP, ZERO_CURRENT')
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
+    gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, RIG_HEADSTAGE, RIG_AMPLIFIER) Its gain')
+    high_pass: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('high_pass', 'highPass'), serialization_alias='highPass', default=None, description="(RIG_HEADSTAGE, RIG_AMPLIFIER) What is slower than this it took out of the signal, e.g. '300 Hz'")
+    low_pass: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('low_pass', 'lowPass'), serialization_alias='lowPass', default=None, description="(RIG_HEADSTAGE, RIG_AMPLIFIER) What is faster than this it took out of the signal, e.g. '10 kHz'")
+    series_compensation: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('series_compensation', 'seriesCompensation'), serialization_alias='seriesCompensation', default=None, description='(RIG_HEADSTAGE, RIG_AMPLIFIER) The share of the series resistance it made up for, 0-1')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['RIG_AMPLIFIER']"='RIG_AMPLIFIER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, clamp: 'AxisValueInput | None'=None, voltage: 'AxisValueInput | None'=None, current: 'AxisValueInput | None'=None, gain: 'AxisValueInput | None'=None, high_pass: 'AxisValueInput | None'=None, low_pass: 'AxisValueInput | None'=None, series_compensation: 'AxisValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigBathInput(BaseModel):
+    """The fields BATH reads. Published for codegen; the wire type is the flat RigComponentInput"""
+    kind: Literal['BATH'] = Field(default='BATH')
+    id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name, e.g. 'MultiClamp 700B'")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['BATH']"='BATH', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigBathSettingsInput(BaseModel):
+    """The fields RIG_BATH reads. Published for codegen; the wire type is the flat SettingsInput"""
+    kind: Literal['RIG_BATH'] = Field(default='RIG_BATH')
+    part: ID = Field(description="The part's id in `recordedWith`")
+    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
+    temperature: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE, EM_SPECIMEN, RIG_BATH) Its temperature, or that around it')
+    solution: 'AxisValueInput | None' = Field(default=None, description='(RIG_BATH) The solution that ran through it, as the lab names it')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['RIG_BATH']"='RIG_BATH', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, temperature: 'AxisValueInput | None'=None, solution: 'AxisValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigCustomComponentInput(BaseModel):
+    """The fields CUSTOM reads. Published for codegen; the wire type is the flat RigComponentInput"""
+    kind: Literal['CUSTOM'] = Field(default='CUSTOM')
+    id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name, e.g. 'MultiClamp 700B'")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    settings: tuple['SettingInput', ...] | None = Field(default=None, description='(CUSTOM) Its named settings, one value slot each')
+    custom_kind: str = Field(validation_alias=AliasChoices('custom_kind', 'customKind'), serialization_alias='customKind', description="(CUSTOM) What it is, e.g. 'puffer'")
+    description: str | None = Field(default=None, description='(CUSTOM) A free-form description')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigDigitizerInput(BaseModel):
+    """The fields DIGITIZER reads. Published for codegen; the wire type is the flat RigComponentInput"""
+    kind: Literal['DIGITIZER'] = Field(default='DIGITIZER')
+    id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name, e.g. 'MultiClamp 700B'")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    bits: int | None = Field(default=None, description='(DIGITIZER) How many bits a sample has')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['DIGITIZER']"='DIGITIZER', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, bits: 'int | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigDigitizerSettingsInput(BaseModel):
+    """The fields RIG_DIGITIZER reads. Published for codegen; the wire type is the flat SettingsInput"""
+    kind: Literal['RIG_DIGITIZER'] = Field(default='RIG_DIGITIZER')
+    part: ID = Field(description="The part's id in `recordedWith`")
+    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['RIG_DIGITIZER']"='RIG_DIGITIZER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigElectrodeInput(BaseModel):
+    """The fields ELECTRODE reads. Published for codegen; the wire type is the flat RigComponentInput"""
+    kind: Literal['ELECTRODE'] = Field(default='ELECTRODE')
+    id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name, e.g. 'MultiClamp 700B'")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+    electrode_type: RigElectrodeType | None = Field(validation_alias=AliasChoices('electrode_type', 'electrodeType'), serialization_alias='electrodeType', default=None, description='(ELECTRODE) What sort it is')
+    resistance: ElectricalResistance | None = Field(default=None, description="(ELECTRODE) Its own resistance, before it touched a cell, e.g. '5 Mohm'")
+    contacts: int | None = Field(default=None, description='(ELECTRODE) How many contacts it has')
+    filling: str | None = Field(default=None, description='(ELECTRODE) The solution a pipette was filled with, as the lab names it')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['ELECTRODE']"='ELECTRODE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, electrode_type: 'RigElectrodeType | None'=None, resistance: 'ElectricalResistanceCoercible | None'=None, contacts: 'int | None'=None, filling: 'str | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigElectrodeSettingsInput(BaseModel):
+    """The fields RIG_ELECTRODE reads. Published for codegen; the wire type is the flat SettingsInput"""
+    kind: Literal['RIG_ELECTRODE'] = Field(default='RIG_ELECTRODE')
+    part: ID = Field(description="The part's id in `recordedWith`")
+    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
+    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along x, as the stage reads')
+    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along y, as the stage reads')
+    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along z, as the stage reads')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['RIG_ELECTRODE']"='RIG_ELECTRODE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | None'=None, y: 'AxisValueInput | None'=None, z: 'AxisValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigHeadstageInput(BaseModel):
+    """The fields HEADSTAGE reads. Published for codegen; the wire type is the flat RigComponentInput"""
+    kind: Literal['HEADSTAGE'] = Field(default='HEADSTAGE')
+    id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name, e.g. 'MultiClamp 700B'")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['HEADSTAGE']"='HEADSTAGE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigHeadstageSettingsInput(BaseModel):
+    """The fields RIG_HEADSTAGE reads. Published for codegen; the wire type is the flat SettingsInput"""
+    kind: Literal['RIG_HEADSTAGE'] = Field(default='RIG_HEADSTAGE')
+    part: ID = Field(description="The part's id in `recordedWith`")
+    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
+    clamp: 'AxisValueInput | None' = Field(default=None, description='(RIG_HEADSTAGE, RIG_AMPLIFIER) What it held, and so what it left to the cell: VOLTAGE_CLAMP, CURRENT_CLAMP, ZERO_CURRENT')
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
+    gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, RIG_HEADSTAGE, RIG_AMPLIFIER) Its gain')
+    high_pass: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('high_pass', 'highPass'), serialization_alias='highPass', default=None, description="(RIG_HEADSTAGE, RIG_AMPLIFIER) What is slower than this it took out of the signal, e.g. '300 Hz'")
+    low_pass: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('low_pass', 'lowPass'), serialization_alias='lowPass', default=None, description="(RIG_HEADSTAGE, RIG_AMPLIFIER) What is faster than this it took out of the signal, e.g. '10 kHz'")
+    series_compensation: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('series_compensation', 'seriesCompensation'), serialization_alias='seriesCompensation', default=None, description='(RIG_HEADSTAGE, RIG_AMPLIFIER) The share of the series resistance it made up for, 0-1')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['RIG_HEADSTAGE']"='RIG_HEADSTAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, clamp: 'AxisValueInput | None'=None, voltage: 'AxisValueInput | None'=None, current: 'AxisValueInput | None'=None, gain: 'AxisValueInput | None'=None, high_pass: 'AxisValueInput | None'=None, low_pass: 'AxisValueInput | None'=None, series_compensation: 'AxisValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigInstrumentInput(BaseModel):
+    """The fields RIG reads. Published for codegen; the wire type is the flat RecordedWithInput"""
+    kind: Literal['RIG'] = Field(default='RIG')
+    rig: 'RigRecordingInput' = Field(description="(RIG) The electrophysiology rig's parts")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigStimulatorInput(BaseModel):
+    """The fields STIMULATOR reads. Published for codegen; the wire type is the flat RigComponentInput"""
+    kind: Literal['STIMULATOR'] = Field(default='STIMULATOR')
+    id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
+    label: str | None = Field(default=None, description='A display label')
+    manufacturer: str | None = Field(default=None, description='Its maker')
+    model: str | None = Field(default=None, description="The maker's model name, e.g. 'MultiClamp 700B'")
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['STIMULATOR']"='STIMULATOR', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigStimulatorSettingsInput(BaseModel):
+    """The fields RIG_STIMULATOR reads. Published for codegen; the wire type is the flat SettingsInput"""
+    kind: Literal['RIG_STIMULATOR'] = Field(default='RIG_STIMULATOR')
+    part: ID = Field(description="The part's id in `recordedWith`")
+    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['RIG_STIMULATOR']"='RIG_STIMULATOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | None'=None, current: 'AxisValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -4258,7 +4529,7 @@ class SampleSettingsInput(BaseModel):
     kind: Literal['SAMPLE'] = Field(default='SAMPLE')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    temperature: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE, EM_SPECIMEN) Its temperature, or that around it')
+    temperature: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE, EM_SPECIMEN, RIG_BATH) Its temperature, or that around it')
     humidity: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE) The relative humidity around it, 0-1')
     co2: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE) The fraction of CO2 around it')
 
@@ -4346,9 +4617,9 @@ class StageSettingsInput(BaseModel):
     kind: Literal['STAGE'] = Field(default='STAGE')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE) Where it was along x, as the stage reads')
-    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE) Where it was along y, as the stage reads')
-    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE) Where it was along z, as the stage reads')
+    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along x, as the stage reads')
+    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along y, as the stage reads')
+    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along z, as the stage reads')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -9022,7 +9293,7 @@ class RecordStockCheckInput(BaseModel):
     def __init__(self, *, entity: 'IDCoercible', amount: 'AmountInput', at: 'datetime | None'=None, note: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-RecordedWithInput = Annotated[CtInstrumentInput | EmInstrumentInput | LightPathInstrumentInput | MrInstrumentInput, Field(discriminator='kind')]
+RecordedWithInput = Annotated[CtInstrumentInput | EmInstrumentInput | LightPathInstrumentInput | MrInstrumentInput | RigInstrumentInput, Field(discriminator='kind')]
 RecordingBlockInput = Annotated[BlockInput | HoldInput | LoopInput | ReadInput, Field(discriminator='kind')]
 
 class RefreshUploadInput(BaseModel):
@@ -9188,6 +9459,25 @@ class RevertInput(BaseModel):
     @_signature_only
     def __init__(self, *, id: 'IDCoercible', history_id: 'IDCoercible') -> None:
         ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+RigComponentInput = Annotated[RigAmplifierInput | RigBathInput | RigCustomComponentInput | RigDigitizerInput | RigElectrodeInput | RigHeadstageInput | RigStimulatorInput, Field(discriminator='kind')]
+
+class RigHardwareInput(BaseModel):
+    """An electrophysiology rig in typed parts and their wiring"""
+    components: tuple[RigComponentInput, ...]
+    connections: Annotated[tuple[DeviceConnectionInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+    groups: Annotated[tuple[DeviceComponentGroupInput, ...] | None, GraphQLDefault('[]')] = None
+    'Default: []'
+
+    @_signature_only
+    def __init__(self, *, components: 'Iterable[RigComponentInput]', connections: 'Iterable[DeviceConnectionInput] | None'=None, groups: 'Iterable[DeviceComponentGroupInput] | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class RigRecordingInput(BaseModel):
+    """The electrophysiology rig a dataset was recorded with. How it was set -- clamp, holding level, bath temperature -- is in the `recording`"""
+    hardware: RigHardwareInput
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RigStateInput(BaseModel):
@@ -9584,7 +9874,7 @@ class SettingInput(BaseModel):
     def __init__(self, *, name: 'str', quantity: 'GenericQuantityCoercible | None'=None, number: 'float | None'=None, text: 'str | None'=None, flag: 'bool | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-SettingsInput = Annotated[ApertureSettingsInput | BeamSplitterSettingsInput | CameraSettingsInput | ChangerSettingsInput | CtFilterSettingsInput | CtGantrySettingsInput | CtScannerSettingsInput | CtTableSettingsInput | CtTubeSettingsInput | CustomSettingsInput | DetectorSettingsInput | DisperserSettingsInput | EmApertureSettingsInput | EmCorrectorSettingsInput | EmDetectorSettingsInput | EmEnergyFilterSettingsInput | EmIonColumnSettingsInput | EmLensSettingsInput | EmMicroscopeSettingsInput | EmMonochromatorSettingsInput | EmPhasePlateSettingsInput | EmSourceSettingsInput | EmSpecimenSettingsInput | EmStageSettingsInput | FilterSettingsInput | LampSettingsInput | LaserSettingsInput | LensSettingsInput | MirrorSettingsInput | ModulatorSettingsInput | MrCoilSettingsInput | MrDiffuseSettingsInput | MrExciteSettingsInput | MrPrepareSettingsInput | MrReadSettingsInput | MrRefocusSettingsInput | MrSequenceSettingsInput | MrSpoilSettingsInput | ObjectiveSettingsInput | PhasePlateSettingsInput | PinholeSettingsInput | PolarizerSettingsInput | SampleSettingsInput | ScannerSettingsInput | StageSettingsInput | WaveplateSettingsInput, Field(discriminator='kind')]
+SettingsInput = Annotated[ApertureSettingsInput | BeamSplitterSettingsInput | CameraSettingsInput | ChangerSettingsInput | CtFilterSettingsInput | CtGantrySettingsInput | CtScannerSettingsInput | CtTableSettingsInput | CtTubeSettingsInput | CustomSettingsInput | DetectorSettingsInput | DisperserSettingsInput | EmApertureSettingsInput | EmCorrectorSettingsInput | EmDetectorSettingsInput | EmEnergyFilterSettingsInput | EmIonColumnSettingsInput | EmLensSettingsInput | EmMicroscopeSettingsInput | EmMonochromatorSettingsInput | EmPhasePlateSettingsInput | EmSourceSettingsInput | EmSpecimenSettingsInput | EmStageSettingsInput | FilterSettingsInput | LampSettingsInput | LaserSettingsInput | LensSettingsInput | MirrorSettingsInput | ModulatorSettingsInput | MrCoilSettingsInput | MrDiffuseSettingsInput | MrExciteSettingsInput | MrPrepareSettingsInput | MrReadSettingsInput | MrRefocusSettingsInput | MrSequenceSettingsInput | MrSpoilSettingsInput | ObjectiveSettingsInput | PhasePlateSettingsInput | PinholeSettingsInput | PolarizerSettingsInput | RigAmplifierSettingsInput | RigBathSettingsInput | RigDigitizerSettingsInput | RigElectrodeSettingsInput | RigHeadstageSettingsInput | RigStimulatorSettingsInput | SampleSettingsInput | ScannerSettingsInput | StageSettingsInput | WaveplateSettingsInput, Field(discriminator='kind')]
 
 class SetupFilter(BaseModel):
     """No documentation"""
@@ -14314,6 +14604,430 @@ class KeptPositions(MikroFetchable, BaseModel):
         name = 'KeptPositions'
         type = 'Slice'
 
+class RecordedMrHardwareComponentsBase(BaseModel):
+    """One part of an MR scanner"""
+    id: ID
+    'Its id in the instrument'
+    kind: MrComponentKind
+    'What it is'
+    label: str | None = Field(default=None)
+    'A display label'
+    manufacturer: str | None = Field(default=None)
+    'Its maker'
+    model: str | None = Field(default=None)
+    "The maker's model name"
+    serial_number: str | None = Field(default=None, alias='serialNumber')
+    'Its serial number'
+    model_config = ConfigDict(frozen=True)
+
+class RecordedMrHardwareComponentsBaseMrCoil(RecordedMrHardwareComponentsBase, BaseModel):
+    """A coil that transmits, receives or both"""
+    typename: Literal['MrCoil'] = Field(alias='__typename', default='MrCoil', exclude=True)
+    coil_type: MrCoilType | None = Field(default=None, alias='coilType')
+    transmits: bool | None = Field(default=None)
+    receives: bool | None = Field(default=None)
+    channels: int | None = Field(default=None)
+
+class RecordedMrHardwareComponentsBaseMrCustomComponent(RecordedMrHardwareComponentsBase, BaseModel):
+    """A part no other kind fits. It may have done any step"""
+    typename: Literal['MrCustomComponent'] = Field(alias='__typename', default='MrCustomComponent', exclude=True)
+    custom_kind: str = Field(alias='customKind')
+
+class RecordedMrHardwareComponentsBaseMrGradient(RecordedMrHardwareComponentsBase, BaseModel):
+    """The gradient system"""
+    typename: Literal['MrGradient'] = Field(alias='__typename', default='MrGradient', exclude=True)
+    max_amplitude: GenericQuantity | None = Field(default=None, alias='maxAmplitude')
+    max_slew_rate: GenericQuantity | None = Field(default=None, alias='maxSlewRate')
+
+class RecordedMrHardwareComponentsBaseMrMagnet(RecordedMrHardwareComponentsBase, BaseModel):
+    """The static field"""
+    typename: Literal['MrMagnet'] = Field(alias='__typename', default='MrMagnet', exclude=True)
+    field_strength: MagneticFluxDensity | None = Field(default=None, alias='fieldStrength')
+    bore: Length | None = Field(default=None)
+
+class RecordedMrHardwareComponentsBaseMrScanner(RecordedMrHardwareComponentsBase, BaseModel):
+    """The system as its maker sells it: where the maker, model and serial number of a header belong"""
+    typename: Literal['MrScanner'] = Field(alias='__typename', default='MrScanner', exclude=True)
+
+class RecordedMrHardwareComponentsBaseCatchAll(RecordedMrHardwareComponentsBase, BaseModel):
+    """Catch all class for RecordedMrHardwareComponentsBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class RecordedMrHardware(BaseModel):
+    """An MR scanner in typed parts, their wiring and groups"""
+    typename: Literal['MrHardware'] = Field(alias='__typename', default='MrHardware', exclude=True)
+    components: tuple[Annotated[RecordedMrHardwareComponentsBaseMrCoil | RecordedMrHardwareComponentsBaseMrCustomComponent | RecordedMrHardwareComponentsBaseMrGradient | RecordedMrHardwareComponentsBaseMrMagnet | RecordedMrHardwareComponentsBaseMrScanner, Field(discriminator='typename')] | RecordedMrHardwareComponentsBaseCatchAll, ...]
+    model_config = ConfigDict(frozen=True)
+
+class RecordedMrSequencePhaseEncoding(BaseModel):
+    """A dataset axis an encoding ran along, and the sense it was traversed in"""
+    typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
+    axis: str
+    "A dataset axis name, e.g. 'y'"
+    reversed: bool
+    model_config = ConfigDict(frozen=True)
+
+class RecordedMrSequenceSliceEncoding(BaseModel):
+    """A dataset axis an encoding ran along, and the sense it was traversed in"""
+    typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
+    axis: str
+    "A dataset axis name, e.g. 'y'"
+    reversed: bool
+    model_config = ConfigDict(frozen=True)
+
+class RecordedMrSequenceSteps(BaseModel):
+    """One step of the sequence: what was done to the spins. When and how strongly is a fact's"""
+    typename: Literal['MrPlayedStep'] = Field(alias='__typename', default='MrPlayedStep', exclude=True)
+    id: ID
+    'Its id in the recording'
+    kind: MrStepKind
+    'What it does'
+    component: str | None = Field(default=None)
+    'The part of the hardware that did it, by id'
+    inferred: bool
+    'True when no header states it and it follows from what one does'
+    preparation: MrPreparation | None = Field(default=None)
+    'Which preparation. Null for any other kind'
+    trajectory: MrTrajectory | None = Field(default=None)
+    "A readout's path through k-space"
+    partial_fourier: bool | None = Field(default=None, alias='partialFourier')
+    'Whether a readout read only part of k-space. Null: not stated'
+    spoiling: MrSpoiling | None = Field(default=None)
+    'How a spoiler spoiled'
+    model_config = ConfigDict(frozen=True)
+
+class RecordedMrSequence(BaseModel):
+    """What was played, once per repetition, and how the image was encoded"""
+    typename: Literal['MrSequence'] = Field(alias='__typename', default='MrSequence', exclude=True)
+    id: ID
+    'Its id in the recording'
+    name: str | None = Field(default=None)
+    'As the scanner named it'
+    families: tuple[MrScanningSequence, ...]
+    'The sequence families that apply'
+    acquisition: MrAcquisitionKind | None = Field(default=None)
+    'Slice-by-slice or volume encoding'
+    nucleus: MrNucleus | None = Field(default=None)
+    'The nucleus imaged'
+    steady_state: MrSteadyState | None = Field(default=None, alias='steadyState')
+    'Which magnetization was held in a steady state'
+    without: tuple[MrPreparation, ...]
+    'The preparations stated NOT to have been used'
+    phase_encoding: RecordedMrSequencePhaseEncoding | None = Field(default=None, alias='phaseEncoding')
+    'The axis phase encoding ran along'
+    slice_encoding: RecordedMrSequenceSliceEncoding | None = Field(default=None, alias='sliceEncoding')
+    'The axis slices were stacked along'
+    steps: tuple[RecordedMrSequenceSteps, ...]
+    'The steps, in the order they were played'
+    model_config = ConfigDict(frozen=True)
+
+class RecordedMr(MikroFetchable, BaseModel):
+    """The MR scanner, and the sequence it played"""
+    typename: Literal['MrRecording'] = Field(alias='__typename', default='MrRecording', exclude=True)
+    hardware: RecordedMrHardware | None = Field(default=None)
+    "The scanner's parts. Null: not known"
+    sequence: RecordedMrSequence | None = Field(default=None)
+    'What it played. Null: not known'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for RecordedMr"""
+        document = 'fragment RecordedMr on MrRecording {\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on MrMagnet {\n        fieldStrength\n        bore\n      }\n      ... on MrGradient {\n        maxAmplitude\n        maxSlewRate\n      }\n      ... on MrCoil {\n        coilType\n        transmits\n        receives\n        channels\n      }\n      ... on MrCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  sequence {\n    id\n    name\n    families\n    acquisition\n    nucleus\n    steadyState\n    without\n    phaseEncoding {\n      axis\n      reversed\n      __typename\n    }\n    sliceEncoding {\n      axis\n      reversed\n      __typename\n    }\n    steps {\n      id\n      kind\n      component\n      inferred\n      preparation\n      trajectory\n      partialFourier\n      spoiling\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'RecordedMr'
+        type = 'MrRecording'
+
+class RecordedEmSpecimen(BaseModel):
+    """What was imaged. Its dose, temperature and section thickness are a fact's"""
+    typename: Literal['EmSpecimen'] = Field(alias='__typename', default='EmSpecimen', exclude=True)
+    id: ID
+    'Its id in the recording'
+    label: str | None = Field(default=None)
+    'A display label'
+    sectioning: EmRemovalMethod | None = Field(default=None)
+    "How a volume's sections were taken"
+    model_config = ConfigDict(frozen=True)
+
+class RecordedEmHardwareComponentsBase(BaseModel):
+    """One part of an electron microscope"""
+    id: ID
+    'Its id in the instrument'
+    kind: EmComponentKind
+    'What it is'
+    label: str | None = Field(default=None)
+    'A display label'
+    manufacturer: str | None = Field(default=None)
+    'Its maker'
+    model: str | None = Field(default=None)
+    "The maker's model name"
+    serial_number: str | None = Field(default=None, alias='serialNumber')
+    'Its serial number'
+    model_config = ConfigDict(frozen=True)
+
+class RecordedEmHardwareComponentsBaseEmAperture(RecordedEmHardwareComponentsBase, BaseModel):
+    """One hole. The holes of a strip are a group, of which one is engaged"""
+    typename: Literal['EmAperture'] = Field(alias='__typename', default='EmAperture', exclude=True)
+    role: EmLensRole | None = Field(default=None)
+    diameter: Length | None = Field(default=None)
+
+class RecordedEmHardwareComponentsBaseEmCorrector(RecordedEmHardwareComponentsBase, BaseModel):
+    """What takes a lens's aberrations away"""
+    typename: Literal['EmCorrector'] = Field(alias='__typename', default='EmCorrector', exclude=True)
+    role: EmLensRole | None = Field(default=None)
+    corrects: tuple[EmAberration, ...]
+
+class RecordedEmHardwareComponentsBaseEmCustomComponent(RecordedEmHardwareComponentsBase, BaseModel):
+    """A part no other kind fits"""
+    typename: Literal['EmCustomComponent'] = Field(alias='__typename', default='EmCustomComponent', exclude=True)
+    custom_kind: str = Field(alias='customKind')
+
+class RecordedEmHardwareComponentsBaseEmDetector(RecordedEmHardwareComponentsBase, BaseModel):
+    """A detector"""
+    typename: Literal['EmDetector'] = Field(alias='__typename', default='EmDetector', exclude=True)
+    detector_type: EmDetectorType | None = Field(default=None, alias='detectorType')
+    pixel_size: Length | None = Field(default=None, alias='pixelSize')
+
+class RecordedEmHardwareComponentsBaseEmEnergyFilter(RecordedEmHardwareComponentsBase, BaseModel):
+    """What sorts the electrons by the energy they lost"""
+    typename: Literal['EmEnergyFilter'] = Field(alias='__typename', default='EmEnergyFilter', exclude=True)
+    in_column: bool | None = Field(default=None, alias='inColumn')
+
+class RecordedEmHardwareComponentsBaseEmIonColumn(RecordedEmHardwareComponentsBase, BaseModel):
+    """The focused ion beam of a FIB-SEM"""
+    typename: Literal['EmIonColumn'] = Field(alias='__typename', default='EmIonColumn', exclude=True)
+    species: str | None = Field(default=None)
+
+class RecordedEmHardwareComponentsBaseEmLens(RecordedEmHardwareComponentsBase, BaseModel):
+    """A magnetic lens"""
+    typename: Literal['EmLens'] = Field(alias='__typename', default='EmLens', exclude=True)
+    role: EmLensRole | None = Field(default=None)
+    spherical_aberration: Length | None = Field(default=None, alias='sphericalAberration')
+    chromatic_aberration: Length | None = Field(default=None, alias='chromaticAberration')
+    focal_length: Length | None = Field(default=None, alias='focalLength')
+
+class RecordedEmHardwareComponentsBaseEmMicroscope(RecordedEmHardwareComponentsBase, BaseModel):
+    """The system as its maker sells it: where the maker, model and serial number of a header belong"""
+    typename: Literal['EmMicroscope'] = Field(alias='__typename', default='EmMicroscope', exclude=True)
+
+class RecordedEmHardwareComponentsBaseEmMonochromator(RecordedEmHardwareComponentsBase, BaseModel):
+    """What narrows the beam's energies"""
+    typename: Literal['EmMonochromator'] = Field(alias='__typename', default='EmMonochromator', exclude=True)
+    energy_spread: GenericQuantity | None = Field(default=None, alias='energySpread')
+
+class RecordedEmHardwareComponentsBaseEmPhasePlate(RecordedEmHardwareComponentsBase, BaseModel):
+    """What shifts the phase of the electrons that did not scatter"""
+    typename: Literal['EmPhasePlate'] = Field(alias='__typename', default='EmPhasePlate', exclude=True)
+
+class RecordedEmHardwareComponentsBaseEmSource(RecordedEmHardwareComponentsBase, BaseModel):
+    """What frees the electrons"""
+    typename: Literal['EmSource'] = Field(alias='__typename', default='EmSource', exclude=True)
+    emitter: EmEmitterType | None = Field(default=None)
+    material: str | None = Field(default=None)
+    energy_spread: GenericQuantity | None = Field(default=None, alias='energySpread')
+
+class RecordedEmHardwareComponentsBaseEmStage(RecordedEmHardwareComponentsBase, BaseModel):
+    """What holds the specimen"""
+    typename: Literal['EmStage'] = Field(alias='__typename', default='EmStage', exclude=True)
+    max_tilt: Angle | None = Field(default=None, alias='maxTilt')
+    cryo: bool | None = Field(default=None)
+
+class RecordedEmHardwareComponentsBaseCatchAll(RecordedEmHardwareComponentsBase, BaseModel):
+    """Catch all class for RecordedEmHardwareComponentsBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class RecordedEmHardware(BaseModel):
+    """An electron microscope in typed parts, their order in the beam and groups"""
+    typename: Literal['EmHardware'] = Field(alias='__typename', default='EmHardware', exclude=True)
+    components: tuple[Annotated[RecordedEmHardwareComponentsBaseEmAperture | RecordedEmHardwareComponentsBaseEmCorrector | RecordedEmHardwareComponentsBaseEmCustomComponent | RecordedEmHardwareComponentsBaseEmDetector | RecordedEmHardwareComponentsBaseEmEnergyFilter | RecordedEmHardwareComponentsBaseEmIonColumn | RecordedEmHardwareComponentsBaseEmLens | RecordedEmHardwareComponentsBaseEmMicroscope | RecordedEmHardwareComponentsBaseEmMonochromator | RecordedEmHardwareComponentsBaseEmPhasePlate | RecordedEmHardwareComponentsBaseEmSource | RecordedEmHardwareComponentsBaseEmStage, Field(discriminator='typename')] | RecordedEmHardwareComponentsBaseCatchAll, ...]
+    model_config = ConfigDict(frozen=True)
+
+class RecordedEm(MikroFetchable, BaseModel):
+    """The electron microscope, how its beam met the specimen, and the specimen"""
+    typename: Literal['EmRecording'] = Field(alias='__typename', default='EmRecording', exclude=True)
+    mode: EmMode | None = Field(default=None)
+    'How the beam met the specimen'
+    specimen: RecordedEmSpecimen | None = Field(default=None)
+    'What was imaged'
+    hardware: RecordedEmHardware
+    'Its parts, in the order the beam meets them'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for RecordedEm"""
+        document = 'fragment RecordedEm on EmRecording {\n  mode\n  specimen {\n    id\n    label\n    sectioning\n    __typename\n  }\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on EmSource {\n        emitter\n        material\n        energySpread\n      }\n      ... on EmLens {\n        role\n        sphericalAberration\n        chromaticAberration\n        focalLength\n      }\n      ... on EmAperture {\n        role\n        diameter\n      }\n      ... on EmCorrector {\n        role\n        corrects\n      }\n      ... on EmMonochromator {\n        energySpread\n      }\n      ... on EmEnergyFilter {\n        inColumn\n      }\n      ... on EmDetector {\n        detectorType\n        pixelSize\n      }\n      ... on EmStage {\n        maxTilt\n        cryo\n      }\n      ... on EmIonColumn {\n        species\n      }\n      ... on EmCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'RecordedEm'
+        type = 'EmRecording'
+
+class RecordedCtReconstruction(BaseModel):
+    """How the volume was computed. Its kernel and slice thickness are a fact's"""
+    typename: Literal['CtReconstruction'] = Field(alias='__typename', default='CtReconstruction', exclude=True)
+    id: ID
+    'Its id in the recording'
+    method: CtReconstructionMethod | None = Field(default=None)
+    'Which method'
+    model_config = ConfigDict(frozen=True)
+
+class RecordedCtHardwareComponentsBase(BaseModel):
+    """One part of a CT scanner"""
+    id: ID
+    'Its id in the recording'
+    kind: CtComponentKind
+    'What it is'
+    label: str | None = Field(default=None)
+    'A display label'
+    manufacturer: str | None = Field(default=None)
+    'Its maker'
+    model: str | None = Field(default=None)
+    "The maker's model name"
+    serial_number: str | None = Field(default=None, alias='serialNumber')
+    'Its serial number'
+    model_config = ConfigDict(frozen=True)
+
+class RecordedCtHardwareComponentsBaseCtCustomComponent(RecordedCtHardwareComponentsBase, BaseModel):
+    """A part no other kind fits"""
+    typename: Literal['CtCustomComponent'] = Field(alias='__typename', default='CtCustomComponent', exclude=True)
+    custom_kind: str = Field(alias='customKind')
+
+class RecordedCtHardwareComponentsBaseCtDetector(RecordedCtHardwareComponentsBase, BaseModel):
+    """A detector"""
+    typename: Literal['CtDetector'] = Field(alias='__typename', default='CtDetector', exclude=True)
+    detector_type: CtDetectorType | None = Field(default=None, alias='detectorType')
+    rows: int | None = Field(default=None)
+    pixel_size: Length | None = Field(default=None, alias='pixelSize')
+
+class RecordedCtHardwareComponentsBaseCtFilter(RecordedCtHardwareComponentsBase, BaseModel):
+    """What takes away the soft X-rays"""
+    typename: Literal['CtFilter'] = Field(alias='__typename', default='CtFilter', exclude=True)
+    material: str | None = Field(default=None)
+    thickness: Length | None = Field(default=None)
+
+class RecordedCtHardwareComponentsBaseCtGantry(RecordedCtHardwareComponentsBase, BaseModel):
+    """What tube and detector turn on; on a micro-CT, what turns the subject"""
+    typename: Literal['CtGantry'] = Field(alias='__typename', default='CtGantry', exclude=True)
+    bore: Length | None = Field(default=None)
+
+class RecordedCtHardwareComponentsBaseCtScanner(RecordedCtHardwareComponentsBase, BaseModel):
+    """The system as its maker sells it: where the maker, model and serial number of a header belong"""
+    typename: Literal['CtScanner'] = Field(alias='__typename', default='CtScanner', exclude=True)
+
+class RecordedCtHardwareComponentsBaseCtTable(RecordedCtHardwareComponentsBase, BaseModel):
+    """What moves the subject through"""
+    typename: Literal['CtTable'] = Field(alias='__typename', default='CtTable', exclude=True)
+
+class RecordedCtHardwareComponentsBaseCtTube(RecordedCtHardwareComponentsBase, BaseModel):
+    """What makes the X-rays"""
+    typename: Literal['CtTube'] = Field(alias='__typename', default='CtTube', exclude=True)
+    anode: str | None = Field(default=None)
+
+class RecordedCtHardwareComponentsBaseCatchAll(RecordedCtHardwareComponentsBase, BaseModel):
+    """Catch all class for RecordedCtHardwareComponentsBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class RecordedCtHardware(BaseModel):
+    """A CT scanner in typed parts and their wiring"""
+    typename: Literal['CtHardware'] = Field(alias='__typename', default='CtHardware', exclude=True)
+    components: tuple[Annotated[RecordedCtHardwareComponentsBaseCtCustomComponent | RecordedCtHardwareComponentsBaseCtDetector | RecordedCtHardwareComponentsBaseCtFilter | RecordedCtHardwareComponentsBaseCtGantry | RecordedCtHardwareComponentsBaseCtScanner | RecordedCtHardwareComponentsBaseCtTable | RecordedCtHardwareComponentsBaseCtTube, Field(discriminator='typename')] | RecordedCtHardwareComponentsBaseCatchAll, ...]
+    model_config = ConfigDict(frozen=True)
+
+class RecordedCt(MikroFetchable, BaseModel):
+    """The CT scanner, how it moved, and the reconstruction"""
+    typename: Literal['CtRecording'] = Field(alias='__typename', default='CtRecording', exclude=True)
+    acquisition: CtAcquisitionKind | None = Field(default=None)
+    'How the gantry and table moved'
+    contrast_agent: str | None = Field(default=None, alias='contrastAgent')
+    'What the subject was given'
+    reconstruction: RecordedCtReconstruction | None = Field(default=None)
+    'How the volume was computed. Null: it still is projections, or nobody said'
+    hardware: RecordedCtHardware
+    "The scanner's parts"
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for RecordedCt"""
+        document = 'fragment RecordedCt on CtRecording {\n  acquisition\n  contrastAgent\n  reconstruction {\n    id\n    method\n    __typename\n  }\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on CtTube {\n        anode\n      }\n      ... on CtFilter {\n        material\n        thickness\n      }\n      ... on CtGantry {\n        bore\n      }\n      ... on CtDetector {\n        detectorType\n        rows\n        pixelSize\n      }\n      ... on CtCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'RecordedCt'
+        type = 'CtRecording'
+
+class RecordedRigHardwareComponentsBase(BaseModel):
+    """One part of an electrophysiology rig"""
+    id: ID
+    'Its id in the recording'
+    kind: RigComponentKind
+    'What it is'
+    label: str | None = Field(default=None)
+    'A display label'
+    manufacturer: str | None = Field(default=None)
+    'Its maker'
+    model: str | None = Field(default=None)
+    "The maker's model name"
+    serial_number: str | None = Field(default=None, alias='serialNumber')
+    'Its serial number'
+    model_config = ConfigDict(frozen=True)
+
+class RecordedRigHardwareComponentsBaseRigAmplifier(RecordedRigHardwareComponentsBase, BaseModel):
+    """An amplifier"""
+    typename: Literal['RigAmplifier'] = Field(alias='__typename', default='RigAmplifier', exclude=True)
+
+class RecordedRigHardwareComponentsBaseRigBath(RecordedRigHardwareComponentsBase, BaseModel):
+    """What the cells lie in"""
+    typename: Literal['RigBath'] = Field(alias='__typename', default='RigBath', exclude=True)
+
+class RecordedRigHardwareComponentsBaseRigCustomComponent(RecordedRigHardwareComponentsBase, BaseModel):
+    """A part no other kind fits"""
+    typename: Literal['RigCustomComponent'] = Field(alias='__typename', default='RigCustomComponent', exclude=True)
+    custom_kind: str = Field(alias='customKind')
+
+class RecordedRigHardwareComponentsBaseRigDigitizer(RecordedRigHardwareComponentsBase, BaseModel):
+    """What turns the signal into numbers"""
+    typename: Literal['RigDigitizer'] = Field(alias='__typename', default='RigDigitizer', exclude=True)
+    bits: int | None = Field(default=None)
+
+class RecordedRigHardwareComponentsBaseRigElectrode(RecordedRigHardwareComponentsBase, BaseModel):
+    """What touches the cell, or lies beside it"""
+    typename: Literal['RigElectrode'] = Field(alias='__typename', default='RigElectrode', exclude=True)
+    electrode_type: RigElectrodeType | None = Field(default=None, alias='electrodeType')
+    resistance: ElectricalResistance | None = Field(default=None)
+    contacts: int | None = Field(default=None)
+    filling: str | None = Field(default=None)
+
+class RecordedRigHardwareComponentsBaseRigHeadstage(RecordedRigHardwareComponentsBase, BaseModel):
+    """The first amplification, right at the electrode"""
+    typename: Literal['RigHeadstage'] = Field(alias='__typename', default='RigHeadstage', exclude=True)
+
+class RecordedRigHardwareComponentsBaseRigStimulator(RecordedRigHardwareComponentsBase, BaseModel):
+    """What sends current through an electrode that does not record"""
+    typename: Literal['RigStimulator'] = Field(alias='__typename', default='RigStimulator', exclude=True)
+
+class RecordedRigHardwareComponentsBaseCatchAll(RecordedRigHardwareComponentsBase, BaseModel):
+    """Catch all class for RecordedRigHardwareComponentsBase"""
+    typename: str = Field(alias='__typename', exclude=True)
+
+class RecordedRigHardwareConnections(BaseModel):
+    """A wire between two components"""
+    typename: Literal['DeviceConnection'] = Field(alias='__typename', default='DeviceConnection', exclude=True)
+    source: ID
+    target: ID
+    model_config = ConfigDict(frozen=True)
+
+class RecordedRigHardware(BaseModel):
+    """An electrophysiology rig in typed parts and their wiring"""
+    typename: Literal['RigHardware'] = Field(alias='__typename', default='RigHardware', exclude=True)
+    components: tuple[Annotated[RecordedRigHardwareComponentsBaseRigAmplifier | RecordedRigHardwareComponentsBaseRigBath | RecordedRigHardwareComponentsBaseRigCustomComponent | RecordedRigHardwareComponentsBaseRigDigitizer | RecordedRigHardwareComponentsBaseRigElectrode | RecordedRigHardwareComponentsBaseRigHeadstage | RecordedRigHardwareComponentsBaseRigStimulator, Field(discriminator='typename')] | RecordedRigHardwareComponentsBaseCatchAll, ...]
+    connections: tuple[RecordedRigHardwareConnections, ...]
+    model_config = ConfigDict(frozen=True)
+
+class RecordedRig(MikroFetchable, BaseModel):
+    """The electrophysiology rig"""
+    typename: Literal['RigRecording'] = Field(alias='__typename', default='RigRecording', exclude=True)
+    hardware: RecordedRigHardware
+    "The rig's parts"
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        """Meta class for RecordedRig"""
+        document = 'fragment RecordedRig on RigRecording {\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on RigElectrode {\n        electrodeType\n        resistance\n        contacts\n        filling\n      }\n      ... on RigDigitizer {\n        bits\n      }\n      ... on RigCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    connections {\n      source\n      target\n      __typename\n    }\n    __typename\n  }\n  __typename\n}'
+        name = 'RecordedRig'
+        type = 'RigRecording'
+
 class SettingAtLookup(BaseModel):
     """A position in an array dataset"""
     typename: Literal['LookupPosition'] = Field(alias='__typename', default='LookupPosition', exclude=True)
@@ -17921,11 +18635,19 @@ class RecordedWith(MikroFetchable, BaseModel):
     'The hardware its elements are, by their names'
     light_path: LightPath | None = Field(default=None, alias='lightPath')
     'Every element the light could meet and every way it could go. No element says how it was set: the `recording` does. Null when no light path recorded it'
+    mr: RecordedMr | None = Field(default=None)
+    'The MR scanner and the sequence it played. Null for any other instrument'
+    em: RecordedEm | None = Field(default=None)
+    'The electron microscope. Null for any other instrument'
+    ct: RecordedCt | None = Field(default=None)
+    'The CT scanner. Null for any other instrument'
+    rig: RecordedRig | None = Field(default=None)
+    'The electrophysiology rig. Null for any other instrument'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
         """Meta class for RecordedWith"""
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedWith on RecordedWith {\n  id\n  kind\n  parts {\n    ...Part\n    __typename\n  }\n  lightPath {\n    ...LightPath\n    __typename\n  }\n  __typename\n}'
+        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedCt on CtRecording {\n  acquisition\n  contrastAgent\n  reconstruction {\n    id\n    method\n    __typename\n  }\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on CtTube {\n        anode\n      }\n      ... on CtFilter {\n        material\n        thickness\n      }\n      ... on CtGantry {\n        bore\n      }\n      ... on CtDetector {\n        detectorType\n        rows\n        pixelSize\n      }\n      ... on CtCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedEm on EmRecording {\n  mode\n  specimen {\n    id\n    label\n    sectioning\n    __typename\n  }\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on EmSource {\n        emitter\n        material\n        energySpread\n      }\n      ... on EmLens {\n        role\n        sphericalAberration\n        chromaticAberration\n        focalLength\n      }\n      ... on EmAperture {\n        role\n        diameter\n      }\n      ... on EmCorrector {\n        role\n        corrects\n      }\n      ... on EmMonochromator {\n        energySpread\n      }\n      ... on EmEnergyFilter {\n        inColumn\n      }\n      ... on EmDetector {\n        detectorType\n        pixelSize\n      }\n      ... on EmStage {\n        maxTilt\n        cryo\n      }\n      ... on EmIonColumn {\n        species\n      }\n      ... on EmCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedMr on MrRecording {\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on MrMagnet {\n        fieldStrength\n        bore\n      }\n      ... on MrGradient {\n        maxAmplitude\n        maxSlewRate\n      }\n      ... on MrCoil {\n        coilType\n        transmits\n        receives\n        channels\n      }\n      ... on MrCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  sequence {\n    id\n    name\n    families\n    acquisition\n    nucleus\n    steadyState\n    without\n    phaseEncoding {\n      axis\n      reversed\n      __typename\n    }\n    sliceEncoding {\n      axis\n      reversed\n      __typename\n    }\n    steps {\n      id\n      kind\n      component\n      inferred\n      preparation\n      trajectory\n      partialFourier\n      spoiling\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedRig on RigRecording {\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on RigElectrode {\n        electrodeType\n        resistance\n        contacts\n        filling\n      }\n      ... on RigDigitizer {\n        bits\n      }\n      ... on RigCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    connections {\n      source\n      target\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedWith on RecordedWith {\n  id\n  kind\n  parts {\n    ...Part\n    __typename\n  }\n  lightPath {\n    ...LightPath\n    __typename\n  }\n  mr {\n    ...RecordedMr\n    __typename\n  }\n  em {\n    ...RecordedEm\n    __typename\n  }\n  ct {\n    ...RecordedCt\n    __typename\n  }\n  rig {\n    ...RecordedRig\n    __typename\n  }\n  __typename\n}'
         name = 'RecordedWith'
         type = 'RecordedWith'
 
@@ -21989,7 +22711,7 @@ class GetRecordingQuery(BaseModel):
 
     class Meta:
         """Meta class for GetRecording """
-        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment AddedAxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PlainAxisValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment KeptPositions on Slice {\n  axis\n  start\n  stop\n  step\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment PieceAxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedAxisValue\n    }\n  }\n  __typename\n}\n\nfragment PlainAxisValue on AxisValue {\n  ... on ConstantValue {\n    knownBy\n    quantity\n    number\n    text\n    flag\n  }\n  ... on LinearValue {\n    knownBy\n    axis\n    start\n    stop\n    step\n  }\n  ... on ListValue {\n    knownBy\n    axes\n    numbers\n    unit\n    texts\n    flags\n  }\n  ... on LookupValue {\n    knownBy\n    dataset\n    axes\n    unit\n    low\n    high\n  }\n  __typename\n}\n\nfragment StatedSettings on HeldSettings {\n  part\n  kind\n  settings {\n    name\n    value {\n      ...AxisValue\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment AxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedAxisValue\n    }\n  }\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PieceAxisValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedBlock on RecordedBlock {\n  index\n  parent\n  kind\n  where {\n    ...KeptPositions\n    __typename\n  }\n  at {\n    ...AxisValue\n    ...PlainAxisValue\n    __typename\n  }\n  ... on RecordedLoop {\n    how\n    over {\n      ...KeptPositions\n    }\n    name\n    times\n    ordered\n    every {\n      ...AxisValue\n      ...PlainAxisValue\n    }\n    starts {\n      ...AxisValue\n      ...PlainAxisValue\n    }\n  }\n  ... on RecordedHold {\n    how\n    role\n    settings {\n      ...StatedSettings\n    }\n    duration {\n      ...AxisValue\n      ...PlainAxisValue\n    }\n  }\n  ... on RecordedRead {\n    part\n    gives\n    into {\n      ...KeptPositions\n    }\n    combined\n    settings {\n      ...StatedSettings\n    }\n    duration {\n      ...AxisValue\n      ...PlainAxisValue\n    }\n    measuredAt {\n      ...AxisValue\n      ...PlainAxisValue\n    }\n  }\n  ... on RecordedGroup {\n    how\n  }\n  __typename\n}\n\nfragment RecordedWith on RecordedWith {\n  id\n  kind\n  parts {\n    ...Part\n    __typename\n  }\n  lightPath {\n    ...LightPath\n    __typename\n  }\n  __typename\n}\n\nfragment Recording on Recording {\n  id\n  startedAt\n  endedAt\n  stated {\n    kind\n    name\n    part\n    value {\n      ...AxisValue\n      __typename\n    }\n    __typename\n  }\n  blocks {\n    ...RecordedBlock\n    __typename\n  }\n  __typename\n}\n\nquery GetRecording($id: ID!) {\n  arrayDataset(id: $id) {\n    id\n    recordedWith {\n      ...RecordedWith\n      __typename\n    }\n    recording {\n      ...Recording\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'fragment ElementConfig on ElementConfig {\n  wavelength\n  power\n  intensity\n  repetitionRate\n  pulseWidth\n  pulseDelay\n  band {\n    min\n    max\n    __typename\n  }\n  transmission\n  exposure\n  gain\n  offset\n  voltage\n  binning\n  gate {\n    delay\n    width\n    __typename\n  }\n  deadTime\n  timeResolution\n  zoom\n  dwellTime\n  averaging\n  bidirectional\n  focus\n  correctionCollar\n  iris\n  diameter\n  innerDiameter\n  angle\n  period\n  phase\n  frequency\n  position {\n    x\n    y\n    z\n    __typename\n  }\n  temperature\n  humidity\n  co2\n  settings {\n    name\n    quantity\n    number\n    text\n    flag\n    __typename\n  }\n  __typename\n}\n\nfragment Nominal on Nominal {\n  wavelength\n  bandwidth\n  tunable {\n    min\n    max\n    __typename\n  }\n  lampType\n  focalLength\n  numericalAperture\n  magnification\n  designTubeLength\n  immersion\n  workingDistance\n  bands {\n    min\n    max\n    __typename\n  }\n  reflects\n  pixelSize\n  width\n  height\n  retardance\n  vortexCharge\n  lineSpacing\n  freeSpectralRange\n  elements\n  __typename\n}\n\nfragment AddedAxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PlainAxisValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment KeptPositions on Slice {\n  axis\n  start\n  stop\n  step\n  __typename\n}\n\nfragment PathPiece on LightPathElement {\n  id\n  kind\n  subkind\n  label\n  behaviour\n  customKind\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  nominal {\n    ...Nominal\n    __typename\n  }\n  config {\n    ...ElementConfig\n    __typename\n  }\n  __typename\n}\n\nfragment PieceAxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedAxisValue\n    }\n  }\n  __typename\n}\n\nfragment PlainAxisValue on AxisValue {\n  ... on ConstantValue {\n    knownBy\n    quantity\n    number\n    text\n    flag\n  }\n  ... on LinearValue {\n    knownBy\n    axis\n    start\n    stop\n    step\n  }\n  ... on ListValue {\n    knownBy\n    axes\n    numbers\n    unit\n    texts\n    flags\n  }\n  ... on LookupValue {\n    knownBy\n    dataset\n    axes\n    unit\n    low\n    high\n  }\n  __typename\n}\n\nfragment StatedSettings on HeldSettings {\n  part\n  kind\n  settings {\n    name\n    value {\n      ...AxisValue\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment AxisValue on AxisValue {\n  ...PlainAxisValue\n  ... on SumValue {\n    knownBy\n    values {\n      ...AddedAxisValue\n    }\n  }\n  ... on PiecesValue {\n    knownBy\n    pieces {\n      where {\n        axis\n        start\n        stop\n      }\n      value {\n        ...PieceAxisValue\n      }\n    }\n  }\n  __typename\n}\n\nfragment LightPath on LightPath {\n  identifiers {\n    app\n    scope\n    value\n    __typename\n  }\n  elements {\n    ...PathPiece\n    slot\n    slots {\n      name\n      holds {\n        ...PathPiece\n        __typename\n      }\n      __typename\n    }\n    empty\n    active {\n      ...PathPiece\n      __typename\n    }\n    holds {\n      ...PathPiece\n      __typename\n    }\n    __typename\n  }\n  edges {\n    source\n    target\n    roles\n    photons\n    via\n    distance\n    focused\n    medium\n    field\n    thickness\n    incidence\n    __typename\n  }\n  stated {\n    kind\n    trust\n    basis\n    detector\n    x\n    y\n    pinhole\n    airy\n    wavelength\n    __typename\n  }\n  __typename\n}\n\nfragment Part on Part {\n  id\n  key\n  kind\n  label\n  manufacturer\n  model\n  serialNumber\n  createdAt\n  standsFor {\n    id\n    key\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedBlock on RecordedBlock {\n  index\n  parent\n  kind\n  where {\n    ...KeptPositions\n    __typename\n  }\n  at {\n    ...AxisValue\n    ...PlainAxisValue\n    __typename\n  }\n  ... on RecordedLoop {\n    how\n    over {\n      ...KeptPositions\n    }\n    name\n    times\n    ordered\n    every {\n      ...AxisValue\n      ...PlainAxisValue\n    }\n    starts {\n      ...AxisValue\n      ...PlainAxisValue\n    }\n  }\n  ... on RecordedHold {\n    how\n    role\n    settings {\n      ...StatedSettings\n    }\n    duration {\n      ...AxisValue\n      ...PlainAxisValue\n    }\n  }\n  ... on RecordedRead {\n    part\n    gives\n    into {\n      ...KeptPositions\n    }\n    combined\n    settings {\n      ...StatedSettings\n    }\n    duration {\n      ...AxisValue\n      ...PlainAxisValue\n    }\n    measuredAt {\n      ...AxisValue\n      ...PlainAxisValue\n    }\n  }\n  ... on RecordedGroup {\n    how\n  }\n  __typename\n}\n\nfragment RecordedCt on CtRecording {\n  acquisition\n  contrastAgent\n  reconstruction {\n    id\n    method\n    __typename\n  }\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on CtTube {\n        anode\n      }\n      ... on CtFilter {\n        material\n        thickness\n      }\n      ... on CtGantry {\n        bore\n      }\n      ... on CtDetector {\n        detectorType\n        rows\n        pixelSize\n      }\n      ... on CtCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedEm on EmRecording {\n  mode\n  specimen {\n    id\n    label\n    sectioning\n    __typename\n  }\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on EmSource {\n        emitter\n        material\n        energySpread\n      }\n      ... on EmLens {\n        role\n        sphericalAberration\n        chromaticAberration\n        focalLength\n      }\n      ... on EmAperture {\n        role\n        diameter\n      }\n      ... on EmCorrector {\n        role\n        corrects\n      }\n      ... on EmMonochromator {\n        energySpread\n      }\n      ... on EmEnergyFilter {\n        inColumn\n      }\n      ... on EmDetector {\n        detectorType\n        pixelSize\n      }\n      ... on EmStage {\n        maxTilt\n        cryo\n      }\n      ... on EmIonColumn {\n        species\n      }\n      ... on EmCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedMr on MrRecording {\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on MrMagnet {\n        fieldStrength\n        bore\n      }\n      ... on MrGradient {\n        maxAmplitude\n        maxSlewRate\n      }\n      ... on MrCoil {\n        coilType\n        transmits\n        receives\n        channels\n      }\n      ... on MrCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    __typename\n  }\n  sequence {\n    id\n    name\n    families\n    acquisition\n    nucleus\n    steadyState\n    without\n    phaseEncoding {\n      axis\n      reversed\n      __typename\n    }\n    sliceEncoding {\n      axis\n      reversed\n      __typename\n    }\n    steps {\n      id\n      kind\n      component\n      inferred\n      preparation\n      trajectory\n      partialFourier\n      spoiling\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedRig on RigRecording {\n  hardware {\n    components {\n      id\n      kind\n      label\n      manufacturer\n      model\n      serialNumber\n      ... on RigElectrode {\n        electrodeType\n        resistance\n        contacts\n        filling\n      }\n      ... on RigDigitizer {\n        bits\n      }\n      ... on RigCustomComponent {\n        customKind\n      }\n      __typename\n    }\n    connections {\n      source\n      target\n      __typename\n    }\n    __typename\n  }\n  __typename\n}\n\nfragment RecordedWith on RecordedWith {\n  id\n  kind\n  parts {\n    ...Part\n    __typename\n  }\n  lightPath {\n    ...LightPath\n    __typename\n  }\n  mr {\n    ...RecordedMr\n    __typename\n  }\n  em {\n    ...RecordedEm\n    __typename\n  }\n  ct {\n    ...RecordedCt\n    __typename\n  }\n  rig {\n    ...RecordedRig\n    __typename\n  }\n  __typename\n}\n\nfragment Recording on Recording {\n  id\n  startedAt\n  endedAt\n  stated {\n    kind\n    name\n    part\n    value {\n      ...AxisValue\n      __typename\n    }\n    __typename\n  }\n  blocks {\n    ...RecordedBlock\n    __typename\n  }\n  __typename\n}\n\nquery GetRecording($id: ID!) {\n  arrayDataset(id: $id) {\n    id\n    recordedWith {\n      ...RecordedWith\n      __typename\n    }\n    recording {\n      ...Recording\n      __typename\n    }\n    __typename\n  }\n}'
 
 class GetRecordingAtQueryArrayDataset(DatasetTrait, BaseModel):
     """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
@@ -45618,6 +46340,14 @@ ReadInput.model_rebuild()
 ReadoutDraftInput.model_rebuild()
 ReadoutMeasureInput.model_rebuild()
 RegistrationPathInput.model_rebuild()
+RigAmplifierSettingsInput.model_rebuild()
+RigBathSettingsInput.model_rebuild()
+RigCustomComponentInput.model_rebuild()
+RigDigitizerSettingsInput.model_rebuild()
+RigElectrodeSettingsInput.model_rebuild()
+RigHeadstageSettingsInput.model_rebuild()
+RigInstrumentInput.model_rebuild()
+RigStimulatorSettingsInput.model_rebuild()
 SampleElementInput.model_rebuild()
 SampleSettingsInput.model_rebuild()
 ScalarDatasetFilter.model_rebuild()

@@ -211,8 +211,9 @@ convention for a lens nothing places yet.
 
 Two things say how a dataset came to be:
 
-- `recorded_with` is what it was recorded with: every part, and every way the light could go. It says
-  nothing about how anything was set.
+- `recorded_with` is what it was recorded with: a light path with every part and every way the light could
+  go, an MR scanner, an electron microscope, a CT scanner or an electrophysiology rig. It says nothing about
+  how anything was set.
 - `recording` is what happened, as a tree of four blocks. A `LoopInput` repeats what is in it along the
   data's axes, the slowest first. A `HoldInput` keeps settings for a `duration`, or while everything in it
   runs. A `ReadInput` is a detector making data. A `BlockInput` groups several. What a block has in `do`
