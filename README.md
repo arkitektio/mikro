@@ -460,7 +460,7 @@ object storage.
 
 ## Development
 
-The generated API (`mikro/api/schema.py`) is produced by [turms](https://github.com/jhnnsrs/turms)
+The generated API (`mikro/api/schema.py`, and the `schema_*.py` it exports) is produced by [turms](https://github.com/jhnnsrs/turms)
 from the schema and the documents in `graphql/` (see `graphql.config.yaml`).
 
 ```bash

@@ -21,6 +21,9 @@ from mikro.api.schema import (
     PiecesValueInput,
     ReadInput,
     RecordedBlockRecordedGroup,
+    RecordedBlockRecordedHold,
+    RecordedBlockRecordedRead,
+    RecordedRigHardwareComponentsBaseRigElectrode,
     RecordedWith,
     SliceInput,
     StateRecordingInput,
@@ -111,6 +114,13 @@ def test_a_recording_is_read_whole() -> None:
             "combined": False,
             **shared,
         },
+        {
+            "__typename": "RecordedWait",
+            "index": 2,
+            "parent": 0,
+            "kind": "BLOCK",
+            **shared,
+        },
     ]
     read = GetRecordingQuery.model_validate(
         {
@@ -123,8 +133,11 @@ def test_a_recording_is_read_whole() -> None:
     )
     recording = read.array_dataset.recording
     assert recording is not None
-    hold, frame = recording.blocks
-    assert hold.typename == "RecordedHold" and frame.typename == "RecordedRead"
+    hold, frame, later = recording.blocks
+    assert isinstance(hold, RecordedBlockRecordedHold)
+    assert isinstance(frame, RecordedBlockRecordedRead)
+    # a kind of block this client does not know yet says so, and where it is
+    assert (later.typename, later.parent, later.index) == ("RecordedWait", 0, 2)
     assert frame.parent == hold.index and frame.part == "camera"
     value = hold.settings[0].settings[0].value
     assert value.typename == "PiecesValue"
@@ -138,7 +151,7 @@ def test_a_recording_is_read_whole() -> None:
 
 
 def test_a_time_made_of_parts_keeps_them() -> None:
-    """A block's times can be null, so they name two fragments: the fuller one must win."""
+    """A block's times can be null, and are read whole when they are not."""
     ramp = {"__typename": "LinearValue", "axis": "z", "start": "0 s", "step": "1 s"}
     one = {"__typename": "ConstantValue", "quantity": "2 s"}
     where = [{"__typename": "Slice", "axis": "c", "start": 1, "stop": 2}]
@@ -189,5 +202,5 @@ def test_what_is_no_light_path_is_read_with_its_parts() -> None:
     )
     assert read.rig is not None and read.light_path is None
     (pipette,) = read.rig.hardware.components
-    assert pipette.typename == "RigElectrode"
+    assert isinstance(pipette, RecordedRigHardwareComponentsBaseRigElectrode)
     assert pipette.electrode_type == "PATCH_PIPETTE"

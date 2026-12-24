@@ -116,7 +116,6 @@ fragment RecordedBlock on RecordedBlock {
   }
   at {
     ...AxisValue
-    ...PlainAxisValue
   }
   ... on RecordedLoop {
     how
@@ -128,11 +127,9 @@ fragment RecordedBlock on RecordedBlock {
     ordered
     every {
       ...AxisValue
-      ...PlainAxisValue
     }
     starts {
       ...AxisValue
-      ...PlainAxisValue
     }
   }
   ... on RecordedHold {
@@ -143,7 +140,6 @@ fragment RecordedBlock on RecordedBlock {
     }
     duration {
       ...AxisValue
-      ...PlainAxisValue
     }
   }
   ... on RecordedRead {
@@ -158,11 +154,9 @@ fragment RecordedBlock on RecordedBlock {
     }
     duration {
       ...AxisValue
-      ...PlainAxisValue
     }
     measuredAt {
       ...AxisValue
-      ...PlainAxisValue
     }
   }
   ... on RecordedGroup {

@@ -10,6 +10,7 @@
             "dump_schema": true,
             "schema_name": "schema.graphql",
             "generated_name": "schema.py",
+            "split": true,
             "documents": "graphql/**/**.graphql",
             "gql_sources": null,
             "gql_function": "gql",

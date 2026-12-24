@@ -5,6 +5,9 @@ projects:
     extensions:
       turms:
         out_dir: mikro/api
+        # One module per kind of class (schema_enums.py, ...), all exported from schema.py:
+        # in one, the code is larger than what pyright follows.
+        split: true
         exclude_typenames: true
         dump_configuration: true
         dump_schema: true
