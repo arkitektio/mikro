@@ -3,75 +3,12 @@ from mikro.traits import MikroFetchable
 from pydantic import BaseModel, ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
-from .documents import _fragment_ElementConfig, _fragment_LightPath, _fragment_Nominal, _fragment_PathPiece
+from .documents import _fragment_ElementConfig, _fragment_LightPath, _fragment_Nominal, _fragment_NominalBasis, _fragment_PathPiece
 from .enums import DetectorMode, LightRole, PartScope, PathElementKind, PathElementSubkind, PathVia, StatedBasis, StatedKind, StatedTrust
-
-class NominalTunable(BaseModel):
-    """Spectral window"""
-    typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
-    min: Length
-    max: Length
-    model_config = ConfigDict(frozen=True)
-
-class NominalBands(BaseModel):
-    typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
-    min: Length
-    max: Length
-    model_config = ConfigDict(frozen=True)
-
-class Nominal(MikroFetchable, BaseModel):
-    """What a piece is sold as; only the fields its kind has are ever filled"""
-    typename: Literal['Nominal'] = Field(alias='__typename', default='Nominal', exclude=True)
-    wavelength: Length | None = Field(default=None)
-    "A source's line, e.g. '488 nm'"
-    bandwidth: Length | None = Field(default=None)
-    'How broad a source is: the full width at half maximum'
-    tunable: NominalTunable | None = Field(default=None)
-    'The range a source can be tuned over'
-    lamp_type: str | None = Field(default=None, alias='lampType')
-    "e.g. 'halogen', 'led'"
-    focal_length: Length | None = Field(default=None, alias='focalLength')
-    "A lens' focal length"
-    numerical_aperture: float | None = Field(default=None, alias='numericalAperture')
-    'Numerical aperture'
-    magnification: float | None = Field(default=None)
-    "An objective's engraved magnification, or a camera adapter's"
-    design_tube_length: Length | None = Field(default=None, alias='designTubeLength')
-    "The tube lens an objective's magnification is engraved for, e.g. '200 mm'"
-    immersion: str | None = Field(default=None)
-    'The medium an objective is made for'
-    working_distance: Length | None = Field(default=None, alias='workingDistance')
-    'Working distance'
-    bands: tuple[NominalBands, ...] | None = Field(default=None)
-    'What a filter lets through'
-    reflects: float | None = Field(default=None)
-    'The fraction a splitter reflects, 0-1'
-    pixel_size: Length | None = Field(default=None, alias='pixelSize')
-    "A camera's physical pixel, unbinned"
-    width: int | None = Field(default=None)
-    'Pixels across'
-    height: int | None = Field(default=None)
-    'Pixels down'
-    retardance: float | None = Field(default=None)
-    "Retardance in waves: a waveplate's, or a phase ring's"
-    vortex_charge: int | None = Field(default=None, alias='vortexCharge')
-    'Turns of phase a vortex plate adds around the axis: 1 makes a doughnut beam'
-    line_spacing: Length | None = Field(default=None, alias='lineSpacing')
-    'From one line of a grating to the next'
-    free_spectral_range: Frequency | None = Field(default=None, alias='freeSpectralRange')
-    "After how much an etalon's spectrum repeats"
-    elements: int | None = Field(default=None)
-    'How many detectors are read as this one: 32 for an Airyscan'
-    modes: tuple[DetectorMode, ...] | None = Field(default=None)
-    'The modes a detector or camera can work in. One: it can only ever work in that'
-    model_config = ConfigDict(frozen=True)
-
-    class Meta:
-        document = _fragment_Nominal
-        name = 'Nominal'
-        type = 'Nominal'
+from .nominal_basis import NominalBasis
 
 class ElementConfigBand(BaseModel):
+    """Spectral window"""
     typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
     min: Length
     max: Length
@@ -183,6 +120,76 @@ class ElementConfig(MikroFetchable, BaseModel):
         name = 'ElementConfig'
         type = 'ElementConfig'
 
+class NominalTunable(BaseModel):
+    typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
+    min: Length
+    max: Length
+    model_config = ConfigDict(frozen=True)
+
+class NominalBands(BaseModel):
+    typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
+    min: Length
+    max: Length
+    model_config = ConfigDict(frozen=True)
+
+class Nominal(MikroFetchable, BaseModel):
+    """What a piece is sold as; only the fields its kind has are ever filled"""
+    typename: Literal['Nominal'] = Field(alias='__typename', default='Nominal', exclude=True)
+    wavelength: Length | None = Field(default=None)
+    "A source's line, e.g. '488 nm'"
+    bandwidth: Length | None = Field(default=None)
+    'How broad a source is: the full width at half maximum'
+    pulse_width: Duration | None = Field(default=None, alias='pulseWidth')
+    "How long a pulse is, of a laser that knows only one length, e.g. '650 ps'"
+    repetition_rate: Frequency | None = Field(default=None, alias='repetitionRate')
+    "How often a laser pulses that knows only one rate, e.g. '80 MHz'"
+    tunable: NominalTunable | None = Field(default=None)
+    'The range a source can be tuned over'
+    lamp_type: str | None = Field(default=None, alias='lampType')
+    "e.g. 'halogen', 'led'"
+    focal_length: Length | None = Field(default=None, alias='focalLength')
+    "A lens' focal length"
+    numerical_aperture: float | None = Field(default=None, alias='numericalAperture')
+    'Numerical aperture'
+    magnification: float | None = Field(default=None)
+    "An objective's engraved magnification, or a camera adapter's"
+    design_tube_length: Length | None = Field(default=None, alias='designTubeLength')
+    "The tube lens an objective's magnification is engraved for, e.g. '200 mm'"
+    immersion: str | None = Field(default=None)
+    'The medium an objective is made for'
+    working_distance: Length | None = Field(default=None, alias='workingDistance')
+    'Working distance'
+    bands: tuple[NominalBands, ...] | None = Field(default=None)
+    'What a filter lets through'
+    reflects: float | None = Field(default=None)
+    'The fraction a splitter reflects, 0-1'
+    pixel_size: Length | None = Field(default=None, alias='pixelSize')
+    "A camera's physical pixel, unbinned"
+    width: int | None = Field(default=None)
+    'Pixels across'
+    height: int | None = Field(default=None)
+    'Pixels down'
+    retardance: float | None = Field(default=None)
+    "Retardance in waves: a waveplate's, or a phase ring's"
+    vortex_charge: int | None = Field(default=None, alias='vortexCharge')
+    'Turns of phase a vortex plate adds around the axis: 1 makes a doughnut beam'
+    line_spacing: Length | None = Field(default=None, alias='lineSpacing')
+    'From one line of a grating to the next'
+    free_spectral_range: Frequency | None = Field(default=None, alias='freeSpectralRange')
+    "After how much an etalon's spectrum repeats"
+    elements: int | None = Field(default=None)
+    'How many detectors are read as this one: 32 for an Airyscan'
+    modes: tuple[DetectorMode, ...] | None = Field(default=None)
+    'The modes a detector or camera can work in. One: it can only ever work in that'
+    basis: tuple[NominalBasis, ...] | None = Field(default=None)
+    'How some of these are known. Those it does not name, the part or its maker says'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_Nominal))
+        name = 'Nominal'
+        type = 'Nominal'
+
 class PathPieceIdentifiers(BaseModel):
     """Names a part: `app` is held to `value` being unique within `scope`"""
     typename: Literal['PartIdentifier'] = Field(alias='__typename', default='PartIdentifier', exclude=True)
@@ -218,7 +225,7 @@ class PathPiece(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece))
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece))
         name = 'PathPiece'
         type = 'LightPathElement'
 
@@ -319,6 +326,6 @@ class LightPath(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece, _fragment_LightPath))
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece, _fragment_LightPath))
         name = 'LightPath'
         type = 'LightPath'

@@ -4,7 +4,7 @@ from mikro.traits import MikroFetchable
 from pydantic import BaseModel, ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
-from .documents import _fragment_ElementConfig, _fragment_Imaging, _fragment_LightPath, _fragment_Nominal, _fragment_PathPiece, _fragment_ReadoutAt, _fragment_SettingAt
+from .documents import _fragment_ElementConfig, _fragment_Imaging, _fragment_LightPath, _fragment_Nominal, _fragment_NominalBasis, _fragment_PathPiece, _fragment_ReadoutAt, _fragment_SettingAt
 from .enums import ClaimKind, HeldRelation, HoldRole, KnownBy, SettingsKind
 from .imaging import Imaging
 from .light_path import LightPath
@@ -34,7 +34,9 @@ class SettingAt(MikroFetchable, BaseModel):
     flag: bool | None = Field(default=None)
     'Yes or no'
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
-    "How it is known. Null when nobody said, or a SUM's parts are known in different ways"
+    'How it is known: a SUM no better than the least sure of its parts. Null when nobody said, or its parts are SET and MEASURED'
+    reason: str | None = Field(default=None)
+    'Why it is known like that'
     needs: tuple[str, ...]
     'The axes the position left out and it changes along'
     lookup: SettingAtLookup | None = Field(default=None)
@@ -118,6 +120,6 @@ class ReadoutAt(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece, _fragment_Imaging, _fragment_LightPath, _fragment_SettingAt, _fragment_ReadoutAt))
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece, _fragment_Imaging, _fragment_LightPath, _fragment_SettingAt, _fragment_ReadoutAt))
         name = 'ReadoutAt'
         type = 'ReadoutAt'

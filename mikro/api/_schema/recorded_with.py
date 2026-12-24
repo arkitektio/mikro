@@ -3,9 +3,10 @@ from mikro.traits import MikroFetchable
 from pydantic import BaseModel, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Literal
-from .documents import _fragment_ElementConfig, _fragment_LightPath, _fragment_Nominal, _fragment_Part, _fragment_PathPiece, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith
+from .documents import _fragment_ElementConfig, _fragment_LightPath, _fragment_Nominal, _fragment_NominalBasis, _fragment_Part, _fragment_PathPiece, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith
 from .enums import CtAcquisitionKind, CtComponentKind, CtDetectorType, DetectorMode, EmAberration, EmComponentKind, EmDetectorType, EmEmitterType, EmLensRole, EmMode, InstrumentKind, MrCoilType, MrComponentKind, RigComponentKind, RigElectrodeType
 from .light_path import LightPath
+from .nominal_basis import NominalBasis
 from .part import Part
 
 class RecordedMrHardwareComponentsBase(BaseModel):
@@ -21,6 +22,8 @@ class RecordedMrHardwareComponentsBase(BaseModel):
     "The maker's model name"
     serial_number: str | None = Field(default=None, alias='serialNumber')
     'Its serial number'
+    basis: tuple[NominalBasis, ...] | None = Field(default=None)
+    'How some of what it is, is known. What it does not name, the part or its maker says'
     model_config = ConfigDict(frozen=True)
 
 class RecordedMrHardwareComponentsBaseMrCoil(RecordedMrHardwareComponentsBase, BaseModel):
@@ -70,7 +73,7 @@ class RecordedMr(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = _fragment_RecordedMr
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_RecordedMr))
         name = 'RecordedMr'
         type = 'MrRecording'
 
@@ -87,6 +90,8 @@ class RecordedEmHardwareComponentsBase(BaseModel):
     "The maker's model name"
     serial_number: str | None = Field(default=None, alias='serialNumber')
     'Its serial number'
+    basis: tuple[NominalBasis, ...] | None = Field(default=None)
+    'How some of what it is, is known. What it does not name, the part or its maker says'
     model_config = ConfigDict(frozen=True)
 
 class RecordedEmHardwareComponentsBaseEmAperture(RecordedEmHardwareComponentsBase, BaseModel):
@@ -164,7 +169,7 @@ class RecordedEm(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = _fragment_RecordedEm
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_RecordedEm))
         name = 'RecordedEm'
         type = 'EmRecording'
 
@@ -182,6 +187,8 @@ class RecordedCtHardwareComponentsBase(BaseModel):
     "The maker's model name"
     serial_number: str | None = Field(default=None, alias='serialNumber')
     'Its serial number'
+    basis: tuple[NominalBasis, ...] | None = Field(default=None)
+    'How some of what it is, is known. What it does not name, the part or its maker says'
     model_config = ConfigDict(frozen=True)
 
 class RecordedCtHardwareComponentsBaseCtCustomComponent(RecordedCtHardwareComponentsBase, BaseModel):
@@ -240,7 +247,7 @@ class RecordedCt(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = _fragment_RecordedCt
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_RecordedCt))
         name = 'RecordedCt'
         type = 'CtRecording'
 
@@ -258,6 +265,8 @@ class RecordedRigHardwareComponentsBase(BaseModel):
     "The maker's model name"
     serial_number: str | None = Field(default=None, alias='serialNumber')
     'Its serial number'
+    basis: tuple[NominalBasis, ...] | None = Field(default=None)
+    'How some of what it is, is known. What it does not name, the part or its maker says'
     model_config = ConfigDict(frozen=True)
 
 class RecordedRigHardwareComponentsBaseRigAmplifier(RecordedRigHardwareComponentsBase, BaseModel):
@@ -320,7 +329,7 @@ class RecordedRig(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = _fragment_RecordedRig
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_RecordedRig))
         name = 'RecordedRig'
         type = 'RigRecording'
 
@@ -346,6 +355,6 @@ class RecordedWith(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece, _fragment_LightPath, _fragment_Part, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith))
+        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_NominalBasis, _fragment_PathPiece, _fragment_LightPath, _fragment_Part, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith))
         name = 'RecordedWith'
         type = 'RecordedWith'

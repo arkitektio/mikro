@@ -4,7 +4,7 @@ from mikro.traits import MikroFetchable
 from pydantic import BaseModel, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
-from .documents import _fragment_AnchorState, _fragment_CtState, _fragment_DeviceState, _fragment_ElementConfig, _fragment_ElementState, _fragment_EmState, _fragment_Imaging, _fragment_LightPath, _fragment_MicroscopeState, _fragment_MrPulseTrain, _fragment_MrState, _fragment_Nominal, _fragment_PathPiece, _fragment_RigState
+from .documents import _fragment_AnchorState, _fragment_CtState, _fragment_DeviceState, _fragment_ElementConfig, _fragment_ElementState, _fragment_EmState, _fragment_Imaging, _fragment_LightPath, _fragment_MicroscopeState, _fragment_MrPulseTrain, _fragment_MrState, _fragment_Nominal, _fragment_NominalBasis, _fragment_PathPiece, _fragment_RigState
 from .enums import ClampMode, CtAcquisitionKind, ElementKind, EmMode, EmRemovalMethod, EmSignal, MrAcquisitionKind, MrNucleus, MrPreparation, MrScanningSequence, MrSpoiling, MrSteadyState, MrStepKind, MrTrajectory, ValueQuantity
 from .imaging import Imaging
 from .light_path import LightPath
@@ -480,6 +480,6 @@ class AnchorState(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_DeviceState, _fragment_ElementState, _fragment_MrPulseTrain, _fragment_PathPiece, _fragment_CtState, _fragment_EmState, _fragment_Imaging, _fragment_LightPath, _fragment_MicroscopeState, _fragment_MrState, _fragment_RigState, _fragment_AnchorState))
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_ElementConfig, _fragment_Nominal, _fragment_DeviceState, _fragment_ElementState, _fragment_MrPulseTrain, _fragment_PathPiece, _fragment_CtState, _fragment_EmState, _fragment_Imaging, _fragment_LightPath, _fragment_MicroscopeState, _fragment_MrState, _fragment_RigState, _fragment_AnchorState))
         name = 'AnchorState'
         type = 'CoordinateAnchor'

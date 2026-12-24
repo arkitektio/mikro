@@ -157,3 +157,24 @@ def test_it_prints_every_part_with_what_was_so() -> None:
         "  405 nm (6 ms before): power=0.05 mW",
         "  TIRF mirror: incidence_angle=66 deg (stated)",
     ]
+
+
+def test_what_was_assumed_is_shown_with_why() -> None:
+    """A guess never looks like what the instrument was told."""
+    answer = json.loads(json.dumps(ANSWERS["confocal c=0 z=5"]))
+    (readout,) = answer["arrayDataset"]["recordingAt"]
+    held = next(one for one in readout["held"] if one["part"] == "l488")
+    power = next(one for one in held["settings"] if one["name"] == "power")
+    assert not confocal().here(c=0, z=5)["488 nm"].assumed
+
+    power |= {"knownBy": "ASSUMED", "reason": "what such lasers do"}
+    read = GetStateAtQuery.model_validate(answer).array_dataset
+    here = State({}, read.recording_at[0], read.recorded_with)
+    assert here["488 nm"].assumed == {"power": "what such lasers do"}
+    assert "power=5 mW (assumed: what such lasers do)" in repr(here)
+
+    power |= {"knownBy": "INFERRED"}
+    read = GetStateAtQuery.model_validate(answer).array_dataset
+    here = State({}, read.recording_at[0], read.recorded_with)
+    assert not here["488 nm"].assumed
+    assert "(inferred: what such lasers do)" in repr(here)

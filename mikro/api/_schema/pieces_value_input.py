@@ -12,6 +12,7 @@ class ConstantValueInput(BaseModel):
     """The fields CONSTANT reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['CONSTANT'] = Field(default='CONSTANT')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    reason: str | None = Field(default=None, description='Why it is known like that. What is INFERRED or ASSUMED has one: what it was worked out from, or where it was taken from')
     quantity: GenericQuantity | None = Field(default=None, description="(CONSTANT) With its unit, e.g. '37 degC'")
     number: float | None = Field(default=None, description='(CONSTANT) A number that has no unit')
     text: str | None = Field(default=None, description='(CONSTANT) A name')
@@ -21,7 +22,7 @@ class ConstantValueInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CONSTANT']"='CONSTANT', known_by: 'KnownBy | None'=None, quantity: 'GenericQuantityCoercible | None'=None, number: 'float | None'=None, text: 'str | None'=None, flag: 'bool | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CONSTANT']"='CONSTANT', known_by: 'KnownBy | None'=None, reason: 'str | None'=None, quantity: 'GenericQuantityCoercible | None'=None, number: 'float | None'=None, text: 'str | None'=None, flag: 'bool | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -29,6 +30,7 @@ class LinearValueInput(BaseModel):
     """The fields LINEAR reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['LINEAR'] = Field(default='LINEAR')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    reason: str | None = Field(default=None, description='Why it is known like that. What is INFERRED or ASSUMED has one: what it was worked out from, or where it was taken from')
     axis: str = Field(description='(LINEAR) The axis it runs along')
     start: GenericQuantity = Field(description="(LINEAR) At the first position, e.g. '5 mW'")
     stop: GenericQuantity | None = Field(default=None, description='(LINEAR) At the last position. This or `step`')
@@ -38,7 +40,7 @@ class LinearValueInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LINEAR']"='LINEAR', known_by: 'KnownBy | None'=None, axis: 'str', start: 'GenericQuantityCoercible', stop: 'GenericQuantityCoercible | None'=None, step: 'GenericQuantityCoercible | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LINEAR']"='LINEAR', known_by: 'KnownBy | None'=None, reason: 'str | None'=None, axis: 'str', start: 'GenericQuantityCoercible', stop: 'GenericQuantityCoercible | None'=None, step: 'GenericQuantityCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -46,6 +48,7 @@ class ListValueInput(BaseModel):
     """The fields LIST reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['LIST'] = Field(default='LIST')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    reason: str | None = Field(default=None, description='Why it is known like that. What is INFERRED or ASSUMED has one: what it was worked out from, or where it was taken from')
     axes: tuple[str, ...] = Field(description='(LIST) The axes it lists, the last one running fastest')
     numbers: tuple[float | None, ...] | None = Field(default=None, description='(LIST) One number per position; null where nobody knows')
     unit: str | None = Field(default=None, description='(LIST, LOOKUP) The unit of the numbers')
@@ -56,7 +59,7 @@ class ListValueInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LIST']"='LIST', known_by: 'KnownBy | None'=None, axes: 'Iterable[str]', numbers: 'Iterable[float | None] | None'=None, unit: 'str | None'=None, texts: 'Iterable[str | None] | None'=None, flags: 'Iterable[bool | None] | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LIST']"='LIST', known_by: 'KnownBy | None'=None, reason: 'str | None'=None, axes: 'Iterable[str]', numbers: 'Iterable[float | None] | None'=None, unit: 'str | None'=None, texts: 'Iterable[str | None] | None'=None, flags: 'Iterable[bool | None] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -64,6 +67,7 @@ class LookupValueInput(BaseModel):
     """The fields LOOKUP reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['LOOKUP'] = Field(default='LOOKUP')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    reason: str | None = Field(default=None, description='Why it is known like that. What is INFERRED or ASSUMED has one: what it was worked out from, or where it was taken from')
     dataset: ID = Field(description="(LOOKUP) The array dataset holding it. It follows that dataset's axes, which this one has under the same names and sizes; it cannot be deleted while it is used")
     unit: str | None = Field(default=None, description='(LIST, LOOKUP) The unit of the numbers')
     low: float = Field(description='(LOOKUP) The lowest number in it')
@@ -73,7 +77,7 @@ class LookupValueInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LOOKUP']"='LOOKUP', known_by: 'KnownBy | None'=None, dataset: 'IDCoercible', unit: 'str | None'=None, low: 'float', high: 'float') -> None:
+    def __init__(self, *, kind: "Literal['LOOKUP']"='LOOKUP', known_by: 'KnownBy | None'=None, reason: 'str | None'=None, dataset: 'IDCoercible', unit: 'str | None'=None, low: 'float', high: 'float') -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -81,13 +85,14 @@ class PiecesValueInput(BaseModel):
     """The fields PIECES reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['PIECES'] = Field(default='PIECES')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    reason: str | None = Field(default=None, description='Why it is known like that. What is INFERRED or ASSUMED has one: what it was worked out from, or where it was taken from')
     pieces: tuple['PieceInput', ...] = Field(description='(PIECES) The parts, none overlapping another. Between them, nobody knows')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['PIECES']"='PIECES', known_by: 'KnownBy | None'=None, pieces: 'Iterable[PieceInput]') -> None:
+    def __init__(self, *, kind: "Literal['PIECES']"='PIECES', known_by: 'KnownBy | None'=None, reason: 'str | None'=None, pieces: 'Iterable[PieceInput]') -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -95,13 +100,14 @@ class SumValueInput(BaseModel):
     """The fields SUM reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['SUM'] = Field(default='SUM')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
+    reason: str | None = Field(default=None, description='Why it is known like that. What is INFERRED or ASSUMED has one: what it was worked out from, or where it was taken from')
     values: tuple['AxisValueInput', ...] = Field(description='(SUM) What is added: two or more, no two along the same axis, of any kind but SUM and LOOKUP. What one axis adds depending on another is one LIST over both')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['SUM']"='SUM', known_by: 'KnownBy | None'=None, values: 'Iterable[AxisValueInput | PlainValue]') -> None:
+    def __init__(self, *, kind: "Literal['SUM']"='SUM', known_by: 'KnownBy | None'=None, reason: 'str | None'=None, values: 'Iterable[AxisValueInput | PlainValue]') -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 AxisValueInput = Annotated[ConstantValueInput | LinearValueInput | ListValueInput | LookupValueInput | PiecesValueInput | SumValueInput, Field(discriminator='kind'), BeforeValidator(axis_value)]

@@ -409,6 +409,8 @@ from ._schema.network_color_by_options_query import NetworkColorByOptionsQuery a
 from ._schema.network_filter_by_input import NetworkFilterByInput as NetworkFilterByInput
 from ._schema.network_filter_by_options_query import NetworkFilterByOptionsQuery as NetworkFilterByOptionsQuery
 from ._schema.network_lens import NetworkLens as NetworkLens, NetworkLensNetworkCollection as NetworkLensNetworkCollection
+from ._schema.nominal_basis import NominalBasis as NominalBasis
+from ._schema.nominal_basis_input import NominalBasisInput as NominalBasisInput
 from ._schema.nominal_input import NominalInput as NominalInput
 from ._schema.offset_pagination_input import OffsetPaginationInput as OffsetPaginationInput
 from ._schema.parameter import Parameter as Parameter, ParameterChoices as ParameterChoices

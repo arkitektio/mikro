@@ -885,9 +885,10 @@ class KindSource(str, Enum):
     __str__ = str.__str__
 
 class KnownBy(str, Enum):
-    """How a value is known. SET: What the instrument was told to do. MEASURED: What a sensor read. ASSUMED: Neither; somebody took it to be so"""
+    """How a value is known. SET: What the instrument was told to do. MEASURED: What a sensor read. INFERRED: Worked out from other values that were stated; it has a `reason`. ASSUMED: Taken from elsewhere, a data sheet or what such instruments do; it has a `reason`"""
     SET = 'SET'
     MEASURED = 'MEASURED'
+    INFERRED = 'INFERRED'
     ASSUMED = 'ASSUMED'
     __str__ = str.__str__
 

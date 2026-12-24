@@ -10,11 +10,13 @@ from .em_hardware_input import EmHardwareInput
 from .enums import CtAcquisitionKind, CtDetectorType, EmMode, RigElectrodeType
 from .light_path_input import LightPathInput
 from .mr_hardware_input import MrHardwareInput
+from .nominal_basis_input import NominalBasisInput
 from .setting_input import SettingInput
 
 class CtCustomComponentInput(BaseModel):
     """The fields CUSTOM reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'tube-a'. Its settings name it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -28,13 +30,14 @@ class CtCustomComponentInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CtDetectorInput(BaseModel):
     """The fields DETECTOR reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['DETECTOR'] = Field(default='DETECTOR')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'tube-a'. Its settings name it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -48,13 +51,14 @@ class CtDetectorInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, detector_type: 'CtDetectorType | None'=None, rows: 'int | None'=None, pixel_size: 'LengthCoercible | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, detector_type: 'CtDetectorType | None'=None, rows: 'int | None'=None, pixel_size: 'LengthCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CtFilterInput(BaseModel):
     """The fields FILTER reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['FILTER'] = Field(default='FILTER')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'tube-a'. Its settings name it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -67,13 +71,14 @@ class CtFilterInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['FILTER']"='FILTER', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, material: 'str | None'=None, thickness: 'LengthCoercible | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['FILTER']"='FILTER', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, material: 'str | None'=None, thickness: 'LengthCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CtGantryInput(BaseModel):
     """The fields GANTRY reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['GANTRY'] = Field(default='GANTRY')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'tube-a'. Its settings name it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -85,7 +90,7 @@ class CtGantryInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['GANTRY']"='GANTRY', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, bore: 'LengthCoercible | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['GANTRY']"='GANTRY', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, bore: 'LengthCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -101,6 +106,7 @@ class CtInstrumentInput(BaseModel):
 class CtScannerInput(BaseModel):
     """The fields SCANNER reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['SCANNER'] = Field(default='SCANNER')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'tube-a'. Its settings name it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -111,13 +117,14 @@ class CtScannerInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['SCANNER']"='SCANNER', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['SCANNER']"='SCANNER', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CtTableInput(BaseModel):
     """The fields TABLE reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['TABLE'] = Field(default='TABLE')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'tube-a'. Its settings name it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -128,13 +135,14 @@ class CtTableInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['TABLE']"='TABLE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['TABLE']"='TABLE', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CtTubeInput(BaseModel):
     """The fields TUBE reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['TUBE'] = Field(default='TUBE')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'tube-a'. Its settings name it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -146,7 +154,7 @@ class CtTubeInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['TUBE']"='TUBE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, anode: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['TUBE']"='TUBE', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, anode: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -180,6 +188,7 @@ class MrInstrumentInput(BaseModel):
 class RigAmplifierInput(BaseModel):
     """The fields AMPLIFIER reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['AMPLIFIER'] = Field(default='AMPLIFIER')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -190,13 +199,14 @@ class RigAmplifierInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['AMPLIFIER']"='AMPLIFIER', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['AMPLIFIER']"='AMPLIFIER', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RigBathInput(BaseModel):
     """The fields BATH reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['BATH'] = Field(default='BATH')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -207,13 +217,14 @@ class RigBathInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['BATH']"='BATH', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['BATH']"='BATH', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RigCustomComponentInput(BaseModel):
     """The fields CUSTOM reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -227,13 +238,14 @@ class RigCustomComponentInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RigDigitizerInput(BaseModel):
     """The fields DIGITIZER reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['DIGITIZER'] = Field(default='DIGITIZER')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -245,13 +257,14 @@ class RigDigitizerInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['DIGITIZER']"='DIGITIZER', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, bits: 'int | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['DIGITIZER']"='DIGITIZER', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, bits: 'int | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RigElectrodeInput(BaseModel):
     """The fields ELECTRODE reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['ELECTRODE'] = Field(default='ELECTRODE')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -266,13 +279,14 @@ class RigElectrodeInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['ELECTRODE']"='ELECTRODE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, electrode_type: 'RigElectrodeType | None'=None, resistance: 'ElectricalResistanceCoercible | None'=None, contacts: 'int | None'=None, filling: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['ELECTRODE']"='ELECTRODE', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, electrode_type: 'RigElectrodeType | None'=None, resistance: 'ElectricalResistanceCoercible | None'=None, contacts: 'int | None'=None, filling: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class RigHeadstageInput(BaseModel):
     """The fields HEADSTAGE reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['HEADSTAGE'] = Field(default='HEADSTAGE')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -283,7 +297,7 @@ class RigHeadstageInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['HEADSTAGE']"='HEADSTAGE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['HEADSTAGE']"='HEADSTAGE', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -299,6 +313,7 @@ class RigInstrumentInput(BaseModel):
 class RigStimulatorInput(BaseModel):
     """The fields STIMULATOR reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['STIMULATOR'] = Field(default='STIMULATOR')
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the recording, e.g. 'headstage-1'")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -309,7 +324,7 @@ class RigStimulatorInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['STIMULATOR']"='STIMULATOR', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['STIMULATOR']"='STIMULATOR', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 CtComponentInput = Annotated[CtCustomComponentInput | CtDetectorInput | CtFilterInput | CtGantryInput | CtScannerInput | CtTableInput | CtTubeInput, Field(discriminator='kind')]
@@ -364,10 +379,22 @@ class RigRecordingInput(BaseModel):
     hardware: RigHardwareInput
     model_config = ConfigDict(frozen=True, extra='forbid')
 CtCustomComponentInput.model_rebuild()
+CtDetectorInput.model_rebuild()
+CtFilterInput.model_rebuild()
+CtGantryInput.model_rebuild()
 CtHardwareInput.model_rebuild()
 CtInstrumentInput.model_rebuild()
+CtScannerInput.model_rebuild()
+CtTableInput.model_rebuild()
+CtTubeInput.model_rebuild()
 EmInstrumentInput.model_rebuild()
 LightPathInstrumentInput.model_rebuild()
 MrInstrumentInput.model_rebuild()
+RigAmplifierInput.model_rebuild()
+RigBathInput.model_rebuild()
 RigCustomComponentInput.model_rebuild()
+RigDigitizerInput.model_rebuild()
+RigElectrodeInput.model_rebuild()
+RigHeadstageInput.model_rebuild()
 RigInstrumentInput.model_rebuild()
+RigStimulatorInput.model_rebuild()

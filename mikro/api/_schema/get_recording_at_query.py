@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
 from .coordinate_input import CoordinateInput
-from .documents import _fragment_ElementConfig, _fragment_Imaging, _fragment_LightPath, _fragment_Nominal, _fragment_PathPiece, _fragment_ReadoutAt, _fragment_SettingAt
+from .documents import _fragment_ElementConfig, _fragment_Imaging, _fragment_LightPath, _fragment_Nominal, _fragment_NominalBasis, _fragment_PathPiece, _fragment_ReadoutAt, _fragment_SettingAt
 from .readout_at import ReadoutAt
 
 class GetRecordingAtQueryArrayDataset(DatasetTrait, BaseModel):
@@ -24,4 +24,4 @@ class GetRecordingAtQuery(BaseModel):
         at: list[CoordinateInput]
 
     class Meta:
-        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece, _fragment_Imaging, _fragment_LightPath, _fragment_SettingAt, _fragment_ReadoutAt, 'query GetRecordingAt($id: ID!, $at: [CoordinateInput!]!) {\n  arrayDataset(id: $id) {\n    id\n    recordingAt(at: $at) {\n      ...ReadoutAt\n      __typename\n    }\n    __typename\n  }\n}'))
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_ElementConfig, _fragment_Nominal, _fragment_PathPiece, _fragment_Imaging, _fragment_LightPath, _fragment_SettingAt, _fragment_ReadoutAt, 'query GetRecordingAt($id: ID!, $at: [CoordinateInput!]!) {\n  arrayDataset(id: $id) {\n    id\n    recordingAt(at: $at) {\n      ...ReadoutAt\n      __typename\n    }\n    __typename\n  }\n}'))

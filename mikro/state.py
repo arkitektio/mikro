@@ -34,6 +34,9 @@ StateValue: TypeAlias = GenericQuantity | float | str | bool
 
 _WHILE_IT_READ = frozenset({"AROUND", "TOGETHER"})
 
+#: What nobody set or measured is shown with why it was taken to be so.
+_GUESSED = frozenset({"ASSUMED", "INFERRED"})
+
 #: How a hold that was not around the read stands to it, in words.
 _WHEN = {
     "TOGETHER": "at the same time",
@@ -133,6 +136,17 @@ class PartState(Mapping[str, StateValue]):
         """The names that are what the machine stated, not how the part was set."""
         return frozenset(name for hold in self.holds for name in hold.stated)
 
+    @property
+    def assumed(self) -> Mapping[str, str]:
+        """The names of what was only assumed, each with why. What was worked out is not here."""
+        return {
+            name: setting.reason or ""
+            for hold in self.holds
+            for own in (hold.settings, hold.stated)
+            for name, setting in own.items()
+            if setting.known_by is not None and setting.known_by.value == "ASSUMED"
+        }
+
     def _said(self, name: str) -> list[tuple[Hold, SettingAt]]:
         found = [
             (hold, setting)
@@ -214,7 +228,12 @@ def _shown(setting: SettingAt) -> str:
     if setting.lookup is not None:
         return f"in dataset {setting.lookup.dataset}"
     known = _known(setting)
-    return "unknown" if known is None else _spelled(known)
+    if known is None:
+        return "unknown"
+    how = setting.known_by
+    if how is None or how.value not in _GUESSED:
+        return _spelled(known)
+    return f"{_spelled(known)} ({how.value.lower()}: {setting.reason})"
 
 
 class State(Mapping[str, PartState]):

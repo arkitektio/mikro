@@ -2,6 +2,8 @@
 fragment Nominal on Nominal {
   wavelength
   bandwidth
+  pulseWidth
+  repetitionRate
   tunable {
     min
     max
@@ -27,6 +29,16 @@ fragment Nominal on Nominal {
   freeSpectralRange
   elements
   modes
+  basis {
+    ...NominalBasis
+  }
+}
+
+# How one of a part's values is known, where nobody read it off the part.
+fragment NominalBasis on NominalBasis {
+  of
+  knownBy
+  reason
 }
 
 # How a piece was set; only the fields its kind has are set.

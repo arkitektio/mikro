@@ -4,7 +4,7 @@ from mikro.traits import DatasetTrait, MikroFetchable
 from pydantic import BaseModel, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .documents import _fragment_AddedAxisValue, _fragment_AxisValue, _fragment_Claim, _fragment_ElementConfig, _fragment_KeptPositions, _fragment_LightPath, _fragment_Nominal, _fragment_Part, _fragment_PathPiece, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_RawAxis, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, _fragment_StatedSettings
+from .documents import _fragment_AddedAxisValue, _fragment_AxisValue, _fragment_Claim, _fragment_ElementConfig, _fragment_KeptPositions, _fragment_LightPath, _fragment_Nominal, _fragment_NominalBasis, _fragment_Part, _fragment_PathPiece, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_RawAxis, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, _fragment_StatedSettings
 from .enums import BlockKind, BlockOrder, ClaimKind, Combination, HoldRole, KnownBy, ReconstructedBy, SettingsKind
 from .recorded_with import RecordedWith
 
@@ -12,6 +12,8 @@ class PlainAxisValueConstantValue(BaseModel):
     typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
+    reason: str | None = Field(default=None)
+    'Why it is known like that: what it was worked out from, or where it was taken from'
     quantity: GenericQuantity | None = Field(default=None)
     'With its unit'
     number: float | None = Field(default=None)
@@ -25,6 +27,8 @@ class PlainAxisValueLinearValue(BaseModel):
     typename: Literal['LinearValue'] = Field(alias='__typename', default='LinearValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
+    reason: str | None = Field(default=None)
+    'Why it is known like that: what it was worked out from, or where it was taken from'
     axis: str
     'The axis it runs along'
     start: GenericQuantity
@@ -38,6 +42,8 @@ class PlainAxisValueListValue(BaseModel):
     typename: Literal['ListValue'] = Field(alias='__typename', default='ListValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
+    reason: str | None = Field(default=None)
+    'Why it is known like that: what it was worked out from, or where it was taken from'
     axes: tuple[str, ...]
     'The axes it lists, the last one running fastest'
     numbers: tuple[float | None, ...] | None = Field(default=None)
@@ -56,6 +62,8 @@ class PlainAxisValueLookupValue(BaseModel):
     typename: Literal['LookupValue'] = Field(alias='__typename', default='LookupValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
+    reason: str | None = Field(default=None)
+    'Why it is known like that: what it was worked out from, or where it was taken from'
     dataset: ID
     "The array dataset's id"
     axes: tuple[str, ...]
@@ -152,6 +160,8 @@ class AddedAxisValuePiecesValue(PlainAxisValuePiecesValue, BaseModel):
     typename: Literal['PiecesValue'] = Field(alias='__typename', default='PiecesValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
+    reason: str | None = Field(default=None)
+    'Why it is known like that: what it was worked out from, or where it was taken from'
     pieces: tuple[AddedAxisValuePieces, ...]
     'The parts'
 
@@ -182,6 +192,8 @@ class PieceAxisValueSumValue(PlainAxisValueSumValue, BaseModel):
     typename: Literal['SumValue'] = Field(alias='__typename', default='SumValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
+    reason: str | None = Field(default=None)
+    'Why it is known like that: what it was worked out from, or where it was taken from'
     values: tuple[AddedAxisValue, ...]
     'What is added'
 PieceAxisValue = PieceAxisValueConstantValue | PieceAxisValueLinearValue | PieceAxisValueListValue | PieceAxisValuePiecesValue | PieceAxisValueLookupValue | PieceAxisValueSumValue
@@ -218,6 +230,8 @@ class AxisValuePiecesValue(PlainAxisValuePiecesValue, BaseModel):
     typename: Literal['PiecesValue'] = Field(alias='__typename', default='PiecesValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
+    reason: str | None = Field(default=None)
+    'Why it is known like that: what it was worked out from, or where it was taken from'
     pieces: tuple[AxisValuePieces, ...]
     'The parts'
 
@@ -228,6 +242,8 @@ class AxisValueSumValue(PlainAxisValueSumValue, BaseModel):
     typename: Literal['SumValue'] = Field(alias='__typename', default='SumValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
+    reason: str | None = Field(default=None)
+    'Why it is known like that: what it was worked out from, or where it was taken from'
     values: tuple[AddedAxisValue, ...]
     'What is added'
 AxisValue = AxisValueConstantValue | AxisValueLinearValue | AxisValueListValue | AxisValuePiecesValue | AxisValueLookupValue | AxisValueSumValue
@@ -467,4 +483,4 @@ class GetRecordingQuery(BaseModel):
         id: ID
 
     class Meta:
-        document = '\n\n'.join((_fragment_AddedAxisValue, _fragment_ElementConfig, _fragment_Nominal, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_AxisValue, _fragment_KeptPositions, _fragment_PathPiece, _fragment_RawAxis, _fragment_StatedSettings, _fragment_Claim, _fragment_LightPath, _fragment_Part, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, 'query GetRecording($id: ID!) {\n  arrayDataset(id: $id) {\n    id\n    recordedWith {\n      ...RecordedWith\n      __typename\n    }\n    recording {\n      ...Recording\n      __typename\n    }\n    __typename\n  }\n}'))
+        document = '\n\n'.join((_fragment_AddedAxisValue, _fragment_ElementConfig, _fragment_Nominal, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_AxisValue, _fragment_KeptPositions, _fragment_NominalBasis, _fragment_PathPiece, _fragment_RawAxis, _fragment_StatedSettings, _fragment_Claim, _fragment_LightPath, _fragment_Part, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, 'query GetRecording($id: ID!) {\n  arrayDataset(id: $id) {\n    id\n    recordedWith {\n      ...RecordedWith\n      __typename\n    }\n    recording {\n      ...Recording\n      __typename\n    }\n    __typename\n  }\n}'))

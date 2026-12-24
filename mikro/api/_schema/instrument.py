@@ -4,8 +4,9 @@ from mikro.traits import MikroFetchable
 from pydantic import BaseModel, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Literal
-from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware
+from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware, _fragment_NominalBasis
 from .enums import ElementKind, EmAberration, EmComponentKind, EmDetectorType, EmEmitterType, EmLensRole, InstrumentModality, MrCoilType, MrComponentKind, MrNucleus
+from .nominal_basis import NominalBasis
 
 class MrHardwareComponentsSettings(BaseModel):
     typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
@@ -30,6 +31,8 @@ class MrHardwareComponentsBase(BaseModel):
     "The maker's model name"
     serial_number: str | None = Field(default=None, alias='serialNumber')
     'Its serial number'
+    basis: tuple[NominalBasis, ...] | None = Field(default=None)
+    'How some of what it is, is known. What it does not name, the part or its maker says'
     model_config = ConfigDict(frozen=True)
 
 class MrHardwareComponentsBaseMrCoil(MrHardwareComponentsBase, BaseModel):
@@ -91,7 +94,7 @@ class MrHardware(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = _fragment_MrHardware
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_MrHardware))
         name = 'MrHardware'
         type = 'MrHardware'
 
@@ -118,6 +121,8 @@ class EmHardwareComponentsBase(BaseModel):
     "The maker's model name"
     serial_number: str | None = Field(default=None, alias='serialNumber')
     'Its serial number'
+    basis: tuple[NominalBasis, ...] | None = Field(default=None)
+    'How some of what it is, is known. What it does not name, the part or its maker says'
     model_config = ConfigDict(frozen=True)
 
 class EmHardwareComponentsBaseEmAperture(EmHardwareComponentsBase, BaseModel):
@@ -207,7 +212,7 @@ class EmHardware(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = _fragment_EmHardware
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_EmHardware))
         name = 'EmHardware'
         type = 'EmHardware'
 
@@ -350,6 +355,6 @@ class Instrument(MikroFetchable, BaseModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = '\n\n'.join((_fragment_EmHardware, _fragment_MrHardware, _fragment_Instrument))
+        document = '\n\n'.join((_fragment_NominalBasis, _fragment_EmHardware, _fragment_MrHardware, _fragment_Instrument))
         name = 'Instrument'
         type = 'Instrument'

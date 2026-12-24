@@ -3,6 +3,7 @@
 fragment PlainAxisValue on AxisValue {
   ... on ConstantValue {
     knownBy
+    reason
     quantity
     number
     text
@@ -10,6 +11,7 @@ fragment PlainAxisValue on AxisValue {
   }
   ... on LinearValue {
     knownBy
+    reason
     axis
     start
     stop
@@ -17,6 +19,7 @@ fragment PlainAxisValue on AxisValue {
   }
   ... on ListValue {
     knownBy
+    reason
     axes
     numbers
     unit
@@ -25,6 +28,7 @@ fragment PlainAxisValue on AxisValue {
   }
   ... on LookupValue {
     knownBy
+    reason
     dataset
     axes
     unit
@@ -38,6 +42,7 @@ fragment AddedAxisValue on AxisValue {
   ...PlainAxisValue
   ... on PiecesValue {
     knownBy
+    reason
     pieces {
       where {
         axis
@@ -56,6 +61,7 @@ fragment PieceAxisValue on AxisValue {
   ...PlainAxisValue
   ... on SumValue {
     knownBy
+    reason
     values {
       ...AddedAxisValue
     }
@@ -66,12 +72,14 @@ fragment AxisValue on AxisValue {
   ...PlainAxisValue
   ... on SumValue {
     knownBy
+    reason
     values {
       ...AddedAxisValue
     }
   }
   ... on PiecesValue {
     knownBy
+    reason
     pieces {
       where {
         axis
@@ -240,6 +248,9 @@ fragment RecordedMr on MrRecording {
       manufacturer
       model
       serialNumber
+      basis {
+        ...NominalBasis
+      }
       ... on MrMagnet {
         fieldStrength
         bore
@@ -272,6 +283,9 @@ fragment RecordedEm on EmRecording {
       manufacturer
       model
       serialNumber
+      basis {
+        ...NominalBasis
+      }
       ... on EmSource {
         emitter
         material
@@ -326,6 +340,9 @@ fragment RecordedCt on CtRecording {
       manufacturer
       model
       serialNumber
+      basis {
+        ...NominalBasis
+      }
       ... on CtTube {
         anode
       }
@@ -358,6 +375,9 @@ fragment RecordedRig on RigRecording {
       manufacturer
       model
       serialNumber
+      basis {
+        ...NominalBasis
+      }
       ... on RigElectrode {
         electrodeType
         resistance
@@ -410,6 +430,7 @@ fragment SettingAt on SettingAt {
   text
   flag
   knownBy
+  reason
   needs
   lookup {
     dataset

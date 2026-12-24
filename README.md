@@ -387,6 +387,39 @@ mikro.state_recording(
 )
 ```
 
+A value says how it is **known**, if you know that: `SET`, `MEASURED`, `INFERRED` (worked out from other
+values in the file) or `ASSUMED` (taken from elsewhere). The last two need a `reason`:
+
+```python
+ConstantValueInput(
+    quantity="25 ns",
+    known_by=KnownBy.INFERRED,
+    reason="one over the 40 MHz the pulse picker passed",
+)
+```
+
+What a part is says so in a list beside its values:
+
+```python
+PathLaserInput(
+    id="sted",
+    nominal=SourceNominalInput(
+        wavelength="775 nm",
+        pulse_width="650 ps",
+        basis=[
+            NominalBasisInput(
+                of="pulse_width",
+                known_by=KnownBy.ASSUMED,
+                reason="the maker's application note, not this laser's data sheet",
+            )
+        ],
+    ),
+)
+```
+
+An assumption never replaces what is known: Mikro refuses one inside a hold that says the same value for
+sure. Without a source for exactly this part, leave the value out.
+
 `create_array_dataset` takes the same `recorded_with`, `recording`, `started_at` and `ended_at`. What a channel is
 called stays a coordinate anchor.
 
@@ -410,6 +443,8 @@ print(here)                 # all of it
 
 - A **part** goes by its label or its id, a **setting** or a **stated** result by its name. `.stated` on a
   part lists which of its values were stated, and on the state holds all of them: `here.stated["sequence"]`.
+- What was only **assumed** is in `.assumed` on a part, by its name, with the reason. `print(here)` shows
+  that beside the value, and the reason for what was worked out.
 - An **axis** can be left out, unless what you ask for changes along it. The error then says which to add.
 - **Several reads** made some positions, as when two cameras saw the same channel. `states_at` gives them all.
 - A value is what it was **while the read ran**, if it was held then, else what it was just before or after.

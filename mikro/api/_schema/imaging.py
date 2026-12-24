@@ -14,7 +14,7 @@ class ImagingMagnification(BaseModel):
     source: DerivedSource
     'Where it came from'
     missing: tuple[str, ...]
-    'What was not stated and could change it; empty when complete'
+    'What was not stated, or only assumed, and could change it; empty when complete'
     model_config = ConfigDict(frozen=True)
 
 class ImagingPixelAtSample(BaseModel):
@@ -25,7 +25,7 @@ class ImagingPixelAtSample(BaseModel):
     source: DerivedSource
     'Where it came from'
     missing: tuple[str, ...]
-    'What was not stated and could change it; empty when complete'
+    'What was not stated, or only assumed, and could change it; empty when complete'
     model_config = ConfigDict(frozen=True)
 
 class ImagingNumericalAperture(BaseModel):
@@ -35,7 +35,7 @@ class ImagingNumericalAperture(BaseModel):
     source: DerivedSource
     'Where it came from'
     missing: tuple[str, ...]
-    'What was not stated and could change it; empty when complete'
+    'What was not stated, or only assumed, and could change it; empty when complete'
     model_config = ConfigDict(frozen=True)
 
 class ImagingResolution(BaseModel):
@@ -45,7 +45,7 @@ class ImagingResolution(BaseModel):
     source: DerivedSource
     'Where it came from'
     missing: tuple[str, ...]
-    'What was not stated and could change it; empty when complete'
+    'What was not stated, or only assumed, and could change it; empty when complete'
     model_config = ConfigDict(frozen=True)
 
 class ImagingScanMagnification(BaseModel):
@@ -55,7 +55,7 @@ class ImagingScanMagnification(BaseModel):
     source: DerivedSource
     'Where it came from'
     missing: tuple[str, ...]
-    'What was not stated and could change it; empty when complete'
+    'What was not stated, or only assumed, and could change it; empty when complete'
     model_config = ConfigDict(frozen=True)
 
 class Imaging(MikroFetchable, BaseModel):
