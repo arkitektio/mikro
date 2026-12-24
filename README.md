@@ -454,6 +454,23 @@ print(here)                 # all of it
 It is one request per position. To correct a whole stack for its laser power, read the recording once
 (`mikro.get_recording(stack)`) instead.
 
+A table that an instrument recorded, a row per event, takes the same `recorded_with`, `recording`,
+`started_at`, `ended_at` and `stated` in `create_table_dataset`, or later in `state_table_recording`, and has
+the same `state_at`. The events of an event camera, with the columns `t`, `y`, `x` and `brighter`:
+
+```python
+from mikro.api.schema import HoldInput, LaserSettingsInput, ReadInput
+
+HoldInput(
+    settings=[LaserSettingsInput(part="blue", power="2 mW")],
+    do=[ReadInput(part="camera", gives=["t", "y", "x"], duration="10 s")],
+)
+```
+
+A column whose values were measured, as `t` here in microseconds, is what a read `gives`: no loop runs over
+it. How many positions the others have nobody knows, so a loop over one says its own `stop`:
+`SliceInput(axis="y", stop=512)`.
+
 #### What was done, and what came of it
 
 `settings` say what the hardware did, and nothing else: a laser's power, a lens's current, a coil's

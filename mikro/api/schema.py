@@ -292,7 +292,7 @@ from ._schema.get_project_design_query import GetProjectDesignQuery as GetProjec
 from ._schema.get_project_query import GetProjectQuery as GetProjectQuery
 from ._schema.get_protocol_query import GetProtocolQuery as GetProtocolQuery
 from ._schema.get_recording_at_query import GetRecordingAtQuery as GetRecordingAtQuery, GetRecordingAtQueryArrayDataset as GetRecordingAtQueryArrayDataset
-from ._schema.get_recording_query import AddedAxisValue as AddedAxisValue, AddedAxisValueConstantValue as AddedAxisValueConstantValue, AddedAxisValueLinearValue as AddedAxisValueLinearValue, AddedAxisValueListValue as AddedAxisValueListValue, AddedAxisValueLookupValue as AddedAxisValueLookupValue, AddedAxisValuePieces as AddedAxisValuePieces, AddedAxisValuePiecesValue as AddedAxisValuePiecesValue, AddedAxisValuePiecesWhere as AddedAxisValuePiecesWhere, AddedAxisValueSumValue as AddedAxisValueSumValue, AxisValue as AxisValue, AxisValueConstantValue as AxisValueConstantValue, AxisValueLinearValue as AxisValueLinearValue, AxisValueListValue as AxisValueListValue, AxisValueLookupValue as AxisValueLookupValue, AxisValuePieces as AxisValuePieces, AxisValuePiecesValue as AxisValuePiecesValue, AxisValuePiecesWhere as AxisValuePiecesWhere, AxisValueSumValue as AxisValueSumValue, Claim as Claim, GetRecordingQuery as GetRecordingQuery, GetRecordingQueryArrayDataset as GetRecordingQueryArrayDataset, KeptPositions as KeptPositions, PieceAxisValue as PieceAxisValue, PieceAxisValueConstantValue as PieceAxisValueConstantValue, PieceAxisValueLinearValue as PieceAxisValueLinearValue, PieceAxisValueListValue as PieceAxisValueListValue, PieceAxisValueLookupValue as PieceAxisValueLookupValue, PieceAxisValuePiecesValue as PieceAxisValuePiecesValue, PieceAxisValueSumValue as PieceAxisValueSumValue, PlainAxisValue as PlainAxisValue, PlainAxisValueConstantValue as PlainAxisValueConstantValue, PlainAxisValueLinearValue as PlainAxisValueLinearValue, PlainAxisValueListValue as PlainAxisValueListValue, PlainAxisValueLookupValue as PlainAxisValueLookupValue, PlainAxisValuePiecesValue as PlainAxisValuePiecesValue, PlainAxisValueSumValue as PlainAxisValueSumValue, RawAxis as RawAxis, RecordedBlockBase as RecordedBlockBase, RecordedBlockCatch as RecordedBlockCatch, RecordedBlockRecordedGroup as RecordedBlockRecordedGroup, RecordedBlockRecordedHold as RecordedBlockRecordedHold, RecordedBlockRecordedLoop as RecordedBlockRecordedLoop, RecordedBlockRecordedRead as RecordedBlockRecordedRead, RecordedBlockRecordedReconstruction as RecordedBlockRecordedReconstruction, RecordedBlockRecordedRoutine as RecordedBlockRecordedRoutine, Recording as Recording, RecordingBlocksBase as RecordingBlocksBase, RecordingBlocksBaseCatchAll as RecordingBlocksBaseCatchAll, RecordingBlocksBaseRecordedGroup as RecordingBlocksBaseRecordedGroup, RecordingBlocksBaseRecordedHold as RecordingBlocksBaseRecordedHold, RecordingBlocksBaseRecordedLoop as RecordingBlocksBaseRecordedLoop, RecordingBlocksBaseRecordedRead as RecordingBlocksBaseRecordedRead, RecordingBlocksBaseRecordedReconstruction as RecordingBlocksBaseRecordedReconstruction, RecordingBlocksBaseRecordedRoutine as RecordingBlocksBaseRecordedRoutine, StatedSettings as StatedSettings, StatedSettingsSettings as StatedSettingsSettings
+from ._schema.get_recording_query import GetRecordingQuery as GetRecordingQuery, GetRecordingQueryArrayDataset as GetRecordingQueryArrayDataset
 from ._schema.get_scalar_dataset_query import GetScalarDatasetQuery as GetScalarDatasetQuery
 from ._schema.get_scale_routes_query import GetScaleRoutesQuery as GetScaleRoutesQuery, GetScaleRoutesQueryCoordinateSystem as GetScaleRoutesQueryCoordinateSystem, ScaleRoute as ScaleRoute, ScaleRouteRouteBase as ScaleRouteRouteBase, ScaleRouteRouteBaseAffineTransformation as ScaleRouteRouteBaseAffineTransformation, ScaleRouteRouteBaseByDimensionTransformation as ScaleRouteRouteBaseByDimensionTransformation, ScaleRouteRouteBaseCatchAll as ScaleRouteRouteBaseCatchAll, ScaleRouteRouteBaseIdentityTransformation as ScaleRouteRouteBaseIdentityTransformation, ScaleRouteRouteBaseMapAxisTransformation as ScaleRouteRouteBaseMapAxisTransformation, ScaleRouteRouteBaseRotationTransformation as ScaleRouteRouteBaseRotationTransformation, ScaleRouteRouteBaseScaleTransformation as ScaleRouteRouteBaseScaleTransformation, ScaleRouteRouteBaseSequenceTransformation as ScaleRouteRouteBaseSequenceTransformation, ScaleRouteRouteBaseTranslationTransformation as ScaleRouteRouteBaseTranslationTransformation, ScaleRouteRouteBaseUnmappableTransformation as ScaleRouteRouteBaseUnmappableTransformation
 from ._schema.get_scene_query import GetSceneQuery as GetSceneQuery
@@ -304,6 +304,8 @@ from ._schema.get_state_at_query import GetStateAtQuery as GetStateAtQuery, GetS
 from ._schema.get_stock_query import GetStockQuery as GetStockQuery, GetStockQueryEntity as GetStockQueryEntity, Stock as Stock
 from ._schema.get_table_dataset_query import GetTableDatasetQuery as GetTableDatasetQuery
 from ._schema.get_table_datasets_query import GetTableDatasetsQuery as GetTableDatasetsQuery, TableDatasetFilter as TableDatasetFilter
+from ._schema.get_table_recording_query import GetTableRecordingQuery as GetTableRecordingQuery, GetTableRecordingQueryTableDataset as GetTableRecordingQueryTableDataset
+from ._schema.get_table_state_at_query import GetTableStateAtQuery as GetTableStateAtQuery, GetTableStateAtQueryTableDataset as GetTableStateAtQueryTableDataset
 from ._schema.get_transformation_query import GetTransformationQuery as GetTransformationQuery, GetTransformationQueryTransformationBase as GetTransformationQueryTransformationBase, GetTransformationQueryTransformationBaseAffineTransformation as GetTransformationQueryTransformationBaseAffineTransformation, GetTransformationQueryTransformationBaseByDimensionTransformation as GetTransformationQueryTransformationBaseByDimensionTransformation, GetTransformationQueryTransformationBaseCatchAll as GetTransformationQueryTransformationBaseCatchAll, GetTransformationQueryTransformationBaseIdentityTransformation as GetTransformationQueryTransformationBaseIdentityTransformation, GetTransformationQueryTransformationBaseMapAxisTransformation as GetTransformationQueryTransformationBaseMapAxisTransformation, GetTransformationQueryTransformationBaseRotationTransformation as GetTransformationQueryTransformationBaseRotationTransformation, GetTransformationQueryTransformationBaseScaleTransformation as GetTransformationQueryTransformationBaseScaleTransformation, GetTransformationQueryTransformationBaseSequenceTransformation as GetTransformationQueryTransformationBaseSequenceTransformation, GetTransformationQueryTransformationBaseTranslationTransformation as GetTransformationQueryTransformationBaseTranslationTransformation, GetTransformationQueryTransformationBaseUnmappableTransformation as GetTransformationQueryTransformationBaseUnmappableTransformation
 from ._schema.get_transformations_query import GetTransformationsQuery as GetTransformationsQuery, GetTransformationsQueryTransformationsBase as GetTransformationsQueryTransformationsBase, GetTransformationsQueryTransformationsBaseAffineTransformation as GetTransformationsQueryTransformationsBaseAffineTransformation, GetTransformationsQueryTransformationsBaseByDimensionTransformation as GetTransformationsQueryTransformationsBaseByDimensionTransformation, GetTransformationsQueryTransformationsBaseCatchAll as GetTransformationsQueryTransformationsBaseCatchAll, GetTransformationsQueryTransformationsBaseIdentityTransformation as GetTransformationsQueryTransformationsBaseIdentityTransformation, GetTransformationsQueryTransformationsBaseMapAxisTransformation as GetTransformationsQueryTransformationsBaseMapAxisTransformation, GetTransformationsQueryTransformationsBaseRotationTransformation as GetTransformationsQueryTransformationsBaseRotationTransformation, GetTransformationsQueryTransformationsBaseScaleTransformation as GetTransformationsQueryTransformationsBaseScaleTransformation, GetTransformationsQueryTransformationsBaseSequenceTransformation as GetTransformationsQueryTransformationsBaseSequenceTransformation, GetTransformationsQueryTransformationsBaseTranslationTransformation as GetTransformationsQueryTransformationsBaseTranslationTransformation, GetTransformationsQueryTransformationsBaseUnmappableTransformation as GetTransformationsQueryTransformationsBaseUnmappableTransformation, TransformationFilter as TransformationFilter
 from ._schema.grid import Grid as Grid, GridGridLayersBase as GridGridLayersBase, GridGridLayersBaseCatchAll as GridGridLayersBaseCatchAll, GridGridLayersBaseCellsGridLayer as GridGridLayersBaseCellsGridLayer, GridGridLayersBaseHeatmapGridLayer as GridGridLayersBaseHeatmapGridLayer
@@ -459,6 +461,7 @@ from ._schema.record_readout_export_mutation import RecordReadoutExportInput as 
 from ._schema.record_stock_check_mutation import RecordStockCheckInput as RecordStockCheckInput, RecordStockCheckMutation as RecordStockCheckMutation
 from ._schema.recorded_with import RecordedCt as RecordedCt, RecordedCtHardware as RecordedCtHardware, RecordedCtHardwareComponentsBase as RecordedCtHardwareComponentsBase, RecordedCtHardwareComponentsBaseCatchAll as RecordedCtHardwareComponentsBaseCatchAll, RecordedCtHardwareComponentsBaseCtCustomComponent as RecordedCtHardwareComponentsBaseCtCustomComponent, RecordedCtHardwareComponentsBaseCtDetector as RecordedCtHardwareComponentsBaseCtDetector, RecordedCtHardwareComponentsBaseCtFilter as RecordedCtHardwareComponentsBaseCtFilter, RecordedCtHardwareComponentsBaseCtGantry as RecordedCtHardwareComponentsBaseCtGantry, RecordedCtHardwareComponentsBaseCtScanner as RecordedCtHardwareComponentsBaseCtScanner, RecordedCtHardwareComponentsBaseCtTable as RecordedCtHardwareComponentsBaseCtTable, RecordedCtHardwareComponentsBaseCtTube as RecordedCtHardwareComponentsBaseCtTube, RecordedEm as RecordedEm, RecordedEmHardware as RecordedEmHardware, RecordedEmHardwareComponentsBase as RecordedEmHardwareComponentsBase, RecordedEmHardwareComponentsBaseCatchAll as RecordedEmHardwareComponentsBaseCatchAll, RecordedEmHardwareComponentsBaseEmAperture as RecordedEmHardwareComponentsBaseEmAperture, RecordedEmHardwareComponentsBaseEmCorrector as RecordedEmHardwareComponentsBaseEmCorrector, RecordedEmHardwareComponentsBaseEmCustomComponent as RecordedEmHardwareComponentsBaseEmCustomComponent, RecordedEmHardwareComponentsBaseEmDetector as RecordedEmHardwareComponentsBaseEmDetector, RecordedEmHardwareComponentsBaseEmEnergyFilter as RecordedEmHardwareComponentsBaseEmEnergyFilter, RecordedEmHardwareComponentsBaseEmIonColumn as RecordedEmHardwareComponentsBaseEmIonColumn, RecordedEmHardwareComponentsBaseEmLens as RecordedEmHardwareComponentsBaseEmLens, RecordedEmHardwareComponentsBaseEmMicroscope as RecordedEmHardwareComponentsBaseEmMicroscope, RecordedEmHardwareComponentsBaseEmMonochromator as RecordedEmHardwareComponentsBaseEmMonochromator, RecordedEmHardwareComponentsBaseEmPhasePlate as RecordedEmHardwareComponentsBaseEmPhasePlate, RecordedEmHardwareComponentsBaseEmSource as RecordedEmHardwareComponentsBaseEmSource, RecordedEmHardwareComponentsBaseEmStage as RecordedEmHardwareComponentsBaseEmStage, RecordedMr as RecordedMr, RecordedMrHardware as RecordedMrHardware, RecordedMrHardwareComponentsBase as RecordedMrHardwareComponentsBase, RecordedMrHardwareComponentsBaseCatchAll as RecordedMrHardwareComponentsBaseCatchAll, RecordedMrHardwareComponentsBaseMrCoil as RecordedMrHardwareComponentsBaseMrCoil, RecordedMrHardwareComponentsBaseMrCustomComponent as RecordedMrHardwareComponentsBaseMrCustomComponent, RecordedMrHardwareComponentsBaseMrGradient as RecordedMrHardwareComponentsBaseMrGradient, RecordedMrHardwareComponentsBaseMrMagnet as RecordedMrHardwareComponentsBaseMrMagnet, RecordedMrHardwareComponentsBaseMrScanner as RecordedMrHardwareComponentsBaseMrScanner, RecordedMrHardwareComponentsBaseMrShim as RecordedMrHardwareComponentsBaseMrShim, RecordedMrHardwareComponentsBaseMrTable as RecordedMrHardwareComponentsBaseMrTable, RecordedRig as RecordedRig, RecordedRigHardware as RecordedRigHardware, RecordedRigHardwareComponentsBase as RecordedRigHardwareComponentsBase, RecordedRigHardwareComponentsBaseCatchAll as RecordedRigHardwareComponentsBaseCatchAll, RecordedRigHardwareComponentsBaseRigAmplifier as RecordedRigHardwareComponentsBaseRigAmplifier, RecordedRigHardwareComponentsBaseRigBath as RecordedRigHardwareComponentsBaseRigBath, RecordedRigHardwareComponentsBaseRigCustomComponent as RecordedRigHardwareComponentsBaseRigCustomComponent, RecordedRigHardwareComponentsBaseRigDigitizer as RecordedRigHardwareComponentsBaseRigDigitizer, RecordedRigHardwareComponentsBaseRigElectrode as RecordedRigHardwareComponentsBaseRigElectrode, RecordedRigHardwareComponentsBaseRigHeadstage as RecordedRigHardwareComponentsBaseRigHeadstage, RecordedRigHardwareComponentsBaseRigStimulator as RecordedRigHardwareComponentsBaseRigStimulator, RecordedRigHardwareConnections as RecordedRigHardwareConnections, RecordedWith as RecordedWith
 from ._schema.recorded_with_input import CtComponentInput as CtComponentInput, CtCustomComponentInput as CtCustomComponentInput, CtDetectorInput as CtDetectorInput, CtFilterInput as CtFilterInput, CtGantryInput as CtGantryInput, CtHardwareInput as CtHardwareInput, CtInstrumentInput as CtInstrumentInput, CtRecordingInput as CtRecordingInput, CtScannerInput as CtScannerInput, CtTableInput as CtTableInput, CtTubeInput as CtTubeInput, EmInstrumentInput as EmInstrumentInput, EmRecordingInput as EmRecordingInput, LightPathInstrumentInput as LightPathInstrumentInput, MrInstrumentInput as MrInstrumentInput, MrRecordingInput as MrRecordingInput, RecordedWithInput as RecordedWithInput, RigAmplifierInput as RigAmplifierInput, RigBathInput as RigBathInput, RigComponentInput as RigComponentInput, RigCustomComponentInput as RigCustomComponentInput, RigDigitizerInput as RigDigitizerInput, RigElectrodeInput as RigElectrodeInput, RigHardwareInput as RigHardwareInput, RigHeadstageInput as RigHeadstageInput, RigInstrumentInput as RigInstrumentInput, RigRecordingInput as RigRecordingInput, RigStimulatorInput as RigStimulatorInput
+from ._schema.recording import AddedAxisValue as AddedAxisValue, AddedAxisValueConstantValue as AddedAxisValueConstantValue, AddedAxisValueLinearValue as AddedAxisValueLinearValue, AddedAxisValueListValue as AddedAxisValueListValue, AddedAxisValueLookupValue as AddedAxisValueLookupValue, AddedAxisValuePieces as AddedAxisValuePieces, AddedAxisValuePiecesValue as AddedAxisValuePiecesValue, AddedAxisValuePiecesWhere as AddedAxisValuePiecesWhere, AddedAxisValueSumValue as AddedAxisValueSumValue, AxisValue as AxisValue, AxisValueConstantValue as AxisValueConstantValue, AxisValueLinearValue as AxisValueLinearValue, AxisValueListValue as AxisValueListValue, AxisValueLookupValue as AxisValueLookupValue, AxisValuePieces as AxisValuePieces, AxisValuePiecesValue as AxisValuePiecesValue, AxisValuePiecesWhere as AxisValuePiecesWhere, AxisValueSumValue as AxisValueSumValue, Claim as Claim, KeptPositions as KeptPositions, PieceAxisValue as PieceAxisValue, PieceAxisValueConstantValue as PieceAxisValueConstantValue, PieceAxisValueLinearValue as PieceAxisValueLinearValue, PieceAxisValueListValue as PieceAxisValueListValue, PieceAxisValueLookupValue as PieceAxisValueLookupValue, PieceAxisValuePiecesValue as PieceAxisValuePiecesValue, PieceAxisValueSumValue as PieceAxisValueSumValue, PlainAxisValue as PlainAxisValue, PlainAxisValueConstantValue as PlainAxisValueConstantValue, PlainAxisValueLinearValue as PlainAxisValueLinearValue, PlainAxisValueListValue as PlainAxisValueListValue, PlainAxisValueLookupValue as PlainAxisValueLookupValue, PlainAxisValuePiecesValue as PlainAxisValuePiecesValue, PlainAxisValueSumValue as PlainAxisValueSumValue, RawAxis as RawAxis, RecordedBlockBase as RecordedBlockBase, RecordedBlockCatch as RecordedBlockCatch, RecordedBlockRecordedGroup as RecordedBlockRecordedGroup, RecordedBlockRecordedHold as RecordedBlockRecordedHold, RecordedBlockRecordedLoop as RecordedBlockRecordedLoop, RecordedBlockRecordedRead as RecordedBlockRecordedRead, RecordedBlockRecordedReconstruction as RecordedBlockRecordedReconstruction, RecordedBlockRecordedRoutine as RecordedBlockRecordedRoutine, Recording as Recording, RecordingBlocksBase as RecordingBlocksBase, RecordingBlocksBaseCatchAll as RecordingBlocksBaseCatchAll, RecordingBlocksBaseRecordedGroup as RecordingBlocksBaseRecordedGroup, RecordingBlocksBaseRecordedHold as RecordingBlocksBaseRecordedHold, RecordingBlocksBaseRecordedLoop as RecordingBlocksBaseRecordedLoop, RecordingBlocksBaseRecordedRead as RecordingBlocksBaseRecordedRead, RecordingBlocksBaseRecordedReconstruction as RecordingBlocksBaseRecordedReconstruction, RecordingBlocksBaseRecordedRoutine as RecordingBlocksBaseRecordedRoutine, StatedSettings as StatedSettings, StatedSettingsSettings as StatedSettingsSettings
 from ._schema.refresh_bigfile_upload_mutation import RefreshBigfileUploadMutation as RefreshBigfileUploadMutation
 from ._schema.refresh_fabriks_upload_mutation import RefreshFabriksUploadMutation as RefreshFabriksUploadMutation
 from ._schema.refresh_konnektion_upload_mutation import RefreshKonnektionUploadMutation as RefreshKonnektionUploadMutation
@@ -552,6 +555,7 @@ from ._schema.specimen_frame import SpecimenFrame as SpecimenFrame, SpecimenFram
 from ._schema.spectrum_input import SpectrumInput as SpectrumInput
 from ._schema.stage_state_input import StageStateInput as StageStateInput
 from ._schema.state_recording_mutation import StateRecordingInput as StateRecordingInput, StateRecordingMutation as StateRecordingMutation
+from ._schema.state_table_recording_mutation import StateTableRecordingInput as StateTableRecordingInput, StateTableRecordingMutation as StateTableRecordingMutation
 from ._schema.stock_check import StockCheck as StockCheck, StockCheckEntity as StockCheckEntity
 from ._schema.str_filter_lookup import StrFilterLookup as StrFilterLookup
 from ._schema.subjects_query import Subject as Subject, SubjectVia as SubjectVia, SubjectsQuery as SubjectsQuery
@@ -7614,6 +7618,64 @@ Returns:
         variables: dict[str, builtins.object] = _given({'filters': filters, 'pagination': pagination})
         return self.execute(GetTableDatasetsQuery, variables, task=task).table_datasets
 
+    async def aget_table_recording(self, id: IDCoercible, task: TaskLike | None=None) -> GetTableRecordingQueryTableDataset:
+        """GetTableRecording 
+ How a table was recorded: what with, what was held, repeated and read, and when.
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetTableRecordingQueryTableDataset
+"""
+        variables: dict[str, builtins.object] = {'id': id}
+        return (await self.aexecute(GetTableRecordingQuery, variables, task=task)).table_dataset
+
+    def get_table_recording(self, id: IDCoercible, task: TaskLike | None=None) -> GetTableRecordingQueryTableDataset:
+        """GetTableRecording 
+ How a table was recorded: what with, what was held, repeated and read, and when.
+
+Args:
+    id (ID): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetTableRecordingQueryTableDataset
+"""
+        variables: dict[str, builtins.object] = {'id': id}
+        return self.execute(GetTableRecordingQuery, variables, task=task).table_dataset
+
+    async def aget_table_state_at(self, id: IDCoercible, at: list[CoordinateInput], task: TaskLike | None=None) -> GetTableStateAtQueryTableDataset:
+        """GetTableStateAt 
+ Every read that made the rows at one position, with the instrument: `table.state_at`.
+
+Args:
+    id (ID): No description
+    at (list[CoordinateInput]): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetTableStateAtQueryTableDataset
+"""
+        variables: dict[str, builtins.object] = {'id': id, 'at': at}
+        return (await self.aexecute(GetTableStateAtQuery, variables, task=task)).table_dataset
+
+    def get_table_state_at(self, id: IDCoercible, at: list[CoordinateInput], task: TaskLike | None=None) -> GetTableStateAtQueryTableDataset:
+        """GetTableStateAt 
+ Every read that made the rows at one position, with the instrument: `table.state_at`.
+
+Args:
+    id (ID): No description
+    at (list[CoordinateInput]): No description
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetTableStateAtQueryTableDataset
+"""
+        variables: dict[str, builtins.object] = {'id': id, 'at': at}
+        return self.execute(GetTableStateAtQuery, variables, task=task).table_dataset
+
     async def aget_transformation(self, id: IDCoercible, task: TaskLike | None=None) -> Annotated[GetTransformationQueryTransformationBaseAffineTransformation | GetTransformationQueryTransformationBaseByDimensionTransformation | GetTransformationQueryTransformationBaseIdentityTransformation | GetTransformationQueryTransformationBaseMapAxisTransformation | GetTransformationQueryTransformationBaseRotationTransformation | GetTransformationQueryTransformationBaseScaleTransformation | GetTransformationQueryTransformationBaseSequenceTransformation | GetTransformationQueryTransformationBaseTranslationTransformation | GetTransformationQueryTransformationBaseUnmappableTransformation, Field(discriminator='typename')] | GetTransformationQueryTransformationBaseCatchAll:
         """GetTransformation 
 
@@ -14182,12 +14244,17 @@ Returns:
         variables: dict[str, builtins.object] = {'input': _given({'id': id, 'name': name, 'description': description})}
         return self.execute(UpdateSparseDatasetMutation, variables, task=task).update_sparse_dataset
 
-    async def acreate_table_dataset(self, name: str, data: ParquetCoercible, columns: Iterable[ColumnInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, folder: IDCoercible | None | UnsetType=UNSET, source_files: Iterable[SourceFileInput] | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
+    async def acreate_table_dataset(self, name: str, data: ParquetCoercible, recorded_with: RecordedWithInput | None | UnsetType=UNSET, recording: RecordingBlockInput | None | UnsetType=UNSET, started_at: datetime | None | UnsetType=UNSET, ended_at: datetime | None | UnsetType=UNSET, stated: Iterable[ClaimInput] | None | UnsetType=UNSET, columns: Iterable[ColumnInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, folder: IDCoercible | None | UnsetType=UNSET, source_files: Iterable[SourceFileInput] | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
         """CreateTableDataset 
 
 Create a table dataset from a Parquet store. Its declared coordinate columns become the axes of a coordinate system it owns, which lets a localization table be placed in a scene; a table with no coordinate columns is a measurement table whose rows enumerate objects and whose lineage edge is UNMAPPABLE
 
 Args:
+    recorded_with: What a dataset was recorded with: what was there and how it was connected. How it was set is in the `recording`. The member inputs annotated `@unionElementOf(union: "RecordedWithInput")` say which field each kind reads
+    recording: One block of a recording: a tree of what was held, repeated and read. It says what happened, and is no program: every value is written out, nothing refers to another block, and it is looked up and never run. What nobody mentions is not known; it is never taken to have been off. The member inputs annotated `@unionElementOf(union: "RecordingBlockInput")` say which fields each kind reads
+    started_at: DateTime
+    ended_at: DateTime
+    stated: What the machine says its settings came to, and no part's setting: a flip angle, a magnification, a dose. It stands where it holds: on the HOLD or the READ it came of, or on the whole recording (list)
     name: String (required)
     data: ParquetLike (required)
     columns: One column of the table -- THE one declaration a column gets. **Every column of the Parquet is declared, and the declaration is checked against the file** -- same names, same order, same types -- so a declaration that has drifted from the data is refused rather than stored. That check is the whole reason `name` is here: it is a fact about the file, and stating it is how a caller says which file they think they are describing. `dtype` is **optional** -- the server read every column's type off the Parquet when the upload finished, so it is checked when given and taken from the file when not. Given, it is a **DuckDB** type name (`BIGINT`, `DOUBLE`, `VARCHAR`), not a pandas one where a float64 is a `double`. A non-null `axisType` makes the column an axis of the table's own space; **the axis-typed columns, in this list's (= the file's) order, ARE the space** -- a table has no byte order, its axes are named columns, and an edge wanting a different order states its own `inputAxes`/`outputAxes`. `identifiedBy` says what the values are, for an axis and a data column alike (list) (required)
@@ -14200,15 +14267,20 @@ Args:
 Returns:
     TableDataset
 """
-        variables: dict[str, builtins.object] = {'input': _given({'name': name, 'data': data, 'columns': columns, 'description': description, 'folder': folder, 'sourceFiles': source_files, 'anchors': anchors})}
+        variables: dict[str, builtins.object] = {'input': _given({'recordedWith': recorded_with, 'recording': recording, 'startedAt': started_at, 'endedAt': ended_at, 'stated': stated, 'name': name, 'data': data, 'columns': columns, 'description': description, 'folder': folder, 'sourceFiles': source_files, 'anchors': anchors})}
         return (await self.aexecute(CreateTableDatasetMutation, variables, task=task)).create_table_dataset
 
-    def create_table_dataset(self, name: str, data: ParquetCoercible, columns: Iterable[ColumnInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, folder: IDCoercible | None | UnsetType=UNSET, source_files: Iterable[SourceFileInput] | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
+    def create_table_dataset(self, name: str, data: ParquetCoercible, recorded_with: RecordedWithInput | None | UnsetType=UNSET, recording: RecordingBlockInput | None | UnsetType=UNSET, started_at: datetime | None | UnsetType=UNSET, ended_at: datetime | None | UnsetType=UNSET, stated: Iterable[ClaimInput] | None | UnsetType=UNSET, columns: Iterable[ColumnInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, folder: IDCoercible | None | UnsetType=UNSET, source_files: Iterable[SourceFileInput] | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
         """CreateTableDataset 
 
 Create a table dataset from a Parquet store. Its declared coordinate columns become the axes of a coordinate system it owns, which lets a localization table be placed in a scene; a table with no coordinate columns is a measurement table whose rows enumerate objects and whose lineage edge is UNMAPPABLE
 
 Args:
+    recorded_with: What a dataset was recorded with: what was there and how it was connected. How it was set is in the `recording`. The member inputs annotated `@unionElementOf(union: "RecordedWithInput")` say which field each kind reads
+    recording: One block of a recording: a tree of what was held, repeated and read. It says what happened, and is no program: every value is written out, nothing refers to another block, and it is looked up and never run. What nobody mentions is not known; it is never taken to have been off. The member inputs annotated `@unionElementOf(union: "RecordingBlockInput")` say which fields each kind reads
+    started_at: DateTime
+    ended_at: DateTime
+    stated: What the machine says its settings came to, and no part's setting: a flip angle, a magnification, a dose. It stands where it holds: on the HOLD or the READ it came of, or on the whole recording (list)
     name: String (required)
     data: ParquetLike (required)
     columns: One column of the table -- THE one declaration a column gets. **Every column of the Parquet is declared, and the declaration is checked against the file** -- same names, same order, same types -- so a declaration that has drifted from the data is refused rather than stored. That check is the whole reason `name` is here: it is a fact about the file, and stating it is how a caller says which file they think they are describing. `dtype` is **optional** -- the server read every column's type off the Parquet when the upload finished, so it is checked when given and taken from the file when not. Given, it is a **DuckDB** type name (`BIGINT`, `DOUBLE`, `VARCHAR`), not a pandas one where a float64 is a `double`. A non-null `axisType` makes the column an axis of the table's own space; **the axis-typed columns, in this list's (= the file's) order, ARE the space** -- a table has no byte order, its axes are named columns, and an edge wanting a different order states its own `inputAxes`/`outputAxes`. `identifiedBy` says what the values are, for an axis and a data column alike (list) (required)
@@ -14221,7 +14293,7 @@ Args:
 Returns:
     TableDataset
 """
-        variables: dict[str, builtins.object] = {'input': _given({'name': name, 'data': data, 'columns': columns, 'description': description, 'folder': folder, 'sourceFiles': source_files, 'anchors': anchors})}
+        variables: dict[str, builtins.object] = {'input': _given({'recordedWith': recorded_with, 'recording': recording, 'startedAt': started_at, 'endedAt': ended_at, 'stated': stated, 'name': name, 'data': data, 'columns': columns, 'description': description, 'folder': folder, 'sourceFiles': source_files, 'anchors': anchors})}
         return self.execute(CreateTableDatasetMutation, variables, task=task).create_table_dataset
 
     async def acreate_derived_table_dataset(self, key: DerivationKey, data: ParquetCoercible, derived_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, judged_from: Iterable[DerivedFromInput] | None | UnsetType=UNSET, columns: Iterable[ColumnInput] | UnsetType=UNSET, description: str | None | UnsetType=UNSET, anchors: Iterable[CoordinateAnchorInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
@@ -14299,6 +14371,44 @@ Returns:
 """
         variables: dict[str, builtins.object] = {'input': _given({'id': id, 'name': name, 'description': description})}
         return self.execute(UpdateTableDatasetMutation, variables, task=task).update_table_dataset
+
+    async def astate_table_recording(self, table: IDCoercible, recorded_with: RecordedWithInput | None | UnsetType=UNSET, recording: RecordingBlockInput | None | UnsetType=UNSET, started_at: datetime | None | UnsetType=UNSET, ended_at: datetime | None | UnsetType=UNSET, stated: Iterable[ClaimInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
+        """StateTableRecording 
+ How a table was recorded, a row per event. Each thing given replaces what was said of it before.
+
+Args:
+    recorded_with: What a dataset was recorded with: what was there and how it was connected. How it was set is in the `recording`. The member inputs annotated `@unionElementOf(union: "RecordedWithInput")` say which field each kind reads
+    recording: One block of a recording: a tree of what was held, repeated and read. It says what happened, and is no program: every value is written out, nothing refers to another block, and it is looked up and never run. What nobody mentions is not known; it is never taken to have been off. The member inputs annotated `@unionElementOf(union: "RecordingBlockInput")` say which fields each kind reads
+    started_at: DateTime
+    ended_at: DateTime
+    stated: What the machine says its settings came to, and no part's setting: a flip angle, a magnification, a dose. It stands where it holds: on the HOLD or the READ it came of, or on the whole recording (list)
+    table: ID (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    TableDataset
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'recordedWith': recorded_with, 'recording': recording, 'startedAt': started_at, 'endedAt': ended_at, 'stated': stated, 'table': table})}
+        return (await self.aexecute(StateTableRecordingMutation, variables, task=task)).state_table_recording
+
+    def state_table_recording(self, table: IDCoercible, recorded_with: RecordedWithInput | None | UnsetType=UNSET, recording: RecordingBlockInput | None | UnsetType=UNSET, started_at: datetime | None | UnsetType=UNSET, ended_at: datetime | None | UnsetType=UNSET, stated: Iterable[ClaimInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableDataset:
+        """StateTableRecording 
+ How a table was recorded, a row per event. Each thing given replaces what was said of it before.
+
+Args:
+    recorded_with: What a dataset was recorded with: what was there and how it was connected. How it was set is in the `recording`. The member inputs annotated `@unionElementOf(union: "RecordedWithInput")` say which field each kind reads
+    recording: One block of a recording: a tree of what was held, repeated and read. It says what happened, and is no program: every value is written out, nothing refers to another block, and it is looked up and never run. What nobody mentions is not known; it is never taken to have been off. The member inputs annotated `@unionElementOf(union: "RecordingBlockInput")` say which fields each kind reads
+    started_at: DateTime
+    ended_at: DateTime
+    stated: What the machine says its settings came to, and no part's setting: a flip angle, a magnification, a dose. It stands where it holds: on the HOLD or the READ it came of, or on the whole recording (list)
+    table: ID (required)
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    TableDataset
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'recordedWith': recorded_with, 'recording': recording, 'startedAt': started_at, 'endedAt': ended_at, 'stated': stated, 'table': table})}
+        return self.execute(StateTableRecordingMutation, variables, task=task).state_table_recording
 
     async def acreate_transformation(self, input: IDCoercible, output: IDCoercible, transform: TransformInput, name: str | None | UnsetType=UNSET, validity: PlacementValidity | None | UnsetType=UNSET, value_relation: ValueRelation | None | UnsetType=UNSET, selector: SelectorInput | None | UnsetType=UNSET, region: RegionInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotated[CreateTransformationMutationCreateTransformationBaseAffineTransformation | CreateTransformationMutationCreateTransformationBaseByDimensionTransformation | CreateTransformationMutationCreateTransformationBaseIdentityTransformation | CreateTransformationMutationCreateTransformationBaseMapAxisTransformation | CreateTransformationMutationCreateTransformationBaseRotationTransformation | CreateTransformationMutationCreateTransformationBaseScaleTransformation | CreateTransformationMutationCreateTransformationBaseSequenceTransformation | CreateTransformationMutationCreateTransformationBaseTranslationTransformation | CreateTransformationMutationCreateTransformationBaseUnmappableTransformation, Field(discriminator='typename')] | CreateTransformationMutationCreateTransformationBaseCatchAll:
         """CreateTransformation 

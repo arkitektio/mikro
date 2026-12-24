@@ -1232,6 +1232,30 @@ class TableDatasetLensTrait(_RemembersLenses):
             ),
         )
 
+    def state_at(self, mikro: MikroReader | None = None, **at: int) -> State:
+        """What the instrument was doing when the rows at one position were recorded.
+
+        ``events.state_at()["488 nm"]["power"]`` is ``5 mW``. As a dataset's `state_at`,
+        over the coordinate columns that count positions. One that was measured, as the
+        time of an event is, cannot be asked for: the row says it itself.
+
+        Raises:
+            NotRecorded: Nobody said what recorded them.
+            ValueError: Several reads made them: see `states_at`.
+        """
+        from mikro.state import the_one_of
+
+        return the_one_of(self.states_at(mikro, **at), at)
+
+    def states_at(self, mikro: MikroReader | None = None, **at: int) -> list[State]:
+        """What the instrument was doing for every read that made the rows at one position.
+
+        Empty if nobody said what recorded them; see `state_at`.
+        """
+        from mikro.state import table_states_at
+
+        return table_states_at(reader_of(self, mikro), self, at)
+
     def plot(
         self,
         x: str,

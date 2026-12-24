@@ -16,6 +16,13 @@ mutation UpdateTableDataset($input: UpdateTableDatasetInput!) {
   }
 }
 
+# How a table was recorded, a row per event. Each thing given replaces what was said of it before.
+mutation StateTableRecording($input: StateTableRecordingInput!) {
+  stateTableRecording(input: $input) {
+    ...TableDataset
+  }
+}
+
 mutation DeleteTableDataset($input: DeleteTableDatasetInput!) {
   deleteTableDataset(input: $input)
 }

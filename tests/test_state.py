@@ -15,7 +15,7 @@ from mikro.api.schema import (
     GetStateAtQueryArrayDataset,
 )
 from mikro.state import NotRecorded, State
-from mikro.traits import DatasetTrait
+from mikro.traits import DatasetTrait, TableDatasetLensTrait
 
 ANSWERS = json.loads((Path(__file__).parent / "states.json").read_text("utf-8"))
 
@@ -178,3 +178,29 @@ def test_what_was_assumed_is_shown_with_why() -> None:
     here = State({}, read.recording_at[0], read.recorded_with)
     assert not here["488 nm"].assumed
     assert "(inferred: what such lasers do)" in repr(here)
+
+
+class Events(TableDatasetLensTrait):
+    """A table the same instrument recorded."""
+
+    id = "7"
+    axis_names = ("t", "y", "x")
+
+
+def test_a_table_answers_as_a_dataset_does() -> None:
+    asked: list[tuple[str, dict[str, int]]] = []
+
+    def answer(id: str, at: list[CoordinateInput]) -> GetStateAtQueryArrayDataset:
+        asked.append((id, {one.name: one.value for one in at}))
+        return confocal().get_state_at(
+            id,
+            [CoordinateInput(name="c", value=0), CoordinateInput(name="z", value=5)],
+        )
+
+    client = cast("Any", SimpleNamespace(get_table_state_at=answer))
+    here = Events().state_at(client, y=4, x=700)
+    assert asked == [("7", {"y": 4, "x": 700})]
+    assert dict(here) == dict(confocal().here(c=0, z=5))
+    # Nobody knows how many positions there are, so none is counted from the end.
+    with pytest.raises(IndexError, match="y=-1"):
+        Events().state_at(client, y=-1)

@@ -12,3 +12,29 @@ query GetTableDatasets(
     ...TableDataset
   }
 }
+
+# How a table was recorded: what with, what was held, repeated and read, and when.
+query GetTableRecording($id: ID!) {
+  tableDataset(id: $id) {
+    id
+    recordedWith {
+      ...RecordedWith
+    }
+    recording {
+      ...Recording
+    }
+  }
+}
+
+# Every read that made the rows at one position, with the instrument: `table.state_at`.
+query GetTableStateAt($id: ID!, $at: [CoordinateInput!]!) {
+  tableDataset(id: $id) {
+    id
+    recordedWith {
+      ...RecordedWith
+    }
+    recordingAt(at: $at) {
+      ...ReadoutAt
+    }
+  }
+}

@@ -18,6 +18,9 @@ from rath.turms.utils import get_attributes_or_error
 
 if TYPE_CHECKING:
     from mikro.api.schema import (
+        CoordinateInput,
+        GetStateAtQueryArrayDataset,
+        GetTableStateAtQueryTableDataset,
         HeldRelation,
         HoldRole,
         Imaging,
@@ -27,7 +30,7 @@ if TYPE_CHECKING:
         SettingAt,
     )
     from mikro.mikro import MikroReader
-    from mikro.traits import DatasetTrait
+    from mikro.traits import DatasetTrait, TableDatasetLensTrait
 
 StateValue: TypeAlias = GenericQuantity | float | str | bool
 """What a setting was: a quantity with its unit, a number, a name, or yes or no."""
@@ -463,7 +466,9 @@ def _holds_of(readout: ReadoutAt) -> list[Hold]:
     return holds
 
 
-def _position(dataset: DatasetTrait, at: Mapping[str, int]) -> dict[str, int]:
+def _position(
+    dataset: DatasetTrait | TableDatasetLensTrait, at: Mapping[str, int]
+) -> dict[str, int]:
     """A position as the server takes it: whole numbers, counted from the start."""
     names = getattr(dataset, "axis_names", None)
     shape = getattr(dataset, "shape", None)
@@ -484,12 +489,30 @@ def states_at(
     client: MikroReader, dataset: DatasetTrait, at: Mapping[str, int]
 ) -> list[State]:
     """What the instrument was doing for every read that made one position."""
+    return _states(client.get_state_at, dataset, at)
+
+
+def table_states_at(
+    client: MikroReader, table: TableDatasetLensTrait, at: Mapping[str, int]
+) -> list[State]:
+    """The same for the rows of a table."""
+    return _states(client.get_table_state_at, table, at)
+
+
+def _states(
+    ask: Callable[
+        [str, list[CoordinateInput]],
+        GetStateAtQueryArrayDataset | GetTableStateAtQueryTableDataset,
+    ],
+    dataset: DatasetTrait | TableDatasetLensTrait,
+    at: Mapping[str, int],
+) -> list[State]:
     from mikro.api.schema import CoordinateInput
 
     position = _position(dataset, at)
-    answer = client.get_state_at(
+    answer = ask(
         str(get_attributes_or_error(dataset, "id")),
-        at=[CoordinateInput(name=axis, value=n) for axis, n in position.items()],
+        [CoordinateInput(name=axis, value=n) for axis, n in position.items()],
     )
     return [
         State(position, readout, answer.recorded_with)

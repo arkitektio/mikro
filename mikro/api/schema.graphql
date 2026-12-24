@@ -6445,6 +6445,11 @@ input CreateStorageTypeInput {
 Input for creating a table dataset from a Parquet store. A column is declared ONCE, in `columns`: a non-null `axisType` makes it an axis of the coordinate system the table owns, and the axis-typed columns, in list (= file) order, are the space -- there is no separate axes list, because a table's axes are named columns and every consumer addresses them by name. Declare no axis-typed columns for a pure measurement table (its rows enumerate objects, its space is a synthetic `object` axis, and its lineage edge is UNMAPPABLE)
 """
 input CreateTableDatasetInput {
+  recordedWith: RecordedWithInput = null
+  recording: RecordingBlockInput = null
+  startedAt: DateTime = null
+  endedAt: DateTime = null
+  stated: [ClaimInput!] = null
   name: String!
   data: ParquetLike!
   columns: [ColumnInput!]! = []
@@ -21309,6 +21314,11 @@ type Mutation {
   createDerivedTableDataset(input: CreateDerivedTableDatasetInput!): TableDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
 
   """
+  Say how a table was recorded, or correct it: the events of an event camera, a list of photons. Not on a table computed from other data: its source says it
+  """
+  stateTableRecording(input: StateTableRecordingInput!): TableDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+
+  """
   Rename a table dataset or redescribe it -- the whole of what is editable. Its store, columns and coordinate system are fixed at creation; a recomputation is a new table
   """
   updateTableDataset(input: UpdateTableDatasetInput!): TableDataset! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
@@ -32349,6 +32359,18 @@ input StateRecordingInput {
   dataset: ID!
 }
 
+"""
+Input for saying, or correcting, how a table was recorded. What is given replaces what was said before, whole; what is left out stays
+"""
+input StateTableRecordingInput {
+  recordedWith: RecordedWithInput = null
+  recording: RecordingBlockInput = null
+  startedAt: DateTime = null
+  endedAt: DateTime = null
+  stated: [ClaimInput!] = null
+  table: ID!
+}
+
 """What the machine said its settings came to, for a read"""
 type StatedAt {
   """What it claims"""
@@ -33001,6 +33023,21 @@ type TableDataset @key(fields: "id", resolvable: true) @identified(by: "@mikro/t
   What this table structurally is, materialized at creation from its declared columns: the one placement member its SPACE coordinate columns denote (RECORDS for none, then POINTS_1D, POINTS_2D, POINTS_3D, POINTS_ND), then a modifier per declared fact (TIMED, TRACKED, GROUPED, KEYED, NODE_TABLE, EDGE_TABLE), then SERIES for a table that is one value against one measured coordinate. A tracking result is [POINTS_2D, TIMED, TRACKED]; a table of per-object measurements keyed to a label mask is [RECORDS, KEYED]; a readout over time is [RECORDS, TIMED, SERIES]. Declared, not measured: the server never scans the rows, so TIMED says a TIME coordinate column exists, not that the rows span more than one instant
   """
   spec: [TableDatasetSpec!]!
+
+  """
+  What it was recorded with: every part, and how they were connected. Null when nobody said, and on a table computed from other data: ask what it was computed from
+  """
+  recordedWith: RecordedWith
+
+  """
+  How it was recorded: what was held, repeated and read, and when. Null when nobody said
+  """
+  recording: Recording
+
+  """
+  Every read that made the rows at one position of the counted coordinate columns, with what was held meanwhile and which way the light went. A column whose values were measured is no position: the row says it itself
+  """
+  recordingAt(at: [CoordinateInput!]!): [ReadoutAt!]!
 
   """
   The lenses over this table dataset, oldest first: its whole lens and every window someone has cut. `windowed: true` keeps the windows, `windowed: false` the whole lens, which is also `fullLens`
