@@ -13,11 +13,13 @@ from mikro.api.schema import (
     ConstantValueInput,
     GetRecordingQuery,
     HoldInput,
+    HoldRole,
     KnownBy,
     LaserSettingsInput,
-    LightRole,
     LinearValueInput,
     LoopInput,
+    MrCoilSettingsInput,
+    MrGradientSettingsInput,
     PieceInput,
     PiecesValueInput,
     ReadInput,
@@ -42,7 +44,7 @@ def test_a_recording_is_sent_as_it_is_stated() -> None:
     blue = HoldInput(
         settings=[LaserSettingsInput(part="blue", power=deeper)],
         duration=exposure,
-        role=LightRole.EXCITATION,
+        role=HoldRole.EXCITATION,
     )
     gain = CameraSettingsInput(part="camera", gain=ConstantValueInput(number=2))
     frame = ReadInput(
@@ -256,3 +258,31 @@ def test_a_routine_is_read_with_what_it_found() -> None:
     assert (routine.name, routine.parts) == ("Autofocus", ("stage",))
     (stage,) = routine.found
     assert (stage.part, stage.settings[0].name) == ("stage", "z")
+
+
+def test_an_mr_pulse_is_a_coil_held_for_something() -> None:
+    """As a laser is: with a role, and without a duration where nobody said one."""
+    tipped = ConstantValueInput(quantity="9 deg")
+    pulse = HoldInput(
+        settings=[MrCoilSettingsInput(part="body", flip_angle=tipped)],
+        role=HoldRole.EXCITATION,
+    )
+    weighting = HoldInput(
+        settings=[MrGradientSettingsInput(part="gradients")], role=HoldRole.DIFFUSION
+    )
+    echo = ReadInput(part="head", at=ConstantValueInput(quantity="2.98 ms"))
+    line = LoopInput(
+        name="line",
+        every=ConstantValueInput(quantity="2.3 s"),
+        how=BlockOrder.IN_TURN,
+        combined=Combination.RECONSTRUCTED,
+        do=[pulse, weighting, echo],
+    )
+    sent = line.model_dump(mode="json", by_alias=True, exclude_unset=True)
+    tip, weigh, read = sent["do"]
+    assert (tip["role"], weigh["role"]) == ("EXCITATION", "DIFFUSION")
+    (coil,) = tip["settings"]
+    assert coil["kind"] == "MR_COIL"
+    assert coil["flipAngle"]["quantity"] == "9 deg"
+    assert weigh["settings"] == [{"kind": "MR_GRADIENT", "part": "gradients"}]
+    assert "duration" not in tip and read["part"] == "head"

@@ -762,6 +762,29 @@ class HeldRelation(str, Enum):
     UNKNOWN = 'UNKNOWN'
     __str__ = str.__str__
 
+class HoldRole(str, Enum):
+    """What something was held for, as light has a role. A light source's. EXCITATION: Makes the sample emit; an MR scanner's, tips the magnetization into view. DEPLETION: Switches emission off again around the spot, as in STED. ACTIVATION: Switches fluorophores on to be excited: PALM, RESOLFT. MANIPULATION: Changes the sample instead of imaging it: bleaching, uncaging, optogenetics, ablation. ILLUMINATION: Is imaged itself. REFERENCE: Interferes with the light from the sample. FOCUS: Finds or holds the focus. An MR scanner's coil or gradients. REFOCUSING: Brings the spins back together for a spin echo. INVERSION, SATURATION_RECOVERY, T2_PREPARATION: Prepares the contrast before the excitation. FAT_SUPPRESSION, WATER_SUPPRESSION, SPATIAL_SATURATION: Takes a signal away. MAGNETIZATION_TRANSFER, TAGGING, LABELLING: Marks tissue, or blood. DIFFUSION: Weights the signal by how far water moved. SPOILING: Destroys what magnetization was left over"""
+    EXCITATION = 'EXCITATION'
+    DEPLETION = 'DEPLETION'
+    ACTIVATION = 'ACTIVATION'
+    MANIPULATION = 'MANIPULATION'
+    ILLUMINATION = 'ILLUMINATION'
+    REFERENCE = 'REFERENCE'
+    FOCUS = 'FOCUS'
+    REFOCUSING = 'REFOCUSING'
+    INVERSION = 'INVERSION'
+    SATURATION_RECOVERY = 'SATURATION_RECOVERY'
+    T2_PREPARATION = 'T2_PREPARATION'
+    FAT_SUPPRESSION = 'FAT_SUPPRESSION'
+    WATER_SUPPRESSION = 'WATER_SUPPRESSION'
+    MAGNETIZATION_TRANSFER = 'MAGNETIZATION_TRANSFER'
+    SPATIAL_SATURATION = 'SPATIAL_SATURATION'
+    TAGGING = 'TAGGING'
+    LABELLING = 'LABELLING'
+    DIFFUSION = 'DIFFUSION'
+    SPOILING = 'SPOILING'
+    __str__ = str.__str__
+
 class HopCardinality(str, Enum):
     """How a hop's key values are bound. ONE: the worker holds a scalar per key -- the hover shape -- and binds it as one. MANY: it holds a set (every position a SPARSE step returned) and binds a list, and the lookup returns the key columns with each row so a row says which value it answers. A floor, not a guarantee: a ONE lookup can still return several rows, and a client that collected several parents may execute a ONE step as MANY"""
     ONE = 'ONE'
@@ -1339,7 +1362,7 @@ class SegmentationKind(str, Enum):
     __str__ = str.__str__
 
 class SettingsKind(str, Enum):
-    """Which kind of part settings are of. Those of an MR scanner and the steps of its sequence, an electron microscope, a CT scanner and an electrophysiology rig begin with MR_, EM_, CT_ and RIG_"""
+    """Which kind of part settings are of. Those of an MR scanner and its sequence, an electron microscope, a CT scanner and an electrophysiology rig begin with MR_, EM_, CT_ and RIG_"""
     LASER = 'LASER'
     LAMP = 'LAMP'
     LENS = 'LENS'
@@ -1362,12 +1385,9 @@ class SettingsKind(str, Enum):
     CHANGER = 'CHANGER'
     CUSTOM = 'CUSTOM'
     MR_SEQUENCE = 'MR_SEQUENCE'
-    MR_PREPARE = 'MR_PREPARE'
-    MR_EXCITE = 'MR_EXCITE'
-    MR_REFOCUS = 'MR_REFOCUS'
-    MR_DIFFUSE = 'MR_DIFFUSE'
-    MR_READ = 'MR_READ'
-    MR_SPOIL = 'MR_SPOIL'
+    MR_SCANNER = 'MR_SCANNER'
+    MR_MAGNET = 'MR_MAGNET'
+    MR_GRADIENT = 'MR_GRADIENT'
     MR_COIL = 'MR_COIL'
     EM_MICROSCOPE = 'EM_MICROSCOPE'
     EM_SOURCE = 'EM_SOURCE'

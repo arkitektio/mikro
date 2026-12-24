@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
 from .schema_documents import _fragment_AddedAxisValue, _fragment_AnchorState, _fragment_Animation, _fragment_AnimationWaypoint, _fragment_Annotation, _fragment_AnnotationCollection, _fragment_AnnotationCollectionRef, _fragment_AnnotationLens, _fragment_AnnotationSource, _fragment_Archive, _fragment_ArchivedProject, _fragment_ArrayDataset, _fragment_ArrayLens, _fragment_Atlas, _fragment_AtlasVolume, _fragment_Axis, _fragment_AxisValue, _fragment_BigFileAccessGrant, _fragment_BigFileStore, _fragment_BigFileUploadGrant, _fragment_CameraState, _fragment_Chart, _fragment_ChartLayer, _fragment_ClassMention, _fragment_ClassMentionLink, _fragment_Collaboration, _fragment_ColorByOption, _fragment_ColumnOptionJoinStep, _fragment_Comment, _fragment_CommentThread, _fragment_CoordinateSystem, _fragment_CtState, _fragment_CuratedEntity, _fragment_DeletePreflight, _fragment_DeviceState, _fragment_ElementConfig, _fragment_ElementState, _fragment_EmHardware, _fragment_EmState, _fragment_Entity, _fragment_EntityGraph, _fragment_EntityGraphEdge, _fragment_EntityGraphNode, _fragment_EntityKind, _fragment_Event, _fragment_EventRule, _fragment_FabriksAccessGrant, _fragment_FabriksStore, _fragment_FabriksUploadGrant, _fragment_File, _fragment_FilterByOption, _fragment_Fixture, _fragment_FixtureLens, _fragment_Folder, _fragment_Grid, _fragment_GridLayer, _fragment_Imaging, _fragment_ImportPlan, _fragment_ImportReport, _fragment_InstanceMention, _fragment_Instrument, _fragment_KeptPositions, _fragment_KindFeature, _fragment_KindShape, _fragment_KonnektionAccessGrant, _fragment_KonnektionStore, _fragment_KonnektionUploadGrant, _fragment_KulisseAccessGrant, _fragment_KulisseStore, _fragment_KulisseUploadGrant, _fragment_LensPlacement, _fragment_LightPath, _fragment_Lineage, _fragment_LineageExport, _fragment_LineageManifest, _fragment_MarkingOption, _fragment_MeasuredNode, _fragment_MediaAccessGrant, _fragment_MediaStore, _fragment_MediaUploadGrant, _fragment_MentionLink, _fragment_MeshCollection, _fragment_MeshLens, _fragment_MicroscopeState, _fragment_MrHardware, _fragment_MrPulseTrain, _fragment_MrState, _fragment_NetworkCollection, _fragment_NetworkLens, _fragment_Nominal, _fragment_Parameter, _fragment_ParquetAccessGrant, _fragment_ParquetStore, _fragment_ParquetUploadGrant, _fragment_Part, _fragment_Participant, _fragment_PathPiece, _fragment_PhasorCalibration, _fragment_PhasorHistogram, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_PlannedEvent, _fragment_PlannedParticipant, _fragment_Project, _fragment_ProjectDesign, _fragment_Protocol, _fragment_ReadoutAt, _fragment_ReadoutCandidate, _fragment_ReadoutCellPlan, _fragment_ReadoutMeasure, _fragment_ReadoutPage, _fragment_ReadoutPath, _fragment_ReadoutRowPlan, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, _fragment_RigState, _fragment_RootNode, _fragment_ScalarDataset, _fragment_Scale, _fragment_ScaleRoute, _fragment_Scene, _fragment_SceneSnapshot, _fragment_ScheduleTemplate, _fragment_SettingAt, _fragment_Setup, _fragment_Slice, _fragment_SparseArray, _fragment_SparseAxisReference, _fragment_SparseDataset, _fragment_SparseLens, _fragment_SparseStore, _fragment_SparseUploadGrant, _fragment_SpecimenFrame, _fragment_StatedSettings, _fragment_Stock, _fragment_StockCheck, _fragment_Subject, _fragment_TableDataset, _fragment_TableLens, _fragment_Transformation, _fragment_TransformationPart, _fragment_TrustedHub, _fragment_Window, _fragment_WorkflowShare, _fragment_ZarrAccessGrant, _fragment_ZarrStore, _fragment_ZarrUploadGrant
-from .schema_enums import AllocationStatus, AnnotationKind, AnnotationRelation, AxisType, BehaviourType, BlindHide, BlockKind, BlockOrder, BoundSide, ChartLayerKind, ChartLayout, ChartMark, ChartMarkerShape, ClaimKind, ClampMode, ClassVerb, ColorMap, ColorSourceKind, ColumnControl, ColumnRole, Combination, CtAcquisitionKind, CtComponentKind, CtDetectorType, CtReconstructionMethod, DerivedSource, DescriptorOperator, DetectorMode, Easing, ElementKind, EmAberration, EmComponentKind, EmDetectorType, EmEmitterType, EmLensRole, EmMode, EmRemovalMethod, EmSignal, EntityGraphEdgeKind, EntityGraphNodeKind, EventCategory, FeatureCardinality, FrameRelation, GraphTarget, GridLayerKind, HeldRelation, ImportOutcome, ImportState, InstanceVerb, InstrumentKind, InstrumentModality, KindCategory, KindSource, KnownBy, LayerKind, LensKind, LightRole, LineageEdgeKind, LineageNodeKind, MeshShading, MrAcquisitionKind, MrCoilType, MrComponentKind, MrNucleus, MrPreparation, MrScanningSequence, MrSpoiling, MrSteadyState, MrStepKind, MrTrajectory, Origin, ParameterType, PartKind, PartScope, PathElementKind, PathElementSubkind, PathVia, PhasorColorMode, PhasorCursorKind, PlacementState, PlacementValidity, PlanStatus, PreferredView, ProjectionMode, ReadoutAggregate, ReadoutPick, ReadoutSource, RigComponentKind, RigElectrodeType, RoleDirection, RuleMode, ScaleMethod, SettingsKind, SparseDatasetSpec, StatedBasis, StatedKind, StatedTrust, TransformInvariance, TransformKind, VolumeRole
+from .schema_enums import AllocationStatus, AnnotationKind, AnnotationRelation, AxisType, BehaviourType, BlindHide, BlockKind, BlockOrder, BoundSide, ChartLayerKind, ChartLayout, ChartMark, ChartMarkerShape, ClaimKind, ClampMode, ClassVerb, ColorMap, ColorSourceKind, ColumnControl, ColumnRole, Combination, CtAcquisitionKind, CtComponentKind, CtDetectorType, CtReconstructionMethod, DerivedSource, DescriptorOperator, DetectorMode, Easing, ElementKind, EmAberration, EmComponentKind, EmDetectorType, EmEmitterType, EmLensRole, EmMode, EmRemovalMethod, EmSignal, EntityGraphEdgeKind, EntityGraphNodeKind, EventCategory, FeatureCardinality, FrameRelation, GraphTarget, GridLayerKind, HeldRelation, HoldRole, ImportOutcome, ImportState, InstanceVerb, InstrumentKind, InstrumentModality, KindCategory, KindSource, KnownBy, LayerKind, LensKind, LightRole, LineageEdgeKind, LineageNodeKind, MeshShading, MrAcquisitionKind, MrCoilType, MrComponentKind, MrNucleus, MrPreparation, MrScanningSequence, MrSpoiling, MrSteadyState, MrStepKind, MrTrajectory, Origin, ParameterType, PartKind, PartScope, PathElementKind, PathElementSubkind, PathVia, PhasorColorMode, PhasorCursorKind, PlacementState, PlacementValidity, PlanStatus, PreferredView, ProjectionMode, ReadoutAggregate, ReadoutPick, ReadoutSource, RigComponentKind, RigElectrodeType, RoleDirection, RuleMode, ScaleMethod, SettingsKind, SparseDatasetSpec, StatedBasis, StatedKind, StatedTrust, TransformInvariance, TransformKind, VolumeRole
 
 class DeviceStateSettings(BaseModel):
     """One named device setting, exactly one value slot filled"""
@@ -3696,29 +3696,8 @@ class RecordedMrSequenceSliceEncoding(BaseModel):
     reversed: bool
     model_config = ConfigDict(frozen=True)
 
-class RecordedMrSequenceSteps(BaseModel):
-    """One step of the sequence: what was done to the spins. When and how strongly is a fact's"""
-    typename: Literal['MrPlayedStep'] = Field(alias='__typename', default='MrPlayedStep', exclude=True)
-    id: ID
-    'Its id in the recording'
-    kind: MrStepKind
-    'What it does'
-    component: str | None = Field(default=None)
-    'The part of the hardware that did it, by id'
-    inferred: bool
-    'True when no header states it and it follows from what one does'
-    preparation: MrPreparation | None = Field(default=None)
-    'Which preparation. Null for any other kind'
-    trajectory: MrTrajectory | None = Field(default=None)
-    "A readout's path through k-space"
-    partial_fourier: bool | None = Field(default=None, alias='partialFourier')
-    'Whether a readout read only part of k-space. Null: not stated'
-    spoiling: MrSpoiling | None = Field(default=None)
-    'How a spoiler spoiled'
-    model_config = ConfigDict(frozen=True)
-
 class RecordedMrSequence(BaseModel):
-    """What was played, once per repetition, and how the image was encoded"""
+    """Which sequence was played, and how the image was encoded. Its pulses and echoes are in the recording"""
     typename: Literal['MrSequence'] = Field(alias='__typename', default='MrSequence', exclude=True)
     id: ID
     'Its id in the recording'
@@ -3738,8 +3717,10 @@ class RecordedMrSequence(BaseModel):
     'The axis phase encoding ran along'
     slice_encoding: RecordedMrSequenceSliceEncoding | None = Field(default=None, alias='sliceEncoding')
     'The axis slices were stacked along'
-    steps: tuple[RecordedMrSequenceSteps, ...]
-    'The steps, in the order they were played'
+    trajectory: MrTrajectory | None = Field(default=None)
+    'The path its readouts took through k-space'
+    partial_fourier: bool | None = Field(default=None, alias='partialFourier')
+    'Whether only part of k-space was read. Null: not stated'
     model_config = ConfigDict(frozen=True)
 
 class RecordedMr(MikroFetchable, BaseModel):
@@ -3757,7 +3738,7 @@ class RecordedMr(MikroFetchable, BaseModel):
         type = 'MrRecording'
 
 class RecordedEmSpecimen(BaseModel):
-    """What was imaged. Its dose, temperature and section thickness are a fact's"""
+    """What was imaged. Its dose, temperature and section thickness are in the recording"""
     typename: Literal['EmSpecimen'] = Field(alias='__typename', default='EmSpecimen', exclude=True)
     id: ID
     'Its id in the recording'
@@ -3864,7 +3845,7 @@ class RecordedEm(MikroFetchable, BaseModel):
         type = 'EmRecording'
 
 class RecordedCtReconstruction(BaseModel):
-    """How the volume was computed. Its kernel and slice thickness are a fact's"""
+    """How the volume was computed. Its kernel and slice thickness are claims, in `stated`"""
     typename: Literal['CtReconstruction'] = Field(alias='__typename', default='CtReconstruction', exclude=True)
     id: ID
     'Its id in the recording'
@@ -6768,8 +6749,8 @@ class RecordedBlockRecordedHold(RecordedBlockBase, BaseModel):
     'How the blocks in it ran'
     combined: Combination | None = Field(default=None)
     'How the reads in it that made the same data became one value. Null: nobody said, or none did'
-    role: LightRole | None = Field(default=None)
-    'What the light was for'
+    role: HoldRole | None = Field(default=None)
+    'What it was for'
     settings: tuple[StatedSettings, ...]
     'What was held'
     duration: AxisValue | None = Field(default=None)
@@ -7481,8 +7462,8 @@ class ReadoutAtHeld(BaseModel):
     'What kind of part it is'
     relation: HeldRelation
     'How it stands to the read'
-    role: LightRole | None = Field(default=None)
-    'What the light was for'
+    role: HoldRole | None = Field(default=None)
+    'What it was for'
     duration: SettingAt | None = Field(default=None)
     'For how long. Null: as long as what is in the block'
     settings: tuple[SettingAt, ...]

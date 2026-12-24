@@ -389,6 +389,64 @@ called stays a coordinate anchor.
 `mikro.get_recording_at(stack, at=[CoordinateInput(name="c", value=1)])` answers for one position: what read
 it, when, and what was held meanwhile.
 
+#### Any other instrument
+
+It is the same with an electron microscope, a CT scanner, an electrophysiology rig or an MR scanner: hold
+the settings of a part, read with another. Only the parts have other names. An MR scan has a coil that
+transmits where a microscope has a laser, and one that receives where that has a camera:
+
+```python
+from mikro.api.schema import (
+    Combination,
+    HoldRole,
+    MrCoilInput,
+    MrCoilSettingsInput,
+    MrHardwareInput,
+    MrInstrumentInput,
+    MrRecordingInput,
+)
+
+mikro.state_recording(
+    dataset=brain,
+    recorded_with=MrInstrumentInput(
+        mr=MrRecordingInput(
+            hardware=MrHardwareInput(
+                components=[
+                    MrCoilInput(id="body", transmits=True),
+                    MrCoilInput(id="head", receives=True, channels=32),
+                ]
+            )
+        )
+    ),
+    # A repetition per line of k-space, which the image does not show.
+    recording=LoopInput(
+        name="line",
+        every=ConstantValueInput(quantity="2.3 s"),  # TR
+        how=BlockOrder.IN_TURN,
+        combined=Combination.RECONSTRUCTED,
+        do=[
+            HoldInput(
+                role=HoldRole.INVERSION,
+                at=ConstantValueInput(quantity="-900 ms"),  # -TI
+                settings=[MrCoilSettingsInput(part="body")],
+            ),
+            HoldInput(
+                role=HoldRole.EXCITATION,
+                at=ConstantValueInput(quantity="0 ms"),
+                settings=[
+                    MrCoilSettingsInput(
+                        part="body", flip_angle=ConstantValueInput(quantity="9 deg")
+                    )
+                ],
+            ),
+            ReadInput(part="head", at=ConstantValueInput(quantity="2.98 ms")),  # TE
+        ],
+    ),
+)
+```
+
+A `duration` nobody stated is left out, and so is a pulse that no header names.
+
 ### A chart: data along one axis
 
 A scene is a place; a chart is one metric axis with values read off it. It adopts a space with

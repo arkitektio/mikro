@@ -238,16 +238,8 @@ fragment RecordedMr on MrRecording {
       axis
       reversed
     }
-    steps {
-      id
-      kind
-      component
-      inferred
-      preparation
-      trajectory
-      partialFourier
-      spoiling
-    }
+    trajectory
+    partialFourier
   }
 }
 
