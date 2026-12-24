@@ -36,6 +36,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
+from mikro.grid import GridArray
 from mikro.scalars import ArrayLike, is_dask_array, labelled
 from mikro.vocabulary import (
     COARSENABLE_AXIS_TYPES,
@@ -104,7 +105,7 @@ class _Named:
         self._own = own
         # An xarray in, an xarray out: duck-typed, so xarray is only imported for a caller
         # who already handed one over.
-        self._xarray = not isinstance(array, ArrayLike) and own is not None
+        self._xarray = not isinstance(array, (ArrayLike, GridArray)) and own is not None
         self._name = getattr(array, "name", None) if self._xarray else None
         self._attrs = dict(getattr(array, "attrs", {}) or {}) if self._xarray else {}
 

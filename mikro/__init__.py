@@ -6,6 +6,7 @@ from kanne.scalars import Unit
 
 from .boxes import box, create_box_table, crop, label_boxes
 from .checks import ArrayDeclarationError, SparseDeclarationError, TableDeclarationError
+from .grid import GridArray
 from .hierarchy import ancestors, subtree
 from .inputs.spaces import create_space, space_2d, space_3d, timelapse_3d
 from .io.chunking import ChunkLayout
@@ -25,6 +26,7 @@ from .vocabulary import (
 logger = logging.getLogger(__name__)
 
 __all__ = [
+    "GridArray",
     "Mikro",
     "MikroReader",
     "ancestors",

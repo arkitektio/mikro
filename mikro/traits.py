@@ -143,6 +143,7 @@ if TYPE_CHECKING:
         ValueRelation,
         WindowInput,
     )
+    from mikro.grid import GridArray, IndexSelection, PositionSelection
     from mikro.io.obstore import ParquetDatasetViaObstore
     from mikro.io.xarray import AnchorSpec, Scales
     from mikro.mikro import Mikro, MikroReader
@@ -911,6 +912,22 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
             registrations=[registration],
             epoch=epoch if epoch is not None else UNSET,
         )
+
+    def isel(self, **indexers: IndexSelection) -> GridArray:
+        """Select by index: ``isel(c=0, z=slice(10, 20))``, or all of it with no selection.
+
+        Lazy, and makes no lens. An index drops its axis; a slice keeps it. The result knows
+        its place in the dataset, so ``isel(c=0).max("z").derive()`` states the projection.
+        """
+        from mikro.grid import grid_of
+
+        return grid_of(self).isel(**indexers)
+
+    def sel(
+        self, mikro: MikroReader | None = None, **indexers: PositionSelection
+    ) -> GridArray:
+        """Select by physical position: ``sel(z=slice(2.0, 5.0))``; see `GridArray.sel`."""
+        return self.isel().sel(mikro, **indexers)
 
     def lens(
         self,
@@ -2032,6 +2049,22 @@ class Lensable(HasNamedAxes):
         return xr.DataArray(
             self.data, dims=list(get_attributes_or_error(store, "axis_names"))
         )
+
+    def isel(self, **indexers: IndexSelection) -> GridArray:
+        """Select by index: ``isel(c=0, z=slice(10, 20))``, or all of it with no selection.
+
+        Lazy, and makes no lens. An index drops its axis; a slice keeps it. The result knows
+        its place in the dataset, so ``isel(c=0).max("z").derive()`` states the projection.
+        """
+        from mikro.grid import grid_of
+
+        return grid_of(self._lens_dataset(), self).isel(**indexers)
+
+    def sel(
+        self, mikro: MikroReader | None = None, **indexers: PositionSelection
+    ) -> GridArray:
+        """Select by physical position: ``sel(z=slice(2.0, 5.0))``; see `GridArray.sel`."""
+        return self.isel().sel(mikro, **indexers)
 
     def draw(
         self,
