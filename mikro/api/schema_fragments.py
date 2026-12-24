@@ -6801,14 +6801,16 @@ class RecordedBlockRecordedReconstruction(RecordedBlockBase, BaseModel):
     'What it corrected on the way, as the machine names it'
 
 class RecordedBlockRecordedRoutine(RecordedBlockBase, BaseModel):
-    """How something was gone about, such as an autofocus. Only a description: nothing the server says of a position is worked out from it, or from the blocks in it"""
+    """Something that worked by itself: once, as an autofocus, or while everything in it ran, as a focus lock. What it did is only a description: nothing the server says of a position is worked out from it, or from its `steps`"""
     typename: Literal['RecordedRoutine'] = Field(alias='__typename', default='RecordedRoutine', exclude=True)
     how: BlockOrder
-    'How the steps in it ran'
+    'How the blocks in it ran'
     name: str | None = Field(default=None)
     'What it is called'
     parts: tuple[ID, ...]
     'The ids in `recordedWith` of everything that took part'
+    steps: tuple[int, ...]
+    'Which of the blocks with it as their `parent` are how it worked, by `index`. The others ran while it did'
     description: str | None = Field(default=None)
     "How it was gone about, in somebody's own words"
     found: tuple[StatedSettings, ...]

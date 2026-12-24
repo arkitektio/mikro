@@ -228,6 +228,19 @@ def test_a_routine_says_what_took_part_and_what_it_found() -> None:
         RoutineInput.model_validate({"name": "Autofocus"})
 
 
+def test_what_ran_during_a_routine_is_told_apart_from_how_it_worked() -> None:
+    frames = LoopInput(over=[SliceInput(axis="t")], do=[ReadInput(part="camera")])
+    lock = RoutineInput(
+        name="Focus lock",
+        parts=["stage", "camera"],
+        do=[frames],
+        steps=[ReadInput(part="camera")],
+    )
+    sent = lock.model_dump(mode="json", by_alias=True, exclude_unset=True)
+    assert [one["kind"] for one in sent["do"]] == ["LOOP"]
+    assert [one["kind"] for one in sent["steps"]] == ["READ"]
+
+
 def test_a_routine_is_read_with_what_it_found() -> None:
     height = {
         "__typename": "ConstantValue",
@@ -248,6 +261,7 @@ def test_a_routine_is_read_with_what_it_found() -> None:
             "how": "UNKNOWN",
             "name": "Autofocus",
             "parts": ["stage"],
+            "steps": [],
             "description": "The sharpest of eleven won.",
             "found": [
                 {

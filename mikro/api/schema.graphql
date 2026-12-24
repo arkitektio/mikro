@@ -3113,7 +3113,7 @@ input BlockInput @unionElementOf(union: "RecordingBlockInput", discriminator: "k
   how: BlockOrder = null
 
   """
-  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made
+  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Those in a HOLD or a ROUTINE ran while it lasted. A ROUTINE without any ran once
   """
   do: [RecordingBlockInput!] = null
 
@@ -3127,7 +3127,7 @@ input BlockInput @unionElementOf(union: "RecordingBlockInput", discriminator: "k
 }
 
 """
-A kind of block. LOOP: Repeats what is in it, over axes or a number of times. HOLD: Settings that were kept while everything in it ran, or for a time. READ: A detector making data. BLOCK: Only groups what is in it. RECONSTRUCTION: Around the reads that axes of the dataset were calculated from: the lines of an MR scan, the angles of a CT, the stripes of a SIM. ROUTINE: Describes how something was gone about, such as an autofocus; nothing is worked out from it
+A kind of block. LOOP: Repeats what is in it, over axes or a number of times. HOLD: Settings that were kept while everything in it ran, or for a time. READ: A detector making data. BLOCK: Only groups what is in it. RECONSTRUCTION: Around the reads that axes of the dataset were calculated from: the lines of an MR scan, the angles of a CT, the stripes of a SIM. ROUTINE: Something that worked by itself: with nothing in it, it ran once, as an autofocus does; else it kept running while everything in it ran, as a focus lock does. What it did is a description, and nothing is worked out from it
 """
 enum BlockKind {
   LOOP
@@ -13722,7 +13722,7 @@ input HoldInput @unionElementOf(union: "RecordingBlockInput", discriminator: "ki
   how: BlockOrder = null
 
   """
-  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made
+  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Those in a HOLD or a ROUTINE ran while it lasted. A ROUTINE without any ran once
   """
   do: [RecordingBlockInput!] = null
 
@@ -17491,7 +17491,7 @@ input LoopInput @unionElementOf(union: "RecordingBlockInput", discriminator: "ki
   how: BlockOrder = null
 
   """
-  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made
+  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Those in a HOLD or a ROUTINE ran while it lasted. A ROUTINE without any ran once
   """
   do: [RecordingBlockInput!] = null
 
@@ -27025,7 +27025,7 @@ input ReconstructionInput @unionElementOf(union: "RecordingBlockInput", discrimi
   how: BlockOrder = null
 
   """
-  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made
+  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Those in a HOLD or a ROUTINE ran while it lasted. A ROUTINE without any ran once
   """
   do: [RecordingBlockInput!] = null
 
@@ -27345,7 +27345,7 @@ type RecordedReconstruction implements RecordedBlock {
 }
 
 """
-How something was gone about, such as an autofocus. Only a description: nothing the server says of a position is worked out from it, or from the blocks in it
+Something that worked by itself: once, as an autofocus, or while everything in it ran, as a focus lock. What it did is only a description: nothing the server says of a position is worked out from it, or from its `steps`
 """
 type RecordedRoutine implements RecordedBlock {
   """Its place in the list"""
@@ -27380,8 +27380,13 @@ type RecordedRoutine implements RecordedBlock {
   """How long it took"""
   duration: AxisValue
 
-  """How the steps in it ran"""
+  """How the blocks in it ran"""
   how: BlockOrder!
+
+  """
+  Which of the blocks with it as their `parent` are how it worked, by `index`. The others ran while it did
+  """
+  steps: [Int!]!
 }
 
 """
@@ -27487,7 +27492,7 @@ input RecordingBlockInput {
   how: BlockOrder = null
 
   """
-  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made
+  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Those in a HOLD or a ROUTINE ran while it lasted. A ROUTINE without any ran once
   """
   do: [RecordingBlockInput!] = null
 
@@ -27545,7 +27550,7 @@ input RecordingBlockInput {
   role: HoldRole = null
 
   """
-  (ROUTINE) The ids in `recordedWith` of everything that took part, at least one. What no part of the instrument did is not part of a recording
+  (ROUTINE) The ids in `recordedWith` of everything that took part, at least one. That is not what the blocks in it name. What no part of the instrument did is not part of a recording
   """
   parts: [ID!] = null
 
@@ -27555,9 +27560,14 @@ input RecordingBlockInput {
   description: String = null
 
   """
-  (ROUTINE) What it came up with, one entry per part. That is not how the part was set afterwards, which only a HOLD says
+  (ROUTINE) What it came up with, one entry per part: a value that follows `t` for one that kept looking. That is not how the part was set afterwards, which only a HOLD says
   """
   found: [SettingsInput!] = null
+
+  """
+  (ROUTINE) How it worked, where that is known. What they held and read is not taken for how the data was made: that is in `do`. A BLOCK of them says their order
+  """
+  steps: [RecordingBlockInput!] = null
 
   """
   (RECONSTRUCTION) The axes that were read, at least one. They are known in the blocks in it only: loops run over them, reads make them, and values follow them. The dataset's axes they became are not
@@ -28942,6 +28952,16 @@ input RoutineInput @unionElementOf(union: "RecordingBlockInput", discriminator: 
   """
   at: AxisValueInput = null
 
+  """
+  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN
+  """
+  how: BlockOrder = null
+
+  """
+  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Those in a HOLD or a ROUTINE ran while it lasted. A ROUTINE without any ran once
+  """
+  do: [RecordingBlockInput!] = null
+
   """What sort of block"""
   kind: BlockKind!
 
@@ -28951,7 +28971,7 @@ input RoutineInput @unionElementOf(union: "RecordingBlockInput", discriminator: 
   name: String!
 
   """
-  (ROUTINE) The ids in `recordedWith` of everything that took part, at least one. What no part of the instrument did is not part of a recording
+  (ROUTINE) The ids in `recordedWith` of everything that took part, at least one. That is not what the blocks in it name. What no part of the instrument did is not part of a recording
   """
   parts: [ID!]!
 
@@ -28961,7 +28981,7 @@ input RoutineInput @unionElementOf(union: "RecordingBlockInput", discriminator: 
   description: String = null
 
   """
-  (ROUTINE) What it came up with, one entry per part. That is not how the part was set afterwards, which only a HOLD says
+  (ROUTINE) What it came up with, one entry per part: a value that follows `t` for one that kept looking. That is not how the part was set afterwards, which only a HOLD says
   """
   found: [SettingsInput!] = null
 
@@ -28971,14 +28991,9 @@ input RoutineInput @unionElementOf(union: "RecordingBlockInput", discriminator: 
   duration: AxisValueInput = null
 
   """
-  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN
+  (ROUTINE) How it worked, where that is known. What they held and read is not taken for how the data was made: that is in `do`. A BLOCK of them says their order
   """
-  how: BlockOrder = null
-
-  """
-  (LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made
-  """
-  do: [RecordingBlockInput!] = null
+  steps: [RecordingBlockInput!] = null
 }
 
 """

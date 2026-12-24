@@ -224,7 +224,9 @@ mip = dataset.isel(c=0).max("z")
 
 mask = plane.like(np.asarray(plane) > 40, "CATEGORIZED")
 stack = dataset.isel(z=5)
-labels = stack.like(segment(np.asarray(stack)), "CATEGORIZED", dims=("y", "x"))  # the channels are gone
+labels = stack.like(
+    segment(np.asarray(stack)), "CATEGORIZED", dims=("y", "x")
+)  # the channels are gone
 
 mikro.create_derived_array_dataset(data=mip, key="mip")
 ```
@@ -251,8 +253,8 @@ Two things say how a dataset came to be:
 - `recording` is what happened, as a tree of blocks. A `LoopInput` repeats what is in it along the
   data's axes, the slowest first. A `HoldInput` keeps settings for a `duration`, or while everything in it
   runs. A `ReadInput` is a detector making data. A `BlockInput` groups several. What a block has in `do`
-  ran one after the other or at the same time: that is its `how`. A `RoutineInput` describes how something
-  was gone about, such as an autofocus. A `ReconstructionInput` is around reads that some of the data's
+  ran one after the other or at the same time: that is its `how`. A `RoutineInput` is something that worked
+  by itself, such as an autofocus or a focus lock. A `ReconstructionInput` is around reads that some of the data's
   axes were calculated from, as those of an MR image.
 
 A recording is a **record, not a program**. It looks like one because it has loops, but it has no
@@ -268,10 +270,13 @@ Several reads that became one value say so on the block around them: `combined` 
 averaged its lines, `SUM` for one that added them up, `ADAPTIVE` for coils weighted by how well they heard.
 What was calculated from the data later is a dataset of its own, derived from this one.
 
-A routine is optional, and only a description. It names the `parts` that took part, and can say in words
-how it went, what it `found` and which steps it took. Nothing is worked out from it: what it found is not
-how a part was set (a hold says that), and what was read in it is not data. State one when it ran, not
-when it was only planned.
+A hold and a routine both last while what is in their `do` runs. With nothing in it, they happened once: a
+pulse, an autofocus. With blocks in it, they went on all the while: a laser that stayed on, a focus lock.
+
+A routine is optional, and what it did is only a description. It names the `parts` that took part, and can
+say in words how it went, what it `found` and, in `steps`, how it worked. Nothing is worked out from that:
+what it found is not how a part was set (a hold says that), and what its steps read is not data. What is in
+its `do` is recorded as if the routine were not there. State one when it ran, not when it was only planned.
 
 ```python
 RoutineInput(

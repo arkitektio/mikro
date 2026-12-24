@@ -189,6 +189,7 @@ fragment RecordedBlock on RecordedBlock {
     how
     name
     parts
+    steps
     description
     found {
       ...StatedSettings
