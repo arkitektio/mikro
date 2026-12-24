@@ -387,13 +387,32 @@ mikro.state_recording(
 )
 ```
 
-`create_array_dataset` takes the same `recorded_with`, `recording`, `started_at` and `ended_at`. What the
-machine itself says it comes to, such as a light sheet's thickness, goes in `stated`. What a channel is
+`create_array_dataset` takes the same `recorded_with`, `recording`, `started_at` and `ended_at`. What a channel is
 called stays a coordinate anchor.
 
 `mikro.get_recording(stack)` reads it all back, and
 `mikro.get_recording_at(stack, at=[CoordinateInput(name="c", value=1)])` answers for one position: what read
-it, when, and what was held meanwhile.
+it, when, what was held meanwhile, and what was stated of it.
+
+#### What was done, and what came of it
+
+`settings` say what the hardware did, and nothing else: a laser's power, a lens's current, a coil's
+voltage. What the machine says that came to is a result, and goes in `stated`: a flip angle, a b-value, a
+magnification, a light sheet's thickness. It stands where it holds, on the `HoldInput` or the `ReadInput` it
+came of, or on the whole recording. What was measured is in neither: that is the specimen that `measures`
+the dataset.
+
+```python
+from mikro.api.schema import ClaimInput, ClaimKind, EmLensSettingsInput
+
+lens = HoldInput(
+    settings=[EmLensSettingsInput(part="objective", current="1.62 A")],
+    stated=[
+        ClaimInput(kind=ClaimKind.DEFOCUS, part="objective", value="1.5 um"),
+    ],
+    do=[ReadInput(part="camera", gives=["y", "x"])],
+)
+```
 
 #### Data that was calculated from what was read
 
@@ -457,6 +476,8 @@ lines of frequencies, so its images are calculated:
 
 ```python
 from mikro.api.schema import (
+    ClaimInput,
+    ClaimKind,
     HoldRole,
     MrCoilInput,
     MrCoilSettingsInput,
@@ -512,10 +533,12 @@ mikro.state_recording(
                             HoldInput(
                                 role=HoldRole.EXCITATION,
                                 at="0 ms",
-                                settings=[
-                                    MrCoilSettingsInput(
+                                settings=[MrCoilSettingsInput(part="body")],
+                                stated=[
+                                    ClaimInput(
+                                        kind=ClaimKind.FLIP_ANGLE,
                                         part="body",
-                                        flip_angle="9 deg",
+                                        value="9 deg",
                                     )
                                 ],
                             ),

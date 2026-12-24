@@ -7,7 +7,7 @@ from .base import GraphQLDefault, _signature_only
 from .device_component_group_input import DeviceComponentGroupInput
 from .device_connection_input import DeviceConnectionInput
 from .em_hardware_input import EmHardwareInput
-from .enums import CtAcquisitionKind, CtDetectorType, EmMode, EmRemovalMethod, RigElectrodeType
+from .enums import CtAcquisitionKind, CtDetectorType, EmMode, RigElectrodeType
 from .light_path_input import LightPathInput
 from .mr_hardware_input import MrHardwareInput
 from .setting_input import SettingInput
@@ -153,7 +153,7 @@ class CtTubeInput(BaseModel):
 class EmInstrumentInput(BaseModel):
     """The fields EM reads. Published for codegen; the wire type is the flat RecordedWithInput"""
     kind: Literal['EM'] = Field(default='EM')
-    em: 'EmRecordingInput' = Field(description="(EM) The electron microscope's parts, and the specimen")
+    em: 'EmRecordingInput' = Field(description="(EM) The electron microscope's parts")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -331,31 +331,17 @@ class CtRecordingInput(BaseModel):
     """The CT scanner a dataset was recorded with. How it was set -- tube voltage, tilt, pitch -- is in the `recording`, and so is how the volume was calculated"""
     hardware: CtHardwareInput
     acquisition: CtAcquisitionKind | None = None
-    contrast_agent: str | None = Field(validation_alias=AliasChoices('contrast_agent', 'contrastAgent'), serialization_alias='contrastAgent', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmRecordingInput(BaseModel):
-    """The electron microscope a dataset was recorded with. How it was set -- voltage, defocus, tilt, which aperture was in -- is in the `recording`"""
+    """The electron microscope a dataset was recorded with. How it was set -- voltage, defocus, tilt, which aperture was in -- is in the `recording`, and what the specimen was is said by what `measures` the dataset"""
     hardware: EmHardwareInput
     mode: EmMode | None = None
-    specimen: 'EmSpecimenInput | None' = None
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class EmSpecimenInput(BaseModel):
-    """What was imaged. Its dose, temperature and section thickness are EM_SPECIMEN settings, in the `recording`"""
-    id: ID
-    label: str | None = None
-    sectioning: EmRemovalMethod | None = None
-
-    @_signature_only
-    def __init__(self, *, id: 'IDCoercible', label: 'str | None'=None, sectioning: 'EmRemovalMethod | None'=None) -> None:
-        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrRecordingInput(BaseModel):
     """The MR scanner a dataset was recorded with. What it played is in the `recording`: a pulse is a HOLD of the transmit coil, an echo a READ of the receive coil, a repetition a LOOP, and a RECONSTRUCTION is around what the image was calculated from"""
     hardware: MrHardwareInput
-    contrast_agent: str | None = Field(validation_alias=AliasChoices('contrast_agent', 'contrastAgent'), serialization_alias='contrastAgent', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 RecordedWithInput = Annotated[CtInstrumentInput | EmInstrumentInput | LightPathInstrumentInput | MrInstrumentInput | RigInstrumentInput, Field(discriminator='kind')]
 RigComponentInput = Annotated[RigAmplifierInput | RigBathInput | RigCustomComponentInput | RigDigitizerInput | RigElectrodeInput | RigHeadstageInput | RigStimulatorInput, Field(discriminator='kind')]
@@ -381,7 +367,6 @@ CtCustomComponentInput.model_rebuild()
 CtHardwareInput.model_rebuild()
 CtInstrumentInput.model_rebuild()
 EmInstrumentInput.model_rebuild()
-EmRecordingInput.model_rebuild()
 LightPathInstrumentInput.model_rebuild()
 MrInstrumentInput.model_rebuild()
 RigCustomComponentInput.model_rebuild()

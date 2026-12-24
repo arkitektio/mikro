@@ -4,8 +4,8 @@ from mikro.traits import DatasetTrait, MikroFetchable
 from pydantic import BaseModel, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .documents import _fragment_AddedAxisValue, _fragment_AxisValue, _fragment_ElementConfig, _fragment_KeptPositions, _fragment_LightPath, _fragment_Nominal, _fragment_Part, _fragment_PathPiece, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_RawAxis, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, _fragment_StatedSettings
-from .enums import BlockKind, BlockOrder, ClaimKind, Combination, CtAcquisitionKind, CtComponentKind, CtDetectorType, DetectorMode, EmAberration, EmComponentKind, EmDetectorType, EmEmitterType, EmLensRole, EmMode, EmRemovalMethod, HoldRole, InstrumentKind, KnownBy, MrCoilType, MrComponentKind, ReconstructedBy, RigComponentKind, RigElectrodeType, SettingsKind
+from .documents import _fragment_AddedAxisValue, _fragment_AxisValue, _fragment_Claim, _fragment_ElementConfig, _fragment_KeptPositions, _fragment_LightPath, _fragment_Nominal, _fragment_Part, _fragment_PathPiece, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_RawAxis, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, _fragment_StatedSettings
+from .enums import BlockKind, BlockOrder, ClaimKind, Combination, CtAcquisitionKind, CtComponentKind, CtDetectorType, DetectorMode, EmAberration, EmComponentKind, EmDetectorType, EmEmitterType, EmLensRole, EmMode, HoldRole, InstrumentKind, KnownBy, MrCoilType, MrComponentKind, ReconstructedBy, RigComponentKind, RigElectrodeType, SettingsKind
 from .light_path import LightPath
 from .part import Part
 
@@ -178,8 +178,6 @@ class RecordedMrHardware(BaseModel):
 class RecordedMr(MikroFetchable, BaseModel):
     """The MR scanner"""
     typename: Literal['MrRecording'] = Field(alias='__typename', default='MrRecording', exclude=True)
-    contrast_agent: str | None = Field(default=None, alias='contrastAgent')
-    'What the subject was given'
     hardware: RecordedMrHardware
     "The scanner's parts"
     model_config = ConfigDict(frozen=True)
@@ -188,17 +186,6 @@ class RecordedMr(MikroFetchable, BaseModel):
         document = _fragment_RecordedMr
         name = 'RecordedMr'
         type = 'MrRecording'
-
-class RecordedEmSpecimen(BaseModel):
-    """What was imaged. Its dose, temperature and section thickness are in the recording"""
-    typename: Literal['EmSpecimen'] = Field(alias='__typename', default='EmSpecimen', exclude=True)
-    id: ID
-    'Its id in the recording'
-    label: str | None = Field(default=None)
-    'A display label'
-    sectioning: EmRemovalMethod | None = Field(default=None)
-    "How a volume's sections were taken"
-    model_config = ConfigDict(frozen=True)
 
 class RecordedEmHardwareComponentsBase(BaseModel):
     id: ID
@@ -281,12 +268,10 @@ class RecordedEmHardware(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class RecordedEm(MikroFetchable, BaseModel):
-    """The electron microscope, how its beam met the specimen, and the specimen"""
+    """The electron microscope, and how its beam met the specimen"""
     typename: Literal['EmRecording'] = Field(alias='__typename', default='EmRecording', exclude=True)
     mode: EmMode | None = Field(default=None)
     'How the beam met the specimen'
-    specimen: RecordedEmSpecimen | None = Field(default=None)
-    'What was imaged'
     hardware: RecordedEmHardware
     'Its parts, in the order the beam meets them'
     model_config = ConfigDict(frozen=True)
@@ -363,8 +348,6 @@ class RecordedCt(MikroFetchable, BaseModel):
     typename: Literal['CtRecording'] = Field(alias='__typename', default='CtRecording', exclude=True)
     acquisition: CtAcquisitionKind | None = Field(default=None)
     'How the gantry and table moved'
-    contrast_agent: str | None = Field(default=None, alias='contrastAgent')
-    'What the subject was given'
     hardware: RecordedCtHardware
     "The scanner's parts"
     model_config = ConfigDict(frozen=True)
@@ -592,6 +575,26 @@ class StatedSettings(MikroFetchable, BaseModel):
         name = 'StatedSettings'
         type = 'HeldSettings'
 
+class Claim(MikroFetchable, BaseModel):
+    """What the machine says its settings came to, and no part's setting: a flip angle, a magnification, a dose"""
+    typename: Literal['Claim'] = Field(alias='__typename', default='Claim', exclude=True)
+    kind: ClaimKind
+    'What it claims'
+    name: str | None = Field(default=None)
+    'What the maker calls it, when it is an OTHER'
+    of: str | None = Field(default=None)
+    "What it is of, where the machine states several, e.g. 'whole body'"
+    part: ID | None = Field(default=None)
+    'The id in `recordedWith` of the part it is about, if it is about one'
+    value: AxisValue
+    'What it says it was'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        document = '\n\n'.join((_fragment_AddedAxisValue, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_AxisValue, _fragment_Claim))
+        name = 'Claim'
+        type = 'Claim'
+
 class RecordedBlockBase(BaseModel):
     """One block of a recording. They are listed as they were said, each before what is in it. A client that does not know a block's type says that there is something it cannot show"""
     index: int
@@ -639,6 +642,8 @@ class RecordedBlockRecordedHold(RecordedBlockBase, BaseModel):
     'What it was for'
     settings: tuple[StatedSettings, ...]
     'What was held'
+    stated: tuple[Claim, ...]
+    "What the machine says came of that: a pulse's flip angle, a lens's magnification"
     duration: AxisValue | None = Field(default=None)
     'For how long. Null: as long as what is in it'
 
@@ -675,6 +680,8 @@ class RecordedBlockRecordedRead(RecordedBlockBase, BaseModel):
     'Which positions it made'
     settings: tuple[StatedSettings, ...]
     'How it was set itself'
+    stated: tuple[Claim, ...]
+    'What the machine says came of that'
     duration: AxisValue | None = Field(default=None)
     'How long it took'
     measured_at: AxisValue | None = Field(default=None, alias='measuredAt')
@@ -738,21 +745,6 @@ class RecordedWith(MikroFetchable, BaseModel):
         name = 'RecordedWith'
         type = 'RecordedWith'
 
-class RecordingStated(BaseModel):
-    """What the machine states about its own doing that is no part's setting"""
-    typename: Literal['Claim'] = Field(alias='__typename', default='Claim', exclude=True)
-    kind: ClaimKind
-    'What it claims'
-    name: str | None = Field(default=None)
-    'What the maker calls it, when it is an OTHER'
-    of: str | None = Field(default=None)
-    "What it is of, where the machine states several, e.g. 'whole body'"
-    part: ID | None = Field(default=None)
-    'The id in `recordedWith` of the part it is about, if it is about one'
-    value: AxisValue
-    'What it says it was'
-    model_config = ConfigDict(frozen=True)
-
 class RecordingBlocksBase(BaseModel):
     pass
     model_config = ConfigDict(frozen=True)
@@ -788,14 +780,14 @@ class Recording(MikroFetchable, BaseModel):
     'When it began; every time in it counts from here. Null: nobody said'
     ended_at: datetime | None = Field(default=None, alias='endedAt')
     'When it was over, as somebody said it. Null: nobody said'
-    stated: tuple[RecordingStated, ...]
-    'What the machine states about its own doing: a dose, the angle its light met the sample at'
+    stated: tuple[Claim, ...]
+    'What the machine says of the whole of it: a dose, what it calls its sequence. What it says of one hold or read is there'
     blocks: tuple[Annotated[RecordingBlocksBaseRecordedGroup | RecordingBlocksBaseRecordedHold | RecordingBlocksBaseRecordedLoop | RecordingBlocksBaseRecordedRead | RecordingBlocksBaseRecordedReconstruction | RecordingBlocksBaseRecordedRoutine, Field(discriminator='typename')] | RecordingBlocksBaseCatchAll, ...]
     'Its blocks, each before what is in it: a tree, by their `parent`'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = '\n\n'.join((_fragment_AddedAxisValue, _fragment_KeptPositions, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_RawAxis, _fragment_StatedSettings, _fragment_AxisValue, _fragment_RecordedBlock, _fragment_Recording))
+        document = '\n\n'.join((_fragment_AddedAxisValue, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_AxisValue, _fragment_KeptPositions, _fragment_RawAxis, _fragment_StatedSettings, _fragment_Claim, _fragment_RecordedBlock, _fragment_Recording))
         name = 'Recording'
         type = 'Recording'
 
@@ -818,4 +810,4 @@ class GetRecordingQuery(BaseModel):
         id: ID
 
     class Meta:
-        document = '\n\n'.join((_fragment_ElementConfig, _fragment_Nominal, _fragment_AddedAxisValue, _fragment_KeptPositions, _fragment_PathPiece, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_RawAxis, _fragment_StatedSettings, _fragment_AxisValue, _fragment_LightPath, _fragment_Part, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, 'query GetRecording($id: ID!) {\n  arrayDataset(id: $id) {\n    id\n    recordedWith {\n      ...RecordedWith\n      __typename\n    }\n    recording {\n      ...Recording\n      __typename\n    }\n    __typename\n  }\n}'))
+        document = '\n\n'.join((_fragment_AddedAxisValue, _fragment_ElementConfig, _fragment_Nominal, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_AxisValue, _fragment_KeptPositions, _fragment_PathPiece, _fragment_RawAxis, _fragment_StatedSettings, _fragment_Claim, _fragment_LightPath, _fragment_Part, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, 'query GetRecording($id: ID!) {\n  arrayDataset(id: $id) {\n    id\n    recordedWith {\n      ...RecordedWith\n      __typename\n    }\n    recording {\n      ...Recording\n      __typename\n    }\n    __typename\n  }\n}'))

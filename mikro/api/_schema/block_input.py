@@ -5,6 +5,7 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
 from .base import _signature_only
+from .claim_input import ClaimInput
 from .enums import BlockOrder, Combination, HoldRole, ReconstructedBy
 from .pieces_value_input import AxisValueInput
 from .slice_input import SliceInput
@@ -67,7 +68,7 @@ class CameraSettingsInput(BaseModel):
     mode: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, EM_DETECTOR) What made it report: INTEGRATING, COUNTING, CHANGES. One of the `modes` its part has, where those are known; a part that has only one need not say it')
     gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, RIG_HEADSTAGE, RIG_AMPLIFIER) Its gain')
     offset: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its offset')
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, MR_COIL, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what an MR pulse was sent with, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
     binning: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its binning')
     dead_time: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('dead_time', 'deadTime'), serialization_alias='deadTime', default=None, description='(DETECTOR, CCD) How long it is blind after a photon')
     time_resolution: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('time_resolution', 'timeResolution'), serialization_alias='timeResolution', default=None, description="(DETECTOR, CCD) How finely a photon's arrival was timed")
@@ -101,14 +102,12 @@ class CtDetectorSettingsInput(BaseModel):
     kind: Literal['CT_DETECTOR'] = Field(default='CT_DETECTOR')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    row_width: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('row_width', 'rowWidth'), serialization_alias='rowWidth', default=None, description='(CT_DETECTOR) How wide one of its rows was, at the axis it turned around')
-    collimation: 'AxisValueInput | None' = Field(default=None, description='(CT_DETECTOR) How wide all the rows it used were together, at the axis it turned around')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CT_DETECTOR']"='CT_DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, row_width: 'AxisValueInput | PlainValue | None'=None, collimation: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CT_DETECTOR']"='CT_DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -133,7 +132,7 @@ class CtGantrySettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, MR_GRADIENT, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis, and so does a gradient's for the spokes of a radial scan")
-    tilt: 'AxisValueInput | None' = Field(default=None, description="(MIRROR, EM_STAGE, CT_GANTRY) Its own tilt: a mirror's, a gantry's, or a stage's first (alpha). Not the angle the light met the sample at: a machine that says so makes a claim, in `stated`")
+    tilt: 'AxisValueInput | None' = Field(default=None, description="(MIRROR, EM_STAGE, CT_GANTRY) Its own tilt: a mirror's, a gantry's, or a stage's first (alpha). Not the angle the light met the sample at, which is `stated`")
     source_to_detector: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('source_to_detector', 'sourceToDetector'), serialization_alias='sourceToDetector', default=None, description='(CT_GANTRY) From the X-ray source to the detector')
     source_to_isocenter: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('source_to_isocenter', 'sourceToIsocenter'), serialization_alias='sourceToIsocenter', default=None, description='(CT_GANTRY) From the X-ray source to the rotation axis')
 
@@ -164,7 +163,6 @@ class CtTableSettingsInput(BaseModel):
     kind: Literal['CT_TABLE'] = Field(default='CT_TABLE')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    pitch: 'AxisValueInput | None' = Field(default=None, description='(CT_TABLE) The spiral pitch factor: table feed per rotation over the total collimation')
     x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along x, as the stage reads')
     y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along y, as the stage reads')
     z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along z, as the stage reads')
@@ -174,7 +172,7 @@ class CtTableSettingsInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CT_TABLE']"='CT_TABLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, pitch: 'AxisValueInput | PlainValue | None'=None, x: 'AxisValueInput | PlainValue | None'=None, y: 'AxisValueInput | PlainValue | None'=None, z: 'AxisValueInput | PlainValue | None'=None, patient_position: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CT_TABLE']"='CT_TABLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | PlainValue | None'=None, y: 'AxisValueInput | PlainValue | None'=None, z: 'AxisValueInput | PlainValue | None'=None, patient_position: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -183,8 +181,8 @@ class CtTubeSettingsInput(BaseModel):
     kind: Literal['CT_TUBE'] = Field(default='CT_TUBE')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
-    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, MR_COIL, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what an MR pulse was sent with, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_LENS, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', of its tube, e.g. '250 mA', or through its lens, or what a cell was held at, e.g. '-50 pA'")
     focal_spot: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('focal_spot', 'focalSpot'), serialization_alias='focalSpot', default=None, description='(CT_TUBE) The size of its focal spot')
     current_modulation: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('current_modulation', 'currentModulation'), serialization_alias='currentModulation', default=None, description='(CT_TUBE) How its current followed the subject, as the scanner names it')
 
@@ -220,7 +218,7 @@ class DetectorSettingsInput(BaseModel):
     mode: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, EM_DETECTOR) What made it report: INTEGRATING, COUNTING, CHANGES. One of the `modes` its part has, where those are known; a part that has only one need not say it')
     gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, RIG_HEADSTAGE, RIG_AMPLIFIER) Its gain')
     offset: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its offset')
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, MR_COIL, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what an MR pulse was sent with, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
     binning: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD) Its binning')
     dead_time: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('dead_time', 'deadTime'), serialization_alias='deadTime', default=None, description='(DETECTOR, CCD) How long it is blind after a photon')
     time_resolution: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('time_resolution', 'timeResolution'), serialization_alias='timeResolution', default=None, description="(DETECTOR, CCD) How finely a photon's arrival was timed")
@@ -284,15 +282,13 @@ class EmDetectorSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     signal: 'AxisValueInput | None' = Field(default=None, description='(EM_DETECTOR) What it heard: TRANSMITTED, BRIGHT_FIELD, DARK_FIELD, HIGH_ANGLE_DARK_FIELD, DIFFRACTION, ENERGY_LOSS, SECONDARY, BACKSCATTERED, XRAY, CATHODOLUMINESCENCE, SPECIMEN_CURRENT')
-    inner_angle: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('inner_angle', 'innerAngle'), serialization_alias='innerAngle', default=None, description='(EM_DETECTOR) The smallest scattering angle it collected')
-    outer_angle: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('outer_angle', 'outerAngle'), serialization_alias='outerAngle', default=None, description='(EM_DETECTOR) The largest scattering angle it collected')
     mode: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, EM_DETECTOR) What made it report: INTEGRATING, COUNTING, CHANGES. One of the `modes` its part has, where those are known; a part that has only one need not say it')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_DETECTOR']"='EM_DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, signal: 'AxisValueInput | PlainValue | None'=None, inner_angle: 'AxisValueInput | PlainValue | None'=None, outer_angle: 'AxisValueInput | PlainValue | None'=None, mode: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_DETECTOR']"='EM_DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, signal: 'AxisValueInput | PlainValue | None'=None, mode: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -318,8 +314,8 @@ class EmIonColumnSettingsInput(BaseModel):
     kind: Literal['EM_ION_COLUMN'] = Field(default='EM_ION_COLUMN')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
-    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, MR_COIL, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what an MR pulse was sent with, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_LENS, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', of its tube, e.g. '250 mA', or through its lens, or what a cell was held at, e.g. '-50 pA'")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -334,17 +330,13 @@ class EmLensSettingsInput(BaseModel):
     kind: Literal['EM_LENS'] = Field(default='EM_LENS')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    defocus: 'AxisValueInput | None' = Field(default=None, description='(EM_LENS) How far out of focus it was; negative is underfocus')
-    working_distance: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('working_distance', 'workingDistance'), serialization_alias='workingDistance', default=None, description='(EM_LENS) From the lens to the specimen')
-    convergence_angle: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('convergence_angle', 'convergenceAngle'), serialization_alias='convergenceAngle', default=None, description="(EM_LENS) The half-angle of the beam's cone at the specimen")
-    magnification: 'AxisValueInput | None' = Field(default=None, description='(EM_LENS) The nominal magnification')
-    camera_length: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('camera_length', 'cameraLength'), serialization_alias='cameraLength', default=None, description='(EM_LENS) The camera length of a diffraction pattern')
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_LENS, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', of its tube, e.g. '250 mA', or through its lens, or what a cell was held at, e.g. '-50 pA'")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_LENS']"='EM_LENS', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, defocus: 'AxisValueInput | PlainValue | None'=None, working_distance: 'AxisValueInput | PlainValue | None'=None, convergence_angle: 'AxisValueInput | PlainValue | None'=None, magnification: 'AxisValueInput | PlainValue | None'=None, camera_length: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_LENS']"='EM_LENS', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, current: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -398,30 +390,14 @@ class EmSourceSettingsInput(BaseModel):
     kind: Literal['EM_SOURCE'] = Field(default='EM_SOURCE')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
-    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, MR_COIL, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what an MR pulse was sent with, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_LENS, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', of its tube, e.g. '250 mA', or through its lens, or what a cell was held at, e.g. '-50 pA'")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
     def __init__(self, *, kind: "Literal['EM_SOURCE']"='EM_SOURCE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, current: 'AxisValueInput | PlainValue | None'=None) -> None:
-        ...
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class EmSpecimenSettingsInput(BaseModel):
-    """The fields EM_SPECIMEN reads. Published for codegen; the wire type is the flat SettingsInput"""
-    kind: Literal['EM_SPECIMEN'] = Field(default='EM_SPECIMEN')
-    part: ID = Field(description="The part's id in `recordedWith`")
-    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    temperature: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE, EM_SPECIMEN, RIG_BATH) Its temperature, or that around it')
-    section_thickness: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('section_thickness', 'sectionThickness'), serialization_alias='sectionThickness', default=None, description='(EM_SPECIMEN) What was taken off between one section and the next')
-
-    def model_post_init(self, context: object, /) -> None:
-        self.__pydantic_fields_set__.update({'kind'})
-
-    @_signature_only
-    def __init__(self, *, kind: "Literal['EM_SPECIMEN']"='EM_SPECIMEN', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, temperature: 'AxisValueInput | PlainValue | None'=None, section_thickness: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -433,16 +409,17 @@ class EmStageSettingsInput(BaseModel):
     x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along x, as the stage reads')
     y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along y, as the stage reads')
     z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along z, as the stage reads')
-    tilt: 'AxisValueInput | None' = Field(default=None, description="(MIRROR, EM_STAGE, CT_GANTRY) Its own tilt: a mirror's, a gantry's, or a stage's first (alpha). Not the angle the light met the sample at: a machine that says so makes a claim, in `stated`")
+    tilt: 'AxisValueInput | None' = Field(default=None, description="(MIRROR, EM_STAGE, CT_GANTRY) Its own tilt: a mirror's, a gantry's, or a stage's first (alpha). Not the angle the light met the sample at, which is `stated`")
     second_tilt: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('second_tilt', 'secondTilt'), serialization_alias='secondTilt', default=None, description='(EM_STAGE) Its second tilt (beta)')
     rotation: 'AxisValueInput | None' = Field(default=None, description='(EM_STAGE) How it was turned in its plane')
     bias: 'AxisValueInput | None' = Field(default=None, description="(EM_STAGE) The specimen's own voltage, negative where it slows the beam")
+    temperature: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_BATH) The temperature it kept')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['EM_STAGE']"='EM_STAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | PlainValue | None'=None, y: 'AxisValueInput | PlainValue | None'=None, z: 'AxisValueInput | PlainValue | None'=None, tilt: 'AxisValueInput | PlainValue | None'=None, second_tilt: 'AxisValueInput | PlainValue | None'=None, rotation: 'AxisValueInput | PlainValue | None'=None, bias: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['EM_STAGE']"='EM_STAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | PlainValue | None'=None, y: 'AxisValueInput | PlainValue | None'=None, z: 'AxisValueInput | PlainValue | None'=None, tilt: 'AxisValueInput | PlainValue | None'=None, second_tilt: 'AxisValueInput | PlainValue | None'=None, rotation: 'AxisValueInput | PlainValue | None'=None, bias: 'AxisValueInput | PlainValue | None'=None, temperature: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -473,6 +450,7 @@ class HoldInput(BaseModel):
     do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Those in a HOLD or a ROUTINE ran while it lasted. A ROUTINE without any ran once')
     combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. A RECONSTRUCTION around them says so by itself. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
     settings: tuple['SettingsInput', ...] = Field(description='(HOLD, READ) What was held, one entry per part. A READ has those of its own part. A setting a block further in holds differently is overruled there')
+    stated: tuple['ClaimInput', ...] | None = Field(default=None, description='(HOLD, READ) What the machine says came of those settings: the flip angle of a pulse, the magnification of a lens. One a block further in states differently is overruled there')
     duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it; with nothing in it, nobody said how long')
     role: HoldRole | None = Field(default=None, description="(HOLD) What it was for: a laser's DEPLETION, where the light path does not say, or an MR pulse's INVERSION")
 
@@ -480,7 +458,7 @@ class HoldInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['HOLD']"='HOLD', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | PlainValue | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None, settings: 'Iterable[SettingsInput]', duration: 'AxisValueInput | PlainValue | None'=None, role: 'HoldRole | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['HOLD']"='HOLD', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | PlainValue | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None, settings: 'Iterable[SettingsInput]', stated: 'Iterable[ClaimInput] | None'=None, duration: 'AxisValueInput | PlainValue | None'=None, role: 'HoldRole | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -565,7 +543,7 @@ class MirrorSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     in_beam: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light, or the beam, went through it; out, it goes on as if the part were not there')
-    tilt: 'AxisValueInput | None' = Field(default=None, description="(MIRROR, EM_STAGE, CT_GANTRY) Its own tilt: a mirror's, a gantry's, or a stage's first (alpha). Not the angle the light met the sample at: a machine that says so makes a claim, in `stated`")
+    tilt: 'AxisValueInput | None' = Field(default=None, description="(MIRROR, EM_STAGE, CT_GANTRY) Its own tilt: a mirror's, a gantry's, or a stage's first (alpha). Not the angle the light met the sample at, which is `stated`")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -598,19 +576,15 @@ class MrCoilSettingsInput(NamedValueSettingsInputTrait, BaseModel):
     kind: Literal['MR_COIL'] = Field(default='MR_COIL')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    flip_angle: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('flip_angle', 'flipAngle'), serialization_alias='flipAngle', default=None, description='(MR_COIL) How far its pulse tipped the magnetization, as it was asked for')
-    thickness: 'AxisValueInput | None' = Field(default=None, description='(MR_COIL) The thickness excited: a slice, or a slab')
-    pixel_bandwidth: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('pixel_bandwidth', 'pixelBandwidth'), serialization_alias='pixelBandwidth', default=None, description="(MR_COIL) The readout bandwidth per pixel, e.g. '240 Hz'")
-    elements: 'AxisValueInput | None' = Field(default=None, description="(MR_COIL) Which of its elements were used, as the scanner names them, e.g. 'HEA;HEP'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, MR_COIL, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what an MR pulse was sent with, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
     reference_voltage: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('reference_voltage', 'referenceVoltage'), serialization_alias='referenceVoltage', default=None, description="(MR_COIL) What it was calibrated to need for a standard pulse, e.g. '213.4 V'")
-    selects: 'AxisValueInput | None' = Field(default=None, description='(MR_COIL) What its pulse excited alone: WATER, FAT')
-    multiband_factor: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('multiband_factor', 'multibandFactor'), serialization_alias='multibandFactor', default=None, description='(MR_COIL) How many slices its pulse excited at once')
+    elements: 'AxisValueInput | None' = Field(default=None, description="(MR_COIL) Which of its elements were used, as the scanner names them, e.g. 'HEA;HEP'")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MR_COIL']"='MR_COIL', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, flip_angle: 'AxisValueInput | PlainValue | None'=None, thickness: 'AxisValueInput | PlainValue | None'=None, pixel_bandwidth: 'AxisValueInput | PlainValue | None'=None, elements: 'AxisValueInput | PlainValue | None'=None, reference_voltage: 'AxisValueInput | PlainValue | None'=None, selects: 'AxisValueInput | PlainValue | None'=None, multiband_factor: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MR_COIL']"='MR_COIL', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, reference_voltage: 'AxisValueInput | PlainValue | None'=None, elements: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -619,22 +593,19 @@ class MrGradientSettingsInput(BaseModel):
     kind: Literal['MR_GRADIENT'] = Field(default='MR_GRADIENT')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    b_value: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('b_value', 'bValue'), serialization_alias='bValue', default=None, description="(MR_GRADIENT) How strongly it weighted diffusion, e.g. '1000 s/mm**2'. '0 s/mm**2': not at all")
+    strength: 'AxisValueInput | None' = Field(default=None, description="(MR_GRADIENT) How strong a gradient it made, e.g. '40 mT/m'")
     direction_x: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('direction_x', 'directionX'), serialization_alias='directionX', default=None, description="(MR_GRADIENT) The x of the unit gradient direction, in SCANNER space and not the image's")
     direction_y: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('direction_y', 'directionY'), serialization_alias='directionY', default=None, description="(MR_GRADIENT) The y of the unit gradient direction, in SCANNER space and not the image's")
     direction_z: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('direction_z', 'directionZ'), serialization_alias='directionZ', default=None, description="(MR_GRADIENT) The z of the unit gradient direction, in SCANNER space and not the image's")
     gradient_duration: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('gradient_duration', 'gradientDuration'), serialization_alias='gradientDuration', default=None, description='(MR_GRADIENT) How long each gradient lobe lasted (delta)')
     gradient_separation: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('gradient_separation', 'gradientSeparation'), serialization_alias='gradientSeparation', default=None, description="(MR_GRADIENT) The time between the lobes' leading edges (big delta)")
-    velocity_encoding: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('velocity_encoding', 'velocityEncoding'), serialization_alias='velocityEncoding', default=None, description="(MR_GRADIENT) The speed that turns the phase by half a turn, e.g. '150 cm/s'")
-    flow_compensated: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('flow_compensated', 'flowCompensated'), serialization_alias='flowCompensated', default=None, description='(MR_GRADIENT) Whether it was played so that steady flow leaves no trace')
     angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, MR_GRADIENT, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis, and so does a gradient's for the spokes of a radial scan")
-    trajectory: 'AxisValueInput | None' = Field(default=None, description='(MR_GRADIENT) The path it took through the frequencies: RECTILINEAR, RADIAL, SPIRAL')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MR_GRADIENT']"='MR_GRADIENT', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, b_value: 'AxisValueInput | PlainValue | None'=None, direction_x: 'AxisValueInput | PlainValue | None'=None, direction_y: 'AxisValueInput | PlainValue | None'=None, direction_z: 'AxisValueInput | PlainValue | None'=None, gradient_duration: 'AxisValueInput | PlainValue | None'=None, gradient_separation: 'AxisValueInput | PlainValue | None'=None, velocity_encoding: 'AxisValueInput | PlainValue | None'=None, flow_compensated: 'AxisValueInput | PlainValue | None'=None, angle: 'AxisValueInput | PlainValue | None'=None, trajectory: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MR_GRADIENT']"='MR_GRADIENT', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, strength: 'AxisValueInput | PlainValue | None'=None, direction_x: 'AxisValueInput | PlainValue | None'=None, direction_y: 'AxisValueInput | PlainValue | None'=None, direction_z: 'AxisValueInput | PlainValue | None'=None, gradient_duration: 'AxisValueInput | PlainValue | None'=None, gradient_separation: 'AxisValueInput | PlainValue | None'=None, angle: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -775,6 +746,7 @@ class ReadInput(BaseModel):
     gives: tuple[str, ...] | None = Field(default=None, description="(READ) The axes one readout makes at once: a camera's y and x, or the raw ones of a RECONSTRUCTION around it")
     into: tuple['SliceInput', ...] | None = Field(default=None, description='(READ) Which positions it made, along axes no loop around it runs over: its channel')
     settings: tuple['SettingsInput', ...] | None = Field(default=None, description='(HOLD, READ) What was held, one entry per part. A READ has those of its own part. A setting a block further in holds differently is overruled there')
+    stated: tuple['ClaimInput', ...] | None = Field(default=None, description='(HOLD, READ) What the machine says came of those settings: the flip angle of a pulse, the magnification of a lens. One a block further in states differently is overruled there')
     duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it; with nothing in it, nobody said how long')
     measured_at: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('measured_at', 'measuredAt'), serialization_alias='measuredAt', default=None, description="(READ) When each readout really began, counted from the recording's `startedAt`, whatever is around it. It wins over what the blocks add up to")
 
@@ -782,7 +754,7 @@ class ReadInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['READ']"='READ', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | PlainValue | None'=None, part: 'IDCoercible | None'=None, gives: 'Iterable[str] | None'=None, into: 'Iterable[SliceInput] | None'=None, settings: 'Iterable[SettingsInput] | None'=None, duration: 'AxisValueInput | PlainValue | None'=None, measured_at: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['READ']"='READ', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | PlainValue | None'=None, part: 'IDCoercible | None'=None, gives: 'Iterable[str] | None'=None, into: 'Iterable[SliceInput] | None'=None, settings: 'Iterable[SettingsInput] | None'=None, stated: 'Iterable[ClaimInput] | None'=None, duration: 'AxisValueInput | PlainValue | None'=None, measured_at: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -812,18 +784,19 @@ class RigAmplifierSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     clamp: 'AxisValueInput | None' = Field(default=None, description='(RIG_HEADSTAGE, RIG_AMPLIFIER) What it held, and so what it left to the cell: VOLTAGE_CLAMP, CURRENT_CLAMP, ZERO_CURRENT')
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
-    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, MR_COIL, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what an MR pulse was sent with, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_LENS, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', of its tube, e.g. '250 mA', or through its lens, or what a cell was held at, e.g. '-50 pA'")
     gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, RIG_HEADSTAGE, RIG_AMPLIFIER) Its gain')
     high_pass: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('high_pass', 'highPass'), serialization_alias='highPass', default=None, description="(RIG_HEADSTAGE, RIG_AMPLIFIER) What is slower than this it took out of the signal, e.g. '300 Hz'")
     low_pass: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('low_pass', 'lowPass'), serialization_alias='lowPass', default=None, description="(RIG_HEADSTAGE, RIG_AMPLIFIER) What is faster than this it took out of the signal, e.g. '10 kHz'")
     series_compensation: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('series_compensation', 'seriesCompensation'), serialization_alias='seriesCompensation', default=None, description='(RIG_HEADSTAGE, RIG_AMPLIFIER) The share of the series resistance it made up for, 0-1')
+    capacitance_compensation: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('capacitance_compensation', 'capacitanceCompensation'), serialization_alias='capacitanceCompensation', default=None, description="(RIG_HEADSTAGE, RIG_AMPLIFIER) The capacitance of the cell it was set to make up for, e.g. '25 pF'")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['RIG_AMPLIFIER']"='RIG_AMPLIFIER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, clamp: 'AxisValueInput | PlainValue | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, current: 'AxisValueInput | PlainValue | None'=None, gain: 'AxisValueInput | PlainValue | None'=None, high_pass: 'AxisValueInput | PlainValue | None'=None, low_pass: 'AxisValueInput | PlainValue | None'=None, series_compensation: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['RIG_AMPLIFIER']"='RIG_AMPLIFIER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, clamp: 'AxisValueInput | PlainValue | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, current: 'AxisValueInput | PlainValue | None'=None, gain: 'AxisValueInput | PlainValue | None'=None, high_pass: 'AxisValueInput | PlainValue | None'=None, low_pass: 'AxisValueInput | PlainValue | None'=None, series_compensation: 'AxisValueInput | PlainValue | None'=None, capacitance_compensation: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -832,7 +805,7 @@ class RigBathSettingsInput(NamedValueSettingsInputTrait, BaseModel):
     kind: Literal['RIG_BATH'] = Field(default='RIG_BATH')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    temperature: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE, EM_SPECIMEN, RIG_BATH) Its temperature, or that around it')
+    temperature: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_BATH) The temperature it kept')
     solution: 'AxisValueInput | None' = Field(default=None, description='(RIG_BATH) The solution that ran through it, as the lab names it')
 
     def model_post_init(self, context: object, /) -> None:
@@ -880,18 +853,19 @@ class RigHeadstageSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     clamp: 'AxisValueInput | None' = Field(default=None, description='(RIG_HEADSTAGE, RIG_AMPLIFIER) What it held, and so what it left to the cell: VOLTAGE_CLAMP, CURRENT_CLAMP, ZERO_CURRENT')
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
-    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, MR_COIL, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what an MR pulse was sent with, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_LENS, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', of its tube, e.g. '250 mA', or through its lens, or what a cell was held at, e.g. '-50 pA'")
     gain: 'AxisValueInput | None' = Field(default=None, description='(DETECTOR, CCD, RIG_HEADSTAGE, RIG_AMPLIFIER) Its gain')
     high_pass: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('high_pass', 'highPass'), serialization_alias='highPass', default=None, description="(RIG_HEADSTAGE, RIG_AMPLIFIER) What is slower than this it took out of the signal, e.g. '300 Hz'")
     low_pass: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('low_pass', 'lowPass'), serialization_alias='lowPass', default=None, description="(RIG_HEADSTAGE, RIG_AMPLIFIER) What is faster than this it took out of the signal, e.g. '10 kHz'")
     series_compensation: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('series_compensation', 'seriesCompensation'), serialization_alias='seriesCompensation', default=None, description='(RIG_HEADSTAGE, RIG_AMPLIFIER) The share of the series resistance it made up for, 0-1')
+    capacitance_compensation: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('capacitance_compensation', 'capacitanceCompensation'), serialization_alias='capacitanceCompensation', default=None, description="(RIG_HEADSTAGE, RIG_AMPLIFIER) The capacitance of the cell it was set to make up for, e.g. '25 pF'")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['RIG_HEADSTAGE']"='RIG_HEADSTAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, clamp: 'AxisValueInput | PlainValue | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, current: 'AxisValueInput | PlainValue | None'=None, gain: 'AxisValueInput | PlainValue | None'=None, high_pass: 'AxisValueInput | PlainValue | None'=None, low_pass: 'AxisValueInput | PlainValue | None'=None, series_compensation: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['RIG_HEADSTAGE']"='RIG_HEADSTAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, clamp: 'AxisValueInput | PlainValue | None'=None, voltage: 'AxisValueInput | PlainValue | None'=None, current: 'AxisValueInput | PlainValue | None'=None, gain: 'AxisValueInput | PlainValue | None'=None, high_pass: 'AxisValueInput | PlainValue | None'=None, low_pass: 'AxisValueInput | PlainValue | None'=None, series_compensation: 'AxisValueInput | PlainValue | None'=None, capacitance_compensation: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -900,8 +874,8 @@ class RigStimulatorSettingsInput(BaseModel):
     kind: Literal['RIG_STIMULATOR'] = Field(default='RIG_STIMULATOR')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
-    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
+    voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, MR_COIL, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what an MR pulse was sent with, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
+    current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_LENS, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', of its tube, e.g. '250 mA', or through its lens, or what a cell was held at, e.g. '-50 pA'")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -933,23 +907,6 @@ class RoutineInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SampleSettingsInput(BaseModel):
-    """The fields SAMPLE reads. Published for codegen; the wire type is the flat SettingsInput"""
-    kind: Literal['SAMPLE'] = Field(default='SAMPLE')
-    part: ID = Field(description="The part's id in `recordedWith`")
-    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    temperature: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE, EM_SPECIMEN, RIG_BATH) Its temperature, or that around it')
-    humidity: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE) The relative humidity around it, 0-1')
-    co2: 'AxisValueInput | None' = Field(default=None, description='(SAMPLE) The fraction of CO2 around it')
-
-    def model_post_init(self, context: object, /) -> None:
-        self.__pydantic_fields_set__.update({'kind'})
-
-    @_signature_only
-    def __init__(self, *, kind: "Literal['SAMPLE']"='SAMPLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, temperature: 'AxisValueInput | PlainValue | None'=None, humidity: 'AxisValueInput | PlainValue | None'=None, co2: 'AxisValueInput | PlainValue | None'=None) -> None:
-        ...
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
 class ScannerSettingsInput(BaseModel):
     """The fields SCANNER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['SCANNER'] = Field(default='SCANNER')
@@ -975,12 +932,15 @@ class StageSettingsInput(BaseModel):
     x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along x, as the stage reads')
     y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along y, as the stage reads')
     z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along z, as the stage reads')
+    temperature: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_BATH) The temperature it kept')
+    humidity: 'AxisValueInput | None' = Field(default=None, description='(STAGE) The relative humidity it kept, 0-1')
+    co2: 'AxisValueInput | None' = Field(default=None, description='(STAGE) The fraction of CO2 it kept')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['STAGE']"='STAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | PlainValue | None'=None, y: 'AxisValueInput | PlainValue | None'=None, z: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['STAGE']"='STAGE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | PlainValue | None'=None, y: 'AxisValueInput | PlainValue | None'=None, z: 'AxisValueInput | PlainValue | None'=None, temperature: 'AxisValueInput | PlainValue | None'=None, humidity: 'AxisValueInput | PlainValue | None'=None, co2: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1028,7 +988,7 @@ class RawAxisInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 RecordingBlockInput = Annotated[BlockInput | HoldInput | LoopInput | ReadInput | ReconstructionInput | RoutineInput, Field(discriminator='kind')]
-SettingsInput = Annotated[ApertureSettingsInput | BeamSplitterSettingsInput | CameraSettingsInput | ChangerSettingsInput | CtDetectorSettingsInput | CtFilterSettingsInput | CtGantrySettingsInput | CtScannerSettingsInput | CtTableSettingsInput | CtTubeSettingsInput | CustomSettingsInput | DetectorSettingsInput | DisperserSettingsInput | EmApertureSettingsInput | EmCorrectorSettingsInput | EmDetectorSettingsInput | EmEnergyFilterSettingsInput | EmIonColumnSettingsInput | EmLensSettingsInput | EmMicroscopeSettingsInput | EmMonochromatorSettingsInput | EmPhasePlateSettingsInput | EmSourceSettingsInput | EmSpecimenSettingsInput | EmStageSettingsInput | FilterSettingsInput | LampSettingsInput | LaserSettingsInput | LensSettingsInput | MirrorSettingsInput | ModulatorSettingsInput | MrCoilSettingsInput | MrGradientSettingsInput | MrMagnetSettingsInput | MrScannerSettingsInput | MrShimSettingsInput | MrTableSettingsInput | ObjectiveSettingsInput | PhasePlateSettingsInput | PinholeSettingsInput | PolarizerSettingsInput | RigAmplifierSettingsInput | RigBathSettingsInput | RigDigitizerSettingsInput | RigElectrodeSettingsInput | RigHeadstageSettingsInput | RigStimulatorSettingsInput | SampleSettingsInput | ScannerSettingsInput | StageSettingsInput | WaveplateSettingsInput, Field(discriminator='kind')]
+SettingsInput = Annotated[ApertureSettingsInput | BeamSplitterSettingsInput | CameraSettingsInput | ChangerSettingsInput | CtDetectorSettingsInput | CtFilterSettingsInput | CtGantrySettingsInput | CtScannerSettingsInput | CtTableSettingsInput | CtTubeSettingsInput | CustomSettingsInput | DetectorSettingsInput | DisperserSettingsInput | EmApertureSettingsInput | EmCorrectorSettingsInput | EmDetectorSettingsInput | EmEnergyFilterSettingsInput | EmIonColumnSettingsInput | EmLensSettingsInput | EmMicroscopeSettingsInput | EmMonochromatorSettingsInput | EmPhasePlateSettingsInput | EmSourceSettingsInput | EmStageSettingsInput | FilterSettingsInput | LampSettingsInput | LaserSettingsInput | LensSettingsInput | MirrorSettingsInput | ModulatorSettingsInput | MrCoilSettingsInput | MrGradientSettingsInput | MrMagnetSettingsInput | MrScannerSettingsInput | MrShimSettingsInput | MrTableSettingsInput | ObjectiveSettingsInput | PhasePlateSettingsInput | PinholeSettingsInput | PolarizerSettingsInput | RigAmplifierSettingsInput | RigBathSettingsInput | RigDigitizerSettingsInput | RigElectrodeSettingsInput | RigHeadstageSettingsInput | RigStimulatorSettingsInput | ScannerSettingsInput | StageSettingsInput | WaveplateSettingsInput, Field(discriminator='kind')]
 ApertureSettingsInput.model_rebuild()
 BeamSplitterSettingsInput.model_rebuild()
 BlockInput.model_rebuild()
@@ -1053,7 +1013,6 @@ EmMicroscopeSettingsInput.model_rebuild()
 EmMonochromatorSettingsInput.model_rebuild()
 EmPhasePlateSettingsInput.model_rebuild()
 EmSourceSettingsInput.model_rebuild()
-EmSpecimenSettingsInput.model_rebuild()
 EmStageSettingsInput.model_rebuild()
 FilterSettingsInput.model_rebuild()
 HoldInput.model_rebuild()
@@ -1082,7 +1041,6 @@ RigElectrodeSettingsInput.model_rebuild()
 RigHeadstageSettingsInput.model_rebuild()
 RigStimulatorSettingsInput.model_rebuild()
 RoutineInput.model_rebuild()
-SampleSettingsInput.model_rebuild()
 ScannerSettingsInput.model_rebuild()
 StageSettingsInput.model_rebuild()
 WaveplateSettingsInput.model_rebuild()

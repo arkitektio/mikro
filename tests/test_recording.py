@@ -12,6 +12,8 @@ from mikro.api.schema import (
     BlockOrder,
     CameraSettingsInput,
     ChangerSettingsInput,
+    ClaimInput,
+    ClaimKind,
     Combination,
     ConstantValueInput,
     GetRecordingQuery,
@@ -106,6 +108,7 @@ def test_a_recording_is_read_whole() -> None:
         "kind": "LASER",
         "settings": [{"name": "power", "value": power}],
     }
+    thickness = {"kind": "SHEET_THICKNESS", "part": "blue", "value": one}
     shared = {"where": [], "at": None}
     blocks = [
         {
@@ -116,6 +119,7 @@ def test_a_recording_is_read_whole() -> None:
             "how": "UNKNOWN",
             "combined": "SUM",
             "settings": [held],
+            "stated": [thickness],
             **shared,
         },
         {
@@ -127,6 +131,7 @@ def test_a_recording_is_read_whole() -> None:
             "gives": ["y", "x"],
             "into": [],
             "settings": [],
+            "stated": [],
             **shared,
         },
         {
@@ -155,6 +160,8 @@ def test_a_recording_is_read_whole() -> None:
     # a kind of block this client does not know yet says so, and where it is
     assert (later.typename, later.parent, later.index) == ("RecordedWait", 0, 2)
     assert frame.parent == hold.index and frame.part == "camera"
+    (came_to,) = hold.stated
+    assert (came_to.kind, came_to.part) == (ClaimKind.SHEET_THICKNESS, "blue")
     value = hold.settings[0].settings[0].value
     assert value.typename == "PiecesValue"
     inner = value.pieces[0].value
@@ -287,7 +294,8 @@ def test_an_mr_pulse_is_a_coil_held_for_something() -> None:
     """As a laser is: with a role, and without a duration where nobody said one."""
     tipped = ConstantValueInput(quantity="9 deg")
     pulse = HoldInput(
-        settings=[MrCoilSettingsInput(part="body", flip_angle=tipped)],
+        settings=[MrCoilSettingsInput(part="body")],
+        stated=[ClaimInput(kind=ClaimKind.FLIP_ANGLE, part="body", value=tipped)],
         role=HoldRole.EXCITATION,
     )
     weighting = HoldInput(
@@ -329,9 +337,11 @@ def test_an_mr_pulse_is_a_coil_held_for_something() -> None:
     assert looped["triggeredBy"] == "ecg"
     tip, weigh, read = looped["do"]
     assert (tip["role"], weigh["role"]) == ("EXCITATION", "DIFFUSION")
-    (coil,) = tip["settings"]
-    assert coil["kind"] == "MR_COIL"
-    assert coil["flipAngle"]["quantity"] == "9 deg"
+    # What the coil did, and beside it what that came to.
+    assert tip["settings"] == [{"kind": "MR_COIL", "part": "body"}]
+    (angle,) = tip["stated"]
+    assert (angle["kind"], angle["part"]) == ("FLIP_ANGLE", "body")
+    assert angle["value"]["quantity"] == "9 deg"
     assert weigh["settings"] == [{"kind": "MR_GRADIENT", "part": "gradients"}]
     assert "duration" not in tip and read["part"] == "head"
     with pytest.raises(ValidationError, match="axes"):
