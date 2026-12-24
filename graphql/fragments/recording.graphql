@@ -103,6 +103,20 @@ fragment KeptPositions on Slice {
   step
 }
 
+# An axis of what was read, of which the data only has what was calculated from it.
+fragment RawAxis on RawAxis {
+  name
+  size
+  becomes
+  by
+  centerIndex
+  reversed
+  oversampling
+  acceleration
+  referenceLines
+  fraction
+}
+
 # One block of a recording: a tree, by `parent`.
 fragment RecordedBlock on RecordedBlock {
   index
@@ -123,6 +137,7 @@ fragment RecordedBlock on RecordedBlock {
     name
     times
     ordered
+    triggeredBy
     every {
       ...AxisValue
     }
@@ -161,6 +176,15 @@ fragment RecordedBlock on RecordedBlock {
     how
     combined
   }
+  ... on RecordedReconstruction {
+    how
+    axes {
+      ...RawAxis
+    }
+    method
+    kernel
+    corrections
+  }
   ... on RecordedRoutine {
     how
     name
@@ -183,6 +207,7 @@ fragment Recording on Recording {
   stated {
     kind
     name
+    of
     part
     value {
       ...AxisValue
@@ -193,8 +218,9 @@ fragment Recording on Recording {
   }
 }
 
-# An MR scanner's parts and what it played. TE, TI and flip angle are in the recording.
+# An MR scanner's parts. What it played is in the recording.
 fragment RecordedMr on MrRecording {
+  contrastAgent
   hardware {
     components {
       id
@@ -221,25 +247,6 @@ fragment RecordedMr on MrRecording {
         customKind
       }
     }
-  }
-  sequence {
-    id
-    name
-    families
-    acquisition
-    nucleus
-    steadyState
-    without
-    phaseEncoding {
-      axis
-      reversed
-    }
-    sliceEncoding {
-      axis
-      reversed
-    }
-    trajectory
-    partialFourier
   }
 }
 
@@ -306,10 +313,6 @@ fragment RecordedEm on EmRecording {
 fragment RecordedCt on CtRecording {
   acquisition
   contrastAgent
-  reconstruction {
-    id
-    method
-  }
   hardware {
     components {
       id
@@ -422,12 +425,14 @@ fragment ReadoutAt on ReadoutAt {
   }
   needs
   unsaid
+  calculated
   held {
     block
     part
     kind
     relation
     role
+    untilRead
     duration {
       ...SettingAt
     }

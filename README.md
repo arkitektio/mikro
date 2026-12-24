@@ -217,7 +217,9 @@ The `GridArray` they return is lazy and knows its place in the dataset, through 
 and reductions, so data made from it states where it came from by itself:
 
 ```python
-mip = dataset.isel(c=0, z=slice(10, 20)).max("z")  # an index drops its axis, a slice keeps it
+mip = dataset.isel(c=0, z=slice(10, 20)).max(
+    "z"
+)  # an index drops its axis, a slice keeps it
 near = dataset.sel(z=slice(2.0, 5.0))  # in physical units, both ends included
 
 mikro.create_derived_array_dataset(
@@ -252,7 +254,8 @@ Two things say how a dataset came to be:
   data's axes, the slowest first. A `HoldInput` keeps settings for a `duration`, or while everything in it
   runs. A `ReadInput` is a detector making data. A `BlockInput` groups several. What a block has in `do`
   ran one after the other or at the same time: that is its `how`. A `RoutineInput` describes how something
-  was gone about, such as an autofocus.
+  was gone about, such as an autofocus. A `ReconstructionInput` is around reads that some of the data's
+  axes were calculated from, as those of an MR image.
 
 A recording is a **record, not a program**. It looks like one because it has loops, but it has no
 variables, no conditions and nothing that is worked out: every value is written where it was held. Nobody
@@ -264,7 +267,7 @@ Times and settings are values over the axes: constant, linear, a list, pieces, a
 dataset, or a sum of those. A block's `at` counts from the start of what is around it.
 
 Several reads that became one value say so on the block around them: `combined` is `MEAN` for a scan that
-averaged its lines, `SUM` for one that added them up, `RECONSTRUCTED` for an image solved from all of them.
+averaged its lines, `SUM` for one that added them up, `ADAPTIVE` for coils weighted by how well they heard.
 What was calculated from the data later is a dataset of its own, derived from this one.
 
 A routine is optional, and only a description. It names the `parts` that took part, and can say in words
@@ -389,15 +392,70 @@ called stays a coordinate anchor.
 `mikro.get_recording_at(stack, at=[CoordinateInput(name="c", value=1)])` answers for one position: what read
 it, when, and what was held meanwhile.
 
-#### Any other instrument
+#### Data that was calculated from what was read
 
-It is the same with an electron microscope, a CT scanner, an electrophysiology rig or an MR scanner: hold
-the settings of a part, read with another. Only the parts have other names. An MR scan has a coil that
-transmits where a microscope has a laser, and one that receives where that has a camera:
+An axis of the data is made in one of three ways: a loop runs `over` it, a read `gives` it (or makes a
+position of it, `into`), or it was calculated. In most data a pixel is of one read. In a structured
+illumination image it is not: it was calculated from fifteen pictures, which are gone. What was read has
+axes of its own, and they are known inside the `ReconstructionInput` only:
 
 ```python
 from mikro.api.schema import (
-    Combination,
+    ListValueInput,
+    ModulatorSettingsInput,
+    RawAxisInput,
+    ReconstructedBy,
+    ReconstructionInput,
+)
+
+fourier = ReconstructedBy.FOURIER
+
+sim = ReconstructionInput(
+    axes=[
+        RawAxisInput(name="angle", size=3, becomes=["y", "x"], by=fourier),
+        RawAxisInput(name="phase", size=5, becomes=["y", "x"], by=fourier),
+        RawAxisInput(name="row", size=1024, becomes=["y"], by=fourier),
+        RawAxisInput(name="column", size=1024, becomes=["x"], by=fourier),
+    ],
+    do=[
+        LoopInput(
+            over=[SliceInput(axis="angle"), SliceInput(axis="phase")],
+            do=[
+                HoldInput(
+                    settings=[
+                        LaserSettingsInput(
+                            part="blue", power=ConstantValueInput(quantity="5 mW")
+                        ),
+                        ModulatorSettingsInput(
+                            part="grating",
+                            angle=ListValueInput(
+                                axes=["angle"], numbers=[0, 60, 120], unit="deg"
+                            ),
+                            phase=LinearValueInput(
+                                axis="phase", start="0 deg", step="72 deg"
+                            ),
+                        ),
+                    ],
+                    do=[ReadInput(part="camera", gives=["row", "column"])],
+                )
+            ],
+        )
+    ],
+)
+```
+
+It goes into the `recording` like any block: a loop over `t` or `z` around it is a loop as always. Whoever
+has what was read uploads that instead, with `angle` and `phase` as axes, and needs none of this.
+
+#### Any other instrument
+
+It is the same with an electron microscope, a CT scanner, an electrophysiology rig or an MR scanner: hold
+the settings of a part, read with another. Only the parts have other names. An MR scanner has a coil that
+transmits where a microscope has a laser, and one that receives where that has a camera. What it reads are
+lines of frequencies, so its images are calculated:
+
+```python
+from mikro.api.schema import (
     HoldRole,
     MrCoilInput,
     MrCoilSettingsInput,
@@ -418,34 +476,71 @@ mikro.state_recording(
             )
         )
     ),
-    # A repetition per line of k-space, which the image does not show.
-    recording=LoopInput(
-        name="line",
-        every=ConstantValueInput(quantity="2.3 s"),  # TR
+    recording=ReconstructionInput(
+        method="GRAPPA",
+        axes=[
+            RawAxisInput(
+                name="ky", size=256, becomes=["y"], by=fourier, acceleration=2
+            ),
+            # The middle decides the contrast.
+            RawAxisInput(
+                name="kz", size=176, becomes=["z"], by=fourier, center_index=88
+            ),
+            RawAxisInput(
+                name="kx", size=512, becomes=["x"], by=fourier, oversampling=2
+            ),
+        ],
         how=BlockOrder.IN_TURN,
-        combined=Combination.RECONSTRUCTED,
         do=[
-            HoldInput(
-                role=HoldRole.INVERSION,
-                at=ConstantValueInput(quantity="-900 ms"),  # -TI
-                settings=[MrCoilSettingsInput(part="body")],
-            ),
-            HoldInput(
-                role=HoldRole.EXCITATION,
-                at=ConstantValueInput(quantity="0 ms"),
-                settings=[
-                    MrCoilSettingsInput(
-                        part="body", flip_angle=ConstantValueInput(quantity="9 deg")
-                    )
+            LoopInput(
+                over=[SliceInput(axis="ky")],
+                every=ConstantValueInput(quantity="2.3 s"),  # TR
+                how=BlockOrder.IN_TURN,
+                do=[
+                    HoldInput(
+                        role=HoldRole.INVERSION,
+                        at=ConstantValueInput(quantity="0 ms"),
+                        settings=[MrCoilSettingsInput(part="body")],
+                    ),
+                    LoopInput(
+                        over=[SliceInput(axis="kz")],
+                        at=ConstantValueInput(quantity="284 ms"),
+                        every=ConstantValueInput(quantity="7 ms"),
+                        how=BlockOrder.IN_TURN,
+                        do=[
+                            HoldInput(
+                                role=HoldRole.EXCITATION,
+                                at=ConstantValueInput(quantity="0 ms"),
+                                settings=[
+                                    MrCoilSettingsInput(
+                                        part="body",
+                                        flip_angle=ConstantValueInput(quantity="9 deg"),
+                                    )
+                                ],
+                            ),
+                            ReadInput(
+                                part="head",
+                                gives=["kx"],
+                                at=ConstantValueInput(quantity="3 ms"),
+                            ),
+                        ],
+                    ),
                 ],
-            ),
-            ReadInput(part="head", at=ConstantValueInput(quantity="2.98 ms")),  # TE
+            )
         ],
     ),
 )
 ```
 
-A `duration` nobody stated is left out, and so is a pulse that no header names.
+`get_recording_at` then says of each pulse in `held` how long after it the middle was read, in
+`until_read`: 3 ms for the excitation, which is TE, and 903 ms for the inversion, which less TE is TI.
+
+A `duration` nobody stated is left out, and so is a pulse that no header names. A header that only has TR,
+TE and a flip angle does not say how the lines were gone through: then the loop has a `name` and no axis,
+and one read `gives=["ky", "kx"]`.
+
+What the values themselves are, when they are not simply how much signal there was, is the `meaning` of an
+anchor: a phase in rad, a velocity in cm/s, a CT's HU.
 
 ### A chart: data along one axis
 

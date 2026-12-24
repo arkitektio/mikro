@@ -22,10 +22,14 @@ from mikro.api.schema import (
     MrGradientSettingsInput,
     PieceInput,
     PiecesValueInput,
+    RawAxisInput,
     ReadInput,
+    ReconstructedBy,
+    ReconstructionInput,
     RecordedBlockRecordedGroup,
     RecordedBlockRecordedHold,
     RecordedBlockRecordedRead,
+    RecordedBlockRecordedReconstruction,
     RecordedBlockRecordedRoutine,
     RecordedRigHardwareComponentsBaseRigElectrode,
     RecordedWith,
@@ -271,18 +275,78 @@ def test_an_mr_pulse_is_a_coil_held_for_something() -> None:
         settings=[MrGradientSettingsInput(part="gradients")], role=HoldRole.DIFFUSION
     )
     echo = ReadInput(part="head", at=ConstantValueInput(quantity="2.98 ms"))
-    line = LoopInput(
-        name="line",
+    lines = LoopInput(
+        over=[SliceInput(axis="ky")],
         every=ConstantValueInput(quantity="2.3 s"),
         how=BlockOrder.IN_TURN,
-        combined=Combination.RECONSTRUCTED,
+        triggered_by="ecg",
         do=[pulse, weighting, echo],
     )
-    sent = line.model_dump(mode="json", by_alias=True, exclude_unset=True)
-    tip, weigh, read = sent["do"]
+    image = ReconstructionInput(
+        axes=[
+            RawAxisInput(
+                name="ky",
+                size=96,
+                becomes=["y"],
+                by=ReconstructedBy.FOURIER,
+                center_index=32,
+            )
+        ],
+        method="GRAPPA",
+        do=[lines],
+    )
+    sent = image.model_dump(mode="json", by_alias=True, exclude_unset=True)
+    assert sent["kind"] == "RECONSTRUCTION"
+    assert sent["axes"] == [
+        {
+            "name": "ky",
+            "size": 96,
+            "becomes": ["y"],
+            "by": "FOURIER",
+            "centerIndex": 32,
+        }
+    ]
+    (looped,) = sent["do"]
+    assert looped["triggeredBy"] == "ecg"
+    tip, weigh, read = looped["do"]
     assert (tip["role"], weigh["role"]) == ("EXCITATION", "DIFFUSION")
     (coil,) = tip["settings"]
     assert coil["kind"] == "MR_COIL"
     assert coil["flipAngle"]["quantity"] == "9 deg"
     assert weigh["settings"] == [{"kind": "MR_GRADIENT", "part": "gradients"}]
     assert "duration" not in tip and read["part"] == "head"
+    with pytest.raises(ValidationError, match="axes"):
+        ReconstructionInput(do=[lines])  # pyright: ignore[reportCallIssue]
+
+
+def test_what_was_calculated_is_read_with_its_raw_axes() -> None:
+    ky = {
+        "name": "ky",
+        "size": None,
+        "becomes": ["y"],
+        "by": "FOURIER",
+        "centerIndex": 32,
+        "reversed": True,
+        "oversampling": None,
+        "acceleration": 2,
+        "referenceLines": None,
+        "fraction": 0.75,
+    }
+    made = RecordedBlockRecordedReconstruction.model_validate(
+        {
+            "__typename": "RecordedReconstruction",
+            "index": 0,
+            "parent": None,
+            "kind": "RECONSTRUCTION",
+            "where": [],
+            "at": None,
+            "how": "UNKNOWN",
+            "axes": [ky],
+            "method": "GRAPPA",
+            "kernel": None,
+            "corrections": ["DIS2D"],
+        }
+    )
+    (axis,) = made.axes
+    assert (axis.name, axis.becomes, axis.center_index) == ("ky", ("y",), 32)
+    assert (made.method, made.corrections) == ("GRAPPA", ("DIS2D",))

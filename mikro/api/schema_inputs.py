@@ -8,7 +8,7 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any, Literal, TYPE_CHECKING, TypeVar
 from .schema_base import GraphQLDefault
-from .schema_enums import AnchorSpoke, AnnotationKind, AnnotationKindChoices, AnnotationLensRelation, AnnotationRelation, ArrayDatasetSpec, AxisType, BarcodeSymbology, BehaviourType, Blending, BlendingChoices, BlindHide, BlockOrder, BootstrapLayerKind, BoundSide, ChannelEvidence, ChannelKind, ChartLayerKind, ChartLayerKindChoices, ChartLayout, ChartMark, ChartMarkerShape, ClaimKind, ClampMode, ClassVerb, ColorMap, ColorSourceKind, ColumnControl, ColumnRole, Combination, CtAcquisitionKind, CtDetectorType, CtReconstructionMethod, DescriptorOperator, DetectorMode, Easing, EmAberration, EmDetectorType, EmEmitterType, EmLensRole, EmMode, EmRemovalMethod, EmSignal, EntityGraphRootKind, EventCategory, FeatureCardinality, FilterKind, FrameRelation, GraphTarget, HoldRole, InstanceVerb, KindCategory, KindSource, KnownBy, LayerKind, LayerKindChoices, LensKind, LightRole, LineageNodeKind, MeshShading, MrAcquisitionKind, MrCoilType, MrNucleus, MrPreparation, MrScanningSequence, MrSpoiling, MrSteadyState, MrTrajectory, ObjectiveImmersion, Origin, ParameterType, PartKind, PartScope, PathElementSubkind, PathVia, PhasorColorMode, PhasorCursorKind, PlacementValidity, PlanStatus, PortRole, PreferredView, ProjectionMode, PulseKind, ReadoutAggregate, ReadoutPick, ReadoutSource, ReadoutWithin, RigElectrodeType, RoleDirection, RuleMode, ScaleMethod, SegmentationKind, SourceCompression, SparseDatasetSpec, StatedBasis, StatedTrust, TableDatasetSpec, TransformKindChoices, ValueRelation, VolumeRole
+from .schema_enums import AnchorSpoke, AnnotationKind, AnnotationKindChoices, AnnotationLensRelation, AnnotationRelation, ArrayDatasetSpec, AxisType, BarcodeSymbology, BehaviourType, Blending, BlendingChoices, BlindHide, BlockOrder, BootstrapLayerKind, BoundSide, ChannelEvidence, ChannelKind, ChartLayerKind, ChartLayerKindChoices, ChartLayout, ChartMark, ChartMarkerShape, ClaimKind, ClampMode, ClassVerb, ColorMap, ColorSourceKind, ColumnControl, ColumnRole, Combination, CtAcquisitionKind, CtDetectorType, DescriptorOperator, DetectorMode, Easing, EmAberration, EmDetectorType, EmEmitterType, EmLensRole, EmMode, EmRemovalMethod, EmSignal, EntityGraphRootKind, EventCategory, FeatureCardinality, FilterKind, FrameRelation, GraphTarget, HoldRole, InstanceVerb, KindCategory, KindSource, KnownBy, LayerKind, LayerKindChoices, LensKind, LightRole, LineageNodeKind, MeshShading, MrAcquisitionKind, MrCoilType, MrNucleus, MrPreparation, MrScanningSequence, MrSpoiling, MrSteadyState, MrTrajectory, ObjectiveImmersion, Origin, ParameterType, PartKind, PartScope, PathElementSubkind, PathVia, PhasorColorMode, PhasorCursorKind, PlacementValidity, PlanStatus, PortRole, PreferredView, ProjectionMode, PulseKind, ReadoutAggregate, ReadoutPick, ReadoutSource, ReadoutWithin, ReconstructedBy, RigElectrodeType, RoleDirection, RuleMode, ScaleMethod, SegmentationKind, SourceCompression, SparseDatasetSpec, StatedBasis, StatedTrust, TableDatasetSpec, TransformKindChoices, ValueQuantity, ValueRelation, VolumeRole
 if TYPE_CHECKING:
     _Init = TypeVar('_Init')
 
@@ -190,9 +190,9 @@ class BlockInput(BaseModel):
     kind: Literal['BLOCK'] = Field(default='BLOCK')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
     at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. On an MR scanner, the middle of a pulse or a readout, counted from the middle of the first excitation: TE, and -TI")
-    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
-    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
-    combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
+    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
+    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
+    combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. A RECONSTRUCTION around them says so by itself. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -371,6 +371,22 @@ class CtDetectorInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CtDetectorSettingsInput(BaseModel):
+    """The fields CT_DETECTOR reads. Published for codegen; the wire type is the flat SettingsInput"""
+    kind: Literal['CT_DETECTOR'] = Field(default='CT_DETECTOR')
+    part: ID = Field(description="The part's id in `recordedWith`")
+    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
+    row_width: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('row_width', 'rowWidth'), serialization_alias='rowWidth', default=None, description='(CT_DETECTOR) How wide one of its rows was, at the axis it turned around')
+    collimation: 'AxisValueInput | None' = Field(default=None, description='(CT_DETECTOR) How wide all the rows it used were together, at the axis it turned around')
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['CT_DETECTOR']"='CT_DETECTOR', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, row_width: 'AxisValueInput | None'=None, collimation: 'AxisValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class CtFilterInput(BaseModel):
     """The fields FILTER reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['FILTER'] = Field(default='FILTER')
@@ -428,7 +444,7 @@ class CtGantrySettingsInput(BaseModel):
     kind: Literal['CT_GANTRY'] = Field(default='CT_GANTRY')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis")
+    angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, MR_GRADIENT, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis, and so does a gradient's for the spokes of a radial scan")
     tilt: 'AxisValueInput | None' = Field(default=None, description="(MIRROR, EM_STAGE, CT_GANTRY) Its own tilt: a mirror's, a gantry's, or a stage's first (alpha). Not the angle the light met the sample at: a machine that says so makes a claim, in `stated`")
     source_to_detector: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('source_to_detector', 'sourceToDetector'), serialization_alias='sourceToDetector', default=None, description='(CT_GANTRY) From the X-ray source to the detector')
     source_to_isocenter: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('source_to_isocenter', 'sourceToIsocenter'), serialization_alias='sourceToIsocenter', default=None, description='(CT_GANTRY) From the X-ray source to the rotation axis')
@@ -444,7 +460,7 @@ class CtGantrySettingsInput(BaseModel):
 class CtInstrumentInput(BaseModel):
     """The fields CT reads. Published for codegen; the wire type is the flat RecordedWithInput"""
     kind: Literal['CT'] = Field(default='CT')
-    ct: 'CtRecordingInput' = Field(description="(CT) The CT scanner's parts, how it moved, and the reconstruction")
+    ct: 'CtRecordingInput' = Field(description="(CT) The CT scanner's parts, and how it moved")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -504,12 +520,16 @@ class CtTableSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     pitch: 'AxisValueInput | None' = Field(default=None, description='(CT_TABLE) The spiral pitch factor: table feed per rotation over the total collimation')
+    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along x, as the stage reads')
+    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along y, as the stage reads')
+    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along z, as the stage reads')
+    patient_position: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('patient_position', 'patientPosition'), serialization_alias='patientPosition', default=None, description="(MR_TABLE, CT_TABLE) How the subject lay on it, as DICOM (0018,5100) names it, e.g. 'HFS' for head first, on the back")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CT_TABLE']"='CT_TABLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, pitch: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CT_TABLE']"='CT_TABLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, pitch: 'AxisValueInput | None'=None, x: 'AxisValueInput | None'=None, y: 'AxisValueInput | None'=None, z: 'AxisValueInput | None'=None, patient_position: 'AxisValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -539,12 +559,13 @@ class CtTubeSettingsInput(BaseModel):
     voltage: 'AxisValueInput | None' = Field(default=None, description="(DETECTOR, CCD, EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) Its voltage: a detector's, or what a source or a tube accelerated through, e.g. '300 kV', or what a cell was held at, e.g. '-70 mV'")
     current: 'AxisValueInput | None' = Field(default=None, description="(EM_SOURCE, EM_ION_COLUMN, CT_TUBE, RIG_HEADSTAGE, RIG_AMPLIFIER, RIG_STIMULATOR) The current of its beam, e.g. '50 pA', or of its tube, e.g. '250 mA', or what a cell was held at, e.g. '-50 pA'")
     focal_spot: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('focal_spot', 'focalSpot'), serialization_alias='focalSpot', default=None, description='(CT_TUBE) The size of its focal spot')
+    current_modulation: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('current_modulation', 'currentModulation'), serialization_alias='currentModulation', default=None, description='(CT_TUBE) How its current followed the subject, as the scanner names it')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CT_TUBE']"='CT_TUBE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | None'=None, current: 'AxisValueInput | None'=None, focal_spot: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CT_TUBE']"='CT_TUBE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, voltage: 'AxisValueInput | None'=None, current: 'AxisValueInput | None'=None, focal_spot: 'AxisValueInput | None'=None, current_modulation: 'AxisValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1116,9 +1137,9 @@ class EmStageSettingsInput(BaseModel):
     kind: Literal['EM_STAGE'] = Field(default='EM_STAGE')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along x, as the stage reads')
-    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along y, as the stage reads')
-    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along z, as the stage reads')
+    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along x, as the stage reads')
+    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along y, as the stage reads')
+    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along z, as the stage reads')
     tilt: 'AxisValueInput | None' = Field(default=None, description="(MIRROR, EM_STAGE, CT_GANTRY) Its own tilt: a mirror's, a gantry's, or a stage's first (alpha). Not the angle the light met the sample at: a machine that says so makes a claim, in `stated`")
     second_tilt: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('second_tilt', 'secondTilt'), serialization_alias='secondTilt', default=None, description='(EM_STAGE) Its second tilt (beta)')
     rotation: 'AxisValueInput | None' = Field(default=None, description='(EM_STAGE) How it was turned in its plane')
@@ -1198,9 +1219,9 @@ class HoldInput(BaseModel):
     kind: Literal['HOLD'] = Field(default='HOLD')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
     at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. On an MR scanner, the middle of a pulse or a readout, counted from the middle of the first excitation: TE, and -TI")
-    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
-    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
-    combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
+    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
+    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
+    combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. A RECONSTRUCTION around them says so by itself. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
     settings: tuple['SettingsInput', ...] = Field(description='(HOLD, READ) What was held, one entry per part. A READ has those of its own part. A setting a block further in holds differently is overruled there')
     duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it; with nothing in it, nobody said how long')
     role: HoldRole | None = Field(default=None, description="(HOLD) What it was for: a laser's DEPLETION, where the light path does not say, or an MR pulse's INVERSION")
@@ -1435,21 +1456,22 @@ class LoopInput(BaseModel):
     kind: Literal['LOOP'] = Field(default='LOOP')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
     at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. On an MR scanner, the middle of a pulse or a readout, counted from the middle of the first excitation: TE, and -TI")
-    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
-    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
-    combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
-    over: tuple['SliceInput', ...] | None = Field(default=None, description='(LOOP) The axes it runs over, the slowest first, and which of their positions. Or, when the data does not show it, a `name` or `times`')
+    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
+    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
+    combined: Combination | None = Field(default=None, description='(LOOP, HOLD, BLOCK) How the reads in it became one value, where several made the same data: the turns of a loop the data does not show, or several detectors. A RECONSTRUCTION around them says so by itself. Only what was done before the data was there; what was calculated from it later is a dataset of its own. Left out: nobody said')
+    over: tuple['SliceInput', ...] | None = Field(default=None, description="(LOOP) The axes it runs over, the slowest first, and which of their positions: the dataset's, or the raw ones of a RECONSTRUCTION around it. Or, when the data does not show it, a `name` or `times`")
     name: str | None = Field(default=None, description="(LOOP) What a loop the data does not show is called. With `times`, values in it can follow it as they follow an axis. (ROUTINE) What it is called, e.g. 'Autofocus'")
     times: int | None = Field(default=None, description='(LOOP) How often a loop the data does not show ran')
     every: 'AxisValueInput | None' = Field(default=None, description="(LOOP) From the start of one turn to the start of the next, e.g. '30 s'")
     starts: 'AxisValueInput | None' = Field(default=None, description="(LOOP) When each turn began, counted from the loop's start. This or `every`")
     ordered: bool | None = Field(default=None, description='(LOOP) False when nobody said in which order it went. Left out: from the first position to the last')
+    triggered_by: ID | None = Field(validation_alias=AliasChoices('triggered_by', 'triggeredBy'), serialization_alias='triggeredBy', default=None, description="(LOOP) The id in `recordedWith` of what each turn waited for: a gate, a heartbeat's trace. Its turns then keep no pace, and an `every` is their average")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LOOP']"='LOOP', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None, over: 'Iterable[SliceInput] | None'=None, name: 'str | None'=None, times: 'int | None'=None, every: 'AxisValueInput | None'=None, starts: 'AxisValueInput | None'=None, ordered: 'bool | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LOOP']"='LOOP', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, combined: 'Combination | None'=None, over: 'Iterable[SliceInput] | None'=None, name: 'str | None'=None, times: 'int | None'=None, every: 'AxisValueInput | None'=None, starts: 'AxisValueInput | None'=None, ordered: 'bool | None'=None, triggered_by: 'IDCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1581,7 +1603,7 @@ class ModulatorSettingsInput(BaseModel):
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     in_beam: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light, or the beam, went through it; out, it goes on as if the part were not there')
     open: 'AxisValueInput | None' = Field(default=None, description='(MODULATOR) Whether it let light through: a shutter, or a modulator used as one')
-    angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis")
+    angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, MR_GRADIENT, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis, and so does a gradient's for the spokes of a radial scan")
     phase: 'AxisValueInput | None' = Field(default=None, description='(MODULATOR) How far its stripes were shifted; 360 deg is from one to the next')
 
     def model_post_init(self, context: object, /) -> None:
@@ -1623,12 +1645,16 @@ class MrCoilSettingsInput(BaseModel):
     flip_angle: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('flip_angle', 'flipAngle'), serialization_alias='flipAngle', default=None, description='(MR_COIL) How far its pulse tipped the magnetization, as it was asked for')
     thickness: 'AxisValueInput | None' = Field(default=None, description='(MR_COIL) The thickness excited: a slice, or a slab')
     pixel_bandwidth: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('pixel_bandwidth', 'pixelBandwidth'), serialization_alias='pixelBandwidth', default=None, description="(MR_COIL) The readout bandwidth per pixel, e.g. '240 Hz'")
+    elements: 'AxisValueInput | None' = Field(default=None, description="(MR_COIL) Which of its elements were used, as the scanner names them, e.g. 'HEA;HEP'")
+    reference_voltage: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('reference_voltage', 'referenceVoltage'), serialization_alias='referenceVoltage', default=None, description="(MR_COIL) What it was calibrated to need for a standard pulse, e.g. '213.4 V'")
+    selects: 'AxisValueInput | None' = Field(default=None, description='(MR_COIL) What its pulse excited alone: WATER, FAT')
+    multiband_factor: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('multiband_factor', 'multibandFactor'), serialization_alias='multibandFactor', default=None, description='(MR_COIL) How many slices its pulse excited at once')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MR_COIL']"='MR_COIL', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, flip_angle: 'AxisValueInput | None'=None, thickness: 'AxisValueInput | None'=None, pixel_bandwidth: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MR_COIL']"='MR_COIL', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, flip_angle: 'AxisValueInput | None'=None, thickness: 'AxisValueInput | None'=None, pixel_bandwidth: 'AxisValueInput | None'=None, elements: 'AxisValueInput | None'=None, reference_voltage: 'AxisValueInput | None'=None, selects: 'AxisValueInput | None'=None, multiband_factor: 'AxisValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1722,19 +1748,23 @@ class MrGradientSettingsInput(BaseModel):
     direction_z: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('direction_z', 'directionZ'), serialization_alias='directionZ', default=None, description="(MR_GRADIENT) The z of the unit gradient direction, in SCANNER space and not the image's")
     gradient_duration: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('gradient_duration', 'gradientDuration'), serialization_alias='gradientDuration', default=None, description='(MR_GRADIENT) How long each gradient lobe lasted (delta)')
     gradient_separation: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('gradient_separation', 'gradientSeparation'), serialization_alias='gradientSeparation', default=None, description="(MR_GRADIENT) The time between the lobes' leading edges (big delta)")
+    velocity_encoding: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('velocity_encoding', 'velocityEncoding'), serialization_alias='velocityEncoding', default=None, description="(MR_GRADIENT) The speed that turns the phase by half a turn, e.g. '150 cm/s'")
+    flow_compensated: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('flow_compensated', 'flowCompensated'), serialization_alias='flowCompensated', default=None, description='(MR_GRADIENT) Whether it was played so that steady flow leaves no trace')
+    angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, MR_GRADIENT, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis, and so does a gradient's for the spokes of a radial scan")
+    trajectory: 'AxisValueInput | None' = Field(default=None, description='(MR_GRADIENT) The path it took through the frequencies: RECTILINEAR, RADIAL, SPIRAL')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MR_GRADIENT']"='MR_GRADIENT', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, b_value: 'AxisValueInput | None'=None, direction_x: 'AxisValueInput | None'=None, direction_y: 'AxisValueInput | None'=None, direction_z: 'AxisValueInput | None'=None, gradient_duration: 'AxisValueInput | None'=None, gradient_separation: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MR_GRADIENT']"='MR_GRADIENT', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, b_value: 'AxisValueInput | None'=None, direction_x: 'AxisValueInput | None'=None, direction_y: 'AxisValueInput | None'=None, direction_z: 'AxisValueInput | None'=None, gradient_duration: 'AxisValueInput | None'=None, gradient_separation: 'AxisValueInput | None'=None, velocity_encoding: 'AxisValueInput | None'=None, flow_compensated: 'AxisValueInput | None'=None, angle: 'AxisValueInput | None'=None, trajectory: 'AxisValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrInstrumentInput(BaseModel):
     """The fields MR reads. Published for codegen; the wire type is the flat RecordedWithInput"""
     kind: Literal['MR'] = Field(default='MR')
-    mr: 'MrRecordingInput' = Field(description='(MR) The scanner and the sequence it played. Its pulses and echoes are in the `recording`, as holds and reads of its coils')
+    mr: 'MrRecordingInput' = Field(description='(MR) The scanner. Its pulses and echoes are in the `recording`, as holds and reads of its coils')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -1855,30 +1885,44 @@ class MrScannerSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     imaging_frequency: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('imaging_frequency', 'imagingFrequency'), serialization_alias='imagingFrequency', default=None, description='(MR_SCANNER) The resonance frequency it was tuned to')
+    nucleus: 'AxisValueInput | None' = Field(default=None, description='(MR_SCANNER) The nucleus it was tuned to: H1, H2, HE3, LI7, C13, O17, F19, NA23, P31, XE129')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MR_SCANNER']"='MR_SCANNER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, imaging_frequency: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MR_SCANNER']"='MR_SCANNER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, imaging_frequency: 'AxisValueInput | None'=None, nucleus: 'AxisValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrSequenceSettingsInput(BaseModel):
-    """The fields MR_SEQUENCE reads. Published for codegen; the wire type is the flat SettingsInput"""
-    kind: Literal['MR_SEQUENCE'] = Field(default='MR_SEQUENCE')
-    part: ID = Field(description="The part's id in `recordedWith`")
-    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    in_plane_acceleration: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('in_plane_acceleration', 'inPlaneAcceleration'), serialization_alias='inPlaneAcceleration', default=None, description='(MR_SEQUENCE) The in-plane parallel imaging factor')
-    multiband_factor: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('multiband_factor', 'multibandFactor'), serialization_alias='multibandFactor', default=None, description='(MR_SEQUENCE) How many slices were excited at once')
-    echo_train_length: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('echo_train_length', 'echoTrainLength'), serialization_alias='echoTrainLength', default=None, description='(MR_SEQUENCE) How many k-space lines were read per excitation')
-    partial_fourier_fraction: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('partial_fourier_fraction', 'partialFourierFraction'), serialization_alias='partialFourierFraction', default=None, description='(MR_SEQUENCE) The part of k-space that was read, 0.5 to 1, e.g. 0.75 for 6/8')
+class MrShimInput(BaseModel):
+    """The fields a SHIM part reads. Published for codegen; the wire type is the flat MrComponentInput"""
+    kind: Literal['SHIM'] = Field(default='SHIM')
+    id: ID
+    label: str | None = None
+    manufacturer: str | None = None
+    model: str | None = None
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MR_SEQUENCE']"='MR_SEQUENCE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_plane_acceleration: 'AxisValueInput | None'=None, multiband_factor: 'AxisValueInput | None'=None, echo_train_length: 'AxisValueInput | None'=None, partial_fourier_fraction: 'AxisValueInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['SHIM']"='SHIM', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrShimSettingsInput(BaseModel):
+    """The fields MR_SHIM reads. Published for codegen; the wire type is the flat SettingsInput"""
+    kind: Literal['MR_SHIM'] = Field(default='MR_SHIM')
+    part: ID = Field(description="The part's id in `recordedWith`")
+    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MR_SHIM']"='MR_SHIM', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -1897,6 +1941,41 @@ class MrSpoilStepInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['SPOIL']"='SPOIL', at: 'DurationCoercible | None'=None, duration: 'DurationCoercible | None'=None, component: 'str | None'=None, inferred: 'bool | None'=None, spoiling: 'MrSpoiling | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrTableInput(BaseModel):
+    """The fields a TABLE part reads. Published for codegen; the wire type is the flat MrComponentInput"""
+    kind: Literal['TABLE'] = Field(default='TABLE')
+    id: ID
+    label: str | None = None
+    manufacturer: str | None = None
+    model: str | None = None
+    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['TABLE']"='TABLE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class MrTableSettingsInput(BaseModel):
+    """The fields MR_TABLE reads. Published for codegen; the wire type is the flat SettingsInput"""
+    kind: Literal['MR_TABLE'] = Field(default='MR_TABLE')
+    part: ID = Field(description="The part's id in `recordedWith`")
+    named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
+    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along x, as the stage reads')
+    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along y, as the stage reads')
+    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along z, as the stage reads')
+    patient_position: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('patient_position', 'patientPosition'), serialization_alias='patientPosition', default=None, description="(MR_TABLE, CT_TABLE) How the subject lay on it, as DICOM (0018,5100) names it, e.g. 'HFS' for head first, on the back")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['MR_TABLE']"='MR_TABLE', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, x: 'AxisValueInput | None'=None, y: 'AxisValueInput | None'=None, z: 'AxisValueInput | None'=None, patient_position: 'AxisValueInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2536,7 +2615,7 @@ class PolarizerSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     in_beam: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light, or the beam, went through it; out, it goes on as if the part were not there')
-    angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis")
+    angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, MR_GRADIENT, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis, and so does a gradient's for the spokes of a radial scan")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -2552,7 +2631,7 @@ class ReadInput(BaseModel):
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
     at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. On an MR scanner, the middle of a pulse or a readout, counted from the middle of the first excitation: TE, and -TI")
     part: ID | None = Field(default=None, description='(READ) The id in `recordedWith` of what made the data: a detector, a receiving coil, or an electrode or the headstage or amplifier behind it. Left out: not known which')
-    gives: tuple[str, ...] | None = Field(default=None, description="(READ) The axes one readout makes at once: a camera's y and x")
+    gives: tuple[str, ...] | None = Field(default=None, description="(READ) The axes one readout makes at once: a camera's y and x, or the raw ones of a RECONSTRUCTION around it")
     into: tuple['SliceInput', ...] | None = Field(default=None, description='(READ) Which positions it made, along axes no loop around it runs over: its channel')
     settings: tuple['SettingsInput', ...] | None = Field(default=None, description='(HOLD, READ) What was held, one entry per part. A READ has those of its own part. A setting a block further in holds differently is overruled there')
     duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it; with nothing in it, nobody said how long')
@@ -2563,6 +2642,26 @@ class ReadInput(BaseModel):
 
     @_signature_only
     def __init__(self, *, kind: "Literal['READ']"='READ', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, part: 'IDCoercible | None'=None, gives: 'Iterable[str] | None'=None, into: 'Iterable[SliceInput] | None'=None, settings: 'Iterable[SettingsInput] | None'=None, duration: 'AxisValueInput | None'=None, measured_at: 'AxisValueInput | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class ReconstructionInput(BaseModel):
+    """The fields RECONSTRUCTION reads. Published for codegen; the wire type is the flat RecordingBlockInput"""
+    kind: Literal['RECONSTRUCTION'] = Field(default='RECONSTRUCTION')
+    where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
+    at: 'AxisValueInput | None' = Field(default=None, description="When it began, counted from the start of what is around it: a loop's turn, a hold, or at the outside the recording's `startedAt`. Can be negative. On an MR scanner, the middle of a pulse or a readout, counted from the middle of the first excitation: TE, and -TI")
+    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
+    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
+    axes: tuple['RawAxisInput', ...] = Field(description="(RECONSTRUCTION) The axes that were read, at least one. They are known in the blocks in it only: loops run over them, reads make them, and values follow them. The dataset's axes they became are not")
+    method: str | None = Field(default=None, description="(RECONSTRUCTION) What the calculation is called, e.g. 'GRAPPA' or 'iterative'")
+    kernel: str | None = Field(default=None, description="(RECONSTRUCTION) Which filter it used, as the machine names it, e.g. 'B30f'")
+    corrections: tuple[str, ...] | None = Field(default=None, description="(RECONSTRUCTION) What it corrected on the way, as the machine names it, e.g. 'DIS2D'")
+
+    def model_post_init(self, context: object, /) -> None:
+        self.__pydantic_fields_set__.update({'kind'})
+
+    @_signature_only
+    def __init__(self, *, kind: "Literal['RECONSTRUCTION']"='RECONSTRUCTION', where: 'Iterable[SliceInput] | None'=None, at: 'AxisValueInput | None'=None, how: 'BlockOrder | None'=None, do: 'Iterable[RecordingBlockInput] | None'=None, axes: 'Iterable[RawAxisInput]', method: 'str | None'=None, kernel: 'str | None'=None, corrections: 'Iterable[str] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -2715,9 +2814,9 @@ class RigElectrodeSettingsInput(BaseModel):
     kind: Literal['RIG_ELECTRODE'] = Field(default='RIG_ELECTRODE')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along x, as the stage reads')
-    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along y, as the stage reads')
-    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along z, as the stage reads')
+    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along x, as the stage reads')
+    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along y, as the stage reads')
+    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along z, as the stage reads')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -2830,8 +2929,8 @@ class RoutineInput(BaseModel):
     description: str | None = Field(default=None, description='(ROUTINE) How it was gone about, in your own words. Only of one that ran: a file that merely plans it does not say that it did')
     found: tuple['SettingsInput', ...] | None = Field(default=None, description='(ROUTINE) What it came up with, one entry per part. That is not how the part was set afterwards, which only a HOLD says')
     duration: 'AxisValueInput | None' = Field(default=None, description='(HOLD, READ, ROUTINE) How long it took: an exposure, a pulse, a pixel, a search. A HOLD without one lasted as long as what is in it; with nothing in it, nobody said how long')
-    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
-    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
+    how: BlockOrder | None = Field(default=None, description='(LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) How the blocks in `do` ran. Left out: UNKNOWN')
+    do: tuple['RecordingBlockInput', ...] | None = Field(default=None, description='(LOOP, HOLD, BLOCK, RECONSTRUCTION, ROUTINE) The blocks in it. Of a ROUTINE its steps, where they are known: what they held and read is not taken for how the data was made')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -2958,9 +3057,9 @@ class StageSettingsInput(BaseModel):
     kind: Literal['STAGE'] = Field(default='STAGE')
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
-    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along x, as the stage reads')
-    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along y, as the stage reads')
-    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, EM_STAGE, RIG_ELECTRODE) Where it was along z, as the stage reads')
+    x: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along x, as the stage reads')
+    y: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along y, as the stage reads')
+    z: 'AxisValueInput | None' = Field(default=None, description='(STAGE, MR_TABLE, EM_STAGE, CT_TABLE, RIG_ELECTRODE) Where it was along z, as the stage reads')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -3117,7 +3216,7 @@ class WaveplateSettingsInput(BaseModel):
     part: ID = Field(description="The part's id in `recordedWith`")
     named: tuple['NamedSettingInput', ...] | None = Field(default=None, description="Settings under the maker's own names")
     in_beam: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('in_beam', 'inBeam'), serialization_alias='inBeam', default=None, description='Whether the light, or the beam, went through it; out, it goes on as if the part were not there')
-    angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis")
+    angle: 'AxisValueInput | None' = Field(default=None, description="(POLARIZER, WAVEPLATE, MODULATOR, MR_GRADIENT, CT_GANTRY) How it was turned, or which way a modulator's stripes run. A gantry's, for projections, runs along their axis, and so does a gradient's for the spokes of a radial scan")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
@@ -3720,14 +3819,15 @@ class ClaimAtlasStructureInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ClaimInput(BaseModel):
-    """Something the machine states about its own doing that is no part's setting: a dose, the angle its light met the sample at, a reconstruction kernel"""
+    """Something the machine states about its own doing that is no part's setting: a dose, the angle its light met the sample at, what it calls its sequence"""
     kind: ClaimKind = Field(description='What it claims')
     value: AxisValueInput = Field(description='What it says it was')
     part: ID | None = Field(default=None, description='The id in `recordedWith` of the part it is about, if it is about one')
     name: str | None = Field(default=None, description='(OTHER) What the maker calls it')
+    of: str | None = Field(default=None, description="What it is of, where the machine states several: 'whole body' and 'head', '32 cm phantom'")
 
     @_signature_only
-    def __init__(self, *, kind: 'ClaimKind', value: 'AxisValueInput', part: 'IDCoercible | None'=None, name: 'str | None'=None) -> None:
+    def __init__(self, *, kind: 'ClaimKind', value: 'AxisValueInput', part: 'IDCoercible | None'=None, name: 'str | None'=None, of: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -3902,6 +4002,7 @@ class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
     acquisition_metadata: AcquisitionMetadataInput | None = Field(validation_alias=AliasChoices('acquisition_metadata', 'acquisitionMetadata'), serialization_alias='acquisitionMetadata', default=None)
     value_histogram: 'ValueHistogramInput | None' = Field(validation_alias=AliasChoices('value_histogram', 'valueHistogram'), serialization_alias='valueHistogram', default=None)
     label: 'LabelInput | None' = None
+    meaning: 'ValueMeaningInput | None' = None
     segmentation: 'SegmentationInput | None' = None
     default_display: 'DefaultDisplayInput | None' = Field(validation_alias=AliasChoices('default_display', 'defaultDisplay'), serialization_alias='defaultDisplay', default=None)
     phasor_histogram: 'PhasorHistogramInput | None' = Field(validation_alias=AliasChoices('phasor_histogram', 'phasorHistogram'), serialization_alias='phasorHistogram', default=None)
@@ -3910,7 +4011,7 @@ class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
     column_summaries: tuple[ColumnSummaryInput, ...] | None = Field(validation_alias=AliasChoices('column_summaries', 'columnSummaries'), serialization_alias='columnSummaries', default=None)
 
     @_signature_only
-    def __init__(self, *, axis_anchors: 'Iterable[AxisAnchorInput] | AxisPositions', microscope: 'OptikitStateInput | LightPathCoercible | None'=None, rig: 'RigStateInput | None'=None, mr: 'MrStateInput | None'=None, ct: 'CtStateInput | None'=None, em: 'EmStateInput | None'=None, ome_metadata: 'OmeMetadataInput | None'=None, acquisition_metadata: 'AcquisitionMetadataInput | None'=None, value_histogram: 'ValueHistogramInput | None'=None, label: 'LabelInput | str | None'=None, segmentation: 'SegmentationInput | None'=None, default_display: 'DefaultDisplayInput | None'=None, phasor_histogram: 'PhasorHistogramInput | None'=None, phasor_calibration: 'PhasorCalibrationInput | None'=None, acquisition_window: 'AcquisitionWindowInput | None'=None, column_summaries: 'Iterable[ColumnSummaryInput] | None'=None) -> None:
+    def __init__(self, *, axis_anchors: 'Iterable[AxisAnchorInput] | AxisPositions', microscope: 'OptikitStateInput | LightPathCoercible | None'=None, rig: 'RigStateInput | None'=None, mr: 'MrStateInput | None'=None, ct: 'CtStateInput | None'=None, em: 'EmStateInput | None'=None, ome_metadata: 'OmeMetadataInput | None'=None, acquisition_metadata: 'AcquisitionMetadataInput | None'=None, value_histogram: 'ValueHistogramInput | None'=None, label: 'LabelInput | str | None'=None, meaning: 'ValueMeaningInput | None'=None, segmentation: 'SegmentationInput | None'=None, default_display: 'DefaultDisplayInput | None'=None, phasor_histogram: 'PhasorHistogramInput | None'=None, phasor_calibration: 'PhasorCalibrationInput | None'=None, acquisition_window: 'AcquisitionWindowInput | None'=None, column_summaries: 'Iterable[ColumnSummaryInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -5025,22 +5126,11 @@ class CtHardwareInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtReconstructionInput(BaseModel):
-    """How the volume was computed from its projections. Its kernel and slice thickness are claims of the machine, in `stated`"""
-    id: ID
-    method: CtReconstructionMethod | None = None
-
-    @_signature_only
-    def __init__(self, *, id: 'IDCoercible', method: 'CtReconstructionMethod | None'=None) -> None:
-        ...
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
 class CtRecordingInput(BaseModel):
-    """The CT scanner a dataset was recorded with. How it was set -- tube voltage, tilt, pitch, kernel -- is in the `recording`"""
+    """The CT scanner a dataset was recorded with. How it was set -- tube voltage, tilt, pitch -- is in the `recording`, and so is how the volume was calculated"""
     hardware: CtHardwareInput
     acquisition: CtAcquisitionKind | None = None
     contrast_agent: str | None = Field(validation_alias=AliasChoices('contrast_agent', 'contrastAgent'), serialization_alias='contrastAgent', default=None)
-    reconstruction: CtReconstructionInput | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CtStateInput(BaseModel):
@@ -6924,7 +7014,7 @@ class MoveInstanceMentionInput(BaseModel):
     def __init__(self, *, id: 'IDCoercible', entity: 'IDCoercible | None'=None, feature: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-MrComponentInput = Annotated[MrCoilInput | MrCustomComponentInput | MrGradientInput | MrMagnetInput | MrScannerInput, Field(discriminator='kind')]
+MrComponentInput = Annotated[MrCoilInput | MrCustomComponentInput | MrGradientInput | MrMagnetInput | MrScannerInput | MrShimInput | MrTableInput, Field(discriminator='kind')]
 
 class MrDiffusionInput(BaseModel):
     """The diffusion weighting of one volume"""
@@ -6970,30 +7060,9 @@ class MrPulseTrainInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrRecordingInput(BaseModel):
-    """The MR scanner a dataset was recorded with, and the sequence it played. How they were set is in the `recording`"""
-    hardware: MrHardwareInput | None = None
-    sequence: 'MrSequenceInput | None' = None
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class MrSequenceInput(BaseModel):
-    """Which sequence was played, and how the image was encoded. What was played is in the `recording`: a pulse is a HOLD of the transmit coil, an echo a READ of the receive coil, a repetition a LOOP"""
-    id: ID
-    name: str | None = None
-    families: Annotated[tuple[MrScanningSequence, ...] | None, GraphQLDefault('[]')] = None
-    'Default: []'
-    acquisition: MrAcquisitionKind | None = None
-    phase_encoding: MrEncodingAxisInput | None = Field(validation_alias=AliasChoices('phase_encoding', 'phaseEncoding'), serialization_alias='phaseEncoding', default=None)
-    slice_encoding: MrEncodingAxisInput | None = Field(validation_alias=AliasChoices('slice_encoding', 'sliceEncoding'), serialization_alias='sliceEncoding', default=None)
-    nucleus: MrNucleus | None = None
-    steady_state: MrSteadyState | None = Field(validation_alias=AliasChoices('steady_state', 'steadyState'), serialization_alias='steadyState', default=None)
-    trajectory: MrTrajectory | None = None
-    partial_fourier: bool | None = Field(validation_alias=AliasChoices('partial_fourier', 'partialFourier'), serialization_alias='partialFourier', default=None)
-    without: Annotated[tuple[MrPreparation, ...] | None, GraphQLDefault('[]')] = None
-    'Default: []'
-
-    @_signature_only
-    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, families: 'Iterable[MrScanningSequence] | None'=None, acquisition: 'MrAcquisitionKind | None'=None, phase_encoding: 'MrEncodingAxisInput | None'=None, slice_encoding: 'MrEncodingAxisInput | None'=None, nucleus: 'MrNucleus | None'=None, steady_state: 'MrSteadyState | None'=None, trajectory: 'MrTrajectory | None'=None, partial_fourier: 'bool | None'=None, without: 'Iterable[MrPreparation] | None'=None) -> None:
-        ...
+    """The MR scanner a dataset was recorded with. What it played is in the `recording`: a pulse is a HOLD of the transmit coil, an echo a READ of the receive coil, a repetition a LOOP, and a RECONSTRUCTION is around what the image was calculated from"""
+    hardware: MrHardwareInput
+    contrast_agent: str | None = Field(validation_alias=AliasChoices('contrast_agent', 'contrastAgent'), serialization_alias='contrastAgent', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrStateInput(BaseModel):
@@ -7529,6 +7598,24 @@ class ProtocolFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class RawAxisInput(BaseModel):
+    """An axis of what was read, of which the dataset only has what was calculated from it: the lines of an MR scan, the stripes of a SIM, the detector elements of an Airyscan"""
+    name: str = Field(description="What it is called, e.g. 'ky'. Not like an axis of the dataset: what was read is not what was calculated from it, and has another size")
+    becomes: tuple[str, ...] = Field(description="The axes of the dataset that came of it: ['y'] for a line of an MR scan, ['y', 'x'] for a SIM's stripe angle")
+    size: int | None = Field(default=None, description='How many were really read. Left out: nobody said; loops can run over it, but values cannot follow it')
+    by: ReconstructedBy | None = Field(default=None, description='How they came of it. Left out: nobody said')
+    center_index: int | None = Field(validation_alias=AliasChoices('center_index', 'centerIndex'), serialization_alias='centerIndex', default=None, description='Which turn read the middle of the frequencies, counted from 0. The middle decides the contrast: the time from the excitation to it is what a header calls TE')
+    reversed: bool | None = Field(default=None, description='Whether it was read against the axis it became: the direction distortions go')
+    oversampling: float | None = Field(default=None, description='How many times more was read than the dataset shows, e.g. 2')
+    acceleration: float | None = Field(default=None, description='Every how many-th was read, the others filled in from several coils, e.g. 2')
+    reference_lines: int | None = Field(validation_alias=AliasChoices('reference_lines', 'referenceLines'), serialization_alias='referenceLines', default=None, description='How many were read in full to know how to fill in the others')
+    fraction: float | None = Field(default=None, description='Which part was read, the rest filled in by symmetry, e.g. 0.75 for 6/8')
+
+    @_signature_only
+    def __init__(self, *, name: 'str', becomes: 'Iterable[str]', size: 'int | None'=None, by: 'ReconstructedBy | None'=None, center_index: 'int | None'=None, reversed: 'bool | None'=None, oversampling: 'float | None'=None, acceleration: 'float | None'=None, reference_lines: 'int | None'=None, fraction: 'float | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class ReadoutDraftInput(BaseModel):
     """Readout rules nobody saved, to read before saving: its rows (a slot's members, down `path`) and its measures"""
     slot: str | None = None
@@ -7643,7 +7730,7 @@ class RecordStockCheckInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 RecordedWithInput = Annotated[CtInstrumentInput | EmInstrumentInput | LightPathInstrumentInput | MrInstrumentInput | RigInstrumentInput, Field(discriminator='kind')]
-RecordingBlockInput = Annotated[BlockInput | HoldInput | LoopInput | ReadInput | RoutineInput, Field(discriminator='kind')]
+RecordingBlockInput = Annotated[BlockInput | HoldInput | LoopInput | ReadInput | ReconstructionInput | RoutineInput, Field(discriminator='kind')]
 
 class RefreshUploadInput(BaseModel):
     """No documentation"""
@@ -8223,7 +8310,7 @@ class SettingInput(BaseModel):
     def __init__(self, *, name: 'str', quantity: 'GenericQuantityCoercible | None'=None, number: 'float | None'=None, text: 'str | None'=None, flag: 'bool | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-SettingsInput = Annotated[ApertureSettingsInput | BeamSplitterSettingsInput | CameraSettingsInput | ChangerSettingsInput | CtFilterSettingsInput | CtGantrySettingsInput | CtScannerSettingsInput | CtTableSettingsInput | CtTubeSettingsInput | CustomSettingsInput | DetectorSettingsInput | DisperserSettingsInput | EmApertureSettingsInput | EmCorrectorSettingsInput | EmDetectorSettingsInput | EmEnergyFilterSettingsInput | EmIonColumnSettingsInput | EmLensSettingsInput | EmMicroscopeSettingsInput | EmMonochromatorSettingsInput | EmPhasePlateSettingsInput | EmSourceSettingsInput | EmSpecimenSettingsInput | EmStageSettingsInput | FilterSettingsInput | LampSettingsInput | LaserSettingsInput | LensSettingsInput | MirrorSettingsInput | ModulatorSettingsInput | MrCoilSettingsInput | MrGradientSettingsInput | MrMagnetSettingsInput | MrScannerSettingsInput | MrSequenceSettingsInput | ObjectiveSettingsInput | PhasePlateSettingsInput | PinholeSettingsInput | PolarizerSettingsInput | RigAmplifierSettingsInput | RigBathSettingsInput | RigDigitizerSettingsInput | RigElectrodeSettingsInput | RigHeadstageSettingsInput | RigStimulatorSettingsInput | SampleSettingsInput | ScannerSettingsInput | StageSettingsInput | WaveplateSettingsInput, Field(discriminator='kind')]
+SettingsInput = Annotated[ApertureSettingsInput | BeamSplitterSettingsInput | CameraSettingsInput | ChangerSettingsInput | CtDetectorSettingsInput | CtFilterSettingsInput | CtGantrySettingsInput | CtScannerSettingsInput | CtTableSettingsInput | CtTubeSettingsInput | CustomSettingsInput | DetectorSettingsInput | DisperserSettingsInput | EmApertureSettingsInput | EmCorrectorSettingsInput | EmDetectorSettingsInput | EmEnergyFilterSettingsInput | EmIonColumnSettingsInput | EmLensSettingsInput | EmMicroscopeSettingsInput | EmMonochromatorSettingsInput | EmPhasePlateSettingsInput | EmSourceSettingsInput | EmSpecimenSettingsInput | EmStageSettingsInput | FilterSettingsInput | LampSettingsInput | LaserSettingsInput | LensSettingsInput | MirrorSettingsInput | ModulatorSettingsInput | MrCoilSettingsInput | MrGradientSettingsInput | MrMagnetSettingsInput | MrScannerSettingsInput | MrShimSettingsInput | MrTableSettingsInput | ObjectiveSettingsInput | PhasePlateSettingsInput | PinholeSettingsInput | PolarizerSettingsInput | RigAmplifierSettingsInput | RigBathSettingsInput | RigDigitizerSettingsInput | RigElectrodeSettingsInput | RigHeadstageSettingsInput | RigStimulatorSettingsInput | SampleSettingsInput | ScannerSettingsInput | StageSettingsInput | WaveplateSettingsInput, Field(discriminator='kind')]
 
 class SetupFilter(BaseModel):
     """No documentation"""
@@ -9119,6 +9206,12 @@ class ValueHistogramInput(ValueHistogramInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class ValueMeaningInput(BaseModel):
+    """What the values at the anchor's coordinates are of, where they are not simply how much signal there was"""
+    quantity: ValueQuantity
+    unit: str | None = None
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class Vec3Input(BaseModel):
     """A 3D vector representing a point or offset in space."""
     x: float | None = None
@@ -9217,6 +9310,7 @@ CreateTableDatasetInput.model_rebuild()
 CreateTableLensInput.model_rebuild()
 CreateTransformationInput.model_rebuild()
 CtCustomComponentInput.model_rebuild()
+CtDetectorSettingsInput.model_rebuild()
 CtFilterSettingsInput.model_rebuild()
 CtGantrySettingsInput.model_rebuild()
 CtHardwareInput.model_rebuild()
@@ -9301,9 +9395,9 @@ MrGradientSettingsInput.model_rebuild()
 MrInstrumentInput.model_rebuild()
 MrMagnetSettingsInput.model_rebuild()
 MrPulseTrainInput.model_rebuild()
-MrRecordingInput.model_rebuild()
 MrScannerSettingsInput.model_rebuild()
-MrSequenceSettingsInput.model_rebuild()
+MrShimSettingsInput.model_rebuild()
+MrTableSettingsInput.model_rebuild()
 NetworkCollectionFilter.model_rebuild()
 NominalInput.model_rebuild()
 ObjectiveElementInput.model_rebuild()
@@ -9348,6 +9442,7 @@ ProtocolFilter.model_rebuild()
 ReadInput.model_rebuild()
 ReadoutDraftInput.model_rebuild()
 ReadoutMeasureInput.model_rebuild()
+ReconstructionInput.model_rebuild()
 RegistrationPathInput.model_rebuild()
 RigAmplifierSettingsInput.model_rebuild()
 RigBathSettingsInput.model_rebuild()

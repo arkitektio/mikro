@@ -289,6 +289,10 @@ fragment AnchorState on CoordinateAnchor {
   channelLabel {
     label
   }
+  meaning {
+    quantity
+    unit
+  }
   positionLabel {
     label
   }

@@ -6,8 +6,8 @@ from mikro.traits import AnnotationTrait, ChartTrait, CoordinateSystemTrait, Dat
 from pydantic import BaseModel, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
-from .schema_documents import _fragment_AddedAxisValue, _fragment_AnchorState, _fragment_Animation, _fragment_AnimationWaypoint, _fragment_Annotation, _fragment_AnnotationCollection, _fragment_AnnotationCollectionRef, _fragment_AnnotationLens, _fragment_AnnotationSource, _fragment_Archive, _fragment_ArchivedProject, _fragment_ArrayDataset, _fragment_ArrayLens, _fragment_Atlas, _fragment_AtlasVolume, _fragment_Axis, _fragment_AxisValue, _fragment_BigFileAccessGrant, _fragment_BigFileStore, _fragment_BigFileUploadGrant, _fragment_CameraState, _fragment_Chart, _fragment_ChartLayer, _fragment_ClassMention, _fragment_ClassMentionLink, _fragment_Collaboration, _fragment_ColorByOption, _fragment_ColumnOptionJoinStep, _fragment_Comment, _fragment_CommentThread, _fragment_CoordinateSystem, _fragment_CtState, _fragment_CuratedEntity, _fragment_DeletePreflight, _fragment_DeviceState, _fragment_ElementConfig, _fragment_ElementState, _fragment_EmHardware, _fragment_EmState, _fragment_Entity, _fragment_EntityGraph, _fragment_EntityGraphEdge, _fragment_EntityGraphNode, _fragment_EntityKind, _fragment_Event, _fragment_EventRule, _fragment_FabriksAccessGrant, _fragment_FabriksStore, _fragment_FabriksUploadGrant, _fragment_File, _fragment_FilterByOption, _fragment_Fixture, _fragment_FixtureLens, _fragment_Folder, _fragment_Grid, _fragment_GridLayer, _fragment_Imaging, _fragment_ImportPlan, _fragment_ImportReport, _fragment_InstanceMention, _fragment_Instrument, _fragment_KeptPositions, _fragment_KindFeature, _fragment_KindShape, _fragment_KonnektionAccessGrant, _fragment_KonnektionStore, _fragment_KonnektionUploadGrant, _fragment_KulisseAccessGrant, _fragment_KulisseStore, _fragment_KulisseUploadGrant, _fragment_LensPlacement, _fragment_LightPath, _fragment_Lineage, _fragment_LineageExport, _fragment_LineageManifest, _fragment_MarkingOption, _fragment_MeasuredNode, _fragment_MediaAccessGrant, _fragment_MediaStore, _fragment_MediaUploadGrant, _fragment_MentionLink, _fragment_MeshCollection, _fragment_MeshLens, _fragment_MicroscopeState, _fragment_MrHardware, _fragment_MrPulseTrain, _fragment_MrState, _fragment_NetworkCollection, _fragment_NetworkLens, _fragment_Nominal, _fragment_Parameter, _fragment_ParquetAccessGrant, _fragment_ParquetStore, _fragment_ParquetUploadGrant, _fragment_Part, _fragment_Participant, _fragment_PathPiece, _fragment_PhasorCalibration, _fragment_PhasorHistogram, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_PlannedEvent, _fragment_PlannedParticipant, _fragment_Project, _fragment_ProjectDesign, _fragment_Protocol, _fragment_ReadoutAt, _fragment_ReadoutCandidate, _fragment_ReadoutCellPlan, _fragment_ReadoutMeasure, _fragment_ReadoutPage, _fragment_ReadoutPath, _fragment_ReadoutRowPlan, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, _fragment_RigState, _fragment_RootNode, _fragment_ScalarDataset, _fragment_Scale, _fragment_ScaleRoute, _fragment_Scene, _fragment_SceneSnapshot, _fragment_ScheduleTemplate, _fragment_SettingAt, _fragment_Setup, _fragment_Slice, _fragment_SparseArray, _fragment_SparseAxisReference, _fragment_SparseDataset, _fragment_SparseLens, _fragment_SparseStore, _fragment_SparseUploadGrant, _fragment_SpecimenFrame, _fragment_StatedSettings, _fragment_Stock, _fragment_StockCheck, _fragment_Subject, _fragment_TableDataset, _fragment_TableLens, _fragment_Transformation, _fragment_TransformationPart, _fragment_TrustedHub, _fragment_Window, _fragment_WorkflowShare, _fragment_ZarrAccessGrant, _fragment_ZarrStore, _fragment_ZarrUploadGrant
-from .schema_enums import AllocationStatus, AnnotationKind, AnnotationRelation, AxisType, BehaviourType, BlindHide, BlockKind, BlockOrder, BoundSide, ChartLayerKind, ChartLayout, ChartMark, ChartMarkerShape, ClaimKind, ClampMode, ClassVerb, ColorMap, ColorSourceKind, ColumnControl, ColumnRole, Combination, CtAcquisitionKind, CtComponentKind, CtDetectorType, CtReconstructionMethod, DerivedSource, DescriptorOperator, DetectorMode, Easing, ElementKind, EmAberration, EmComponentKind, EmDetectorType, EmEmitterType, EmLensRole, EmMode, EmRemovalMethod, EmSignal, EntityGraphEdgeKind, EntityGraphNodeKind, EventCategory, FeatureCardinality, FrameRelation, GraphTarget, GridLayerKind, HeldRelation, HoldRole, ImportOutcome, ImportState, InstanceVerb, InstrumentKind, InstrumentModality, KindCategory, KindSource, KnownBy, LayerKind, LensKind, LightRole, LineageEdgeKind, LineageNodeKind, MeshShading, MrAcquisitionKind, MrCoilType, MrComponentKind, MrNucleus, MrPreparation, MrScanningSequence, MrSpoiling, MrSteadyState, MrStepKind, MrTrajectory, Origin, ParameterType, PartKind, PartScope, PathElementKind, PathElementSubkind, PathVia, PhasorColorMode, PhasorCursorKind, PlacementState, PlacementValidity, PlanStatus, PreferredView, ProjectionMode, ReadoutAggregate, ReadoutPick, ReadoutSource, RigComponentKind, RigElectrodeType, RoleDirection, RuleMode, ScaleMethod, SettingsKind, SparseDatasetSpec, StatedBasis, StatedKind, StatedTrust, TransformInvariance, TransformKind, VolumeRole
+from .schema_documents import _fragment_AddedAxisValue, _fragment_AnchorState, _fragment_Animation, _fragment_AnimationWaypoint, _fragment_Annotation, _fragment_AnnotationCollection, _fragment_AnnotationCollectionRef, _fragment_AnnotationLens, _fragment_AnnotationSource, _fragment_Archive, _fragment_ArchivedProject, _fragment_ArrayDataset, _fragment_ArrayLens, _fragment_Atlas, _fragment_AtlasVolume, _fragment_Axis, _fragment_AxisValue, _fragment_BigFileAccessGrant, _fragment_BigFileStore, _fragment_BigFileUploadGrant, _fragment_CameraState, _fragment_Chart, _fragment_ChartLayer, _fragment_ClassMention, _fragment_ClassMentionLink, _fragment_Collaboration, _fragment_ColorByOption, _fragment_ColumnOptionJoinStep, _fragment_Comment, _fragment_CommentThread, _fragment_CoordinateSystem, _fragment_CtState, _fragment_CuratedEntity, _fragment_DeletePreflight, _fragment_DeviceState, _fragment_ElementConfig, _fragment_ElementState, _fragment_EmHardware, _fragment_EmState, _fragment_Entity, _fragment_EntityGraph, _fragment_EntityGraphEdge, _fragment_EntityGraphNode, _fragment_EntityKind, _fragment_Event, _fragment_EventRule, _fragment_FabriksAccessGrant, _fragment_FabriksStore, _fragment_FabriksUploadGrant, _fragment_File, _fragment_FilterByOption, _fragment_Fixture, _fragment_FixtureLens, _fragment_Folder, _fragment_Grid, _fragment_GridLayer, _fragment_Imaging, _fragment_ImportPlan, _fragment_ImportReport, _fragment_InstanceMention, _fragment_Instrument, _fragment_KeptPositions, _fragment_KindFeature, _fragment_KindShape, _fragment_KonnektionAccessGrant, _fragment_KonnektionStore, _fragment_KonnektionUploadGrant, _fragment_KulisseAccessGrant, _fragment_KulisseStore, _fragment_KulisseUploadGrant, _fragment_LensPlacement, _fragment_LightPath, _fragment_Lineage, _fragment_LineageExport, _fragment_LineageManifest, _fragment_MarkingOption, _fragment_MeasuredNode, _fragment_MediaAccessGrant, _fragment_MediaStore, _fragment_MediaUploadGrant, _fragment_MentionLink, _fragment_MeshCollection, _fragment_MeshLens, _fragment_MicroscopeState, _fragment_MrHardware, _fragment_MrPulseTrain, _fragment_MrState, _fragment_NetworkCollection, _fragment_NetworkLens, _fragment_Nominal, _fragment_Parameter, _fragment_ParquetAccessGrant, _fragment_ParquetStore, _fragment_ParquetUploadGrant, _fragment_Part, _fragment_Participant, _fragment_PathPiece, _fragment_PhasorCalibration, _fragment_PhasorHistogram, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_PlannedEvent, _fragment_PlannedParticipant, _fragment_Project, _fragment_ProjectDesign, _fragment_Protocol, _fragment_RawAxis, _fragment_ReadoutAt, _fragment_ReadoutCandidate, _fragment_ReadoutCellPlan, _fragment_ReadoutMeasure, _fragment_ReadoutPage, _fragment_ReadoutPath, _fragment_ReadoutRowPlan, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, _fragment_RigState, _fragment_RootNode, _fragment_ScalarDataset, _fragment_Scale, _fragment_ScaleRoute, _fragment_Scene, _fragment_SceneSnapshot, _fragment_ScheduleTemplate, _fragment_SettingAt, _fragment_Setup, _fragment_Slice, _fragment_SparseArray, _fragment_SparseAxisReference, _fragment_SparseDataset, _fragment_SparseLens, _fragment_SparseStore, _fragment_SparseUploadGrant, _fragment_SpecimenFrame, _fragment_StatedSettings, _fragment_Stock, _fragment_StockCheck, _fragment_Subject, _fragment_TableDataset, _fragment_TableLens, _fragment_Transformation, _fragment_TransformationPart, _fragment_TrustedHub, _fragment_Window, _fragment_WorkflowShare, _fragment_ZarrAccessGrant, _fragment_ZarrStore, _fragment_ZarrUploadGrant
+from .schema_enums import AllocationStatus, AnnotationKind, AnnotationRelation, AxisType, BehaviourType, BlindHide, BlockKind, BlockOrder, BoundSide, ChartLayerKind, ChartLayout, ChartMark, ChartMarkerShape, ClaimKind, ClampMode, ClassVerb, ColorMap, ColorSourceKind, ColumnControl, ColumnRole, Combination, CtAcquisitionKind, CtComponentKind, CtDetectorType, DerivedSource, DescriptorOperator, DetectorMode, Easing, ElementKind, EmAberration, EmComponentKind, EmDetectorType, EmEmitterType, EmLensRole, EmMode, EmRemovalMethod, EmSignal, EntityGraphEdgeKind, EntityGraphNodeKind, EventCategory, FeatureCardinality, FrameRelation, GraphTarget, GridLayerKind, HeldRelation, HoldRole, ImportOutcome, ImportState, InstanceVerb, InstrumentKind, InstrumentModality, KindCategory, KindSource, KnownBy, LayerKind, LensKind, LightRole, LineageEdgeKind, LineageNodeKind, MeshShading, MrAcquisitionKind, MrCoilType, MrComponentKind, MrNucleus, MrPreparation, MrScanningSequence, MrSpoiling, MrSteadyState, MrStepKind, MrTrajectory, Origin, ParameterType, PartKind, PartScope, PathElementKind, PathElementSubkind, PathVia, PhasorColorMode, PhasorCursorKind, PlacementState, PlacementValidity, PlanStatus, PreferredView, ProjectionMode, ReadoutAggregate, ReadoutPick, ReadoutSource, ReconstructedBy, RigComponentKind, RigElectrodeType, RoleDirection, RuleMode, ScaleMethod, SettingsKind, SparseDatasetSpec, StatedBasis, StatedKind, StatedTrust, TransformInvariance, TransformKind, ValueQuantity, VolumeRole
 
 class DeviceStateSettings(BaseModel):
     """One named device setting, exactly one value slot filled"""
@@ -2104,6 +2104,14 @@ class MrHardwareComponentsBaseMrScanner(MrHardwareComponentsBase, BaseModel):
     """The system as its maker sells it: where the maker, model and serial number of a header belong"""
     typename: Literal['MrScanner'] = Field(alias='__typename', default='MrScanner', exclude=True)
 
+class MrHardwareComponentsBaseMrShim(MrHardwareComponentsBase, BaseModel):
+    """The coils that even out the static field"""
+    typename: Literal['MrShim'] = Field(alias='__typename', default='MrShim', exclude=True)
+
+class MrHardwareComponentsBaseMrTable(MrHardwareComponentsBase, BaseModel):
+    """What moves the subject through"""
+    typename: Literal['MrTable'] = Field(alias='__typename', default='MrTable', exclude=True)
+
 class MrHardwareComponentsBaseCatchAll(MrHardwareComponentsBase, BaseModel):
     """Catch all class for MrHardwareComponentsBase"""
     typename: str = Field(alias='__typename', exclude=True)
@@ -2118,7 +2126,7 @@ class MrHardwareGroups(BaseModel):
 class MrHardware(MikroFetchable, BaseModel):
     """An MR scanner in typed parts, their wiring and groups"""
     typename: Literal['MrHardware'] = Field(alias='__typename', default='MrHardware', exclude=True)
-    components: tuple[Annotated[MrHardwareComponentsBaseMrCoil | MrHardwareComponentsBaseMrCustomComponent | MrHardwareComponentsBaseMrGradient | MrHardwareComponentsBaseMrMagnet | MrHardwareComponentsBaseMrScanner, Field(discriminator='typename')] | MrHardwareComponentsBaseCatchAll, ...]
+    components: tuple[Annotated[MrHardwareComponentsBaseMrCoil | MrHardwareComponentsBaseMrCustomComponent | MrHardwareComponentsBaseMrGradient | MrHardwareComponentsBaseMrMagnet | MrHardwareComponentsBaseMrScanner | MrHardwareComponentsBaseMrShim | MrHardwareComponentsBaseMrTable, Field(discriminator='typename')] | MrHardwareComponentsBaseCatchAll, ...]
     groups: tuple[MrHardwareGroups, ...]
     model_config = ConfigDict(frozen=True)
 
@@ -3633,6 +3641,36 @@ class KeptPositions(MikroFetchable, BaseModel):
         name = 'KeptPositions'
         type = 'Slice'
 
+class RawAxis(MikroFetchable, BaseModel):
+    """An axis of what was read, of which the dataset only has what was calculated from it"""
+    typename: Literal['RawAxis'] = Field(alias='__typename', default='RawAxis', exclude=True)
+    name: str
+    'What it is called, e.g. `ky`'
+    size: int | None = Field(default=None)
+    'How many were really read. Null: nobody said'
+    becomes: tuple[str, ...]
+    'The axes of the dataset that came of it'
+    by: ReconstructedBy | None = Field(default=None)
+    'How they came of it. Null: nobody said'
+    center_index: int | None = Field(default=None, alias='centerIndex')
+    'Which turn read the middle of the frequencies'
+    reversed: bool | None = Field(default=None)
+    'Whether it was read against the axis it became'
+    oversampling: float | None = Field(default=None)
+    'How many times more was read than the dataset shows'
+    acceleration: float | None = Field(default=None)
+    'Every how many-th was read, the others filled in from several coils'
+    reference_lines: int | None = Field(default=None, alias='referenceLines')
+    'How many were read in full to know how to fill in the others'
+    fraction: float | None = Field(default=None)
+    'Which part was read, the rest filled in by symmetry'
+    model_config = ConfigDict(frozen=True)
+
+    class Meta:
+        document = _fragment_RawAxis
+        name = 'RawAxis'
+        type = 'RawAxis'
+
 class RecordedMrHardwareComponentsBase(BaseModel):
     id: ID
     'Its id in the instrument'
@@ -3672,64 +3710,28 @@ class RecordedMrHardwareComponentsBaseMrMagnet(RecordedMrHardwareComponentsBase,
 class RecordedMrHardwareComponentsBaseMrScanner(RecordedMrHardwareComponentsBase, BaseModel):
     typename: Literal['MrScanner'] = Field(alias='__typename', default='MrScanner', exclude=True)
 
+class RecordedMrHardwareComponentsBaseMrShim(RecordedMrHardwareComponentsBase, BaseModel):
+    typename: Literal['MrShim'] = Field(alias='__typename', default='MrShim', exclude=True)
+
+class RecordedMrHardwareComponentsBaseMrTable(RecordedMrHardwareComponentsBase, BaseModel):
+    typename: Literal['MrTable'] = Field(alias='__typename', default='MrTable', exclude=True)
+
 class RecordedMrHardwareComponentsBaseCatchAll(RecordedMrHardwareComponentsBase, BaseModel):
     """Catch all class for RecordedMrHardwareComponentsBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
 class RecordedMrHardware(BaseModel):
     typename: Literal['MrHardware'] = Field(alias='__typename', default='MrHardware', exclude=True)
-    components: tuple[Annotated[RecordedMrHardwareComponentsBaseMrCoil | RecordedMrHardwareComponentsBaseMrCustomComponent | RecordedMrHardwareComponentsBaseMrGradient | RecordedMrHardwareComponentsBaseMrMagnet | RecordedMrHardwareComponentsBaseMrScanner, Field(discriminator='typename')] | RecordedMrHardwareComponentsBaseCatchAll, ...]
-    model_config = ConfigDict(frozen=True)
-
-class RecordedMrSequencePhaseEncoding(BaseModel):
-    """A dataset axis an encoding ran along, and the sense it was traversed in"""
-    typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
-    axis: str
-    "A dataset axis name, e.g. 'y'"
-    reversed: bool
-    model_config = ConfigDict(frozen=True)
-
-class RecordedMrSequenceSliceEncoding(BaseModel):
-    typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
-    axis: str
-    "A dataset axis name, e.g. 'y'"
-    reversed: bool
-    model_config = ConfigDict(frozen=True)
-
-class RecordedMrSequence(BaseModel):
-    """Which sequence was played, and how the image was encoded. Its pulses and echoes are in the recording"""
-    typename: Literal['MrSequence'] = Field(alias='__typename', default='MrSequence', exclude=True)
-    id: ID
-    'Its id in the recording'
-    name: str | None = Field(default=None)
-    'As the scanner named it'
-    families: tuple[MrScanningSequence, ...]
-    'The sequence families that apply'
-    acquisition: MrAcquisitionKind | None = Field(default=None)
-    'Slice-by-slice or volume encoding'
-    nucleus: MrNucleus | None = Field(default=None)
-    'The nucleus imaged'
-    steady_state: MrSteadyState | None = Field(default=None, alias='steadyState')
-    'Which magnetization was held in a steady state'
-    without: tuple[MrPreparation, ...]
-    'The preparations stated NOT to have been used'
-    phase_encoding: RecordedMrSequencePhaseEncoding | None = Field(default=None, alias='phaseEncoding')
-    'The axis phase encoding ran along'
-    slice_encoding: RecordedMrSequenceSliceEncoding | None = Field(default=None, alias='sliceEncoding')
-    'The axis slices were stacked along'
-    trajectory: MrTrajectory | None = Field(default=None)
-    'The path its readouts took through k-space'
-    partial_fourier: bool | None = Field(default=None, alias='partialFourier')
-    'Whether only part of k-space was read. Null: not stated'
+    components: tuple[Annotated[RecordedMrHardwareComponentsBaseMrCoil | RecordedMrHardwareComponentsBaseMrCustomComponent | RecordedMrHardwareComponentsBaseMrGradient | RecordedMrHardwareComponentsBaseMrMagnet | RecordedMrHardwareComponentsBaseMrScanner | RecordedMrHardwareComponentsBaseMrShim | RecordedMrHardwareComponentsBaseMrTable, Field(discriminator='typename')] | RecordedMrHardwareComponentsBaseCatchAll, ...]
     model_config = ConfigDict(frozen=True)
 
 class RecordedMr(MikroFetchable, BaseModel):
-    """The MR scanner, and the sequence it played"""
+    """The MR scanner"""
     typename: Literal['MrRecording'] = Field(alias='__typename', default='MrRecording', exclude=True)
-    hardware: RecordedMrHardware | None = Field(default=None)
-    "The scanner's parts. Null: not known"
-    sequence: RecordedMrSequence | None = Field(default=None)
-    'What it played. Null: not known'
+    contrast_agent: str | None = Field(default=None, alias='contrastAgent')
+    'What the subject was given'
+    hardware: RecordedMrHardware
+    "The scanner's parts"
     model_config = ConfigDict(frozen=True)
 
     class Meta:
@@ -3844,15 +3846,6 @@ class RecordedEm(MikroFetchable, BaseModel):
         name = 'RecordedEm'
         type = 'EmRecording'
 
-class RecordedCtReconstruction(BaseModel):
-    """How the volume was computed. Its kernel and slice thickness are claims, in `stated`"""
-    typename: Literal['CtReconstruction'] = Field(alias='__typename', default='CtReconstruction', exclude=True)
-    id: ID
-    'Its id in the recording'
-    method: CtReconstructionMethod | None = Field(default=None)
-    'Which method'
-    model_config = ConfigDict(frozen=True)
-
 class RecordedCtHardwareComponentsBase(BaseModel):
     """One part of a CT scanner"""
     id: ID
@@ -3916,14 +3909,12 @@ class RecordedCtHardware(BaseModel):
     model_config = ConfigDict(frozen=True)
 
 class RecordedCt(MikroFetchable, BaseModel):
-    """The CT scanner, how it moved, and the reconstruction"""
+    """The CT scanner, and how it moved"""
     typename: Literal['CtRecording'] = Field(alias='__typename', default='CtRecording', exclude=True)
     acquisition: CtAcquisitionKind | None = Field(default=None)
     'How the gantry and table moved'
     contrast_agent: str | None = Field(default=None, alias='contrastAgent')
     'What the subject was given'
-    reconstruction: RecordedCtReconstruction | None = Field(default=None)
-    'How the volume was computed. Null: it still is projections, or nobody said'
     hardware: RecordedCtHardware
     "The scanner's parts"
     model_config = ConfigDict(frozen=True)
@@ -4628,6 +4619,7 @@ class MicroscopeState(MikroFetchable, BaseModel):
         type = 'OptikitStateGraph'
 
 class MrStatePhaseEncoding(BaseModel):
+    """A dataset axis an encoding ran along, and the sense it was traversed in"""
     typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
     axis: str
     "A dataset axis name, e.g. 'y'"
@@ -6771,6 +6763,8 @@ class RecordedBlockRecordedLoop(RecordedBlockBase, BaseModel):
     'How often a loop the data does not show ran'
     ordered: bool
     'Whether it went from the first position to the last. False: nobody said'
+    triggered_by: ID | None = Field(default=None, alias='triggeredBy')
+    'The id in `recordedWith` of what each turn waited for. Null: nothing, or nobody said'
     every: AxisValue | None = Field(default=None)
     'From the start of one turn to the start of the next'
     starts: AxisValue | None = Field(default=None)
@@ -6791,6 +6785,20 @@ class RecordedBlockRecordedRead(RecordedBlockBase, BaseModel):
     'How long it took'
     measured_at: AxisValue | None = Field(default=None, alias='measuredAt')
     "When each readout really began, counted from the recording's `startedAt`"
+
+class RecordedBlockRecordedReconstruction(RecordedBlockBase, BaseModel):
+    """Around the reads that axes of the dataset were calculated from: the lines of an MR scan, the angles of a CT, the stripes of a SIM. The blocks in it name its raw `axes`, and not the ones that were calculated"""
+    typename: Literal['RecordedReconstruction'] = Field(alias='__typename', default='RecordedReconstruction', exclude=True)
+    how: BlockOrder
+    'How the blocks in it ran'
+    axes: tuple[RawAxis, ...]
+    'What was read, and what became of it'
+    method: str | None = Field(default=None)
+    'What the calculation is called'
+    kernel: str | None = Field(default=None)
+    'Which filter it used, as the machine names it'
+    corrections: tuple[str, ...]
+    'What it corrected on the way, as the machine names it'
 
 class RecordedBlockRecordedRoutine(RecordedBlockBase, BaseModel):
     """How something was gone about, such as an autofocus. Only a description: nothing the server says of a position is worked out from it, or from the blocks in it"""
@@ -7386,6 +7394,15 @@ class AnchorStateChannelLabel(BaseModel):
     label: str
     model_config = ConfigDict(frozen=True)
 
+class AnchorStateMeaning(BaseModel):
+    """What the values at an anchor's coordinates are of, and in which unit"""
+    typename: Literal['ValueMeaning'] = Field(alias='__typename', default='ValueMeaning', exclude=True)
+    quantity: ValueQuantity
+    'What they are of'
+    unit: str | None = Field(default=None)
+    "Their unit, as the source spells it, e.g. 'cm/s' or 'HU'. Null: they have none, or nobody said"
+    model_config = ConfigDict(frozen=True)
+
 class AnchorStatePositionLabel(BaseModel):
     """What a person calls the data at a coordinate anchor's positions, e.g. 'GFP'. Beside the channel label ingest recorded, and read before it: it is how a lens pinning those positions is named"""
     typename: Literal['PositionLabel'] = Field(alias='__typename', default='PositionLabel', exclude=True)
@@ -7416,6 +7433,8 @@ class AnchorState(MikroFetchable, BaseModel):
     'When the data at these coordinates was acquired'
     channel_label: AnchorStateChannelLabel | None = Field(default=None, alias='channelLabel')
     'The channel label ingest recorded at this coordinate'
+    meaning: AnchorStateMeaning | None = Field(default=None)
+    'What the values at this coordinate are of. Null: nobody said, or simply how much signal there was'
     position_label: AnchorStatePositionLabel | None = Field(default=None, alias='positionLabel')
     'What a person calls the data at this coordinate (`setPositionLabel`): read before `channelLabel` when a lens is named'
     model_config = ConfigDict(frozen=True)
@@ -7437,7 +7456,7 @@ class RecordedWith(MikroFetchable, BaseModel):
     light_path: LightPath | None = Field(default=None, alias='lightPath')
     'Every element the light could meet and every way it could go. No element says how it was set: the `recording` does. Null when no light path recorded it'
     mr: RecordedMr | None = Field(default=None)
-    'The MR scanner and the sequence it played. Null for any other instrument'
+    'The MR scanner. Null for any other instrument'
     em: RecordedEm | None = Field(default=None)
     'The electron microscope. Null for any other instrument'
     ct: RecordedCt | None = Field(default=None)
@@ -7464,6 +7483,8 @@ class ReadoutAtHeld(BaseModel):
     'How it stands to the read'
     role: HoldRole | None = Field(default=None)
     'What it was for'
+    until_read: Duration | None = Field(default=None, alias='untilRead')
+    "From when it began to when the read did, the first time. On an MR scanner from middle to middle, and of the reads an image was calculated from, to the one of the middle of the frequencies: of an EXCITATION that is TE, and an INVERSION's less that is TI. Negative: it began after the read. Null: nobody said"
     duration: SettingAt | None = Field(default=None)
     'For how long. Null: as long as what is in the block'
     settings: tuple[SettingAt, ...]
@@ -7489,6 +7510,8 @@ class ReadoutAt(MikroFetchable, BaseModel):
     'The axes the position left out along which this read made only some positions'
     unsaid: tuple[str, ...]
     'The axes nobody said how it went through'
+    calculated: tuple[str, ...]
+    'The axes whose values were calculated from this read together with others, by a RECONSTRUCTION around it. Along them no value is of this read alone'
     held: tuple[ReadoutAtHeld, ...]
     'What was held, the closest to the read first'
     light_path: LightPath | None = Field(default=None, alias='lightPath')
@@ -7509,6 +7532,8 @@ class RecordingStated(BaseModel):
     'What it claims'
     name: str | None = Field(default=None)
     'What the maker calls it, when it is an OTHER'
+    of: str | None = Field(default=None)
+    "What it is of, where the machine states several, e.g. 'whole body'"
     part: ID | None = Field(default=None)
     'The id in `recordedWith` of the part it is about, if it is about one'
     value: AxisValue
@@ -7531,6 +7556,9 @@ class RecordingBlocksBaseRecordedLoop(RecordedBlockRecordedLoop, RecordingBlocks
 class RecordingBlocksBaseRecordedRead(RecordedBlockRecordedRead, RecordingBlocksBase, BaseModel):
     typename: Literal['RecordedRead'] = Field(alias='__typename', default='RecordedRead', exclude=True)
 
+class RecordingBlocksBaseRecordedReconstruction(RecordedBlockRecordedReconstruction, RecordingBlocksBase, BaseModel):
+    typename: Literal['RecordedReconstruction'] = Field(alias='__typename', default='RecordedReconstruction', exclude=True)
+
 class RecordingBlocksBaseRecordedRoutine(RecordedBlockRecordedRoutine, RecordingBlocksBase, BaseModel):
     typename: Literal['RecordedRoutine'] = Field(alias='__typename', default='RecordedRoutine', exclude=True)
 
@@ -7549,12 +7577,12 @@ class Recording(MikroFetchable, BaseModel):
     'When it was over, as somebody said it. Null: nobody said'
     stated: tuple[RecordingStated, ...]
     'What the machine states about its own doing: a dose, the angle its light met the sample at'
-    blocks: tuple[Annotated[RecordingBlocksBaseRecordedGroup | RecordingBlocksBaseRecordedHold | RecordingBlocksBaseRecordedLoop | RecordingBlocksBaseRecordedRead | RecordingBlocksBaseRecordedRoutine, Field(discriminator='typename')] | RecordingBlocksBaseCatchAll, ...]
+    blocks: tuple[Annotated[RecordingBlocksBaseRecordedGroup | RecordingBlocksBaseRecordedHold | RecordingBlocksBaseRecordedLoop | RecordingBlocksBaseRecordedRead | RecordingBlocksBaseRecordedReconstruction | RecordingBlocksBaseRecordedRoutine, Field(discriminator='typename')] | RecordingBlocksBaseCatchAll, ...]
     'Its blocks, each before what is in it: a tree, by their `parent`'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = '\n\n'.join((_fragment_AddedAxisValue, _fragment_KeptPositions, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_StatedSettings, _fragment_AxisValue, _fragment_RecordedBlock, _fragment_Recording))
+        document = '\n\n'.join((_fragment_AddedAxisValue, _fragment_KeptPositions, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_RawAxis, _fragment_StatedSettings, _fragment_AxisValue, _fragment_RecordedBlock, _fragment_Recording))
         name = 'Recording'
         type = 'Recording'
 

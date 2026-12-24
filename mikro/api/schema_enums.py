@@ -20,6 +20,7 @@ class AnchorSpoke(str, Enum):
     VALUE_HISTOGRAM = 'VALUE_HISTOGRAM'
     CHANNEL_LABEL = 'CHANNEL_LABEL'
     POSITION_LABEL = 'POSITION_LABEL'
+    MEANING = 'MEANING'
     SEGMENTATION = 'SEGMENTATION'
     DEFAULT_DISPLAY = 'DEFAULT_DISPLAY'
     PHASOR_HISTOGRAM = 'PHASOR_HISTOGRAM'
@@ -200,11 +201,12 @@ class BlindHide(str, Enum):
     __str__ = str.__str__
 
 class BlockKind(str, Enum):
-    """A kind of block. LOOP: Repeats what is in it, over axes or a number of times. HOLD: Settings that were kept while everything in it ran, or for a time. READ: A detector making data. BLOCK: Only groups what is in it. ROUTINE: Describes how something was gone about, such as an autofocus; nothing is worked out from it"""
+    """A kind of block. LOOP: Repeats what is in it, over axes or a number of times. HOLD: Settings that were kept while everything in it ran, or for a time. READ: A detector making data. BLOCK: Only groups what is in it. RECONSTRUCTION: Around the reads that axes of the dataset were calculated from: the lines of an MR scan, the angles of a CT, the stripes of a SIM. ROUTINE: Describes how something was gone about, such as an autofocus; nothing is worked out from it"""
     LOOP = 'LOOP'
     HOLD = 'HOLD'
     READ = 'READ'
     BLOCK = 'BLOCK'
+    RECONSTRUCTION = 'RECONSTRUCTION'
     ROUTINE = 'ROUTINE'
     __str__ = str.__str__
 
@@ -298,7 +300,7 @@ class ChartMarkerShape(str, Enum):
     __str__ = str.__str__
 
 class ClaimKind(str, Enum):
-    """What a machine claims. INCIDENCE_ANGLE: How steeply the light met the sample, off the optical axis. SHEET_THICKNESS, FIELD_WIDTH: How thick and how wide it lit the sample. STRIPE_PERIOD: From one stripe to the next, at the sample. DOSE, DOSE_RATE: The electrons the specimen took, e.g. '40 e/angstrom**2', and per time, e.g. '5 e/angstrom**2/s'. CT_DOSE_INDEX: The volume CT dose index (CTDIvol), e.g. '12 mGy'. TUBE_CHARGE: The tube current-time product, e.g. '125 mA*s'. RECONSTRUCTION_KERNEL: As the scanner named it, e.g. 'B30f'. SLICE_THICKNESS: The nominal thickness of a slice; not from one slice to the next. SERIES_RESISTANCE, MEMBRANE_CAPACITANCE: What an amplifier measured of the cell, e.g. '12 Mohm' and '25 pF'. OTHER: Whatever its `name` says"""
+    """What a machine claims. INCIDENCE_ANGLE: How steeply the light met the sample, off the optical axis. SHEET_THICKNESS, FIELD_WIDTH: How thick and how wide it lit the sample. STRIPE_PERIOD: From one stripe to the next, at the sample. DOSE, DOSE_RATE: The electrons the specimen took, e.g. '40 e/angstrom**2', and per time, e.g. '5 e/angstrom**2/s'. CT_DOSE_INDEX: The volume CT dose index (CTDIvol), e.g. '12 mGy'. TUBE_CHARGE: The tube current-time product, e.g. '125 mA*s'. DOSE_LENGTH_PRODUCT: The dose along the whole scan, e.g. '500 mGy*cm'. SLICE_THICKNESS: The nominal thickness of a slice; not from one slice to the next. SERIES_RESISTANCE, MEMBRANE_CAPACITANCE: What an amplifier measured of the cell, e.g. '12 Mohm' and '25 pF'. SAR: What an MR scanner's pulses heated, e.g. '0.1 W/kg'; `of` says which part of the body. B1_RMS: How strong they were over time, e.g. '1.5 uT'. DB_DT: How fast its gradients changed the field, e.g. '10 T/s'. SEQUENCE: Which sequence it says it played, by any of its names, e.g. 'tfl3d1_16ns' or 'gradient echo': what was really played are the blocks. OTHER: Whatever its `name` says"""
     INCIDENCE_ANGLE = 'INCIDENCE_ANGLE'
     SHEET_THICKNESS = 'SHEET_THICKNESS'
     FIELD_WIDTH = 'FIELD_WIDTH'
@@ -307,10 +309,14 @@ class ClaimKind(str, Enum):
     DOSE_RATE = 'DOSE_RATE'
     CT_DOSE_INDEX = 'CT_DOSE_INDEX'
     TUBE_CHARGE = 'TUBE_CHARGE'
-    RECONSTRUCTION_KERNEL = 'RECONSTRUCTION_KERNEL'
+    DOSE_LENGTH_PRODUCT = 'DOSE_LENGTH_PRODUCT'
     SLICE_THICKNESS = 'SLICE_THICKNESS'
     SERIES_RESISTANCE = 'SERIES_RESISTANCE'
     MEMBRANE_CAPACITANCE = 'MEMBRANE_CAPACITANCE'
+    SAR = 'SAR'
+    B1_RMS = 'B1_RMS'
+    DB_DT = 'DB_DT'
+    SEQUENCE = 'SEQUENCE'
     OTHER = 'OTHER'
     __str__ = str.__str__
 
@@ -425,12 +431,12 @@ class ColumnRole(str, Enum):
     __str__ = str.__str__
 
 class Combination(str, Enum):
-    """How several reads became one value. SUM: Added up. MEAN: Averaged. MAX: The largest was kept. ROOT_SUM_OF_SQUARES: The root of their squares added up, as for the coils of an MR scanner. RECONSTRUCTED: No value is of one read: the image was solved from all of them, as from the lines of an MR scan, the angles of a CT, the stripes of a SIM"""
+    """How several reads became one value. SUM: Added up. MEAN: Averaged. MAX: The largest was kept. ROOT_SUM_OF_SQUARES: The root of their squares added up, as for the coils of an MR scanner. ADAPTIVE: Added up, each weighted by how well it heard that place. Where no value is of one read at all, a RECONSTRUCTION is around them"""
     SUM = 'SUM'
     MEAN = 'MEAN'
     MAX = 'MAX'
     ROOT_SUM_OF_SQUARES = 'ROOT_SUM_OF_SQUARES'
-    RECONSTRUCTED = 'RECONSTRUCTED'
+    ADAPTIVE = 'ADAPTIVE'
     __str__ = str.__str__
 
 class CreatableTransformKind(str, Enum):
@@ -478,12 +484,6 @@ class CtDetectorType(str, Enum):
     ENERGY_INTEGRATING = 'ENERGY_INTEGRATING'
     PHOTON_COUNTING = 'PHOTON_COUNTING'
     FLAT_PANEL = 'FLAT_PANEL'
-    __str__ = str.__str__
-
-class CtReconstructionMethod(str, Enum):
-    """How a volume was computed from its projections, as DICOM (0018,9315) names it"""
-    FILTERED_BACK_PROJECTION = 'FILTERED_BACK_PROJECTION'
-    ITERATIVE = 'ITERATIVE'
     __str__ = str.__str__
 
 class DerivationSourceKind(str, Enum):
@@ -763,7 +763,7 @@ class HeldRelation(str, Enum):
     __str__ = str.__str__
 
 class HoldRole(str, Enum):
-    """What something was held for, as light has a role. A light source's. EXCITATION: Makes the sample emit; an MR scanner's, tips the magnetization into view. DEPLETION: Switches emission off again around the spot, as in STED. ACTIVATION: Switches fluorophores on to be excited: PALM, RESOLFT. MANIPULATION: Changes the sample instead of imaging it: bleaching, uncaging, optogenetics, ablation. ILLUMINATION: Is imaged itself. REFERENCE: Interferes with the light from the sample. FOCUS: Finds or holds the focus. An MR scanner's coil or gradients. REFOCUSING: Brings the spins back together for a spin echo. INVERSION, SATURATION_RECOVERY, T2_PREPARATION: Prepares the contrast before the excitation. FAT_SUPPRESSION, WATER_SUPPRESSION, SPATIAL_SATURATION: Takes a signal away. MAGNETIZATION_TRANSFER, TAGGING, LABELLING: Marks tissue, or blood. DIFFUSION: Weights the signal by how far water moved. SPOILING: Destroys what magnetization was left over"""
+    """What something was held for, as light has a role. A light source's. EXCITATION: Makes the sample emit; an MR scanner's, tips the magnetization into view. DEPLETION: Switches emission off again around the spot, as in STED. ACTIVATION: Switches fluorophores on to be excited: PALM, RESOLFT. MANIPULATION: Changes the sample instead of imaging it: bleaching, uncaging, optogenetics, ablation. ILLUMINATION: Is imaged itself. REFERENCE: Interferes with the light from the sample. FOCUS: Finds or holds the focus. An MR scanner's coil or gradients. REFOCUSING: Brings the spins back together for a spin echo. INVERSION, SATURATION_RECOVERY, T2_PREPARATION: Prepares the contrast before the excitation. FAT_SUPPRESSION, WATER_SUPPRESSION, SPATIAL_SATURATION: Takes a signal away. MAGNETIZATION_TRANSFER, TAGGING, LABELLING: Marks tissue, or blood. BLOOD_SUPPRESSION: Takes the signal of flowing blood away. DIFFUSION: Weights the signal by how far water moved. FLOW_ENCODING: Makes the phase tell how fast something moved. SPOILING: Destroys what magnetization was left over"""
     EXCITATION = 'EXCITATION'
     DEPLETION = 'DEPLETION'
     ACTIVATION = 'ACTIVATION'
@@ -781,7 +781,9 @@ class HoldRole(str, Enum):
     SPATIAL_SATURATION = 'SPATIAL_SATURATION'
     TAGGING = 'TAGGING'
     LABELLING = 'LABELLING'
+    BLOOD_SUPPRESSION = 'BLOOD_SUPPRESSION'
     DIFFUSION = 'DIFFUSION'
+    FLOW_ENCODING = 'FLOW_ENCODING'
     SPOILING = 'SPOILING'
     __str__ = str.__str__
 
@@ -831,7 +833,7 @@ class InstanceVerb(str, Enum):
     __str__ = str.__str__
 
 class InstrumentKind(str, Enum):
-    """What sort of instrument recorded a dataset. LIGHT_PATH: A microscope, as what its light went through. MR: A magnetic resonance scanner and the sequence it played. EM: An electron microscope. CT: An X-ray computed tomography scanner. RIG: An electrophysiology rig"""
+    """What sort of instrument recorded a dataset. LIGHT_PATH: A microscope, as what its light went through. MR: A magnetic resonance scanner. EM: An electron microscope. CT: An X-ray computed tomography scanner. RIG: An electrophysiology rig"""
     LIGHT_PATH = 'LIGHT_PATH'
     MR = 'MR'
     EM = 'EM'
@@ -1001,6 +1003,8 @@ class MrComponentKind(str, Enum):
     MAGNET = 'MAGNET'
     GRADIENT = 'GRADIENT'
     COIL = 'COIL'
+    TABLE = 'TABLE'
+    SHIM = 'SHIM'
     CUSTOM = 'CUSTOM'
     __str__ = str.__str__
 
@@ -1291,6 +1295,16 @@ class ReadoutWithin(str, Enum):
     INSIDE = 'INSIDE'
     __str__ = str.__str__
 
+class ReconstructedBy(str, Enum):
+    """How axes of a dataset were calculated from what was read. FOURIER: From frequencies: the lines of an MR scan, the stripes of a SIM, the spectrum of an OCT. PROJECTION: From views through the sample: a CT, a tilt series, a rotating sample. DIFFERENCE: By subtracting reads: flow, or a label. UNMIXING: By telling apart what each read had of several things: fluorophores, or water and fat. REASSIGNMENT: By moving what each detector element saw to where it came from, as in an Airyscan. LOCALIZATION: From the positions of single emitters"""
+    FOURIER = 'FOURIER'
+    PROJECTION = 'PROJECTION'
+    DIFFERENCE = 'DIFFERENCE'
+    UNMIXING = 'UNMIXING'
+    REASSIGNMENT = 'REASSIGNMENT'
+    LOCALIZATION = 'LOCALIZATION'
+    __str__ = str.__str__
+
 class RigComponentKind(str, Enum):
     """What a part of an electrophysiology rig is"""
     ELECTRODE = 'ELECTRODE'
@@ -1362,7 +1376,7 @@ class SegmentationKind(str, Enum):
     __str__ = str.__str__
 
 class SettingsKind(str, Enum):
-    """Which kind of part settings are of. Those of an MR scanner and its sequence, an electron microscope, a CT scanner and an electrophysiology rig begin with MR_, EM_, CT_ and RIG_"""
+    """Which kind of part settings are of. Those of an MR scanner, an electron microscope, a CT scanner and an electrophysiology rig begin with MR_, EM_, CT_ and RIG_"""
     LASER = 'LASER'
     LAMP = 'LAMP'
     LENS = 'LENS'
@@ -1384,11 +1398,12 @@ class SettingsKind(str, Enum):
     STAGE = 'STAGE'
     CHANGER = 'CHANGER'
     CUSTOM = 'CUSTOM'
-    MR_SEQUENCE = 'MR_SEQUENCE'
     MR_SCANNER = 'MR_SCANNER'
     MR_MAGNET = 'MR_MAGNET'
     MR_GRADIENT = 'MR_GRADIENT'
     MR_COIL = 'MR_COIL'
+    MR_TABLE = 'MR_TABLE'
+    MR_SHIM = 'MR_SHIM'
     EM_MICROSCOPE = 'EM_MICROSCOPE'
     EM_SOURCE = 'EM_SOURCE'
     EM_LENS = 'EM_LENS'
@@ -1406,6 +1421,7 @@ class SettingsKind(str, Enum):
     CT_FILTER = 'CT_FILTER'
     CT_GANTRY = 'CT_GANTRY'
     CT_TABLE = 'CT_TABLE'
+    CT_DETECTOR = 'CT_DETECTOR'
     RIG_ELECTRODE = 'RIG_ELECTRODE'
     RIG_HEADSTAGE = 'RIG_HEADSTAGE'
     RIG_AMPLIFIER = 'RIG_AMPLIFIER'
@@ -1531,6 +1547,24 @@ class TransformKindChoices(str, Enum):
     SEQUENCE = 'SEQUENCE'
     BY_DIMENSION = 'BY_DIMENSION'
     UNMAPPABLE = 'UNMAPPABLE'
+    __str__ = str.__str__
+
+class ValueQuantity(str, Enum):
+    """What the values are of, where they are not simply how much signal there was"""
+    MAGNITUDE = 'MAGNITUDE'
+    "How long the signal's vector was, whatever way it pointed: an ordinary MR image."
+    PHASE = 'PHASE'
+    "Which way the signal's vector pointed."
+    REAL = 'REAL'
+    'The real part of a complex signal.'
+    IMAGINARY = 'IMAGINARY'
+    'The imaginary part of a complex signal.'
+    FIELD_MAP = 'FIELD_MAP'
+    'How far the static field was off, as a frequency.'
+    VELOCITY = 'VELOCITY'
+    'How fast something moved.'
+    ATTENUATION = 'ATTENUATION'
+    "How much of the X-rays was taken away: a CT's values, in Hounsfield units."
     __str__ = str.__str__
 
 class ValueRelation(str, Enum):
