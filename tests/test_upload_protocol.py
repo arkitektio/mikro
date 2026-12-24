@@ -202,7 +202,7 @@ def test_a_big_file_is_written_in_the_digests_parts_with_its_checksums(
 
 def test_the_part_size_is_the_digests() -> None:
     """The same function as arkitekt-datalayer's `digest.part_size_for`: 8 MiB, doubled to fit 10,000 parts."""
-    from mikro.io.upload import part_size_for
+    from mikro.io.obstore import part_size_for
 
     floor = 8 * 1024 * 1024
     assert part_size_for(0) == floor

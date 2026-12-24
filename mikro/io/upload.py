@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import obstore
-import zarr
 
 from mikro.scalars import (
     ArrayLike,
@@ -33,7 +32,6 @@ from mikro.scalars import (
 )
 
 from .errors import UploadError
-from .obstore import UPLOAD_CHECKSUM, part_size_for
 
 logger = logging.getLogger(__name__)
 
@@ -164,7 +162,7 @@ def _store_parquet_input(
     certificates: list[str] | None = None,
 ) -> str:
     """Store a parquet table in the DataLayer via obstore."""
-    from mikro.io.obstore import create_s3_store
+    from mikro.io.obstore import UPLOAD_CHECKSUM, create_s3_store, part_size_for
 
     store = create_s3_store(
         endpoint_url,
@@ -266,6 +264,8 @@ def _store_sparse_into_grant(
     cannot fetch. A prefix that got this far and no further reads back as zeros, silently, which
     is the failure the block exists to convert into a refusal.
     """
+    import zarr
+
     from mikro.io.obstore import create_zarr_store_path
 
     write_store_into = _sporadik().write_store_into
@@ -316,7 +316,7 @@ async def astore_fabriks_collection(
     """
     from fabriks import awrite_collection
 
-    from mikro.io.obstore import create_s3_store
+    from mikro.io.obstore import UPLOAD_CHECKSUM, create_s3_store
 
     endpoint_url = await datalayer.get_endpoint_url()
     store = create_s3_store(
@@ -354,7 +354,7 @@ async def astore_media_file(
     datalayer: "DataLayer",
 ) -> str:
     """Store a media file in the DataLayer asynchronously via obstore."""
-    from mikro.io.obstore import create_s3_store
+    from mikro.io.obstore import UPLOAD_CHECKSUM, create_s3_store, part_size_for
 
     endpoint_url = await datalayer.get_endpoint_url()
     store = create_s3_store(
@@ -404,7 +404,7 @@ async def aupload_bigfile(
     datalayer: "DataLayer",
 ) -> str:
     """Upload a big file to the DataLayer asynchronously via obstore."""
-    from mikro.io.obstore import create_s3_store
+    from mikro.io.obstore import UPLOAD_CHECKSUM, create_s3_store, part_size_for
 
     endpoint_url = await datalayer.get_endpoint_url()
     store = create_s3_store(
@@ -512,7 +512,7 @@ def _store_bigfile_via_obstore(
     certificates: list[str] | None = None,
 ) -> str:
     """Store a big file in the DataLayer synchronously via obstore."""
-    from mikro.io.obstore import create_s3_store
+    from mikro.io.obstore import UPLOAD_CHECKSUM, create_s3_store, part_size_for
 
     store = create_s3_store(
         endpoint_url,
@@ -551,7 +551,7 @@ def _store_media_file_via_obstore(
     certificates: list[str] | None = None,
 ) -> str:
     """Store a media file in the DataLayer synchronously via obstore."""
-    from mikro.io.obstore import create_s3_store
+    from mikro.io.obstore import UPLOAD_CHECKSUM, create_s3_store, part_size_for
 
     store = create_s3_store(
         endpoint_url,
@@ -602,7 +602,7 @@ async def astore_konnektion_collection(
     """
     from konnektion import awrite_collection
 
-    from mikro.io.obstore import create_s3_store
+    from mikro.io.obstore import UPLOAD_CHECKSUM, create_s3_store
 
     endpoint_url = await datalayer.get_endpoint_url()
     store = create_s3_store(
@@ -647,7 +647,7 @@ def store_fabriks_collection(
     """
     from fabriks import write_collection
 
-    from mikro.io.obstore import create_s3_store
+    from mikro.io.obstore import UPLOAD_CHECKSUM, create_s3_store
 
     endpoint_url = datalayer.endpoint_url
     store = create_s3_store(
@@ -692,7 +692,7 @@ def store_konnektion_collection(
     """
     from konnektion import write_collection
 
-    from mikro.io.obstore import create_s3_store
+    from mikro.io.obstore import UPLOAD_CHECKSUM, create_s3_store
 
     endpoint_url = datalayer.endpoint_url
     store = create_s3_store(

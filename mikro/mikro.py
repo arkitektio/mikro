@@ -1,6 +1,8 @@
+from __future__ import annotations
+
 from collections.abc import AsyncGenerator, Generator, Iterable
 from pathlib import Path
-from typing import Annotated, Any, ClassVar, Self, overload
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Self, overload
 
 from arkitekt_spec.declare.client import client
 from arkitekt_spec.declare.tested import tested_against
@@ -12,23 +14,22 @@ from rath.origin import origin_context
 from rath.task import TASK_HEADER, TaskLike, current_task, token_of
 from rath.turms.funcs import TOperation
 
-from mikro.api.schema import (
-    UNSET,
-    ArrayDataset,
-    AxisInput,
-    CoordinateAnchorInput,
-    DataArrayFilter,
-    DerivedFromInput,
-    MikroApi,
-    MikroReaderApi,
-    ScaleInput,
-    UnsetType,
-)
+from mikro.api.schema import UNSET, MikroApi, MikroReaderApi, UnsetType
 from mikro.datalayer import DataLayer
 from mikro.io.xarray import Scales
 from mikro.rath import MikroRath
 from mikro.scalars import ArrayCoercible, AxisName, DerivationKey
 from mikro.sourced import SourcedArray
+
+if TYPE_CHECKING:
+    from mikro.api.schema import (
+        ArrayDataset,
+        AxisInput,
+        CoordinateAnchorInput,
+        DataArrayFilter,
+        DerivedFromInput,
+        ScaleInput,
+    )
 
 TESTED = tested_against("mikro")
 """The mikro server this release wants: the one its release job tested it against."""

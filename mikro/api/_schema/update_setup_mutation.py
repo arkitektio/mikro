@@ -1,0 +1,29 @@
+from pydantic import BaseModel, ConfigDict, Field
+from rath.scalars import ID, IDCoercible
+from .base import _signature_only
+from .documents import _fragment_Setup
+from .setup import Setup
+
+class UpdateSetupInput(BaseModel):
+    """Input for renaming or describing a setup. Unset fields stay"""
+    id: ID
+    name: str | None = None
+    category: str | None = None
+    description: str | None = None
+    thing: str | None = None
+
+    @_signature_only
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, category: 'str | None'=None, description: 'str | None'=None, thing: 'str | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class UpdateSetupMutation(BaseModel):
+    """No documentation found for this operation."""
+    update_setup: Setup = Field(alias='updateSetup')
+    'Rename or describe a setup'
+
+    class Arguments(BaseModel):
+        input: UpdateSetupInput
+
+    class Meta:
+        document = '\n\n'.join((_fragment_Setup, 'mutation UpdateSetup($input: UpdateSetupInput!) {\n  updateSetup(input: $input) {\n    ...Setup\n    __typename\n  }\n}'))

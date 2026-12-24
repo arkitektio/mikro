@@ -11,6 +11,7 @@
             "schema_name": "schema.graphql",
             "generated_name": "schema.py",
             "split": true,
+            "lazy": false,
             "documents": "graphql/**/**.graphql",
             "gql_sources": null,
             "gql_function": "gql",

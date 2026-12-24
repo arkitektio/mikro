@@ -1,0 +1,20 @@
+from pydantic import AliasChoices, BaseModel, Field
+from rath.scalars import ID
+from typing import Annotated
+from .base import GraphQLDefault
+from .delete_preflight import DeletePreflight
+from .documents import _fragment_DeletePreflight
+from .enums import LineageNodeKind
+
+class PreflightDeleteDerivedQuery(BaseModel):
+    """No documentation found for this operation."""
+    preflight_delete_derived: DeletePreflight = Field(alias='preflightDeleteDerived')
+    'What `deleteDerived` would delete: everything made from this object, transitively, nearest first, with what would stop it and what else cascades. The object itself stays, so it is neither listed nor checked; `needsCascade` says whether anything was made from it at all'
+
+    class Arguments(BaseModel):
+        kind: LineageNodeKind
+        id: ID
+        own_only: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('own_only', 'ownOnly'), serialization_alias='ownOnly', default=None)
+
+    class Meta:
+        document = '\n\n'.join((_fragment_DeletePreflight, 'query PreflightDeleteDerived($kind: LineageNodeKind!, $id: ID!, $ownOnly: Boolean! = false) {\n  preflightDeleteDerived(kind: $kind, id: $id, ownOnly: $ownOnly) {\n    ...DeletePreflight\n    __typename\n  }\n}'))

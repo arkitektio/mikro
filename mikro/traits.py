@@ -47,14 +47,12 @@ from typing import (
 )
 
 import numpy as np
-from dask.array.core import from_zarr  # type: ignore
 from numpy.typing import NDArray
 from pydantic import BaseModel, model_validator
 from rath.origin import ContextBound
 from rath.scalars import ID, IDCoercible
 from rath.traits import FederationFetchable
 from rath.turms.utils import get_attributes_or_error
-from zarr.storage import StorePath
 
 from mikro.checks.arrays import (
     check_dims_match_axes,
@@ -106,6 +104,7 @@ if TYPE_CHECKING:
     import dask.array as da
     import duckdb
     import xarray as xr
+    from zarr.storage import StorePath
 
     from mikro.api.schema import (
         AnchorState,
@@ -608,6 +607,8 @@ class DataArrayTrait:
     @property
     def data(self) -> da.Array:
         """This pyramid level's array, lazily, as a dask array."""
+        from dask.array.core import from_zarr  # type: ignore
+
         store: HasZarrStoreAccessor = get_attributes_or_error(self, "store")
         return from_zarr(store.zarr_store)
 
@@ -718,6 +719,8 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
 
         Level 0 is the full-resolution array; higher levels are coarser.
         """
+        from dask.array.core import from_zarr  # type: ignore
+
         arrays = get_attributes_or_error(self, "data_arrays")
         for array in arrays:
             if array.level == level:
@@ -729,6 +732,8 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
 
     def multi_scale_data(self) -> list[da.Array]:
         """Every pyramid level of this dataset as dask arrays, finest first."""
+        from dask.array.core import from_zarr  # type: ignore
+
         arrays = get_attributes_or_error(self, "data_arrays")
         return [
             from_zarr(array.store.zarr_store)

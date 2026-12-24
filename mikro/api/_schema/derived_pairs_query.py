@@ -1,0 +1,32 @@
+from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated, Literal
+from .array_dataset import ArrayDataset
+from .array_dataset_filter import ArrayDatasetFilter
+from .array_lens import ArrayLens
+from .base import GraphQLDefault
+from .documents import _fragment_ArrayDataset, _fragment_ArrayLens, _fragment_Axis, _fragment_CoordinateSystem, _fragment_Slice, _fragment_ZarrStore
+from .enums import DerivedPick
+
+class DerivedPairsQueryDerivedPairs(BaseModel):
+    """A source dataset and a dataset made from it along `derivedPairs`' steps: one training pair"""
+    typename: Literal['DerivedPair'] = Field(alias='__typename', default='DerivedPair', exclude=True)
+    source: ArrayDataset
+    'The dataset `sources` admitted'
+    derived: ArrayDataset
+    'What the last step admitted, made from `source`'
+    source_lens: ArrayLens | None = Field(default=None, alias='sourceLens')
+    'The lens of `source` the first step was computed from -- a channel, a crop, or the whole dataset. Null when that hop was no derivation edge'
+    model_config = ConfigDict(frozen=True)
+
+class DerivedPairsQuery(BaseModel):
+    """ Training pairs: a source and what was made from it, one direct hop per step."""
+    derived_pairs: tuple[DerivedPairsQueryDerivedPairs, ...] = Field(alias='derivedPairs')
+    "Pairs of a source dataset and a dataset made from it -- an image and its segmentation, for training. From every dataset `sources` admits, one direct derivation hop per step, each into a dataset that step's filter admits (its app, its task, its segmentation...): the last step's datasets are the pairs. `pick` says what one source with several matches keeps. Refuses rather than cuts a pair short: too many sources or ways is an error"
+
+    class Arguments(BaseModel):
+        sources: ArrayDatasetFilter
+        steps: list[ArrayDatasetFilter]
+        pick: Annotated[DerivedPick | None, GraphQLDefault('ALL')] = Field(default=None)
+
+    class Meta:
+        document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_Slice, _fragment_ZarrStore, _fragment_ArrayDataset, _fragment_ArrayLens, 'query DerivedPairs($sources: ArrayDatasetFilter!, $steps: [ArrayDatasetFilter!]!, $pick: DerivedPick! = ALL) {\n  derivedPairs(sources: $sources, steps: $steps, pick: $pick) {\n    source {\n      ...ArrayDataset\n      __typename\n    }\n    derived {\n      ...ArrayDataset\n      __typename\n    }\n    sourceLens {\n      ...ArrayLens\n      __typename\n    }\n    __typename\n  }\n}'))

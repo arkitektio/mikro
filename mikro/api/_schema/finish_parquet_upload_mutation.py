@@ -1,0 +1,23 @@
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from typing import Annotated
+from .base import GraphQLDefault
+from .documents import _fragment_ParquetStore
+from .parquet_store import ParquetStore
+
+class FinishParquetUploadInput(BaseModel):
+    """No documentation"""
+    store_id: str = Field(validation_alias=AliasChoices('store_id', 'storeId'), serialization_alias='storeId')
+    valid: Annotated[bool | None, GraphQLDefault('True')] = None
+    'Default: True'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class FinishParquetUploadMutation(BaseModel):
+    """No documentation found for this operation."""
+    finish_parquet_upload: ParquetStore = Field(alias='finishParquetUpload')
+    'Finalize a Parquet upload after the client has written the object'
+
+    class Arguments(BaseModel):
+        input: FinishParquetUploadInput
+
+    class Meta:
+        document = '\n\n'.join((_fragment_ParquetStore, 'mutation FinishParquetUpload($input: FinishParquetUploadInput!) {\n  finishParquetUpload(input: $input) {\n    ...ParquetStore\n    __typename\n  }\n}'))

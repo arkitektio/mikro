@@ -1,0 +1,25 @@
+from collections.abc import Iterable
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from rath.scalars import ID, IDCoercible
+from typing import Annotated
+from .base import GraphQLDefault, _signature_only
+from .enums import KindCategory, RoleDirection
+from .parameter_input import ParameterInput
+
+class RoleInput(BaseModel):
+    """A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles"""
+    key: str
+    direction: RoleDirection | None = None
+    kinds: tuple[ID, ...] | None = None
+    categories: tuple[KindCategory, ...] | None = None
+    tags: tuple[str, ...] | None = None
+    min: Annotated[int | None, GraphQLDefault('0')] = None
+    'Default: 0'
+    max: int | None = None
+    parameters: tuple[ParameterInput, ...] | None = None
+    made_from: tuple[str, ...] | None = Field(validation_alias=AliasChoices('made_from', 'madeFrom'), serialization_alias='madeFrom', default=None)
+
+    @_signature_only
+    def __init__(self, *, key: 'str', direction: 'RoleDirection | None'=None, kinds: 'Iterable[IDCoercible] | None'=None, categories: 'Iterable[KindCategory] | None'=None, tags: 'Iterable[str] | None'=None, min: 'int | None'=None, max: 'int | None'=None, parameters: 'Iterable[ParameterInput] | None'=None, made_from: 'Iterable[str] | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')

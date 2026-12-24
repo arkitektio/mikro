@@ -68,7 +68,6 @@ from mikro.api.schema import (
     RequestZarrUploadMutation,
 )
 from mikro.datalayer import DataLayer
-from mikro.io.obstore import upload_refresher
 from mikro.io.upload import (
     astore_fabriks_collection,
     astore_konnektion_collection,
@@ -389,6 +388,8 @@ class UploadMiddleware(OperationMiddleware):
     ) -> str:
         """Run one upload synchronously: grant, write with self-renewing credentials, finish."""
         grant = self._query(rath, kind.request, request, kind.request_field)
+        from mikro.io.obstore import upload_refresher  # imports zarr
+
         token = upload_refresher.set(self._refresher(rath, kind))
         try:
             store_id = write(grant)
@@ -422,6 +423,8 @@ class UploadMiddleware(OperationMiddleware):
     ) -> str:
         """Run one upload asynchronously: grant, write with self-renewing credentials, finish."""
         grant = await self._aquery(rath, kind.request, request, kind.request_field)
+        from mikro.io.obstore import upload_refresher  # imports zarr
+
         token = upload_refresher.set(self._refresher(rath, kind))
         try:
             store_id = await write(grant)

@@ -1,0 +1,113 @@
+from datetime import datetime
+from pydantic import BaseModel, ConfigDict, Field
+from rath.scalars import ID
+from typing import ClassVar, Literal
+from .enums import ChannelEvidence
+
+class ChannelLabellingQueryChannelLabellingEntities(BaseModel):
+    __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
+    typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
+    id: ID
+    name: str
+    'Its name; its code (S-07) for a user blind to a project it is in'
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsAnchor(BaseModel):
+    __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
+    typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind(BaseModel):
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsFluorophores(BaseModel):
+    """A fluorophore or stain a channel detects, and how that is known"""
+    typename: Literal['DetectedFluorophore'] = Field(alias='__typename', default='DetectedFluorophore', exclude=True)
+    kind: ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind
+    source: ChannelEvidence
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsCandidates(BaseModel):
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsShowsKind(BaseModel):
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsShowsVia(BaseModel):
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsShowsPath(BaseModel):
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannelsShows(BaseModel):
+    """A kind a channel shows, and how that is known"""
+    typename: Literal['ShownKind'] = Field(alias='__typename', default='ShownKind', exclude=True)
+    kind: ChannelLabellingQueryChannelLabellingChannelsShowsKind
+    source: ChannelEvidence
+    via: ChannelLabellingQueryChannelLabellingChannelsShowsVia | None = Field(default=None)
+    'The fluorophore or stain it shows through'
+    path: tuple[ChannelLabellingQueryChannelLabellingChannelsShowsPath, ...]
+    'From the fluorophore or stain to the kind: it, then each reagent in the chain'
+    asserted: bool
+    'A stored LABELS says so too (redundant when DERIVED)'
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabellingChannels(BaseModel):
+    """One channel: what it detects and what it shows"""
+    typename: Literal['ChannelReading'] = Field(alias='__typename', default='ChannelReading', exclude=True)
+    index: int | None = Field(default=None)
+    'Its index on the `c` axis; null for a dataset without one'
+    name: str | None = Field(default=None)
+    'Its recorded label'
+    anchor: ChannelLabellingQueryChannelLabellingChannelsAnchor | None = Field(default=None)
+    'Its anchor, once anything was said about it'
+    fluorophores: tuple[ChannelLabellingQueryChannelLabellingChannelsFluorophores, ...]
+    'What it detects: fluorophores; on a transmitted-light channel, stains'
+    candidates: tuple[ChannelLabellingQueryChannelLabellingChannelsCandidates, ...]
+    'Undecided: the fluorophores that could be it. Settle with a DETECTS mention'
+    shows: tuple[ChannelLabellingQueryChannelLabellingChannelsShows, ...]
+    conflict: str | None = Field(default=None)
+    'A stored LABELS the records contradict'
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQueryChannelLabelling(BaseModel):
+    """What each channel of a dataset shows, computed from the records"""
+    typename: Literal['ChannelLabelling'] = Field(alias='__typename', default='ChannelLabelling', exclude=True)
+    acquired_at: datetime | None = Field(default=None, alias='acquiredAt')
+    'When it was acquired; null means unknown, so every event counted'
+    entities: tuple[ChannelLabellingQueryChannelLabellingEntities, ...]
+    'What the dataset measures'
+    channels: tuple[ChannelLabellingQueryChannelLabellingChannels, ...]
+    model_config = ConfigDict(frozen=True)
+
+class ChannelLabellingQuery(BaseModel):
+    """ What each channel shows, computed from stains: nothing stored."""
+    channel_labelling: ChannelLabellingQueryChannelLabelling = Field(alias='channelLabelling')
+    "What each channel of a dataset shows, computed from its stains: its fluorophore (asserted, named or matched by spectrum) and where the reagents' bonds lead from it. Nothing is stored; a contradicting LABELS is reported"
+
+    class Arguments(BaseModel):
+        dataset: ID
+
+    class Meta:
+        document = 'query ChannelLabelling($dataset: ID!) {\n  channelLabelling(dataset: $dataset) {\n    acquiredAt\n    entities {\n      id\n      name\n      __typename\n    }\n    channels {\n      index\n      name\n      anchor {\n        id\n        __typename\n      }\n      fluorophores {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        __typename\n      }\n      candidates {\n        id\n        key\n        __typename\n      }\n      shows {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        via {\n          id\n          key\n          __typename\n        }\n        path {\n          id\n          key\n          __typename\n        }\n        asserted\n        __typename\n      }\n      conflict\n      __typename\n    }\n    __typename\n  }\n}'

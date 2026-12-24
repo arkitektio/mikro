@@ -123,3 +123,16 @@ def test_the_client_reserves_its_own_names_by_deriving_them() -> None:
             f"reserved_from must be [{CLIENT_CLASS!r}] -- the client the "
             "generated mixin lands in -- so its fields are reserved"
         )
+
+
+def test_importing_mikro_leaves_the_array_libraries_alone() -> None:
+    """They take longer to import than mikro does, and are imported on first use."""
+    script = (
+        "import sys, mikro\n"
+        "heavy = {'dask.array', 'zarr', 'xarray', 'pandas', 'duckdb', 'pyarrow'}\n"
+        "print(sorted(heavy & sys.modules.keys()))"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, check=True
+    )
+    assert done.stdout.strip() == "[]"

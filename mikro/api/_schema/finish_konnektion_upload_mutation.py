@@ -1,0 +1,25 @@
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from typing import Annotated
+from .base import GraphQLDefault
+from .documents import _fragment_KonnektionStore
+from .konnektion_store import KonnektionStore
+
+class FinishKonnektionUploadInput(BaseModel):
+    """No documentation"""
+    store_id: str = Field(validation_alias=AliasChoices('store_id', 'storeId'), serialization_alias='storeId')
+    valid: Annotated[bool | None, GraphQLDefault('True')] = None
+    'Default: True'
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class FinishKonnektionUploadMutation(BaseModel):
+    """ Reads the store's `konnektion.json` and refuses a prefix without one -- which is exactly what an
+ interrupted upload looks like, since the manifest is written last. So this is the completion
+ protocol, not a formality, and the store it returns carries the grid and encoding it read."""
+    finish_konnektion_upload: KonnektionStore = Field(alias='finishKonnektionUpload')
+    "Finalize a konnektion upload. This reads the store's `konnektion.json` and refuses a prefix that has none -- which is what an interrupted upload looks like, since the manifest is written last"
+
+    class Arguments(BaseModel):
+        input: FinishKonnektionUploadInput
+
+    class Meta:
+        document = '\n\n'.join((_fragment_KonnektionStore, 'mutation FinishKonnektionUpload($input: FinishKonnektionUploadInput!) {\n  finishKonnektionUpload(input: $input) {\n    ...KonnektionStore\n    __typename\n  }\n}'))

@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import mimetypes
 import re
+import sys
 import uuid
 from collections.abc import Hashable, Mapping, Sequence
 from enum import Enum
@@ -157,6 +158,8 @@ def _require_pandas() -> Any:  # noqa: ANN401
 
 def is_dask_array(v: Any) -> bool:  # noqa: ANN401
     """Check if the input is a dask array."""
+    if "dask.array" not in sys.modules:
+        return False  # nothing made one yet
     try:
         import dask.array.core as da
 

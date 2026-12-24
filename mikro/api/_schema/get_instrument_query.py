@@ -1,0 +1,15 @@
+from pydantic import BaseModel
+from rath.scalars import ID
+from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware
+from .instrument import Instrument
+
+class GetInstrumentQuery(BaseModel):
+    """No documentation found for this operation."""
+    instrument: Instrument
+    'Get a single instrument by ID'
+
+    class Arguments(BaseModel):
+        id: ID
+
+    class Meta:
+        document = '\n\n'.join((_fragment_EmHardware, _fragment_MrHardware, _fragment_Instrument, 'query GetInstrument($id: ID!) {\n  instrument(id: $id) {\n    ...Instrument\n    __typename\n  }\n}'))
