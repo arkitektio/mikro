@@ -1,6 +1,6 @@
-from collections.abc import AsyncGenerator, Generator
+from collections.abc import AsyncGenerator, Generator, Iterable
 from pathlib import Path
-from typing import Annotated, Any, ClassVar, Self
+from typing import Annotated, Any, ClassVar, Self, overload
 
 from arkitekt_spec.declare.client import client
 from arkitekt_spec.declare.tested import tested_against
@@ -12,10 +12,23 @@ from rath.origin import origin_context
 from rath.task import TASK_HEADER, TaskLike, current_task, token_of
 from rath.turms.funcs import TOperation
 
-from mikro.api.schema import DataArrayFilter, MikroApi, MikroReaderApi
+from mikro.api.schema import (
+    UNSET,
+    ArrayDataset,
+    AxisInput,
+    CoordinateAnchorInput,
+    DataArrayFilter,
+    DerivedFromInput,
+    MikroApi,
+    MikroReaderApi,
+    ScaleInput,
+    UnsetType,
+)
 from mikro.datalayer import DataLayer
 from mikro.io.xarray import Scales
 from mikro.rath import MikroRath
+from mikro.scalars import ArrayCoercible, AxisName, DerivationKey
+from mikro.sourced import SourcedArray
 
 TESTED = tested_against("mikro")
 """The mikro server this release wants: the one its release job tested it against."""
@@ -106,7 +119,7 @@ class MikroReader(Composition, MikroReaderApi):
         """
         return origin_context(client=self, rath=self.rath, datalayer=self.datalayer)
 
-    def _headers(self, task: "TaskLike | None" = None) -> dict[str, Any] | None:
+    def _headers(self, task: TaskLike | None = None) -> dict[str, Any] | None:
         """The per-call headers: the provenance token of the task this call is for.
 
         ``task`` when the caller named one, else whichever task is running. There
@@ -157,7 +170,7 @@ class MikroReader(Composition, MikroReaderApi):
         self,
         operation: type[TOperation],
         variables: dict[str, Any],
-        task: "TaskLike | None" = None,
+        task: TaskLike | None = None,
     ) -> TOperation:
         """Executes a query or mutation in a blocking way.
 
@@ -176,7 +189,7 @@ class MikroReader(Composition, MikroReaderApi):
         self,
         operation: type[TOperation],
         variables: dict[str, Any],
-        task: "TaskLike | None" = None,
+        task: TaskLike | None = None,
     ) -> TOperation:
         """Executes a query or mutation in a non-blocking way.
 
@@ -195,7 +208,7 @@ class MikroReader(Composition, MikroReaderApi):
         self,
         operation: type[TOperation],
         variables: dict[str, Any],
-        task: "TaskLike | None" = None,
+        task: TaskLike | None = None,
     ) -> Generator[TOperation, None, None]:
         """Subscribes to an operation in a blocking way."""
         # Resolved here, on the caller's own thread, rather than after the koil
@@ -212,7 +225,7 @@ class MikroReader(Composition, MikroReaderApi):
         self,
         operation: type[TOperation],
         variables: dict[str, Any],
-        task: "TaskLike | None" = None,
+        task: TaskLike | None = None,
     ) -> AsyncGenerator[TOperation, None]:
         """Subscribes to an operation in a non-blocking way.
 
@@ -234,3 +247,121 @@ class Mikro(MikroReader, MikroApi):
 
     __scopes__: ClassVar[tuple[str, ...]] = MikroApi.__scopes__
     """All of them: inherited, the reader's would win."""
+
+    # A `SourcedArray` states its axes and where it came from, so neither has to be given.
+
+    @overload
+    def create_derived_array_dataset(
+        self,
+        data: SourcedArray,
+        key: DerivationKey,
+        axes: Iterable[AxisInput | AxisName] | None = None,
+        derived_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        judged_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        scales: Iterable[ScaleInput] | UnsetType = UNSET,
+        anchors: Iterable[CoordinateAnchorInput] | None | UnsetType = UNSET,
+        task: TaskLike | None = None,
+    ) -> ArrayDataset: ...
+    @overload
+    def create_derived_array_dataset(
+        self,
+        data: ArrayCoercible,
+        key: DerivationKey,
+        axes: Iterable[AxisInput | AxisName],
+        derived_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        judged_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        scales: Iterable[ScaleInput] | UnsetType = UNSET,
+        anchors: Iterable[CoordinateAnchorInput] | None | UnsetType = UNSET,
+        task: TaskLike | None = None,
+    ) -> ArrayDataset: ...
+    def create_derived_array_dataset(
+        self,
+        data: ArrayCoercible,
+        key: DerivationKey,
+        axes: Iterable[AxisInput | AxisName] | None = None,
+        derived_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        judged_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        scales: Iterable[ScaleInput] | UnsetType = UNSET,
+        anchors: Iterable[CoordinateAnchorInput] | None | UnsetType = UNSET,
+        task: TaskLike | None = None,
+    ) -> ArrayDataset:
+        """Create a dataset computed from other data; see `MikroApi.create_derived_array_dataset`.
+
+        A `SourcedArray` brings its axes and its source: ``data=mip, key="mip"`` is
+        enough. What is passed wins, and with `judged_from` no source is added.
+        """
+        if isinstance(data, SourcedArray):
+            if axes is None:
+                axes = data.axes()
+            if derived_from is UNSET and judged_from is UNSET:
+                derived_from = [data.derive(mikro=self)]
+        if axes is None:
+            raise TypeError("axes= is needed: only a SourcedArray brings its own")
+        return super().create_derived_array_dataset(
+            data=data,
+            key=key,
+            axes=axes,
+            derived_from=derived_from,
+            judged_from=judged_from,
+            scales=scales,
+            anchors=anchors,
+            task=task,
+        )
+
+    @overload
+    async def acreate_derived_array_dataset(
+        self,
+        data: SourcedArray,
+        key: DerivationKey,
+        axes: Iterable[AxisInput | AxisName] | None = None,
+        derived_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        judged_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        scales: Iterable[ScaleInput] | UnsetType = UNSET,
+        anchors: Iterable[CoordinateAnchorInput] | None | UnsetType = UNSET,
+        task: TaskLike | None = None,
+    ) -> ArrayDataset: ...
+    @overload
+    async def acreate_derived_array_dataset(
+        self,
+        data: ArrayCoercible,
+        key: DerivationKey,
+        axes: Iterable[AxisInput | AxisName],
+        derived_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        judged_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        scales: Iterable[ScaleInput] | UnsetType = UNSET,
+        anchors: Iterable[CoordinateAnchorInput] | None | UnsetType = UNSET,
+        task: TaskLike | None = None,
+    ) -> ArrayDataset: ...
+    async def acreate_derived_array_dataset(
+        self,
+        data: ArrayCoercible,
+        key: DerivationKey,
+        axes: Iterable[AxisInput | AxisName] | None = None,
+        derived_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        judged_from: Iterable[DerivedFromInput] | None | UnsetType = UNSET,
+        scales: Iterable[ScaleInput] | UnsetType = UNSET,
+        anchors: Iterable[CoordinateAnchorInput] | None | UnsetType = UNSET,
+        task: TaskLike | None = None,
+    ) -> ArrayDataset:
+        """Create a dataset computed from other data; see `MikroApi.acreate_derived_array_dataset`.
+
+        A `SourcedArray` brings its axes and its source: ``data=mip, key="mip"`` is
+        enough. What is passed wins, and with `judged_from` no source is added.
+        """
+        if isinstance(data, SourcedArray):
+            if axes is None:
+                axes = data.axes()
+            if derived_from is UNSET and judged_from is UNSET:
+                derived_from = [await data.aderive(self)]
+        if axes is None:
+            raise TypeError("axes= is needed: only a SourcedArray brings its own")
+        return await super().acreate_derived_array_dataset(
+            data=data,
+            key=key,
+            axes=axes,
+            derived_from=derived_from,
+            judged_from=judged_from,
+            scales=scales,
+            anchors=anchors,
+            task=task,
+        )

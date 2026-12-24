@@ -213,23 +213,21 @@ whole = dataset.lens()  # the dataset's whole lens: read, never made
 ```
 
 `isel` selects by index and `sel` by physical position, without making a lens and without xarray.
-The `GridArray` they return is lazy and knows its place in the dataset, through slices, `transpose`
-and reductions, so data made from it states where it came from by itself:
+They return a `SourcedArray`: lazy, and aware of what it was read from. Slices and projections keep
+that. For anything else, compute with the library you like and declare the result with `like`, saying
+what became of the values. Its axes and its place are then stated for you:
 
 ```python
-mip = dataset.isel(c=0, z=slice(10, 20)).max(
-    "z"
-)  # an index drops its axis, a slice keeps it
+plane = dataset.isel(c=0, z=5)  # an index drops its axis, a slice keeps it
 near = dataset.sel(z=slice(2.0, 5.0))  # in physical units, both ends included
+mip = dataset.isel(c=0).max("z")
 
-mikro.create_derived_array_dataset(
-    data=mip, key="mip", axes=mip.axes(), derived_from=[mip.derive()]
-)
+mask = plane.like(np.asarray(plane) > 40, "CATEGORIZED")
+stack = dataset.isel(z=5)
+labels = stack.like(segment(np.asarray(stack)), "CATEGORIZED", dims=("y", "x"))  # the channels are gone
+
+mikro.create_derived_array_dataset(data=mip, key="mip")
 ```
-
-numpy, scipy and models read it as an array and answer with a plain one. `like` puts such a result back:
-`dataset.isel(c=0).like(labels, value_relation="CATEGORIZED")`, with `dims=("y", "x")` when it kept only
-those axes.
 
 A lens is one row per container and selection, so the same selection asked for twice is the same
 lens, and its `slices` read back the way the server normalized them. `Lens` itself is the interface

@@ -30,8 +30,8 @@ if TYPE_CHECKING:
     from rath.scalars import IDCoercible
 
     from mikro.api.schema import LightPathInput, LightRole
-    from mikro.grid import GridArray
     from mikro.io.chunking import ChunkLayout
+    from mikro.sourced import SourcedArray
 
 OneDArray = NDArray[np.generic]
 
@@ -41,7 +41,7 @@ ThreeDVectorCoercible: TypeAlias = list[float] | OneDArray | list[int]
 
 
 if TYPE_CHECKING:
-    ArrayCoercible: TypeAlias = "ArrayLike | GridArray | xr.DataArray | da.Array | NDArray[Any] | list[float] | list[list[float]]"
+    ArrayCoercible: TypeAlias = "ArrayLike | SourcedArray | xr.DataArray | da.Array | NDArray[Any] | list[float] | list[list[float]]"
 else:
     # At runtime only a name: the real union names xarray and dask types, and neither is
     # imported to build it.

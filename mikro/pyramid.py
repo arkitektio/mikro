@@ -36,8 +36,8 @@ from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 
-from mikro.grid import GridArray
 from mikro.scalars import ArrayLike, is_dask_array, labelled
+from mikro.sourced import SourcedArray
 from mikro.vocabulary import (
     COARSENABLE_AXIS_TYPES,
     AxisTypeName,
@@ -105,7 +105,9 @@ class _Named:
         self._own = own
         # An xarray in, an xarray out: duck-typed, so xarray is only imported for a caller
         # who already handed one over.
-        self._xarray = not isinstance(array, (ArrayLike, GridArray)) and own is not None
+        self._xarray = (
+            not isinstance(array, (ArrayLike, SourcedArray)) and own is not None
+        )
         self._name = getattr(array, "name", None) if self._xarray else None
         self._attrs = dict(getattr(array, "attrs", {}) or {}) if self._xarray else {}
 
@@ -115,6 +117,8 @@ class _Named:
         # indexed (not dask-backed) xarray would load it whole every time.
         if self._original is not None and data is self.data and self._own == self.dims:
             return self._original
+        if isinstance(self._original, SourcedArray) and data.shape == self.data.shape:
+            return self._original.with_data(data)  # level 0, read back from scratch
         if self._xarray:
             from mikro.scalars import _require_xarray
 

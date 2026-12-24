@@ -1,21 +1,28 @@
-"""An array that remembers where in a dataset each of its axes was read from.
+"""An array that remembers which part of a dataset it was read from.
 
-What ``dataset.isel(...)`` and ``lens.isel(...)`` hand back. Slicing and reducing it keep
-track of the source, so data computed from it is placed without its transform being
-written by hand (:meth:`GridArray.derive`). Whatever the class does not follow (numpy
-arithmetic, masks, scipy) answers with a plain array; :meth:`GridArray.like` puts such a
-result back on the grid.
+What ``dataset.isel(...)`` and ``lens.isel(...)`` hand back. Slicing it and projecting it
+(``max("z")``) keep the source. It does no other processing: compute with any library, and
+:meth:`SourcedArray.like` declares the result on the same pixels. Uploading either needs
+neither axes nor a ``derived_from``.
 """
 
 from __future__ import annotations
 
 import operator
 from collections.abc import Callable, Hashable, Sequence
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal, TypeAlias, cast
+from dataclasses import dataclass, field, replace
+from types import EllipsisType
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Literal,
+    TypeAlias,
+    cast,
+    overload,
+)
 
 import numpy as np
-from numpy.lib.mixins import NDArrayOperatorsMixin
+from numpy.typing import ArrayLike, NDArray
 from rath.turms.utils import get_attributes_or_error
 
 from mikro.client import reader_of
@@ -23,6 +30,7 @@ from mikro.io.scheduling import compute_numpy
 from mikro.scalars import _require_xarray, axis_name
 
 if TYPE_CHECKING:
+    import dask.array as da
     import xarray as xr
 
     from mikro.api.schema import ArrayLens, AxisInput, DerivedFromInput, ValueRelation
@@ -38,10 +46,13 @@ PositionSelection: TypeAlias = float | slice
 AxisLike: TypeAlias = int | str
 """An axis by its position or its name."""
 
+Key: TypeAlias = "int | slice | EllipsisType"
+"""A key that keeps the source."""
+
 
 @dataclass
 class _Source:
-    """What a grid was read from; shared by everything cut from it."""
+    """What an array was read from; shared by everything cut from it."""
 
     dataset: DatasetTrait
     lens: Lensable | None
@@ -50,6 +61,11 @@ class _Source:
     start: dict[str, range]
     #: Physical coordinate name -> its pixel axis and its position per index.
     positions: dict[str, tuple[str, np.ndarray]] = field(default_factory=dict)
+
+    @property
+    def id(self) -> str:
+        """The dataset's id."""
+        return str(get_attributes_or_error(self.dataset, "id"))
 
     def load_positions(self, mikro: MikroReader | None) -> dict[str, Any]:
         if not self.positions:
@@ -75,6 +91,52 @@ class _Source:
                 if len(on) == 1
             }
         return self.positions
+
+
+@dataclass(frozen=True)
+class _Read:
+    """One selection that was read: of every source axis what was kept, dropped ones too."""
+
+    source: _Source
+    ranges: dict[str, range]
+
+    @property
+    def slices(self) -> dict[str, slice]:
+        """What to cut the dataset to, for a lens over this."""
+        return {
+            name: slice(kept.start, kept.stop, kept.step)
+            for name, kept in self.ranges.items()
+            if kept != range(self.source.extents[name])
+        }
+
+    @property
+    def own_lens(self) -> ArrayLens | None:
+        """The lens it was read through, when it was read whole."""
+        if self.source.lens is None or self.ranges != self.source.start:
+            return None
+        return cast("ArrayLens", self.source.lens)
+
+    def lens(self, mikro: MikroReader | None) -> ArrayLens:
+        source = self.source
+        client = reader_of(source.lens or source.dataset, mikro)
+        return self.own_lens or source.dataset.lens(client, **self.slices)
+
+    async def alens(self, mikro: MikroReader) -> ArrayLens:
+        from mikro.api.schema import SliceInput
+
+        if self.own_lens is not None:
+            return self.own_lens
+        if not self.slices:
+            whole = (await mikro.aget_full_lens(self.source.id)).full_lens
+            if whole is not None:
+                return whole
+        return await mikro.acreate_lens(
+            dataset=self.source.id,
+            slices=[
+                SliceInput(axis=name, start=cut.start, stop=cut.stop, step=cut.step)
+                for name, cut in self.slices.items()
+            ],
+        )
 
 
 def _within(positions: np.ndarray, wanted: PositionSelection, name: str) -> int | slice:
@@ -109,23 +171,21 @@ def _within(positions: np.ndarray, wanted: PositionSelection, name: str) -> int 
     return slice(int(found[0]), int(found[-1]) + 1, wanted.step)
 
 
-class GridArray(NDArrayOperatorsMixin):
+class SourcedArray:
     """A lazy array with named axes that knows which part of a dataset it was read from."""
 
     def __init__(
         self,
         data: Any,  # noqa: ANN401 -- numpy or dask
         dims: Sequence[str],
-        source: _Source,
-        ranges: dict[str, range],
+        read: _Read,
         value_relation: ValueRelationName = "IDENTICAL",
     ) -> None:
-        """Made by ``isel``; `ranges` holds what was read of every source axis, dropped ones too."""
+        """Made by ``isel``; `read` is the selection it was computed from."""
         self.data = data
         self.dims = tuple(dims)
         self.value_relation: ValueRelationName = value_relation
-        self._source = source
-        self._ranges = ranges
+        self._read = read
 
     @property
     def shape(self) -> tuple[int, ...]:
@@ -150,7 +210,7 @@ class GridArray(NDArrayOperatorsMixin):
     def __repr__(self) -> str:
         """The axes with their extents, and what was done to the values."""
         axes = ", ".join(f"{name}: {n}" for name, n in self.sizes.items())
-        return f"GridArray({axes}; {self.dtype}, {self.value_relation})"
+        return f"SourcedArray({axes}; {self.dtype}, {self.value_relation})"
 
     # -- as numpy --------------------------------------------------------------------------
 
@@ -165,17 +225,6 @@ class GridArray(NDArrayOperatorsMixin):
         found = compute_numpy(self.data, dtype)
         return found.copy() if copy and np.shares_memory(found, self.data) else found
 
-    def __array_ufunc__(
-        self,
-        ufunc: np.ufunc,
-        method: str,
-        *inputs: Any,  # noqa: ANN401
-        **kwargs: Any,  # noqa: ANN401
-    ) -> Any:  # noqa: ANN401
-        """Elementwise maths, as a plain array: its source is not followed."""
-        plain = [i.data if isinstance(i, GridArray) else i for i in inputs]
-        return getattr(ufunc, method)(*plain, **kwargs)
-
     def __len__(self) -> int:
         """The extent of the first axis."""
         if not self.dims:
@@ -186,8 +235,14 @@ class GridArray(NDArrayOperatorsMixin):
         """The value of an array without axes left."""
         return float(np.asarray(self))
 
+    @overload
+    def __getitem__(self, key: Key | tuple[Key, ...]) -> SourcedArray: ...
+    @overload
+    def __getitem__(self, key: NDArray[Any] | da.Array | list[int]) -> da.Array: ...
     def __getitem__(self, key: Any) -> Any:  # noqa: ANN401
-        """Indices, forward slices and ``...`` stay on the grid; any other key gives a plain array."""
+        """Indices, forward slices and ``...`` keep the source; a mask gives a plain array."""
+        if isinstance(key, SourcedArray):
+            key = key.data
         keys = list(key) if isinstance(key, tuple) else [key]
         at = [i for i, k in enumerate(keys) if k is Ellipsis]
         if len(at) == 1:
@@ -195,7 +250,7 @@ class GridArray(NDArrayOperatorsMixin):
             keys[at[0] : at[0] + 1] = [slice(None)] * fill
         followed = all(
             (isinstance(k, (int, np.integer)) and not isinstance(k, bool))
-            or (isinstance(k, slice) and (k.step is None or k.step > 0))
+            or isinstance(k, slice)
             for k in keys
         )
         if not followed:
@@ -206,7 +261,7 @@ class GridArray(NDArrayOperatorsMixin):
 
     # -- selecting -------------------------------------------------------------------------
 
-    def isel(self, **indexers: IndexSelection) -> GridArray:
+    def isel(self, **indexers: IndexSelection) -> SourcedArray:
         """Select by index: ``isel(c=0, z=slice(10, 20))``.
 
         An index drops its axis, ``[0]`` or a slice keeps it.
@@ -214,7 +269,7 @@ class GridArray(NDArrayOperatorsMixin):
         self._known(indexers)
         dims: list[str] = []
         cut: list[int | slice] = []
-        ranges = dict(self._ranges)
+        kept: dict[str, slice | int] = {}
         for name, size in self.sizes.items():
             wanted = indexers.get(name, slice(None))
             if not isinstance(wanted, (int, np.integer, slice)):
@@ -231,13 +286,11 @@ class GridArray(NDArrayOperatorsMixin):
                         f"{name}={wanted!r} runs backwards. Select forwards and flip the "
                         "array you read"
                     )
-                kept = ranges[name][wanted]
-                if not kept:
+                if not range(size)[wanted]:
                     raise IndexError(
                         f"{name}={wanted!r} selects nothing of the {size} along {name}"
                     )
                 dims.append(name)
-                cut.append(wanted)
             else:
                 if isinstance(wanted, bool):
                     raise TypeError(f"{name}={wanted!r} is not an index")
@@ -246,24 +299,31 @@ class GridArray(NDArrayOperatorsMixin):
                     raise IndexError(
                         f"{name}={wanted} is outside the {size} along {name}"
                     )
-                position = ranges[name][wanted]
-                kept = range(position, position + 1)
-                cut.append(wanted)
-            ranges[name] = kept
-        return GridArray(
-            self.data[tuple(cut)], dims, self._source, ranges, self.value_relation
+            cut.append(wanted)
+            kept[name] = wanted
+
+        ranges = dict(self._read.ranges)
+        for name, wanted in kept.items():
+            found = ranges[name][wanted]
+            ranges[name] = range(found, found + 1) if isinstance(found, int) else found
+        return SourcedArray(
+            self.data[tuple(cut)],
+            dims,
+            replace(self._read, ranges=ranges),
+            self.value_relation,
         )
 
     def sel(
         self, mikro: MikroReader | None = None, **indexers: PositionSelection
-    ) -> GridArray:
+    ) -> SourcedArray:
         """Select by physical position: ``sel(z=5.0)``, ``sel(z=slice(2.0, 5.0))``.
 
         Positions are in the units of the dataset's canonical physical space, the ones
         ``to_xarray`` shows. One position is the nearest index and drops the axis; a slice
         includes both ends.
         """
-        found = self._source.load_positions(mikro)
+        read = self._read
+        found = read.source.load_positions(mikro)
         by_index: dict[str, IndexSelection] = {}
         for name, wanted in indexers.items():
             if name not in found:
@@ -272,10 +332,12 @@ class GridArray(NDArrayOperatorsMixin):
                 )
             axis, positions = found[name]
             self._known([axis])
-            by_index[axis] = _within(positions[self._ranges[axis]], wanted, name)
+            by_index[axis] = _within(positions[read.ranges[axis]], wanted, name)
         return self.isel(**by_index)
 
-    def squeeze(self, axis: AxisLike | Sequence[AxisLike] | None = None) -> GridArray:
+    def squeeze(
+        self, axis: AxisLike | Sequence[AxisLike] | None = None
+    ) -> SourcedArray:
         """Drop the axes of extent 1, or the ones named."""
         names = (
             [n for n, size in self.sizes.items() if size == 1]
@@ -287,7 +349,7 @@ class GridArray(NDArrayOperatorsMixin):
                 raise ValueError(f"{name!r} has extent {self.sizes[name]}, not 1")
         return self.isel(**dict.fromkeys(names, 0))
 
-    def transpose(self, *axes: AxisLike) -> GridArray:
+    def transpose(self, *axes: AxisLike) -> SourcedArray:
         """The axes in another order; reversed when none is given."""
         names = self._names(axes) if axes else list(reversed(self.dims))
         if sorted(names) != sorted(self.dims):
@@ -299,13 +361,13 @@ class GridArray(NDArrayOperatorsMixin):
 
     def max(
         self, axis: AxisLike | Sequence[AxisLike] | None = None, out: None = None
-    ) -> GridArray:
+    ) -> SourcedArray:
         """The maximum along `axis`, which is dropped: ``max("z")`` is a projection."""
         return self._reduce("max", axis, out)
 
     def min(
         self, axis: AxisLike | Sequence[AxisLike] | None = None, out: None = None
-    ) -> GridArray:
+    ) -> SourcedArray:
         """The minimum along `axis`, which is dropped."""
         return self._reduce("min", axis, out)
 
@@ -314,7 +376,7 @@ class GridArray(NDArrayOperatorsMixin):
         axis: AxisLike | Sequence[AxisLike] | None = None,
         dtype: Any = None,  # noqa: ANN401
         out: None = None,
-    ) -> GridArray:
+    ) -> SourcedArray:
         """The mean along `axis`, which is dropped."""
         return self._reduce("mean", axis, out, dtype=dtype)
 
@@ -323,7 +385,7 @@ class GridArray(NDArrayOperatorsMixin):
         axis: AxisLike | Sequence[AxisLike] | None = None,
         dtype: Any = None,  # noqa: ANN401
         out: None = None,
-    ) -> GridArray:
+    ) -> SourcedArray:
         """The sum along `axis`, which is dropped."""
         return self._reduce("sum", axis, out, dtype=dtype)
 
@@ -333,84 +395,75 @@ class GridArray(NDArrayOperatorsMixin):
         dtype: Any = None,  # noqa: ANN401
         out: None = None,
         ddof: int = 0,
-    ) -> GridArray:
+    ) -> SourcedArray:
         """The standard deviation along `axis`, which is dropped."""
         return self._reduce("std", axis, out, dtype=dtype, ddof=ddof)
 
-    # -- reading and deriving --------------------------------------------------------------
+    # -- declaring and deriving --------------------------------------------------------------
 
-    def compute(self) -> GridArray:
+    def compute(self) -> SourcedArray:
         """The same, with its values read into memory."""
-        return self._on(compute_numpy(self.data), self.dims)
+        return self.with_data(compute_numpy(self.data))
 
     def like(
         self,
-        data: Any,  # noqa: ANN401 -- numpy, dask or a list
+        data: ArrayLike | da.Array,
+        value_relation: ValueRelation | ValueRelationName,
         dims: Sequence[AxisLike] | None = None,
-        value_relation: ValueRelation | ValueRelationName = "TRANSFORMED",
-    ) -> GridArray:
-        """New values on this grid: what a model or a filter computed from it.
+    ) -> SourcedArray:
+        """What was computed from this, on the same pixels: ``plane.like(mask, "CATEGORIZED")``.
 
-        `dims` names the axes `data` still has, in its order, when it has not all of them:
-        labels made from every channel are ``like(labels, ("y", "x"), "CATEGORIZED")``.
+        `value_relation` says what became of the values. `dims` names the axes `data` has, in
+        its order, when it has not all of them: labels made from every channel are
+        ``image.like(labels, "CATEGORIZED", dims=("y", "x"))``. The shape is checked; that
+        each value belongs to the pixel it is at is yours to know.
         """
-        if not hasattr(data, "shape"):
-            data = np.asarray(data)
-        names = list(self.dims) if dims is None else self._names(dims)
+        names = self.dims if dims is None else self._names(dims)
+        if isinstance(data, SourcedArray):
+            data = data.data
+        values: Any = data if hasattr(data, "shape") else np.asarray(data)
         expected = tuple(self.sizes[name] for name in names)
-        if tuple(data.shape) != expected:
+        if tuple(values.shape) != expected:
             raise ValueError(
-                f"An array of shape {tuple(data.shape)} is not on this grid, which is "
-                f"{expected} along {tuple(names)}"
+                f"The result has shape {tuple(values.shape)}, but these pixels are {expected} "
+                f"along {tuple(names)}. If it lost axes, name the ones it has with dims="
             )
-        relation = cast(
-            "ValueRelationName", getattr(value_relation, "value", value_relation)
-        )
-        return self._on(data, names, relation)
+        relation = getattr(value_relation, "value", value_relation)
+        return self._on(values, names, cast("ValueRelationName", relation))
+
+    def with_data(self, data: Any) -> SourcedArray:  # noqa: ANN401
+        """The same values held another way (in memory, in a scratch store)."""
+        return self._on(data, self.dims)
 
     def lens(self, mikro: MikroReader | None = None) -> ArrayLens:
         """The lens over what was read of the dataset, dropped axes included."""
-        source = self._source
-        if source.lens is not None and self._ranges == source.start:
-            return cast("ArrayLens", source.lens)
-        return source.dataset.lens(
-            reader_of(source.lens or source.dataset, mikro),
-            **{
-                name: slice(kept.start, kept.stop, kept.step)
-                for name, kept in self._ranges.items()
-                if kept != range(source.extents[name])
-            },
-        )
+        return self._read.lens(mikro)
 
-    def derive(
-        self,
-        value_relation: ValueRelation | ValueRelationName | None = None,
-        mikro: MikroReader | None = None,
-    ) -> DerivedFromInput:
-        """The ``derived_from`` entry that places data on this grid; makes the lens it names."""
-        if not self.dims:
-            raise ValueError(
-                "No axis is left to place: derive from the lens with kind='UNMAPPABLE'"
-            )
-        relation = value_relation or self.value_relation
-        lens = self.lens(mikro)
-        if self.dims == tuple(self._source.extents):
-            return lens.derive_identity(value_relation=relation)
-        return lens.derive_projection(list(self.dims), value_relation=relation)
+    def derive(self, mikro: MikroReader | None = None) -> DerivedFromInput:
+        """The ``derived_from`` entry that places data on these pixels; makes the lens it names."""
+        self._placeable()
+        return self._edge(self.lens(mikro))
+
+    async def aderive(self, mikro: MikroReader) -> DerivedFromInput:
+        """`derive`, without blocking."""
+        self._placeable()
+        return self._edge(await self._read.alens(mikro))
 
     def axes(self) -> list[AxisInput]:
         """The ``axes`` of a dataset made of this, their types carried from the source."""
-        return (self._source.lens or self._source.dataset).carried_axes(self.dims)
+        source = self._read.source
+        return (source.lens or source.dataset).carried_axes(self.dims)
 
     def to_xarray(
         self, with_coords: bool = True, mikro: MikroReader | None = None
     ) -> xr.DataArray:
         """As an ``xarray.DataArray``, with the position of each index unless `with_coords` is off."""
         xr_ = _require_xarray()
+        read = self._read
         coords = {
-            name: (axis, positions[self._ranges[axis]])
+            name: (axis, positions[read.ranges[axis]])
             for name, (axis, positions) in (
-                self._source.load_positions(mikro) if with_coords else {}
+                read.source.load_positions(mikro) if with_coords else {}
             ).items()
             if axis in self.dims
         }
@@ -434,17 +487,29 @@ class GridArray(NDArrayOperatorsMixin):
             raise ValueError(f"An axis is named twice in {names}")
         return names
 
+    def _placeable(self) -> None:
+        if not self.dims:
+            raise ValueError(
+                "No axis is left to place: derive from the lens with kind='UNMAPPABLE'"
+            )
+
+    def _edge(self, lens: ArrayLens) -> DerivedFromInput:
+        if self.dims == tuple(self._read.source.extents):
+            return lens.derive_identity(value_relation=self.value_relation)
+        return lens.derive_projection(
+            list(self.dims), value_relation=self.value_relation
+        )
+
     def _on(
         self,
         data: Any,  # noqa: ANN401
         dims: Sequence[str],
         value_relation: ValueRelationName | None = None,
-    ) -> GridArray:
-        return GridArray(
+    ) -> SourcedArray:
+        return SourcedArray(
             data,
             dims,
-            self._source,
-            self._ranges,
+            self._read,
             value_relation or self.value_relation,
         )
 
@@ -454,9 +519,9 @@ class GridArray(NDArrayOperatorsMixin):
         axis: AxisLike | Sequence[AxisLike] | None,
         out: None,
         **options: Any,  # noqa: ANN401
-    ) -> GridArray:
+    ) -> SourcedArray:
         if out is not None:
-            raise TypeError("A GridArray cannot reduce into out=")
+            raise TypeError("A SourcedArray cannot reduce into out=")
         gone = list(self.dims) if axis is None else self._names(axis)
         reduce: Callable[..., Any] = getattr(self.data, how)
         data = reduce(axis=tuple(self.dims.index(name) for name in gone), **options)
@@ -469,8 +534,8 @@ class GridArray(NDArrayOperatorsMixin):
         )
 
 
-def grid_of(dataset: DatasetTrait, lens: Lensable | None = None) -> GridArray:
-    """The whole of `dataset`, or of the `lens` over it, as a grid."""
+def sourced_from(dataset: DatasetTrait, lens: Lensable | None = None) -> SourcedArray:
+    """The whole of `dataset`, or of the `lens` over it."""
     whole = dataset.data
     names = cast("Sequence[str]", get_attributes_or_error(dataset, "axis_names"))
     dims = tuple(names)
@@ -484,7 +549,9 @@ def grid_of(dataset: DatasetTrait, lens: Lensable | None = None) -> GridArray:
         for cut in lens._lens_slices():
             start[cut.axis] = start[cut.axis][slice(cut.start, cut.stop, cut.step)]
         whole = lens.data
-    return GridArray(whole, dims, _Source(dataset, lens, extents, start), start)
+    return SourcedArray(
+        whole, dims, _Read(_Source(dataset, lens, extents, start), start)
+    )
 
 
-__all__ = ["AxisLike", "GridArray", "IndexSelection", "PositionSelection"]
+__all__ = ["AxisLike", "SourcedArray", "IndexSelection", "PositionSelection"]
