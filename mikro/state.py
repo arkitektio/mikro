@@ -26,7 +26,7 @@ if TYPE_CHECKING:
         Imaging,
         LightPath,
         ReadoutAt,
-        RecordedWith,
+        RecordedInstrument,
         SettingAt,
     )
     from mikro.mikro import MikroReader
@@ -250,7 +250,7 @@ class State(Mapping[str, PartState]):
         self,
         at: Mapping[str, int],
         readout: ReadoutAt,
-        recorded_with: RecordedWith | None,
+        recorded_with: RecordedInstrument | None,
         _keep: Callable[[Hold], bool] = lambda hold: True,
     ) -> None:
         """Made by ``dataset.state_at``."""
@@ -416,21 +416,9 @@ class State(Mapping[str, PartState]):
         return "\n  ".join([first, *lines, *whole._lines()])
 
 
-def _labels_of(recorded: RecordedWith | None) -> dict[str, str | None]:
+def _labels_of(recorded: RecordedInstrument | None) -> dict[str, str | None]:
     """Every part of an instrument by its id: what a person calls it."""
-    if recorded is None:
-        return {}
-    parts: list[tuple[str, str | None]] = []
-    if recorded.light_path is not None:
-        for element in recorded.light_path.elements:
-            inside = [slot.holds for slot in element.slots or ()]
-            for piece in (element, element.holds, *inside):
-                if piece is not None:
-                    parts.append((str(piece.id), piece.label))
-    for kit in (recorded.mr, recorded.em, recorded.ct, recorded.rig):
-        if kit is not None:
-            parts += [(str(part.id), part.label) for part in kit.hardware.components]
-    return dict(parts)
+    return {str(one.id): one.label for one in recorded.elements} if recorded else {}
 
 
 def _holds_of(readout: ReadoutAt) -> list[Hold]:

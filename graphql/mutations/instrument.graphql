@@ -1,3 +1,11 @@
+# One instrument, whatever goes through it, stored once: the same parts and edges come back as the
+# same instrument. A dataset is then `recorded_with` its id.
+mutation CreateInstrument($input: CreateInstrumentInput!) {
+  createInstrument(input: $input) {
+    ...RecordedInstrument
+  }
+}
+
 # Idempotent: the same optics come back as the same instrument, with the same ref.
 mutation EnsureInstrument($input: InstrumentInput!) {
   ensureInstrument(input: $input) {

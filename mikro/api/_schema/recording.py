@@ -6,7 +6,7 @@ from rath.scalars import ID
 from typing import Annotated, Literal
 from .base import _DeferredModel
 from .documents import _fragment_AddedAxisValue, _fragment_AxisValue, _fragment_Claim, _fragment_KeptPositions, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_RawAxis, _fragment_RecordedBlock, _fragment_Recording, _fragment_StatedSettings
-from .enums import BlockKind, BlockOrder, ClaimKind, Combination, HoldRole, KnownBy, ReconstructedBy, SettingsKind
+from .enums import BlockKind, BlockOrder, ClaimKind, Combination, HoldRole, InstrumentElementKind, KnownBy, ReconstructedBy
 
 class PlainAxisValueConstantValue(_DeferredModel):
     typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
@@ -263,7 +263,7 @@ class StatedSettings(MikroFetchable, _DeferredModel):
     typename: Literal['HeldSettings'] = Field(alias='__typename', default='HeldSettings', exclude=True)
     part: ID
     "The part's id in `recordedWith`"
-    kind: SettingsKind
+    kind: InstrumentElementKind
     'What kind of part it is'
     settings: tuple[StatedSettingsSettings, ...]
     'How it was set. Empty: only that it was used, a laser that was on'
@@ -305,7 +305,7 @@ class RecordedBlockBase(_DeferredModel):
     where: tuple[KeptPositions, ...]
     'Only at these positions; empty: at all'
     at: AxisValue | None = Field(default=None)
-    "When it began, counted from the start of what is around it. Of an MR sequence's pulses and readouts, the middle. Null: nobody said"
+    'When it began, counted from the start of what is around it. Of the pulses and readouts of a coil or a gradient, the middle. Null: nobody said'
 
 class RecordedBlockCatch(RecordedBlockBase):
     """Catch all class for RecordedBlockBase"""
@@ -320,7 +320,7 @@ class RecordedBlockCatch(RecordedBlockBase):
     where: tuple[KeptPositions, ...]
     'Only at these positions; empty: at all'
     at: AxisValue | None = Field(default=None)
-    "When it began, counted from the start of what is around it. Of an MR sequence's pulses and readouts, the middle. Null: nobody said"
+    'When it began, counted from the start of what is around it. Of the pulses and readouts of a coil or a gradient, the middle. Null: nobody said'
 
 class RecordedBlockRecordedGroup(RecordedBlockBase, _DeferredModel):
     """Several blocks as one"""

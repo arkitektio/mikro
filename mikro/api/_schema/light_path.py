@@ -165,7 +165,7 @@ class Nominal(MikroFetchable, _DeferredModel):
     reflects: float | None = Field(default=None)
     'The fraction a splitter reflects, 0-1'
     pixel_size: Length | None = Field(default=None, alias='pixelSize')
-    "A camera's physical pixel, unbinned"
+    "A camera's or detector's physical pixel, unbinned"
     width: int | None = Field(default=None)
     'Pixels across'
     height: int | None = Field(default=None)

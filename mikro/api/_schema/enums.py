@@ -1,5 +1,11 @@
 from enum import Enum
 
+class Aberration(str, Enum):
+    """What a corrector takes away"""
+    SPHERICAL = 'SPHERICAL'
+    CHROMATIC = 'CHROMATIC'
+    __str__ = str.__str__
+
 class AllocationStatus(str, Enum):
     """Where a subject stands in a project's groups"""
     ASSIGNED = 'ASSIGNED'
@@ -300,7 +306,7 @@ class ChartMarkerShape(str, Enum):
     __str__ = str.__str__
 
 class ClaimKind(str, Enum):
-    """What a machine claims. PIXEL_SIZE: A detector's pixel at the sample, along x. PINHOLE_AIRY: A pinhole's diameter in Airy units. INCIDENCE_ANGLE: How steeply the light met the sample, off the optical axis. SHEET_THICKNESS: How thick it lit the sample. FIELD_WIDTH: How wide it lit the sample. STRIPE_PERIOD: From one stripe to the next, at the sample. MAGNIFICATION: The nominal magnification of a lens. DEFOCUS: How far out of focus it was; negative is underfocus. WORKING_DISTANCE: From the lens to where it was in focus. CONVERGENCE_ANGLE: The half-angle of the beam's cone at the specimen. CAMERA_LENGTH: The camera length of a diffraction pattern. INNER_COLLECTION_ANGLE: The smallest scattering angle a detector collected. OUTER_COLLECTION_ANGLE: The largest. DOSE: The electrons the specimen took, e.g. '40 e/angstrom**2'. DOSE_RATE: The same per time, e.g. '5 e/angstrom**2/s'. CT_DOSE_INDEX: The volume CT dose index (CTDIvol), e.g. '12 mGy'. TUBE_CHARGE: The tube current-time product, e.g. '125 mA*s'. DOSE_LENGTH_PRODUCT: The dose along the whole scan, e.g. '500 mGy*cm'. PITCH: A spiral's pitch factor: table feed per rotation over the total collimation. ROW_WIDTH: How wide one row of a detector was, at the axis it turned around. COLLIMATION: How wide all the rows it used were together, there. SLICE_THICKNESS: The nominal thickness of a slice, of a section that was cut or milled, or of what a pulse excited: a slice or a slab. Not from one slice to the next. SERIES_RESISTANCE: Between a pipette and the inside of its cell, e.g. '12 Mohm'. FLIP_ANGLE: How far an MR pulse tipped the magnetization, as it was asked for. MULTIBAND_FACTOR: How many slices a pulse excited at once. SELECTS: What a pulse excited alone: WATER, FAT. B_VALUE: How strongly gradients weighted diffusion, e.g. '1000 s/mm**2'. '0 s/mm**2': not at all. VELOCITY_ENCODING: The speed that turns the phase by half a turn, e.g. '150 cm/s'. FLOW_COMPENSATED: Whether steady flow left no trace. TRAJECTORY: The path through the frequencies: RECTILINEAR, RADIAL, SPIRAL. PIXEL_BANDWIDTH: The readout bandwidth per pixel, e.g. '240 Hz'. SAR: What an MR scanner's pulses heated, e.g. '0.1 W/kg'; `of` says which part of the body. B1_RMS: How strong its pulses were over time, e.g. '1.5 uT'. DB_DT: How fast its gradients changed the field, e.g. '10 T/s'. SEQUENCE: Which sequence it says it played, by any of its names, e.g. 'tfl3d1_16ns' or 'gradient echo': what was really played are the blocks. OTHER: Whatever its `name` says"""
+    """What a machine claims. PIXEL_SIZE: A detector's pixel at the sample, along x. PINHOLE_AIRY: A pinhole's diameter in Airy units. INCIDENCE_ANGLE: How steeply the light met the sample, off the optical axis. SHEET_THICKNESS: How thick it lit the sample. FIELD_WIDTH: How wide it lit the sample. STRIPE_PERIOD: From one stripe to the next, at the sample. MAGNIFICATION: The nominal magnification of a lens. DEFOCUS: How far out of focus it was; negative is underfocus. WORKING_DISTANCE: From the lens to where it was in focus. CONVERGENCE_ANGLE: The half-angle of the beam's cone at the specimen. CAMERA_LENGTH: The camera length of a diffraction pattern. INNER_COLLECTION_ANGLE: The smallest scattering angle a detector collected. OUTER_COLLECTION_ANGLE: The largest. DOSE: The electrons the specimen took, e.g. '40 e/angstrom**2'. DOSE_RATE: The same per time, e.g. '5 e/angstrom**2/s'. CT_DOSE_INDEX: The volume CT dose index (CTDIvol), e.g. '12 mGy'. TUBE_CHARGE: The tube current-time product, e.g. '125 mA*s'. DOSE_LENGTH_PRODUCT: The dose along the whole scan, e.g. '500 mGy*cm'. PITCH: A spiral's pitch factor: table feed per rotation over the total collimation. ROW_WIDTH: How wide one row of a detector was, at the axis it turned around. COLLIMATION: How wide all the rows it used were together, there. SLICE_THICKNESS: The nominal thickness of a slice, of a section that was cut or milled, or of what a pulse excited: a slice or a slab. Not from one slice to the next. SERIES_RESISTANCE: Between a pipette and the inside of its cell, e.g. '12 Mohm'. FLIP_ANGLE: How far an MR pulse tipped the magnetization, as it was asked for. MULTIBAND_FACTOR: How many slices a pulse excited at once. SELECTS: What a pulse excited alone: WATER, FAT. B_VALUE: How strongly gradients weighted diffusion, e.g. '1000 s/mm**2'. '0 s/mm**2': not at all. VELOCITY_ENCODING: The speed that turns the phase by half a turn, e.g. '150 cm/s'. FLOW_COMPENSATED: Whether steady flow left no trace. TRAJECTORY: The path through the frequencies: RECTILINEAR, RADIAL, SPIRAL. PIXEL_BANDWIDTH: The readout bandwidth per pixel, e.g. '240 Hz'. SAR: What an MR scanner's pulses heated, e.g. '0.1 W/kg'; `of` says which part of the body. B1_RMS: How strong its pulses were over time, e.g. '1.5 uT'. DB_DT: How fast its gradients changed the field, e.g. '10 T/s'. SEQUENCE: Which sequence it says it played, by any of its names, e.g. 'tfl3d1_16ns' or 'gradient echo': what was really played are the blocks. ACQUISITION_MODE: How the machine says it worked: TEM, STEM, SEM, SEQUENCED, SPIRAL, CONSTANT_ANGLE, STATIONARY, FREE. OTHER: Whatever its `name` says"""
     PIXEL_SIZE = 'PIXEL_SIZE'
     PINHOLE_AIRY = 'PINHOLE_AIRY'
     INCIDENCE_ANGLE = 'INCIDENCE_ANGLE'
@@ -336,6 +342,7 @@ class ClaimKind(str, Enum):
     B1_RMS = 'B1_RMS'
     DB_DT = 'DB_DT'
     SEQUENCE = 'SEQUENCE'
+    ACQUISITION_MODE = 'ACQUISITION_MODE'
     OTHER = 'OTHER'
     __str__ = str.__str__
 
@@ -351,6 +358,15 @@ class ClassVerb(str, Enum):
     LABELS = 'LABELS'
     CLASSIFIES = 'CLASSIFIES'
     DETECTS = 'DETECTS'
+    __str__ = str.__str__
+
+class CoilType(str, Enum):
+    """How a coil is built, as DICOM's Receive (0018,9043) and Transmit Coil Type (0018,9051) name it"""
+    BODY = 'BODY'
+    VOLUME = 'VOLUME'
+    SURFACE = 'SURFACE'
+    MULTICOIL = 'MULTICOIL'
+    EXTREMITY = 'EXTREMITY'
     __str__ = str.__str__
 
 class ColorMap(str, Enum):
@@ -427,6 +443,13 @@ class ColumnControl(str, Enum):
     'The values name things rather than measuring them, so they take an explicit value-to-colour map and a `values` set. A colormap or a bound over them would impose an order they do not have. Roles ID, TRACK_ID, LABEL, COLOR, PARENT and BOUND.'
     __str__ = str.__str__
 
+class ColumnPosition(str, Enum):
+    """Where in an electron column a part acts. CONDENSER: Before the specimen. OBJECTIVE: At it. PROJECTOR: Behind it"""
+    CONDENSER = 'CONDENSER'
+    OBJECTIVE = 'OBJECTIVE'
+    PROJECTOR = 'PROJECTOR'
+    __str__ = str.__str__
+
 class ColumnRole(str, Enum):
     """What a table dataset's column is for: a coordinate that places the row, or data hanging off it."""
     COORDINATE = 'COORDINATE'
@@ -485,24 +508,6 @@ class CtAcquisitionKind(str, Enum):
     CONSTANT_ANGLE = 'CONSTANT_ANGLE'
     STATIONARY = 'STATIONARY'
     FREE = 'FREE'
-    __str__ = str.__str__
-
-class CtComponentKind(str, Enum):
-    """What a part of a CT scanner is"""
-    SCANNER = 'SCANNER'
-    TUBE = 'TUBE'
-    FILTER = 'FILTER'
-    GANTRY = 'GANTRY'
-    TABLE = 'TABLE'
-    DETECTOR = 'DETECTOR'
-    CUSTOM = 'CUSTOM'
-    __str__ = str.__str__
-
-class CtDetectorType(str, Enum):
-    """How a detector turns X-rays into a signal"""
-    ENERGY_INTEGRATING = 'ENERGY_INTEGRATING'
-    PHOTON_COUNTING = 'PHOTON_COUNTING'
-    FLAT_PANEL = 'FLAT_PANEL'
     __str__ = str.__str__
 
 class DerivationSourceKind(str, Enum):
@@ -564,6 +569,16 @@ class DetectorMode(str, Enum):
     CHANGES = 'CHANGES'
     __str__ = str.__str__
 
+class DetectorType(str, Enum):
+    """How a detector turns what hits it into a signal. DIRECT_ELECTRON: Electrons hit the chip itself. SCINTILLATOR_CAMERA: A screen makes light of them, which a camera sees. SCINTILLATOR: The same, read as one. SEMICONDUCTOR: What hits it frees charges in it. FILM: It blackens. FLAT_PANEL: A large plate of pixels, for X-rays"""
+    DIRECT_ELECTRON = 'DIRECT_ELECTRON'
+    SCINTILLATOR_CAMERA = 'SCINTILLATOR_CAMERA'
+    SCINTILLATOR = 'SCINTILLATOR'
+    SEMICONDUCTOR = 'SEMICONDUCTOR'
+    FILM = 'FILM'
+    FLAT_PANEL = 'FLAT_PANEL'
+    __str__ = str.__str__
+
 class Easing(str, Enum):
     """How a viewer eases the camera along the travel into an animation waypoint."""
     LINEAR = 'LINEAR'
@@ -574,6 +589,16 @@ class Easing(str, Enum):
     'Start at full speed, arrive slowly. Right for the last leg, settling onto the final pose.'
     EASE_IN_OUT = 'EASE_IN_OUT'
     'Slow at both ends, quick in the middle. The default: it reads as deliberate on a leg that stands alone.'
+    __str__ = str.__str__
+
+class ElectrodeType(str, Enum):
+    """What sort of electrode it is. PATCH_PIPETTE: Glass, sealed to a membrane. SHARP: Glass, pushed through it. FIELD: One contact outside the cells. PROBE: A shank with many contacts. ARRAY: Contacts in the bottom of a dish. REFERENCE: What the others are measured against"""
+    PATCH_PIPETTE = 'PATCH_PIPETTE'
+    SHARP = 'SHARP'
+    FIELD = 'FIELD'
+    PROBE = 'PROBE'
+    ARRAY = 'ARRAY'
+    REFERENCE = 'REFERENCE'
     __str__ = str.__str__
 
 class ElementKind(str, Enum):
@@ -671,6 +696,13 @@ class EmSignal(str, Enum):
     XRAY = 'XRAY'
     CATHODOLUMINESCENCE = 'CATHODOLUMINESCENCE'
     SPECIMEN_CURRENT = 'SPECIMEN_CURRENT'
+    __str__ = str.__str__
+
+class EmitterType(str, Enum):
+    """How a source frees its electrons"""
+    THERMIONIC = 'THERMIONIC'
+    SCHOTTKY = 'SCHOTTKY'
+    COLD_FIELD = 'COLD_FIELD'
     __str__ = str.__str__
 
 class EntityGraphEdgeKind(str, Enum):
@@ -851,22 +883,69 @@ class InstanceVerb(str, Enum):
     MARKS = 'MARKS'
     __str__ = str.__str__
 
-class InstrumentKind(str, Enum):
-    """What sort of instrument recorded a dataset. LIGHT_PATH: A microscope, as what its light went through. MR: A magnetic resonance scanner. EM: An electron microscope. CT: An X-ray computed tomography scanner. RIG: An electrophysiology rig"""
-    LIGHT_PATH = 'LIGHT_PATH'
-    MR = 'MR'
-    EM = 'EM'
-    CT = 'CT'
-    RIG = 'RIG'
+class InstrumentEdgeKind(str, Enum):
+    """What goes from one part to another. LIGHT: Visible or not, as far as optics shape it. ELECTRON: A beam of electrons. XRAY: X-rays. ION: A beam of ions. RADIO: Radio waves, between a coil and the spins. FIELD: A magnetic field. WIRE: An electric signal: what an electrode picked up, or a trigger"""
+    LIGHT = 'LIGHT'
+    ELECTRON = 'ELECTRON'
+    XRAY = 'XRAY'
+    ION = 'ION'
+    RADIO = 'RADIO'
+    FIELD = 'FIELD'
+    WIRE = 'WIRE'
+    __str__ = str.__str__
+
+class InstrumentElementKind(str, Enum):
+    """What a part of an instrument is. One list for every machine, as one instrument can be several: a microscope inside an MR scanner"""
+    LASER = 'LASER'
+    LAMP = 'LAMP'
+    LENS = 'LENS'
+    OBJECTIVE = 'OBJECTIVE'
+    MIRROR = 'MIRROR'
+    BEAM_SPLITTER = 'BEAM_SPLITTER'
+    FILTER = 'FILTER'
+    SCANNER = 'SCANNER'
+    PINHOLE = 'PINHOLE'
+    APERTURE = 'APERTURE'
+    POLARIZER = 'POLARIZER'
+    WAVEPLATE = 'WAVEPLATE'
+    PHASE_PLATE = 'PHASE_PLATE'
+    MODULATOR = 'MODULATOR'
+    DISPERSER = 'DISPERSER'
+    DETECTOR = 'DETECTOR'
+    CAMERA = 'CAMERA'
+    CHANGER = 'CHANGER'
+    ELECTRON_SOURCE = 'ELECTRON_SOURCE'
+    ELECTRON_LENS = 'ELECTRON_LENS'
+    CORRECTOR = 'CORRECTOR'
+    MONOCHROMATOR = 'MONOCHROMATOR'
+    ENERGY_FILTER = 'ENERGY_FILTER'
+    ION_COLUMN = 'ION_COLUMN'
+    XRAY_TUBE = 'XRAY_TUBE'
+    MAGNET = 'MAGNET'
+    GRADIENT = 'GRADIENT'
+    COIL = 'COIL'
+    SHIM = 'SHIM'
+    ELECTRODE = 'ELECTRODE'
+    HEADSTAGE = 'HEADSTAGE'
+    AMPLIFIER = 'AMPLIFIER'
+    STIMULATOR = 'STIMULATOR'
+    DIGITIZER = 'DIGITIZER'
+    SAMPLE = 'SAMPLE'
+    STAGE = 'STAGE'
+    BATH = 'BATH'
+    GANTRY = 'GANTRY'
+    CONSOLE = 'CONSOLE'
+    CUSTOM = 'CUSTOM'
     __str__ = str.__str__
 
 class InstrumentModality(str, Enum):
-    """What an instrument images or records with: OPTICAL is a light path (optikit states name it), MR, CT, EM and RIG are component graphs (mr, ct, em and rig states name them)"""
+    """What an instrument images or records with: OPTICAL is a light path (optikit states name it), MR, CT, EM and RIG are component graphs (mr, ct, em and rig states name them). One that datasets are `recordedWith` is any of them by its parts, and OTHER when it is several at once, as a microscope in a scanner, or none"""
     OPTICAL = 'OPTICAL'
     MR = 'MR'
     CT = 'CT'
     EM = 'EM'
     RIG = 'RIG'
+    OTHER = 'OTHER'
     __str__ = str.__str__
 
 class KindCategory(str, Enum):
@@ -1023,8 +1102,6 @@ class MrComponentKind(str, Enum):
     MAGNET = 'MAGNET'
     GRADIENT = 'GRADIENT'
     COIL = 'COIL'
-    TABLE = 'TABLE'
-    SHIM = 'SHIM'
     CUSTOM = 'CUSTOM'
     __str__ = str.__str__
 
@@ -1325,27 +1402,6 @@ class ReconstructedBy(str, Enum):
     LOCALIZATION = 'LOCALIZATION'
     __str__ = str.__str__
 
-class RigComponentKind(str, Enum):
-    """What a part of an electrophysiology rig is"""
-    ELECTRODE = 'ELECTRODE'
-    HEADSTAGE = 'HEADSTAGE'
-    AMPLIFIER = 'AMPLIFIER'
-    STIMULATOR = 'STIMULATOR'
-    DIGITIZER = 'DIGITIZER'
-    BATH = 'BATH'
-    CUSTOM = 'CUSTOM'
-    __str__ = str.__str__
-
-class RigElectrodeType(str, Enum):
-    """What sort of electrode it is. PATCH_PIPETTE: Glass, sealed to a membrane. SHARP: Glass, pushed through it. FIELD: One contact outside the cells. PROBE: A shank with many contacts. ARRAY: Contacts in the bottom of a dish. REFERENCE: What the others are measured against"""
-    PATCH_PIPETTE = 'PATCH_PIPETTE'
-    SHARP = 'SHARP'
-    FIELD = 'FIELD'
-    PROBE = 'PROBE'
-    ARRAY = 'ARRAY'
-    REFERENCE = 'REFERENCE'
-    __str__ = str.__str__
-
 class RoleDirection(str, Enum):
     """How a role takes part: IN (taken in: the antibody, the fixative, the brains pooled, the egg; a helper when nothing is made from it), THROUGH (the subject, which carries on: the mouse injected, the slice stained, the patient operated on), OUT (made by the event: the slices cut, the pups)"""
     IN = 'IN'
@@ -1393,59 +1449,6 @@ class SegmentationKind(str, Enum):
     'One id per object: two cells, two ids. 0 is background.'
     SEMANTIC = 'SEMANTIC'
     'One id per class: every nucleus is 1. 0 is background.'
-    __str__ = str.__str__
-
-class SettingsKind(str, Enum):
-    """Which kind of part settings are of. Those of an MR scanner, an electron microscope, a CT scanner and an electrophysiology rig begin with MR_, EM_, CT_ and RIG_"""
-    LASER = 'LASER'
-    LAMP = 'LAMP'
-    LENS = 'LENS'
-    OBJECTIVE = 'OBJECTIVE'
-    MIRROR = 'MIRROR'
-    BEAM_SPLITTER = 'BEAM_SPLITTER'
-    FILTER = 'FILTER'
-    SCANNER = 'SCANNER'
-    PINHOLE = 'PINHOLE'
-    APERTURE = 'APERTURE'
-    POLARIZER = 'POLARIZER'
-    WAVEPLATE = 'WAVEPLATE'
-    PHASE_PLATE = 'PHASE_PLATE'
-    MODULATOR = 'MODULATOR'
-    DISPERSER = 'DISPERSER'
-    DETECTOR = 'DETECTOR'
-    CCD = 'CCD'
-    STAGE = 'STAGE'
-    CHANGER = 'CHANGER'
-    CUSTOM = 'CUSTOM'
-    MR_SCANNER = 'MR_SCANNER'
-    MR_MAGNET = 'MR_MAGNET'
-    MR_GRADIENT = 'MR_GRADIENT'
-    MR_COIL = 'MR_COIL'
-    MR_TABLE = 'MR_TABLE'
-    MR_SHIM = 'MR_SHIM'
-    EM_MICROSCOPE = 'EM_MICROSCOPE'
-    EM_SOURCE = 'EM_SOURCE'
-    EM_LENS = 'EM_LENS'
-    EM_APERTURE = 'EM_APERTURE'
-    EM_CORRECTOR = 'EM_CORRECTOR'
-    EM_MONOCHROMATOR = 'EM_MONOCHROMATOR'
-    EM_ENERGY_FILTER = 'EM_ENERGY_FILTER'
-    EM_PHASE_PLATE = 'EM_PHASE_PLATE'
-    EM_DETECTOR = 'EM_DETECTOR'
-    EM_STAGE = 'EM_STAGE'
-    EM_ION_COLUMN = 'EM_ION_COLUMN'
-    CT_SCANNER = 'CT_SCANNER'
-    CT_TUBE = 'CT_TUBE'
-    CT_FILTER = 'CT_FILTER'
-    CT_GANTRY = 'CT_GANTRY'
-    CT_TABLE = 'CT_TABLE'
-    CT_DETECTOR = 'CT_DETECTOR'
-    RIG_ELECTRODE = 'RIG_ELECTRODE'
-    RIG_HEADSTAGE = 'RIG_HEADSTAGE'
-    RIG_AMPLIFIER = 'RIG_AMPLIFIER'
-    RIG_STIMULATOR = 'RIG_STIMULATOR'
-    RIG_DIGITIZER = 'RIG_DIGITIZER'
-    RIG_BATH = 'RIG_BATH'
     __str__ = str.__str__
 
 class SourceCompression(str, Enum):

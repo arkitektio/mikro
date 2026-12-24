@@ -6,14 +6,12 @@ from typing import Annotated, Literal
 from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .device_component_group_input import DeviceComponentGroupInput
 from .device_connection_input import DeviceConnectionInput
-from .enums import DetectorMode, EmAberration, EmDetectorType, EmEmitterType, EmLensRole
-from .nominal_basis_input import NominalBasisInput
+from .enums import EmAberration, EmDetectorType, EmEmitterType, EmLensRole
 from .setting_input import SettingInput
 
 class EmApertureInput(_DeferredModel):
     """The fields APERTURE reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['APERTURE'] = Field(default='APERTURE')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -26,14 +24,13 @@ class EmApertureInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['APERTURE']"='APERTURE', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, diameter: 'LengthCoercible | None'=None, role: 'EmLensRole | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['APERTURE']"='APERTURE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, diameter: 'LengthCoercible | None'=None, role: 'EmLensRole | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmCorrectorInput(_DeferredModel):
     """The fields CORRECTOR reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['CORRECTOR'] = Field(default='CORRECTOR')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -46,14 +43,13 @@ class EmCorrectorInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CORRECTOR']"='CORRECTOR', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, corrects: 'Iterable[EmAberration] | None'=None, role: 'EmLensRole | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CORRECTOR']"='CORRECTOR', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, corrects: 'Iterable[EmAberration] | None'=None, role: 'EmLensRole | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmCustomComponentInput(_DeferredModel):
     """The fields CUSTOM reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -67,14 +63,13 @@ class EmCustomComponentInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmDetectorInput(_DeferredModel):
     """The fields DETECTOR reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['DETECTOR'] = Field(default='DETECTOR')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -82,20 +77,18 @@ class EmDetectorInput(_DeferredModel):
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None, description='Its serial number')
     detector_type: EmDetectorType | None = Field(validation_alias=AliasChoices('detector_type', 'detectorType'), serialization_alias='detectorType', default=None, description='(DETECTOR) How it turns a hit into a signal')
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None, description="(DETECTOR) The physical pixel on the chip, e.g. '5 um'. Not the image's pixel size: that is an edge")
-    modes: tuple[DetectorMode, ...] | None = Field(default=None, description='(DETECTOR) The modes it can work in. One: it can only ever work in that. Empty: not stated')
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, detector_type: 'EmDetectorType | None'=None, pixel_size: 'LengthCoercible | None'=None, modes: 'Iterable[DetectorMode] | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, detector_type: 'EmDetectorType | None'=None, pixel_size: 'LengthCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmEnergyFilterInput(_DeferredModel):
     """The fields ENERGY_FILTER reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['ENERGY_FILTER'] = Field(default='ENERGY_FILTER')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -107,14 +100,13 @@ class EmEnergyFilterInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['ENERGY_FILTER']"='ENERGY_FILTER', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, in_column: 'bool | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['ENERGY_FILTER']"='ENERGY_FILTER', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, in_column: 'bool | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmIonColumnInput(_DeferredModel):
     """The fields ION_COLUMN reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['ION_COLUMN'] = Field(default='ION_COLUMN')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -126,14 +118,13 @@ class EmIonColumnInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['ION_COLUMN']"='ION_COLUMN', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, species: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['ION_COLUMN']"='ION_COLUMN', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, species: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmLensInput(_DeferredModel):
     """The fields LENS reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['LENS'] = Field(default='LENS')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -148,14 +139,13 @@ class EmLensInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LENS']"='LENS', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, role: 'EmLensRole | None'=None, spherical_aberration: 'LengthCoercible | None'=None, chromatic_aberration: 'LengthCoercible | None'=None, focal_length: 'LengthCoercible | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LENS']"='LENS', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, role: 'EmLensRole | None'=None, spherical_aberration: 'LengthCoercible | None'=None, chromatic_aberration: 'LengthCoercible | None'=None, focal_length: 'LengthCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmMicroscopeInput(_DeferredModel):
     """The fields MICROSCOPE reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['MICROSCOPE'] = Field(default='MICROSCOPE')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -166,14 +156,13 @@ class EmMicroscopeInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MICROSCOPE']"='MICROSCOPE', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MICROSCOPE']"='MICROSCOPE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmMonochromatorInput(_DeferredModel):
     """The fields MONOCHROMATOR reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['MONOCHROMATOR'] = Field(default='MONOCHROMATOR')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -185,14 +174,13 @@ class EmMonochromatorInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MONOCHROMATOR']"='MONOCHROMATOR', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, energy_spread: 'GenericQuantityCoercible | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MONOCHROMATOR']"='MONOCHROMATOR', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, energy_spread: 'GenericQuantityCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmPhasePlateInput(_DeferredModel):
     """The fields PHASE_PLATE reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['PHASE_PLATE'] = Field(default='PHASE_PLATE')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -203,14 +191,13 @@ class EmPhasePlateInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['PHASE_PLATE']"='PHASE_PLATE', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['PHASE_PLATE']"='PHASE_PLATE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmSourceInput(_DeferredModel):
     """The fields SOURCE reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['SOURCE'] = Field(default='SOURCE')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -224,14 +211,13 @@ class EmSourceInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['SOURCE']"='SOURCE', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, emitter: 'EmEmitterType | None'=None, material: 'str | None'=None, energy_spread: 'GenericQuantityCoercible | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['SOURCE']"='SOURCE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, emitter: 'EmEmitterType | None'=None, material: 'str | None'=None, energy_spread: 'GenericQuantityCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class EmStageInput(_DeferredModel):
     """The fields STAGE reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['STAGE'] = Field(default='STAGE')
-    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
     id: ID = Field(description="Its id in the instrument, authored, e.g. 'haadf'. A state names it by this")
     label: str | None = Field(default=None, description='A display label')
     manufacturer: str | None = Field(default=None, description='Its maker')
@@ -244,7 +230,7 @@ class EmStageInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['STAGE']"='STAGE', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, max_tilt: 'AngleCoercible | None'=None, cryo: 'bool | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['STAGE']"='STAGE', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, max_tilt: 'AngleCoercible | None'=None, cryo: 'bool | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 EmComponentInput = Annotated[EmApertureInput | EmCorrectorInput | EmCustomComponentInput | EmDetectorInput | EmEnergyFilterInput | EmIonColumnInput | EmLensInput | EmMicroscopeInput | EmMonochromatorInput | EmPhasePlateInput | EmSourceInput | EmStageInput, Field(discriminator='kind')]

@@ -37,6 +37,7 @@ projects:
               CreatePhasorHistogramInput.axisAnchors: mikro.scalars.AxisPositions
               CreatePhasorCalibrationInput.axisAnchors: mikro.scalars.AxisPositions
               LightPathEdgeInput.roles: mikro.scalars.RoleCoercible
+              LightEdgeInput.roles: mikro.scalars.RoleCoercible
             # A value that stayed the same is given as it is: power="5 mW".
             union_coercions:
               AxisValueInput: mikro.scalars.axis_value
@@ -196,14 +197,16 @@ projects:
             - mikro.traits.LabelInputTrait
           ChangerSettingsInput:
             - mikro.traits.NamedValueSettingsInputTrait
-          MrCoilSettingsInput:
+          CoilSettingsInput:
             - mikro.traits.NamedValueSettingsInputTrait
-          RigBathSettingsInput:
+          BathSettingsInput:
             - mikro.traits.NamedValueSettingsInputTrait
           LightPathInput:
             - mikro.traits.LightPathInputTrait
           LightPathEdgeInput:
-            - mikro.traits.LightPathEdgeInputTrait
+            - mikro.traits.LightEdgeInputTrait
+          LightEdgeInput:
+            - mikro.traits.LightEdgeInputTrait
           OptikitStateInput:
             - mikro.traits.OptikitStateInputTrait
           CreateTableDatasetInput:

@@ -63,9 +63,6 @@ fragment MrHardware on MrHardware {
     manufacturer
     model
     serialNumber
-    basis {
-      ...NominalBasis
-    }
     ... on MrMagnet {
       fieldStrength
       bore
@@ -109,9 +106,6 @@ fragment EmHardware on EmHardware {
     manufacturer
     model
     serialNumber
-    basis {
-      ...NominalBasis
-    }
     ... on EmSource {
       emitter
       material

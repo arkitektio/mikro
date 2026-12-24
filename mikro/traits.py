@@ -1844,7 +1844,7 @@ class OptikitStateInputTrait(BaseModel):
         return {"light_path": value} if isinstance(value, LightPathInput) else value
 
 
-class LightPathEdgeInputTrait(BaseModel):
+class LightEdgeInputTrait(BaseModel):
     """Lets the light's one role be given alone: ``roles=LightRole.EXCITATION``."""
 
     @model_validator(mode="before")

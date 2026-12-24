@@ -247,9 +247,8 @@ convention for a lens nothing places yet.
 
 Two things say how a dataset came to be:
 
-- `recorded_with` is what it was recorded with: a light path with every part and every way the light could
-  go, an MR scanner, an electron microscope, a CT scanner or an electrophysiology rig. It says nothing about
-  how anything was set.
+- `recorded_with` is the instrument it was recorded with: every part, and what goes between them, be that
+  light, electrons, X-rays, radio waves or a wire. It says nothing about how anything was set.
 - `recording` is what happened, as a tree of blocks. A `LoopInput` repeats what is in it along the
   data's axes, the slowest first. A `HoldInput` keeps settings for a `duration`, or while everything in it
   runs. A `ReadInput` is a detector making data. A `BlockInput` groups several. What a block has in `do`
@@ -298,21 +297,20 @@ from datetime import datetime, timezone
 
 from mikro.api.schema import (
     BlockOrder,
+    CameraInput,
     CameraSettingsInput,
     ConstantValueInput,
     HoldInput,
     KnownBy,
+    LaserInput,
     LaserSettingsInput,
-    LightPathEdgeInput,
-    LightPathInput,
-    LightPathInstrumentInput,
+    LightEdgeInput,
     LightRole,
     LinearValueInput,
     LoopInput,
-    PathCameraInput,
-    PathLaserInput,
-    PathSampleInput,
     ReadInput,
+    RecordedWithInput,
+    SampleInput,
     SliceInput,
 )
 
@@ -322,26 +320,24 @@ gain = CameraSettingsInput(part="camera", gain=2)
 mikro.state_recording(
     dataset=stack,
     started_at=datetime(2026, 3, 1, 9, 0, tzinfo=timezone.utc),
-    recorded_with=LightPathInstrumentInput(
-        light_path=LightPathInput(
-            elements=[
-                PathLaserInput(id="violet", label="405 nm"),
-                PathLaserInput(id="blue", label="488 nm"),
-                PathSampleInput(id="sample"),
-                PathCameraInput(id="camera", label="Camera"),
-            ],
-            edges=[
-                LightPathEdgeInput(
-                    source="violet", target="sample", roles=[LightRole.EXCITATION]
-                ),
-                LightPathEdgeInput(
-                    source="blue", target="sample", roles=[LightRole.EXCITATION]
-                ),
-                LightPathEdgeInput(
-                    source="sample", target="camera", roles=[LightRole.EMISSION]
-                ),
-            ],
-        )
+    recorded_with=RecordedWithInput(
+        elements=[
+            LaserInput(id="violet", label="405 nm"),
+            LaserInput(id="blue", label="488 nm"),
+            SampleInput(id="sample"),
+            CameraInput(id="camera", label="Camera"),
+        ],
+        edges=[
+            LightEdgeInput(
+                source="violet", target="sample", roles=[LightRole.EXCITATION]
+            ),
+            LightEdgeInput(
+                source="blue", target="sample", roles=[LightRole.EXCITATION]
+            ),
+            LightEdgeInput(
+                source="sample", target="camera", roles=[LightRole.EMISSION]
+            ),
+        ],
     ),
     # Every 200 ms one step deeper; at each step first DAPI, then GFP.
     recording=LoopInput(
@@ -401,7 +397,7 @@ ConstantValueInput(
 What a part is says so in a list beside its values:
 
 ```python
-PathLaserInput(
+LaserInput(
     id="sted",
     nominal=SourceNominalInput(
         wavelength="775 nm",
@@ -480,10 +476,10 @@ came of, or on the whole recording. What was measured is in neither: that is the
 the dataset.
 
 ```python
-from mikro.api.schema import ClaimInput, ClaimKind, EmLensSettingsInput
+from mikro.api.schema import ClaimInput, ClaimKind, ElectronLensSettingsInput
 
 lens = HoldInput(
-    settings=[EmLensSettingsInput(part="objective", current="1.62 A")],
+    settings=[ElectronLensSettingsInput(part="objective", current="1.62 A")],
     stated=[
         ClaimInput(kind=ClaimKind.DEFOCUS, part="objective", value="1.5 um"),
     ],
@@ -547,7 +543,9 @@ has what was read uploads that instead, with `angle` and `phase` as axes, and ne
 #### Any other instrument
 
 It is the same with an electron microscope, a CT scanner, an electrophysiology rig or an MR scanner: hold
-the settings of a part, read with another. Only the parts have other names. An MR scanner has a coil that
+the settings of a part, read with another. Only the parts have other names, and what goes between them is a
+`LightEdgeInput`, `ElectronEdgeInput`, `IonEdgeInput`, `XrayEdgeInput`, `RadioEdgeInput`, `FieldEdgeInput` or
+`WireEdgeInput`. An MR scanner has a coil that
 transmits where a microscope has a laser, and one that receives where that has a camera. What it reads are
 lines of frequencies, so its images are calculated:
 
@@ -555,25 +553,25 @@ lines of frequencies, so its images are calculated:
 from mikro.api.schema import (
     ClaimInput,
     ClaimKind,
+    CoilInput,
+    CoilNominalInput,
+    CoilSettingsInput,
     HoldRole,
-    MrCoilInput,
-    MrCoilSettingsInput,
-    MrHardwareInput,
-    MrInstrumentInput,
-    MrRecordingInput,
+    RadioEdgeInput,
 )
 
 mikro.state_recording(
     dataset=brain,
-    recorded_with=MrInstrumentInput(
-        mr=MrRecordingInput(
-            hardware=MrHardwareInput(
-                components=[
-                    MrCoilInput(id="body", transmits=True),
-                    MrCoilInput(id="head", receives=True, channels=32),
-                ]
-            )
-        )
+    recorded_with=RecordedWithInput(
+        elements=[
+            CoilInput(id="body", nominal=CoilNominalInput(transmits=True)),
+            SampleInput(id="brain"),
+            CoilInput(id="head", nominal=CoilNominalInput(receives=True, channels=32)),
+        ],
+        edges=[
+            RadioEdgeInput(source="body", target="brain"),
+            RadioEdgeInput(source="brain", target="head"),
+        ],
     ),
     recording=ReconstructionInput(
         method="GRAPPA",
@@ -599,7 +597,7 @@ mikro.state_recording(
                     HoldInput(
                         role=HoldRole.INVERSION,
                         at="0 ms",
-                        settings=[MrCoilSettingsInput(part="body")],
+                        settings=[CoilSettingsInput(part="body")],
                     ),
                     LoopInput(
                         over=[SliceInput(axis="kz")],
@@ -610,7 +608,7 @@ mikro.state_recording(
                             HoldInput(
                                 role=HoldRole.EXCITATION,
                                 at="0 ms",
-                                settings=[MrCoilSettingsInput(part="body")],
+                                settings=[CoilSettingsInput(part="body")],
                                 stated=[
                                     ClaimInput(
                                         kind=ClaimKind.FLIP_ANGLE,

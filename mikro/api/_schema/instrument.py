@@ -5,9 +5,8 @@ from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Literal
 from .base import _DeferredModel
-from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware, _fragment_NominalBasis
+from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware
 from .enums import ElementKind, EmAberration, EmComponentKind, EmDetectorType, EmEmitterType, EmLensRole, InstrumentModality, MrCoilType, MrComponentKind, MrNucleus
-from .nominal_basis import NominalBasis
 
 class MrHardwareComponentsBase(_DeferredModel):
     """One part of an MR scanner"""
@@ -23,8 +22,6 @@ class MrHardwareComponentsBase(_DeferredModel):
     "The maker's model name"
     serial_number: str | None = Field(default=None, alias='serialNumber')
     'Its serial number'
-    basis: tuple[NominalBasis, ...] | None = Field(default=None)
-    'How some of what it is, is known. What it does not name, the part or its maker says'
     model_config = ConfigDict(frozen=True)
 
 class MrHardwareComponentsBaseMrCoil(MrHardwareComponentsBase, _DeferredModel):
@@ -68,14 +65,6 @@ class MrHardwareComponentsBaseMrScanner(MrHardwareComponentsBase, _DeferredModel
     """The system as its maker sells it: where the maker, model and serial number of a header belong"""
     typename: Literal['MrScanner'] = Field(alias='__typename', default='MrScanner', exclude=True)
 
-class MrHardwareComponentsBaseMrShim(MrHardwareComponentsBase, _DeferredModel):
-    """The coils that even out the static field"""
-    typename: Literal['MrShim'] = Field(alias='__typename', default='MrShim', exclude=True)
-
-class MrHardwareComponentsBaseMrTable(MrHardwareComponentsBase, _DeferredModel):
-    """What moves the subject through"""
-    typename: Literal['MrTable'] = Field(alias='__typename', default='MrTable', exclude=True)
-
 class MrHardwareComponentsBaseCatchAll(MrHardwareComponentsBase, _DeferredModel):
     """Catch all class for MrHardwareComponentsBase"""
     typename: str = Field(alias='__typename', exclude=True)
@@ -90,12 +79,12 @@ class MrHardwareGroups(_DeferredModel):
 class MrHardware(MikroFetchable, _DeferredModel):
     """An MR scanner in typed parts, their wiring and groups"""
     typename: Literal['MrHardware'] = Field(alias='__typename', default='MrHardware', exclude=True)
-    components: tuple[Annotated[MrHardwareComponentsBaseMrCoil | MrHardwareComponentsBaseMrCustomComponent | MrHardwareComponentsBaseMrGradient | MrHardwareComponentsBaseMrMagnet | MrHardwareComponentsBaseMrScanner | MrHardwareComponentsBaseMrShim | MrHardwareComponentsBaseMrTable, Field(discriminator='typename')] | MrHardwareComponentsBaseCatchAll, ...]
+    components: tuple[Annotated[MrHardwareComponentsBaseMrCoil | MrHardwareComponentsBaseMrCustomComponent | MrHardwareComponentsBaseMrGradient | MrHardwareComponentsBaseMrMagnet | MrHardwareComponentsBaseMrScanner, Field(discriminator='typename')] | MrHardwareComponentsBaseCatchAll, ...]
     groups: tuple[MrHardwareGroups, ...]
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = '\n\n'.join((_fragment_NominalBasis, _fragment_MrHardware))
+        document = _fragment_MrHardware
         name = 'MrHardware'
         type = 'MrHardware'
 
@@ -113,8 +102,6 @@ class EmHardwareComponentsBase(_DeferredModel):
     "The maker's model name"
     serial_number: str | None = Field(default=None, alias='serialNumber')
     'Its serial number'
-    basis: tuple[NominalBasis, ...] | None = Field(default=None)
-    'How some of what it is, is known. What it does not name, the part or its maker says'
     model_config = ConfigDict(frozen=True)
 
 class EmHardwareComponentsBaseEmAperture(EmHardwareComponentsBase, _DeferredModel):
@@ -213,7 +200,7 @@ class EmHardware(MikroFetchable, _DeferredModel):
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = '\n\n'.join((_fragment_NominalBasis, _fragment_EmHardware))
+        document = _fragment_EmHardware
         name = 'EmHardware'
         type = 'EmHardware'
 
@@ -336,7 +323,7 @@ class InstrumentGraph(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
 class Instrument(MikroFetchable, _DeferredModel):
-    """An instrument, stored once by content. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, EM, RIG: a scanner's, electron microscope's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set"""
+    """An instrument, stored once by content. One that datasets are `recordedWith` is its `elements` and the `edges` between them, whatever sort of machine it is. One that a state names by `ref` is older. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, EM, RIG: a scanner's, electron microscope's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set"""
     typename: Literal['Instrument'] = Field(alias='__typename', default='Instrument', exclude=True)
     id: ID
     ref: str
@@ -344,7 +331,7 @@ class Instrument(MikroFetchable, _DeferredModel):
     name: str | None = Field(default=None)
     'What the facility calls it (`updateInstrument`). Not part of its content'
     modality: InstrumentModality
-    'OPTICAL (a light path, `graph`), or MR, CT, EM, RIG (components, `deviceGraph`)'
+    'What sort of machine it is, by its parts: OTHER when it is several at once, or none'
     created_at: datetime = Field(alias='createdAt')
     'When it was first stored'
     mr_hardware: MrHardware | None = Field(default=None, alias='mrHardware')
@@ -352,10 +339,10 @@ class Instrument(MikroFetchable, _DeferredModel):
     em_hardware: EmHardware | None = Field(default=None, alias='emHardware')
     '(EM) Its typed parts: source, lenses, apertures, energy filter, detectors, stage. Null when it was stored in free-form parts, which `deviceGraph` holds'
     graph: InstrumentGraph
-    'Its light path: elements, edges and groups. Empty unless OPTICAL'
+    '(OPTICAL, named by states) Its light path: elements, edges and groups. Empty for any other'
     model_config = ConfigDict(frozen=True)
 
     class Meta:
-        document = '\n\n'.join((_fragment_NominalBasis, _fragment_EmHardware, _fragment_MrHardware, _fragment_Instrument))
+        document = '\n\n'.join((_fragment_EmHardware, _fragment_MrHardware, _fragment_Instrument))
         name = 'Instrument'
         type = 'Instrument'

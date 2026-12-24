@@ -9,25 +9,31 @@ from kanne.scalars import GenericQuantity
 from pydantic import ValidationError
 
 from mikro.api.schema import (
+    BathSettingsInput,
     BlockOrder,
     CameraSettingsInput,
     ChangerSettingsInput,
     ClaimInput,
     ClaimKind,
+    CoilInput,
+    CoilSettingsInput,
     Combination,
     ConstantValueInput,
     GetRecordingQuery,
+    GradientSettingsInput,
     HoldInput,
     HoldRole,
     KnownBy,
+    LaserInput,
     LaserSettingsInput,
+    LightEdgeInput,
+    LightRole,
     LinearValueInput,
     LoopInput,
-    MrCoilSettingsInput,
-    MrGradientSettingsInput,
     NamedSettingInput,
     PieceInput,
     PiecesValueInput,
+    RadioEdgeInput,
     RawAxisInput,
     ReadInput,
     ReconstructedBy,
@@ -37,10 +43,10 @@ from mikro.api.schema import (
     RecordedBlockRecordedRead,
     RecordedBlockRecordedReconstruction,
     RecordedBlockRecordedRoutine,
-    RecordedRigHardwareComponentsBaseRigElectrode,
-    RecordedWith,
-    RigBathSettingsInput,
+    RecordedInstrument,
+    RecordedWithInput,
     RoutineInput,
+    SampleInput,
     SliceInput,
     StageSettingsInput,
     StateRecordingInput,
@@ -78,7 +84,7 @@ def test_a_recording_is_sent_as_it_is_stated() -> None:
     assert [block["kind"] for block in root["do"]] == ["HOLD", "READ"]
     (laser,) = root["do"][0]["settings"]
     assert laser["kind"] == "LASER" and laser["power"]["kind"] == "LINEAR"
-    assert root["do"][1]["settings"][0]["kind"] == "CCD"
+    assert root["do"][1]["settings"][0]["kind"] == "CAMERA"
     assert root["do"][1]["duration"]["knownBy"] == "SET"
     assert "at" not in root["do"][1]
 
@@ -201,32 +207,56 @@ def test_a_time_made_of_parts_keeps_them() -> None:
         assert told.keys() == at.keys() - {"__typename"}
 
 
-def test_what_is_no_light_path_is_read_with_its_parts() -> None:
-    read = RecordedWith.model_validate(
+def test_an_instrument_is_read_with_its_parts_and_what_goes_between_them() -> None:
+    read = RecordedInstrument.model_validate(
         {
             "id": "1",
-            "kind": "RIG",
-            "parts": [],
-            "lightPath": None,
-            "rig": {
-                "hardware": {
-                    "components": [
-                        {
-                            "__typename": "RigElectrode",
-                            "id": "pipette",
-                            "kind": "ELECTRODE",
-                            "electrodeType": "PATCH_PIPETTE",
-                        }
-                    ],
-                    "connections": [],
+            "elements": [
+                {
+                    "id": "pipette",
+                    "kind": "ELECTRODE",
+                    "identifiers": [],
+                    "holds": [],
+                    "nominal": {"electrodeType": "PATCH_PIPETTE"},
+                },
+                {
+                    "id": "headstage",
+                    "kind": "HEADSTAGE",
+                    "identifiers": [],
+                    "holds": [],
+                },
+            ],
+            "edges": [
+                {
+                    "source": "pipette",
+                    "target": "headstage",
+                    "kind": "WIRE",
+                    "roles": [],
+                    "focused": False,
                 }
-            },
+            ],
         }
     )
-    assert read.rig is not None and read.light_path is None
-    (pipette,) = read.rig.hardware.components
-    assert isinstance(pipette, RecordedRigHardwareComponentsBaseRigElectrode)
-    assert pipette.electrode_type == "PATCH_PIPETTE"
+    pipette, _ = read.elements
+    assert pipette.nominal is not None
+    assert pipette.nominal.electrode_type == "PATCH_PIPETTE"
+    assert [edge.kind for edge in read.edges] == ["WIRE"]
+
+
+def test_an_instrument_is_sent_by_its_id_or_in_parts() -> None:
+    parts = RecordedWithInput(
+        elements=[LaserInput(id="blue"), CoilInput(id="head"), SampleInput(id="fish")],
+        edges=[
+            LightEdgeInput(source="blue", target="fish", roles=LightRole.EXCITATION),
+            RadioEdgeInput(source="fish", target="head"),
+        ],
+    )
+    sent = parts.model_dump(mode="json", by_alias=True, exclude_unset=True)
+    assert [one["kind"] for one in sent["elements"]] == ["LASER", "COIL", "SAMPLE"]
+    assert [one["kind"] for one in sent["edges"]] == ["LIGHT", "RADIO"]
+    assert sent["edges"][0]["roles"] == ["EXCITATION"]
+    stored = RecordedWithInput(instrument="12")
+    assert stored.model_dump(by_alias=True, exclude_unset=True) == {"instrument": "12"}
 
 
 def test_a_routine_says_what_took_part_and_what_it_found() -> None:
@@ -294,12 +324,12 @@ def test_an_mr_pulse_is_a_coil_held_for_something() -> None:
     """As a laser is: with a role, and without a duration where nobody said one."""
     tipped = ConstantValueInput(quantity="9 deg")
     pulse = HoldInput(
-        settings=[MrCoilSettingsInput(part="body")],
+        settings=[CoilSettingsInput(part="body")],
         stated=[ClaimInput(kind=ClaimKind.FLIP_ANGLE, part="body", value=tipped)],
         role=HoldRole.EXCITATION,
     )
     weighting = HoldInput(
-        settings=[MrGradientSettingsInput(part="gradients")], role=HoldRole.DIFFUSION
+        settings=[GradientSettingsInput(part="gradients")], role=HoldRole.DIFFUSION
     )
     echo = ReadInput(part="head", at=ConstantValueInput(quantity="2.98 ms"))
     lines = LoopInput(
@@ -338,11 +368,11 @@ def test_an_mr_pulse_is_a_coil_held_for_something() -> None:
     tip, weigh, read = looped["do"]
     assert (tip["role"], weigh["role"]) == ("EXCITATION", "DIFFUSION")
     # What the coil did, and beside it what that came to.
-    assert tip["settings"] == [{"kind": "MR_COIL", "part": "body"}]
+    assert tip["settings"] == [{"kind": "COIL", "part": "body"}]
     (angle,) = tip["stated"]
     assert (angle["kind"], angle["part"]) == ("FLIP_ANGLE", "body")
     assert angle["value"]["quantity"] == "9 deg"
-    assert weigh["settings"] == [{"kind": "MR_GRADIENT", "part": "gradients"}]
+    assert weigh["settings"] == [{"kind": "GRADIENT", "part": "gradients"}]
     assert "duration" not in tip and read["part"] == "head"
     with pytest.raises(ValidationError, match="axes"):
         ReconstructionInput(do=[lines])  # pyright: ignore[reportCallIssue]
@@ -428,7 +458,7 @@ def test_what_a_slot_is_called_is_a_name() -> None:
     name = ConstantValueInput(text="525 nm")
     assert ChangerSettingsInput(part="wheel", slot="525 nm").slot == name
     assert LaserSettingsInput(part="laser", wavelength="525 nm").wavelength != name
-    assert RigBathSettingsInput(part="bath", solution="10 mM").solution == (
+    assert BathSettingsInput(part="bath", solution="10 mM").solution == (
         ConstantValueInput(text="10 mM")
     )
 

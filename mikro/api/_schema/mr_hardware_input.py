@@ -7,13 +7,11 @@ from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .device_component_group_input import DeviceComponentGroupInput
 from .device_connection_input import DeviceConnectionInput
 from .enums import MrCoilType, MrNucleus
-from .nominal_basis_input import NominalBasisInput
 from .setting_input import SettingInput
 
 class MrCoilInput(_DeferredModel):
     """The fields a COIL part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['COIL'] = Field(default='COIL')
-    basis: tuple['NominalBasisInput', ...] | None = None
     id: ID
     label: str | None = None
     manufacturer: str | None = None
@@ -30,14 +28,13 @@ class MrCoilInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['COIL']"='COIL', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, coil_type: 'MrCoilType | None'=None, transmits: 'bool | None'=None, receives: 'bool | None'=None, channels: 'int | None'=None, nuclei: 'Iterable[MrNucleus] | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['COIL']"='COIL', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, coil_type: 'MrCoilType | None'=None, transmits: 'bool | None'=None, receives: 'bool | None'=None, channels: 'int | None'=None, nuclei: 'Iterable[MrNucleus] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrCustomComponentInput(_DeferredModel):
     """The fields a CUSTOM part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
-    basis: tuple['NominalBasisInput', ...] | None = None
     id: ID
     label: str | None = None
     manufacturer: str | None = None
@@ -52,14 +49,13 @@ class MrCustomComponentInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrGradientInput(_DeferredModel):
     """The fields a GRADIENT part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['GRADIENT'] = Field(default='GRADIENT')
-    basis: tuple['NominalBasisInput', ...] | None = None
     id: ID
     label: str | None = None
     manufacturer: str | None = None
@@ -72,14 +68,13 @@ class MrGradientInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['GRADIENT']"='GRADIENT', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, max_amplitude: 'GenericQuantityCoercible | None'=None, max_slew_rate: 'GenericQuantityCoercible | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['GRADIENT']"='GRADIENT', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, max_amplitude: 'GenericQuantityCoercible | None'=None, max_slew_rate: 'GenericQuantityCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrMagnetInput(_DeferredModel):
     """The fields a MAGNET part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['MAGNET'] = Field(default='MAGNET')
-    basis: tuple['NominalBasisInput', ...] | None = None
     id: ID
     label: str | None = None
     manufacturer: str | None = None
@@ -92,14 +87,13 @@ class MrMagnetInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MAGNET']"='MAGNET', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, field_strength: 'MagneticFluxDensityCoercible | None'=None, bore: 'LengthCoercible | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MAGNET']"='MAGNET', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, field_strength: 'MagneticFluxDensityCoercible | None'=None, bore: 'LengthCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class MrScannerInput(_DeferredModel):
     """The fields a SCANNER part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['SCANNER'] = Field(default='SCANNER')
-    basis: tuple['NominalBasisInput', ...] | None = None
     id: ID
     label: str | None = None
     manufacturer: str | None = None
@@ -110,46 +104,10 @@ class MrScannerInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['SCANNER']"='SCANNER', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['SCANNER']"='SCANNER', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-
-class MrShimInput(_DeferredModel):
-    """The fields a SHIM part reads. Published for codegen; the wire type is the flat MrComponentInput"""
-    kind: Literal['SHIM'] = Field(default='SHIM')
-    basis: tuple['NominalBasisInput', ...] | None = None
-    id: ID
-    label: str | None = None
-    manufacturer: str | None = None
-    model: str | None = None
-    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
-
-    def model_post_init(self, context: object, /) -> None:
-        self.__pydantic_fields_set__.update({'kind'})
-
-    @_signature_only
-    def __init__(self, *, kind: "Literal['SHIM']"='SHIM', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
-        ...
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class MrTableInput(_DeferredModel):
-    """The fields a TABLE part reads. Published for codegen; the wire type is the flat MrComponentInput"""
-    kind: Literal['TABLE'] = Field(default='TABLE')
-    basis: tuple['NominalBasisInput', ...] | None = None
-    id: ID
-    label: str | None = None
-    manufacturer: str | None = None
-    model: str | None = None
-    serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
-
-    def model_post_init(self, context: object, /) -> None:
-        self.__pydantic_fields_set__.update({'kind'})
-
-    @_signature_only
-    def __init__(self, *, kind: "Literal['TABLE']"='TABLE', basis: 'Iterable[NominalBasisInput] | None'=None, id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None) -> None:
-        ...
-    model_config = ConfigDict(frozen=True, extra='forbid')
-MrComponentInput = Annotated[MrCoilInput | MrCustomComponentInput | MrGradientInput | MrMagnetInput | MrScannerInput | MrShimInput | MrTableInput, Field(discriminator='kind')]
+MrComponentInput = Annotated[MrCoilInput | MrCustomComponentInput | MrGradientInput | MrMagnetInput | MrScannerInput, Field(discriminator='kind')]
 
 class MrHardwareInput(_DeferredModel):
     """An MR scanner in typed parts: what can act on the spins and what can hear them. Stored once by its content. Keep to the hardware's identity -- the coil used and the software version belong in the state, or every series makes a new instrument"""

@@ -173,17 +173,20 @@
                 "ChangerSettingsInput": [
                     "mikro.traits.NamedValueSettingsInputTrait"
                 ],
-                "MrCoilSettingsInput": [
+                "CoilSettingsInput": [
                     "mikro.traits.NamedValueSettingsInputTrait"
                 ],
-                "RigBathSettingsInput": [
+                "BathSettingsInput": [
                     "mikro.traits.NamedValueSettingsInputTrait"
                 ],
                 "LightPathInput": [
                     "mikro.traits.LightPathInputTrait"
                 ],
                 "LightPathEdgeInput": [
-                    "mikro.traits.LightPathEdgeInputTrait"
+                    "mikro.traits.LightEdgeInputTrait"
+                ],
+                "LightEdgeInput": [
+                    "mikro.traits.LightEdgeInputTrait"
                 ],
                 "OptikitStateInput": [
                     "mikro.traits.OptikitStateInputTrait"
@@ -318,7 +321,8 @@
                         "CoordinateAnchorInput.axisAnchors": "mikro.scalars.AxisPositions",
                         "CreatePhasorHistogramInput.axisAnchors": "mikro.scalars.AxisPositions",
                         "CreatePhasorCalibrationInput.axisAnchors": "mikro.scalars.AxisPositions",
-                        "LightPathEdgeInput.roles": "mikro.scalars.RoleCoercible"
+                        "LightPathEdgeInput.roles": "mikro.scalars.RoleCoercible",
+                        "LightEdgeInput.roles": "mikro.scalars.RoleCoercible"
                     },
                     "union_coercions": {
                         "AxisValueInput": "mikro.scalars.axis_value"

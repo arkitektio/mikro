@@ -18,7 +18,7 @@ query GetTableRecording($id: ID!) {
   tableDataset(id: $id) {
     id
     recordedWith {
-      ...RecordedWith
+      ...RecordedInstrument
     }
     recording {
       ...Recording
@@ -31,7 +31,7 @@ query GetTableStateAt($id: ID!, $at: [CoordinateInput!]!) {
   tableDataset(id: $id) {
     id
     recordedWith {
-      ...RecordedWith
+      ...RecordedInstrument
     }
     recordingAt(at: $at) {
       ...ReadoutAt

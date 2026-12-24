@@ -6,7 +6,7 @@ from rath.scalars import ID
 from typing import Literal
 from .base import _DeferredModel
 from .documents import _fragment_ElementConfig, _fragment_Imaging, _fragment_LightPath, _fragment_Nominal, _fragment_NominalBasis, _fragment_PathPiece, _fragment_ReadoutAt, _fragment_SettingAt
-from .enums import ClaimKind, HeldRelation, HoldRole, KnownBy, SettingsKind
+from .enums import ClaimKind, HeldRelation, HoldRole, InstrumentElementKind, KnownBy
 from .imaging import Imaging
 from .light_path import LightPath
 
@@ -56,14 +56,14 @@ class ReadoutAtHeld(_DeferredModel):
     "The place of the block that held it in the recording's `blocks`"
     part: ID
     "The part's id in `recordedWith`"
-    kind: SettingsKind
+    kind: InstrumentElementKind
     'What kind of part it is'
     relation: HeldRelation
     'How it stands to the read'
     role: HoldRole | None = Field(default=None)
     'What it was for'
     until_read: Duration | None = Field(default=None, alias='untilRead')
-    "From when it began to when the read did, the first time. On an MR scanner from middle to middle, and of the reads an image was calculated from, to the one of the middle of the frequencies: of an EXCITATION that is TE, and an INVERSION's less that is TI. Negative: it began after the read. Null: nobody said"
+    "From when it began to when the read did, the first time. For pulses and echoes from middle to middle, and of the reads an image was calculated from, to the one of the middle of the frequencies: of an EXCITATION that is TE, and an INVERSION's less that is TI. Negative: it began after the read. Null: nobody said"
     duration: SettingAt | None = Field(default=None)
     'For how long. Null: as long as what is in the block'
     settings: tuple[SettingAt, ...]

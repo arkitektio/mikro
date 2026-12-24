@@ -1,6 +1,6 @@
 from pydantic import Field
 from .base import _DeferredModel
-from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware, _fragment_NominalBasis
+from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware
 from .instrument import Instrument
 from .instrument_input import InstrumentInput
 
@@ -13,4 +13,4 @@ class EnsureInstrumentMutation(_DeferredModel):
         input: InstrumentInput
 
     class Meta:
-        document = '\n\n'.join((_fragment_NominalBasis, _fragment_EmHardware, _fragment_MrHardware, _fragment_Instrument, 'mutation EnsureInstrument($input: InstrumentInput!) {\n  ensureInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'))
+        document = '\n\n'.join((_fragment_EmHardware, _fragment_MrHardware, _fragment_Instrument, 'mutation EnsureInstrument($input: InstrumentInput!) {\n  ensureInstrument(input: $input) {\n    ...Instrument\n    __typename\n  }\n}'))

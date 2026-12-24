@@ -238,187 +238,130 @@ fragment Recording on Recording {
   }
 }
 
-# An MR scanner's parts. What it played is in the recording.
-fragment RecordedMr on MrRecording {
-  hardware {
-    components {
-      id
-      kind
-      label
-      manufacturer
-      model
-      serialNumber
-      basis {
-        ...NominalBasis
-      }
-      ... on MrMagnet {
-        fieldStrength
-        bore
-      }
-      ... on MrGradient {
-        maxAmplitude
-        maxSlewRate
-      }
-      ... on MrCoil {
-        coilType
-        transmits
-        receives
-        channels
-      }
-      ... on MrCustomComponent {
-        customKind
-      }
-    }
+# What a part is sold as, whatever sort of part: how it was set, the recording says.
+fragment PartNominal on Nominal {
+  wavelength
+  bandwidth
+  pulseWidth
+  repetitionRate
+  tunable {
+    min
+    max
+  }
+  lampType
+  focalLength
+  numericalAperture
+  magnification
+  designTubeLength
+  immersion
+  workingDistance
+  bands {
+    min
+    max
+  }
+  reflects
+  pixelSize
+  width
+  height
+  retardance
+  vortexCharge
+  lineSpacing
+  freeSpectralRange
+  elements
+  modes
+  detectorType
+  rows
+  material
+  thickness
+  diameter
+  column
+  emitter
+  energySpread
+  sphericalAberration
+  chromaticAberration
+  corrects
+  inColumn
+  species
+  fieldStrength
+  bore
+  maxAmplitude
+  maxSlewRate
+  coilType
+  transmits
+  receives
+  channels
+  nuclei
+  electrodeType
+  resistance
+  contacts
+  filling
+  bits
+  maxTilt
+  cryo
+  specs {
+    name
+    quantity
+    number
+    text
+    flag
+  }
+  basis {
+    ...NominalBasis
   }
 }
 
-# An electron microscope, its parts in the order the beam meets them.
-fragment RecordedEm on EmRecording {
-  mode
-  hardware {
-    components {
-      id
-      kind
-      label
-      manufacturer
-      model
-      serialNumber
-      basis {
-        ...NominalBasis
-      }
-      ... on EmSource {
-        emitter
-        material
-        energySpread
-      }
-      ... on EmLens {
-        role
-        sphericalAberration
-        chromaticAberration
-        focalLength
-      }
-      ... on EmAperture {
-        role
-        diameter
-      }
-      ... on EmCorrector {
-        role
-        corrects
-      }
-      ... on EmMonochromator {
-        energySpread
-      }
-      ... on EmEnergyFilter {
-        inColumn
-      }
-      ... on EmDetector {
-        detectorType
-        pixelSize
-        modes
-      }
-      ... on EmStage {
-        maxTilt
-        cryo
-      }
-      ... on EmIonColumn {
-        species
-      }
-      ... on EmCustomComponent {
-        customKind
-      }
-    }
-  }
-}
-
-fragment RecordedCt on CtRecording {
-  acquisition
-  hardware {
-    components {
-      id
-      kind
-      label
-      manufacturer
-      model
-      serialNumber
-      basis {
-        ...NominalBasis
-      }
-      ... on CtTube {
-        anode
-      }
-      ... on CtFilter {
-        material
-        thickness
-      }
-      ... on CtGantry {
-        bore
-      }
-      ... on CtDetector {
-        detectorType
-        rows
-        pixelSize
-      }
-      ... on CtCustomComponent {
-        customKind
-      }
-    }
-  }
-}
-
-# An electrophysiology rig's parts and their wiring. Clamp and level are in the recording.
-fragment RecordedRig on RigRecording {
-  hardware {
-    components {
-      id
-      kind
-      label
-      manufacturer
-      model
-      serialNumber
-      basis {
-        ...NominalBasis
-      }
-      ... on RigElectrode {
-        electrodeType
-        resistance
-        contacts
-        filling
-      }
-      ... on RigDigitizer {
-        bits
-      }
-      ... on RigCustomComponent {
-        customKind
-      }
-    }
-    connections {
-      source
-      target
-    }
-  }
-}
-
-# What a dataset was recorded with: every part, and every way the light could go.
-fragment RecordedWith on RecordedWith {
+fragment InstrumentPart on InstrumentElement {
   id
   kind
-  parts {
-    ...Part
+  label
+  subkind
+  customKind
+  description
+  behaviour
+  manufacturer
+  model
+  serialNumber
+  identifiers {
+    app
+    value
+    scope
   }
-  lightPath {
-    ...LightPath
+  pose {
+    position {
+      x
+      y
+      z
+    }
   }
-  mr {
-    ...RecordedMr
+  holds
+  slots {
+    name
+    holds
   }
-  em {
-    ...RecordedEm
+  nominal {
+    ...PartNominal
   }
-  ct {
-    ...RecordedCt
+}
+
+# What a dataset was recorded with: one instrument, as its parts and what goes between them.
+fragment RecordedInstrument on Instrument {
+  id
+  name
+  elements {
+    ...InstrumentPart
   }
-  rig {
-    ...RecordedRig
+  edges {
+    source
+    target
+    kind
+    roles
+    photons
+    via
+    distance
+    focused
+    medium
+    sourcePort
+    targetPort
   }
 }
 

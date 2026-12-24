@@ -1,6 +1,6 @@
 from pydantic import Field
 from .base import _DeferredModel
-from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware, _fragment_NominalBasis
+from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware
 from .instrument import Instrument
 from .offset_pagination_input import OffsetPaginationInput
 
@@ -14,4 +14,4 @@ class SearchInstrumentsQuery(_DeferredModel):
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
-        document = '\n\n'.join((_fragment_NominalBasis, _fragment_EmHardware, _fragment_MrHardware, _fragment_Instrument, 'query SearchInstruments($search: String, $pagination: OffsetPaginationInput) {\n  instruments(filters: { search: $search }, pagination: $pagination) {\n    ...Instrument\n    __typename\n  }\n}'))
+        document = '\n\n'.join((_fragment_EmHardware, _fragment_MrHardware, _fragment_Instrument, 'query SearchInstruments($search: String, $pagination: OffsetPaginationInput) {\n  instruments(filters: { search: $search }, pagination: $pagination) {\n    ...Instrument\n    __typename\n  }\n}'))

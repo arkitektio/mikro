@@ -490,30 +490,12 @@ class ElementGroupInput(_DeferredModel):
 class InstrumentInput(_DeferredModel):
     """An instrument: every element it has, the edges light can take between their ports, and the groups of which one is engaged at a time. Stored once by its content; an optikit state names it and says how it was set."""
     elements: tuple['OpticalElementInput', ...]
-    edges: tuple['LightEdgeInput', ...]
+    edges: tuple['LightpathGraphEdgeInput', ...]
     groups: Annotated[tuple[ElementGroupInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
 
     @_signature_only
-    def __init__(self, *, elements: 'Iterable[OpticalElementInput]', edges: 'Iterable[LightEdgeInput]', groups: 'Iterable[ElementGroupInput] | None'=None) -> None:
-        ...
-    model_config = ConfigDict(frozen=True, extra='forbid')
-
-class LightEdgeInput(_DeferredModel):
-    """Input for connecting two optical ports."""
-    id: str | None = None
-    source_element_id: ID = Field(validation_alias=AliasChoices('source_element_id', 'sourceElementId'), serialization_alias='sourceElementId')
-    source_port_id: ID = Field(validation_alias=AliasChoices('source_port_id', 'sourcePortId'), serialization_alias='sourcePortId')
-    target_element_id: ID = Field(validation_alias=AliasChoices('target_element_id', 'targetElementId'), serialization_alias='targetElementId')
-    target_port_id: ID = Field(validation_alias=AliasChoices('target_port_id', 'targetPortId'), serialization_alias='targetPortId')
-    path_length: Length | None = Field(validation_alias=AliasChoices('path_length', 'pathLength'), serialization_alias='pathLength', default=None)
-    medium: Annotated[str | None, GraphQLDefault('AIR')] = None
-    'Default: AIR'
-    loss_db: Annotated[float | None, GraphQLDefault('0.0')] = Field(validation_alias=AliasChoices('loss_db', 'lossDb'), serialization_alias='lossDb', default=None)
-    'Default: 0.0'
-
-    @_signature_only
-    def __init__(self, *, id: 'str | None'=None, source_element_id: 'IDCoercible', source_port_id: 'IDCoercible', target_element_id: 'IDCoercible', target_port_id: 'IDCoercible', path_length: 'LengthCoercible | None'=None, medium: 'str | None'=None, loss_db: 'float | None'=None) -> None:
+    def __init__(self, *, elements: 'Iterable[OpticalElementInput]', edges: 'Iterable[LightpathGraphEdgeInput]', groups: 'Iterable[ElementGroupInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -528,6 +510,24 @@ class LightPortInput(_DeferredModel):
 
     @_signature_only
     def __init__(self, *, id: 'IDCoercible | None'=None, name: 'str', role: 'PortRole', channel: 'ChannelKind | None'=None, spectrum: 'SpectrumInput | LengthRange | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class LightpathGraphEdgeInput(_DeferredModel):
+    """Input for connecting two optical ports."""
+    id: str | None = None
+    source_element_id: ID = Field(validation_alias=AliasChoices('source_element_id', 'sourceElementId'), serialization_alias='sourceElementId')
+    source_port_id: ID = Field(validation_alias=AliasChoices('source_port_id', 'sourcePortId'), serialization_alias='sourcePortId')
+    target_element_id: ID = Field(validation_alias=AliasChoices('target_element_id', 'targetElementId'), serialization_alias='targetElementId')
+    target_port_id: ID = Field(validation_alias=AliasChoices('target_port_id', 'targetPortId'), serialization_alias='targetPortId')
+    path_length: Length | None = Field(validation_alias=AliasChoices('path_length', 'pathLength'), serialization_alias='pathLength', default=None)
+    medium: Annotated[str | None, GraphQLDefault('AIR')] = None
+    'Default: AIR'
+    loss_db: Annotated[float | None, GraphQLDefault('0.0')] = Field(validation_alias=AliasChoices('loss_db', 'lossDb'), serialization_alias='lossDb', default=None)
+    'Default: 0.0'
+
+    @_signature_only
+    def __init__(self, *, id: 'str | None'=None, source_element_id: 'IDCoercible', source_port_id: 'IDCoercible', target_element_id: 'IDCoercible', target_port_id: 'IDCoercible', path_length: 'LengthCoercible | None'=None, medium: 'str | None'=None, loss_db: 'float | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 OpticalElementInput = Annotated[ApertureElementInput | BeamSplitterElementInput | CCDElementInput | CustomElementInput | DetectorElementInput | FilterElementInput | LampElementInput | LaserElementInput | LensElementInput | MirrorElementInput | ObjectiveElementInput | OtherElementInput | OtherSourceElementInput | PinholeElementInput | PolarizerElementInput | SampleElementInput | ShutterElementInput | WaveplateElementInput, Field(discriminator='kind')]
