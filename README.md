@@ -98,8 +98,8 @@ with connect(MikroReader) as mikro:
 
 An action can take `mikro: MikroReader` too. If it takes or returns a mikro type (`Volume`,
 `ArrayDataset`, ...) the app uses `Mikro` all the same, which is what fetches those. Making a lens
-(`.lens()`) writes to mikro and needs a `Mikro`. A `Mikro` is a `MikroReader`, so a function of
-yours that only reads can take either.
+(`.lens()`) counts as reading. A `Mikro` is a `MikroReader`, so a function of yours that only reads
+can take either.
 
 ### From a script
 

@@ -44,8 +44,8 @@ class MikroReader(Composition, MikroReaderApi):
 
     ``App(clients=[MikroReader])``, or an action that takes ``mikro: MikroReader``.
     Every operation that reads is a method of it, mixed in from the generated
-    ``MikroReaderApi``, and what it fetches can be read (``.data``, ``.download()``).
-    What writes, ``.lens()`` included, needs a :class:`Mikro`.
+    ``MikroReaderApi``, and what it fetches can be read (``.data``, ``.lens()``,
+    ``.download()``). What writes needs a :class:`Mikro`.
 
     An action whose signature names a mikro structure still uses :class:`Mikro`,
     which is what expands it.

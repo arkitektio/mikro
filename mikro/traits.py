@@ -914,7 +914,7 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
 
     def lens(
         self,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
         **selections: AxisSelection,
     ) -> ArrayLens:
         """The lens over this dataset that pythonic per-axis selections describe.
@@ -944,7 +944,7 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
             start, stop, step = normalize_selection(axis, selection)
             slices.append(SliceInput(axis=axis, start=start, stop=stop, step=step))
 
-        client = client_of(self, mikro)
+        client = reader_of(self, mikro)
         dataset = str(get_attributes_or_error(self, "id"))
 
         def fetch() -> ArrayLens:
@@ -994,7 +994,7 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
         labelled_by: AnnotationKind | None = None,
         depth: int = 5,
         placed: bool = False,
-        mikro: Mikro | None = None,
+        mikro: MikroReader | None = None,
     ) -> list[Any]:
         """`ArrayLens.derived` over this dataset's whole lens."""
         return self.lens(mikro).derived(
@@ -1005,7 +1005,9 @@ class DatasetTrait(_RemembersLenses, HasNamedAxes):
             mikro=mikro,
         )
 
-    def anchor_states(self, mikro: Mikro | None = None) -> tuple[AnchorState, ...]:
+    def anchor_states(
+        self, mikro: MikroReader | None = None
+    ) -> tuple[AnchorState, ...]:
         """`ArrayLens.anchor_states` over this dataset's whole lens."""
         return self.lens(mikro).anchor_states(mikro=mikro)
 
@@ -1163,7 +1165,9 @@ def _windowable_names(table: object) -> list[str] | None:
 class TableDatasetLensTrait(_RemembersLenses):
     """The lens over a table dataset: what a point, track or series layer draws."""
 
-    def lens(self, mikro: Mikro | None = None, **windows: WindowSelection) -> TableLens:
+    def lens(
+        self, mikro: MikroReader | None = None, **windows: WindowSelection
+    ) -> TableLens:
         """The lens keeping these windows of the table's columns.
 
         With no windows it is the table's whole lens, which is what a layer over
@@ -1175,7 +1179,7 @@ class TableDatasetLensTrait(_RemembersLenses):
         return self._remembered(
             mikro,
             windows,
-            lambda: client_of(self, mikro).create_table_lens(
+            lambda: reader_of(self, mikro).create_table_lens(
                 table_dataset=str(get_attributes_or_error(self, "id")),
                 windows=_window_inputs(self, windows, names=_windowable_names(self)),
             ),
@@ -1235,7 +1239,7 @@ class SparseDatasetTrait(_RemembersLenses):
     """The lens over a sparse dataset: a slice of it is what a picker reads."""
 
     def lens(
-        self, mikro: Mikro | None = None, **windows: WindowSelection
+        self, mikro: MikroReader | None = None, **windows: WindowSelection
     ) -> SparseLens:
         """The lens keeping these windows of the matrix's axes.
 
@@ -1266,7 +1270,7 @@ class SparseDatasetTrait(_RemembersLenses):
         return self._remembered(
             mikro,
             windows,
-            lambda: client_of(self, mikro).create_sparse_lens(
+            lambda: reader_of(self, mikro).create_sparse_lens(
                 sparse_dataset=get_attributes_or_error(self, "id"),
                 windows=_window_inputs(self, windows),
             ),
@@ -1276,7 +1280,9 @@ class SparseDatasetTrait(_RemembersLenses):
 class MeshCollectionTrait(_RemembersLenses):
     """The lens over a mesh collection: what a mesh layer draws."""
 
-    def lens(self, mikro: Mikro | None = None, **windows: WindowSelection) -> MeshLens:
+    def lens(
+        self, mikro: MikroReader | None = None, **windows: WindowSelection
+    ) -> MeshLens:
         """The lens keeping these windows of the collection's own space.
 
         With no windows it is the collection's whole lens:
@@ -1285,7 +1291,7 @@ class MeshCollectionTrait(_RemembersLenses):
         return self._remembered(
             mikro,
             windows,
-            lambda: client_of(self, mikro).create_mesh_lens(
+            lambda: reader_of(self, mikro).create_mesh_lens(
                 mesh_collection=str(get_attributes_or_error(self, "id")),
                 windows=_window_inputs(self, windows),
             ),
@@ -1296,7 +1302,7 @@ class NetworkCollectionTrait(_RemembersLenses):
     """The lens over a network collection: what a network layer draws."""
 
     def lens(
-        self, mikro: Mikro | None = None, **windows: WindowSelection
+        self, mikro: MikroReader | None = None, **windows: WindowSelection
     ) -> NetworkLens:
         """The lens keeping these windows of the collection's own space.
 
@@ -1306,7 +1312,7 @@ class NetworkCollectionTrait(_RemembersLenses):
         return self._remembered(
             mikro,
             windows,
-            lambda: client_of(self, mikro).create_network_lens(
+            lambda: reader_of(self, mikro).create_network_lens(
                 network_collection=str(get_attributes_or_error(self, "id")),
                 windows=_window_inputs(self, windows),
             ),
@@ -2700,7 +2706,7 @@ def _annotations_related_to(
 
     if placed and isinstance(target, DatasetTrait):
         # A placement lands on a lens.
-        target = target.lens(client_of(target, mikro))
+        target = target.lens(mikro)
     target_id = ID(str(get_attributes_or_error(target, "id")))
     by = "dataset" if isinstance(target, DatasetTrait) else "lens"
     filters = AnnotationFilter(
@@ -2835,7 +2841,7 @@ class AnnotationTrait:
         `assume_indices=True` reads its vertices as the lens' own indices instead.
         """
         if isinstance(lens, DatasetTrait):
-            lens = lens.lens(client_of(lens, mikro))
+            lens = lens.lens(mikro)
         lens_id = str(
             lens if isinstance(lens, str) else get_attributes_or_error(lens, "id")
         )

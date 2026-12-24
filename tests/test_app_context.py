@@ -420,6 +420,7 @@ def test_a_reader_asks_for_reading_alone_and_mikro_for_everything() -> None:
     assert Mikro.__scopes__ == MikroApi.__scopes__
     assert set(MikroReader.__scopes__) < set(Mikro.__scopes__)
     assert not hasattr(MikroReader, "create_folder")
+    assert hasattr(MikroReader, "create_lens"), "selecting is reading"
 
 
 def test_what_a_reader_fetched_reads_through_it_and_refuses_to_write() -> None:

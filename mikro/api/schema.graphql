@@ -20420,37 +20420,37 @@ type Mutation {
   """
   The array lens making a selection over a dataset by slices: the one that exists for that selection, or a new one with its coordinate system and its edge back into the dataset's grid
   """
-  createLens(input: CreateLensInput!): ArrayLens! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  createLens(input: CreateLensInput!): ArrayLens! @auth(required_scopes: ["mikro_read"])
 
   """
   The lens keeping these windows of a table dataset's columns -- a coordinate (a region of space) or a numeric measurement (a gate, `area >= 50`): the one that exists, or a new one. It lives in the table's own space
   """
-  createTableLens(input: CreateTableLensInput!): TableLens! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  createTableLens(input: CreateTableLensInput!): TableLens! @auth(required_scopes: ["mikro_read"])
 
   """
   The lens keeping these windows of a sparse dataset's axes: the one that exists, or a new one. A subset of positions, never a re-indexing
   """
-  createSparseLens(input: CreateSparseLensInput!): SparseLens! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  createSparseLens(input: CreateSparseLensInput!): SparseLens! @auth(required_scopes: ["mikro_read"])
 
   """
   The lens keeping these windows of a fixture's own space -- a clip box: the one that exists, or a new one
   """
-  createFixtureLens(input: CreateFixtureLensInput!): FixtureLens! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  createFixtureLens(input: CreateFixtureLensInput!): FixtureLens! @auth(required_scopes: ["mikro_read"])
 
   """
   The lens keeping these windows of a mesh collection's own space: the one that exists, or a new one
   """
-  createMeshLens(input: CreateMeshLensInput!): MeshLens! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  createMeshLens(input: CreateMeshLensInput!): MeshLens! @auth(required_scopes: ["mikro_read"])
 
   """
   The lens keeping these windows of a network collection's own space: the one that exists, or a new one
   """
-  createNetworkLens(input: CreateNetworkLensInput!): NetworkLens! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  createNetworkLens(input: CreateNetworkLensInput!): NetworkLens! @auth(required_scopes: ["mikro_read"])
 
   """
   The lens keeping these windows of an annotation collection's drawing space: the one that exists, or a new one
   """
-  createAnnotationLens(input: CreateAnnotationLensInput!): AnnotationLens! @auth(required_scopes: ["mikro_write"], any_role_of: ["mikro_editor"])
+  createAnnotationLens(input: CreateAnnotationLensInput!): AnnotationLens! @auth(required_scopes: ["mikro_read"])
 
   """
   Name the positions a lens pins (a channel, a frame), or remove the name: how a lens is named. The name sits at the coordinate anchor of those positions, beside what ingest recorded there, and every lens pinning them -- this one, its crops, the sub-lens a scene draws the channel through -- is called by it (`Lens.name`). A crop is named by the annotation it was cut to, a container by its own name

@@ -1496,6 +1496,246 @@ Returns:
         variables: dict[str, builtins.object] = {'input': {'storeId': store_id}}
         return self.execute(RequestZarrAccessMutation, variables, task=task).request_zarr_access
 
+    async def acreate_lens(self, dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, slices: Iterable[SliceInput] | None | UnsetType=UNSET, box: LensBoxInput | None | UnsetType=UNSET, annotation: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayLens:
+        """CreateLens 
+ Every create here is get-or-create: a lens is one row per container and normalized
+ selection, so asking for the same selection twice answers with the same id.
+
+Args:
+    dataset: The array dataset to select over. Exactly one of this and `lens`
+    lens: An array lens to cut from, in place of `dataset`: a crop of a crop. The slices are stated in this lens' own index space and composed through it; the result is the dataset's lens for the voxels that keeps
+    slices: Slices selecting a window of the dataset (or of the lens), one per axis to restrict. Omit, or pass an empty list, for everything: the dataset's whole lens, or the lens cut from. The same selection, however spelled, is the same lens
+    box: In place of `slices`: a box in any coordinate system the dataset reaches, cut to the voxels whose cells it meets. With `dataset` only: a box names its own frame, it is not relative to a crop
+    annotation: In place of `slices`: an annotation, cut to the voxels under its stored box (crop to the ROI). With `dataset`, of the whole dataset; with `lens`, what that lens selects under the box. The cut is recorded: the annotation lists the lens as one of its `derivedLenses`
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ArrayLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'dataset': dataset, 'lens': lens, 'slices': slices, 'box': box, 'annotation': annotation})}
+        return (await self.aexecute(CreateLensMutation, variables, task=task)).create_lens
+
+    def create_lens(self, dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, slices: Iterable[SliceInput] | None | UnsetType=UNSET, box: LensBoxInput | None | UnsetType=UNSET, annotation: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayLens:
+        """CreateLens 
+ Every create here is get-or-create: a lens is one row per container and normalized
+ selection, so asking for the same selection twice answers with the same id.
+
+Args:
+    dataset: The array dataset to select over. Exactly one of this and `lens`
+    lens: An array lens to cut from, in place of `dataset`: a crop of a crop. The slices are stated in this lens' own index space and composed through it; the result is the dataset's lens for the voxels that keeps
+    slices: Slices selecting a window of the dataset (or of the lens), one per axis to restrict. Omit, or pass an empty list, for everything: the dataset's whole lens, or the lens cut from. The same selection, however spelled, is the same lens
+    box: In place of `slices`: a box in any coordinate system the dataset reaches, cut to the voxels whose cells it meets. With `dataset` only: a box names its own frame, it is not relative to a crop
+    annotation: In place of `slices`: an annotation, cut to the voxels under its stored box (crop to the ROI). With `dataset`, of the whole dataset; with `lens`, what that lens selects under the box. The cut is recorded: the annotation lists the lens as one of its `derivedLenses`
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    ArrayLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'dataset': dataset, 'lens': lens, 'slices': slices, 'box': box, 'annotation': annotation})}
+        return self.execute(CreateLensMutation, variables, task=task).create_lens
+
+    async def acreate_table_lens(self, table_dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableLens:
+        """CreateTableLens 
+
+The lens keeping these windows of a table dataset's columns -- a coordinate (a region of space) or a numeric measurement (a gate, `area >= 50`): the one that exists, or a new one. It lives in the table's own space
+
+Args:
+    table_dataset: The table dataset to select over. Exactly one of this and `lens`
+    lens: A lens over the table dataset to select within, in place of the container: the windows then intersect with its own, and the result is the table dataset's lens for what that keeps
+    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the table dataset's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    TableLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'tableDataset': table_dataset, 'lens': lens, 'windows': windows})}
+        return (await self.aexecute(CreateTableLensMutation, variables, task=task)).create_table_lens
+
+    def create_table_lens(self, table_dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableLens:
+        """CreateTableLens 
+
+The lens keeping these windows of a table dataset's columns -- a coordinate (a region of space) or a numeric measurement (a gate, `area >= 50`): the one that exists, or a new one. It lives in the table's own space
+
+Args:
+    table_dataset: The table dataset to select over. Exactly one of this and `lens`
+    lens: A lens over the table dataset to select within, in place of the container: the windows then intersect with its own, and the result is the table dataset's lens for what that keeps
+    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the table dataset's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    TableLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'tableDataset': table_dataset, 'lens': lens, 'windows': windows})}
+        return self.execute(CreateTableLensMutation, variables, task=task).create_table_lens
+
+    async def acreate_sparse_lens(self, sparse_dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> SparseLens:
+        """CreateSparseLens 
+
+The lens keeping these windows of a sparse dataset's axes: the one that exists, or a new one. A subset of positions, never a re-indexing
+
+Args:
+    sparse_dataset: The sparse dataset to select over. Exactly one of this and `lens`
+    lens: A lens over the sparse dataset to select within, in place of the container: the windows then intersect with its own, and the result is the sparse dataset's lens for what that keeps
+    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the sparse dataset's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    SparseLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'sparseDataset': sparse_dataset, 'lens': lens, 'windows': windows})}
+        return (await self.aexecute(CreateSparseLensMutation, variables, task=task)).create_sparse_lens
+
+    def create_sparse_lens(self, sparse_dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> SparseLens:
+        """CreateSparseLens 
+
+The lens keeping these windows of a sparse dataset's axes: the one that exists, or a new one. A subset of positions, never a re-indexing
+
+Args:
+    sparse_dataset: The sparse dataset to select over. Exactly one of this and `lens`
+    lens: A lens over the sparse dataset to select within, in place of the container: the windows then intersect with its own, and the result is the sparse dataset's lens for what that keeps
+    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the sparse dataset's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    SparseLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'sparseDataset': sparse_dataset, 'lens': lens, 'windows': windows})}
+        return self.execute(CreateSparseLensMutation, variables, task=task).create_sparse_lens
+
+    async def acreate_mesh_lens(self, mesh_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeshLens:
+        """CreateMeshLens 
+
+The lens keeping these windows of a mesh collection's own space: the one that exists, or a new one
+
+Args:
+    mesh_collection: The mesh collection to select over. Exactly one of this and `lens`
+    lens: A lens over the mesh collection to select within, in place of the container: the windows then intersect with its own, and the result is the mesh collection's lens for what that keeps
+    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the mesh collection's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MeshLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'meshCollection': mesh_collection, 'lens': lens, 'windows': windows})}
+        return (await self.aexecute(CreateMeshLensMutation, variables, task=task)).create_mesh_lens
+
+    def create_mesh_lens(self, mesh_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeshLens:
+        """CreateMeshLens 
+
+The lens keeping these windows of a mesh collection's own space: the one that exists, or a new one
+
+Args:
+    mesh_collection: The mesh collection to select over. Exactly one of this and `lens`
+    lens: A lens over the mesh collection to select within, in place of the container: the windows then intersect with its own, and the result is the mesh collection's lens for what that keeps
+    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the mesh collection's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    MeshLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'meshCollection': mesh_collection, 'lens': lens, 'windows': windows})}
+        return self.execute(CreateMeshLensMutation, variables, task=task).create_mesh_lens
+
+    async def acreate_network_lens(self, network_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> NetworkLens:
+        """CreateNetworkLens 
+
+The lens keeping these windows of a network collection's own space: the one that exists, or a new one
+
+Args:
+    network_collection: The network collection to select over. Exactly one of this and `lens`
+    lens: A lens over the network collection to select within, in place of the container: the windows then intersect with its own, and the result is the network collection's lens for what that keeps
+    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the network collection's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    NetworkLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'networkCollection': network_collection, 'lens': lens, 'windows': windows})}
+        return (await self.aexecute(CreateNetworkLensMutation, variables, task=task)).create_network_lens
+
+    def create_network_lens(self, network_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> NetworkLens:
+        """CreateNetworkLens 
+
+The lens keeping these windows of a network collection's own space: the one that exists, or a new one
+
+Args:
+    network_collection: The network collection to select over. Exactly one of this and `lens`
+    lens: A lens over the network collection to select within, in place of the container: the windows then intersect with its own, and the result is the network collection's lens for what that keeps
+    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the network collection's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    NetworkLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'networkCollection': network_collection, 'lens': lens, 'windows': windows})}
+        return self.execute(CreateNetworkLensMutation, variables, task=task).create_network_lens
+
+    async def acreate_fixture_lens(self, fixture: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> FixtureLens:
+        """CreateFixtureLens 
+ A clip box, in the model's own axes and unit.
+
+Args:
+    fixture: The fixture to select over. Exactly one of this and `lens`
+    lens: A lens over the fixture to select within, in place of the container: the windows then intersect with its own, and the result is the model's lens for what that keeps
+    windows: Windows, one per axis to restrict, in the model's own axes and unit: a clip box. Omit for everything: the model's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    FixtureLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'fixture': fixture, 'lens': lens, 'windows': windows})}
+        return (await self.aexecute(CreateFixtureLensMutation, variables, task=task)).create_fixture_lens
+
+    def create_fixture_lens(self, fixture: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> FixtureLens:
+        """CreateFixtureLens 
+ A clip box, in the model's own axes and unit.
+
+Args:
+    fixture: The fixture to select over. Exactly one of this and `lens`
+    lens: A lens over the fixture to select within, in place of the container: the windows then intersect with its own, and the result is the model's lens for what that keeps
+    windows: Windows, one per axis to restrict, in the model's own axes and unit: a clip box. Omit for everything: the model's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    FixtureLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'fixture': fixture, 'lens': lens, 'windows': windows})}
+        return self.execute(CreateFixtureLensMutation, variables, task=task).create_fixture_lens
+
+    async def acreate_annotation_lens(self, annotation_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnnotationLens:
+        """CreateAnnotationLens 
+
+The lens keeping these windows of an annotation collection's drawing space: the one that exists, or a new one
+
+Args:
+    annotation_collection: The annotation collection to select over. Exactly one of this and `lens`
+    lens: A lens over the annotation collection to select within, in place of the container: the windows then intersect with its own, and the result is the annotation collection's lens for what that keeps
+    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the annotation collection's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    AnnotationLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'annotationCollection': annotation_collection, 'lens': lens, 'windows': windows})}
+        return (await self.aexecute(CreateAnnotationLensMutation, variables, task=task)).create_annotation_lens
+
+    def create_annotation_lens(self, annotation_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnnotationLens:
+        """CreateAnnotationLens 
+
+The lens keeping these windows of an annotation collection's drawing space: the one that exists, or a new one
+
+Args:
+    annotation_collection: The annotation collection to select over. Exactly one of this and `lens`
+    lens: A lens over the annotation collection to select within, in place of the container: the windows then intersect with its own, and the result is the annotation collection's lens for what that keeps
+    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the annotation collection's whole lens, or the lens cut from
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    AnnotationLens
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'annotationCollection': annotation_collection, 'lens': lens, 'windows': windows})}
+        return self.execute(CreateAnnotationLensMutation, variables, task=task).create_annotation_lens
+
     async def aget_anchor_states(self, filters: CoordinateAnchorFilter | None | UnsetType=UNSET, pagination: OffsetPaginationInput | None | UnsetType=UNSET, task: TaskLike | None=None) -> tuple[AnchorState, ...]:
         """GetAnchorStates 
  The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state.
@@ -11919,246 +12159,6 @@ Returns:
 """
         variables: dict[str, builtins.object] = {'input': _given({'id': id, 'colorBys': color_bys, 'activeColorBy': active_color_by, 'blending': blending, 'opacity': opacity, 'visible': visible, 'order': order})}
         return self.execute(UpdateAnnotationLayerMutation, variables, task=task).update_annotation_layer
-
-    async def acreate_lens(self, dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, slices: Iterable[SliceInput] | None | UnsetType=UNSET, box: LensBoxInput | None | UnsetType=UNSET, annotation: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayLens:
-        """CreateLens 
- Every create here is get-or-create: a lens is one row per container and normalized
- selection, so asking for the same selection twice answers with the same id.
-
-Args:
-    dataset: The array dataset to select over. Exactly one of this and `lens`
-    lens: An array lens to cut from, in place of `dataset`: a crop of a crop. The slices are stated in this lens' own index space and composed through it; the result is the dataset's lens for the voxels that keeps
-    slices: Slices selecting a window of the dataset (or of the lens), one per axis to restrict. Omit, or pass an empty list, for everything: the dataset's whole lens, or the lens cut from. The same selection, however spelled, is the same lens
-    box: In place of `slices`: a box in any coordinate system the dataset reaches, cut to the voxels whose cells it meets. With `dataset` only: a box names its own frame, it is not relative to a crop
-    annotation: In place of `slices`: an annotation, cut to the voxels under its stored box (crop to the ROI). With `dataset`, of the whole dataset; with `lens`, what that lens selects under the box. The cut is recorded: the annotation lists the lens as one of its `derivedLenses`
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    ArrayLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'dataset': dataset, 'lens': lens, 'slices': slices, 'box': box, 'annotation': annotation})}
-        return (await self.aexecute(CreateLensMutation, variables, task=task)).create_lens
-
-    def create_lens(self, dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, slices: Iterable[SliceInput] | None | UnsetType=UNSET, box: LensBoxInput | None | UnsetType=UNSET, annotation: IDCoercible | None | UnsetType=UNSET, task: TaskLike | None=None) -> ArrayLens:
-        """CreateLens 
- Every create here is get-or-create: a lens is one row per container and normalized
- selection, so asking for the same selection twice answers with the same id.
-
-Args:
-    dataset: The array dataset to select over. Exactly one of this and `lens`
-    lens: An array lens to cut from, in place of `dataset`: a crop of a crop. The slices are stated in this lens' own index space and composed through it; the result is the dataset's lens for the voxels that keeps
-    slices: Slices selecting a window of the dataset (or of the lens), one per axis to restrict. Omit, or pass an empty list, for everything: the dataset's whole lens, or the lens cut from. The same selection, however spelled, is the same lens
-    box: In place of `slices`: a box in any coordinate system the dataset reaches, cut to the voxels whose cells it meets. With `dataset` only: a box names its own frame, it is not relative to a crop
-    annotation: In place of `slices`: an annotation, cut to the voxels under its stored box (crop to the ROI). With `dataset`, of the whole dataset; with `lens`, what that lens selects under the box. The cut is recorded: the annotation lists the lens as one of its `derivedLenses`
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    ArrayLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'dataset': dataset, 'lens': lens, 'slices': slices, 'box': box, 'annotation': annotation})}
-        return self.execute(CreateLensMutation, variables, task=task).create_lens
-
-    async def acreate_table_lens(self, table_dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableLens:
-        """CreateTableLens 
-
-The lens keeping these windows of a table dataset's columns -- a coordinate (a region of space) or a numeric measurement (a gate, `area >= 50`): the one that exists, or a new one. It lives in the table's own space
-
-Args:
-    table_dataset: The table dataset to select over. Exactly one of this and `lens`
-    lens: A lens over the table dataset to select within, in place of the container: the windows then intersect with its own, and the result is the table dataset's lens for what that keeps
-    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the table dataset's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    TableLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'tableDataset': table_dataset, 'lens': lens, 'windows': windows})}
-        return (await self.aexecute(CreateTableLensMutation, variables, task=task)).create_table_lens
-
-    def create_table_lens(self, table_dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> TableLens:
-        """CreateTableLens 
-
-The lens keeping these windows of a table dataset's columns -- a coordinate (a region of space) or a numeric measurement (a gate, `area >= 50`): the one that exists, or a new one. It lives in the table's own space
-
-Args:
-    table_dataset: The table dataset to select over. Exactly one of this and `lens`
-    lens: A lens over the table dataset to select within, in place of the container: the windows then intersect with its own, and the result is the table dataset's lens for what that keeps
-    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the table dataset's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    TableLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'tableDataset': table_dataset, 'lens': lens, 'windows': windows})}
-        return self.execute(CreateTableLensMutation, variables, task=task).create_table_lens
-
-    async def acreate_sparse_lens(self, sparse_dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> SparseLens:
-        """CreateSparseLens 
-
-The lens keeping these windows of a sparse dataset's axes: the one that exists, or a new one. A subset of positions, never a re-indexing
-
-Args:
-    sparse_dataset: The sparse dataset to select over. Exactly one of this and `lens`
-    lens: A lens over the sparse dataset to select within, in place of the container: the windows then intersect with its own, and the result is the sparse dataset's lens for what that keeps
-    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the sparse dataset's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    SparseLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'sparseDataset': sparse_dataset, 'lens': lens, 'windows': windows})}
-        return (await self.aexecute(CreateSparseLensMutation, variables, task=task)).create_sparse_lens
-
-    def create_sparse_lens(self, sparse_dataset: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> SparseLens:
-        """CreateSparseLens 
-
-The lens keeping these windows of a sparse dataset's axes: the one that exists, or a new one. A subset of positions, never a re-indexing
-
-Args:
-    sparse_dataset: The sparse dataset to select over. Exactly one of this and `lens`
-    lens: A lens over the sparse dataset to select within, in place of the container: the windows then intersect with its own, and the result is the sparse dataset's lens for what that keeps
-    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the sparse dataset's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    SparseLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'sparseDataset': sparse_dataset, 'lens': lens, 'windows': windows})}
-        return self.execute(CreateSparseLensMutation, variables, task=task).create_sparse_lens
-
-    async def acreate_mesh_lens(self, mesh_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeshLens:
-        """CreateMeshLens 
-
-The lens keeping these windows of a mesh collection's own space: the one that exists, or a new one
-
-Args:
-    mesh_collection: The mesh collection to select over. Exactly one of this and `lens`
-    lens: A lens over the mesh collection to select within, in place of the container: the windows then intersect with its own, and the result is the mesh collection's lens for what that keeps
-    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the mesh collection's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    MeshLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'meshCollection': mesh_collection, 'lens': lens, 'windows': windows})}
-        return (await self.aexecute(CreateMeshLensMutation, variables, task=task)).create_mesh_lens
-
-    def create_mesh_lens(self, mesh_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> MeshLens:
-        """CreateMeshLens 
-
-The lens keeping these windows of a mesh collection's own space: the one that exists, or a new one
-
-Args:
-    mesh_collection: The mesh collection to select over. Exactly one of this and `lens`
-    lens: A lens over the mesh collection to select within, in place of the container: the windows then intersect with its own, and the result is the mesh collection's lens for what that keeps
-    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the mesh collection's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    MeshLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'meshCollection': mesh_collection, 'lens': lens, 'windows': windows})}
-        return self.execute(CreateMeshLensMutation, variables, task=task).create_mesh_lens
-
-    async def acreate_network_lens(self, network_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> NetworkLens:
-        """CreateNetworkLens 
-
-The lens keeping these windows of a network collection's own space: the one that exists, or a new one
-
-Args:
-    network_collection: The network collection to select over. Exactly one of this and `lens`
-    lens: A lens over the network collection to select within, in place of the container: the windows then intersect with its own, and the result is the network collection's lens for what that keeps
-    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the network collection's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    NetworkLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'networkCollection': network_collection, 'lens': lens, 'windows': windows})}
-        return (await self.aexecute(CreateNetworkLensMutation, variables, task=task)).create_network_lens
-
-    def create_network_lens(self, network_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> NetworkLens:
-        """CreateNetworkLens 
-
-The lens keeping these windows of a network collection's own space: the one that exists, or a new one
-
-Args:
-    network_collection: The network collection to select over. Exactly one of this and `lens`
-    lens: A lens over the network collection to select within, in place of the container: the windows then intersect with its own, and the result is the network collection's lens for what that keeps
-    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the network collection's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    NetworkLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'networkCollection': network_collection, 'lens': lens, 'windows': windows})}
-        return self.execute(CreateNetworkLensMutation, variables, task=task).create_network_lens
-
-    async def acreate_fixture_lens(self, fixture: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> FixtureLens:
-        """CreateFixtureLens 
- A clip box, in the model's own axes and unit.
-
-Args:
-    fixture: The fixture to select over. Exactly one of this and `lens`
-    lens: A lens over the fixture to select within, in place of the container: the windows then intersect with its own, and the result is the model's lens for what that keeps
-    windows: Windows, one per axis to restrict, in the model's own axes and unit: a clip box. Omit for everything: the model's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    FixtureLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'fixture': fixture, 'lens': lens, 'windows': windows})}
-        return (await self.aexecute(CreateFixtureLensMutation, variables, task=task)).create_fixture_lens
-
-    def create_fixture_lens(self, fixture: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> FixtureLens:
-        """CreateFixtureLens 
- A clip box, in the model's own axes and unit.
-
-Args:
-    fixture: The fixture to select over. Exactly one of this and `lens`
-    lens: A lens over the fixture to select within, in place of the container: the windows then intersect with its own, and the result is the model's lens for what that keeps
-    windows: Windows, one per axis to restrict, in the model's own axes and unit: a clip box. Omit for everything: the model's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    FixtureLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'fixture': fixture, 'lens': lens, 'windows': windows})}
-        return self.execute(CreateFixtureLensMutation, variables, task=task).create_fixture_lens
-
-    async def acreate_annotation_lens(self, annotation_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnnotationLens:
-        """CreateAnnotationLens 
-
-The lens keeping these windows of an annotation collection's drawing space: the one that exists, or a new one
-
-Args:
-    annotation_collection: The annotation collection to select over. Exactly one of this and `lens`
-    lens: A lens over the annotation collection to select within, in place of the container: the windows then intersect with its own, and the result is the annotation collection's lens for what that keeps
-    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the annotation collection's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    AnnotationLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'annotationCollection': annotation_collection, 'lens': lens, 'windows': windows})}
-        return (await self.aexecute(CreateAnnotationLensMutation, variables, task=task)).create_annotation_lens
-
-    def create_annotation_lens(self, annotation_collection: IDCoercible | None | UnsetType=UNSET, lens: IDCoercible | None | UnsetType=UNSET, windows: Iterable[WindowInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> AnnotationLens:
-        """CreateAnnotationLens 
-
-The lens keeping these windows of an annotation collection's drawing space: the one that exists, or a new one
-
-Args:
-    annotation_collection: The annotation collection to select over. Exactly one of this and `lens`
-    lens: A lens over the annotation collection to select within, in place of the container: the windows then intersect with its own, and the result is the annotation collection's lens for what that keeps
-    windows: Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the annotation collection's whole lens, or the lens cut from
-    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
-
-Returns:
-    AnnotationLens
-"""
-        variables: dict[str, builtins.object] = {'input': _given({'annotationCollection': annotation_collection, 'lens': lens, 'windows': windows})}
-        return self.execute(CreateAnnotationLensMutation, variables, task=task).create_annotation_lens
 
     async def aset_position_label(self, lens: IDCoercible, label: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> Annotated[SetPositionLabelMutationSetPositionLabelBaseAnnotationLens | SetPositionLabelMutationSetPositionLabelBaseArrayLens | SetPositionLabelMutationSetPositionLabelBaseFixtureLens | SetPositionLabelMutationSetPositionLabelBaseMeshLens | SetPositionLabelMutationSetPositionLabelBaseNetworkLens | SetPositionLabelMutationSetPositionLabelBaseSparseLens | SetPositionLabelMutationSetPositionLabelBaseTableLens, Field(discriminator='typename')] | SetPositionLabelMutationSetPositionLabelBaseCatchAll:
         """SetPositionLabel 

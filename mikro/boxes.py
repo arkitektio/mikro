@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     import dask.array as da
 
     from mikro.api.schema import ArrayDataset, ArrayLens, ColumnInput, TableDataset
-    from mikro.mikro import Mikro
+    from mikro.mikro import Mikro, MikroReader
 
 
 def label_boxes(
@@ -181,7 +181,7 @@ def crop(
     table: "TableDataset",
     label: int,
     pad: int = 0,
-    mikro: "Mikro | None" = None,
+    mikro: "MikroReader | None" = None,
 ) -> "ArrayLens":
     """The lens of ``dataset`` cut to ``label``'s box (padded, clipped to the grid).
 
