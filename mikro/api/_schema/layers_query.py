@@ -1,8 +1,8 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import BlendingChoices, LayerKindChoices
 from .layer_annotation_layer import LayerAnnotationLayer
@@ -20,7 +20,7 @@ from .layer_track_layer import LayerTrackLayer
 from .layer_vector_layer import LayerVectorLayer
 from .offset_pagination_input import OffsetPaginationInput
 
-class LayerFilter(BaseModel):
+class LayerFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -41,60 +41,58 @@ class LayerFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LayersQueryLayersBase(BaseModel):
-    pass
+class LayersQueryLayersBase(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
-class LayersQueryLayersBaseAnnotationLayer(LayerAnnotationLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBaseAnnotationLayer(LayerAnnotationLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['AnnotationLayer'] = Field(alias='__typename', default='AnnotationLayer', exclude=True)
 
-class LayersQueryLayersBaseFixtureLayer(LayerFixtureLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBaseFixtureLayer(LayerFixtureLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['FixtureLayer'] = Field(alias='__typename', default='FixtureLayer', exclude=True)
 
-class LayersQueryLayersBaseImageLayer(LayerImageLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBaseImageLayer(LayerImageLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['ImageLayer'] = Field(alias='__typename', default='ImageLayer', exclude=True)
 
-class LayersQueryLayersBaseIntensityLayer(LayerIntensityLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBaseIntensityLayer(LayerIntensityLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['IntensityLayer'] = Field(alias='__typename', default='IntensityLayer', exclude=True)
 
-class LayersQueryLayersBaseLabelLayer(LayerLabelLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBaseLabelLayer(LayerLabelLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['LabelLayer'] = Field(alias='__typename', default='LabelLayer', exclude=True)
 
-class LayersQueryLayersBaseMeshLayer(LayerMeshLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBaseMeshLayer(LayerMeshLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['MeshLayer'] = Field(alias='__typename', default='MeshLayer', exclude=True)
 
-class LayersQueryLayersBaseNetworkLayer(LayerNetworkLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBaseNetworkLayer(LayerNetworkLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['NetworkLayer'] = Field(alias='__typename', default='NetworkLayer', exclude=True)
 
-class LayersQueryLayersBasePhasorLayer(LayerPhasorLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBasePhasorLayer(LayerPhasorLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['PhasorLayer'] = Field(alias='__typename', default='PhasorLayer', exclude=True)
 
-class LayersQueryLayersBasePointLayer(LayerPointLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBasePointLayer(LayerPointLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['PointLayer'] = Field(alias='__typename', default='PointLayer', exclude=True)
 
-class LayersQueryLayersBaseRgbLayer(LayerRgbLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBaseRgbLayer(LayerRgbLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['RgbLayer'] = Field(alias='__typename', default='RgbLayer', exclude=True)
 
-class LayersQueryLayersBaseTrackLayer(LayerTrackLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBaseTrackLayer(LayerTrackLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['TrackLayer'] = Field(alias='__typename', default='TrackLayer', exclude=True)
 
-class LayersQueryLayersBaseVectorLayer(LayerVectorLayer, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBaseVectorLayer(LayerVectorLayer, LayersQueryLayersBase, _DeferredModel):
     typename: Literal['VectorLayer'] = Field(alias='__typename', default='VectorLayer', exclude=True)
 
-class LayersQueryLayersBaseCatchAll(LayerCatch, LayersQueryLayersBase, BaseModel):
+class LayersQueryLayersBaseCatchAll(LayerCatch, LayersQueryLayersBase, _DeferredModel):
     """Catch all class for LayersQueryLayersBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class LayersQuery(BaseModel):
+class LayersQuery(_DeferredModel):
     """ No `ordering` variable, matching every other list query here: turms cannot parse a list
  literal as a variable default, and the server's `ordering` already defaults to `[]`."""
     layers: tuple[Annotated[LayersQueryLayersBaseAnnotationLayer | LayersQueryLayersBaseFixtureLayer | LayersQueryLayersBaseImageLayer | LayersQueryLayersBaseIntensityLayer | LayersQueryLayersBaseLabelLayer | LayersQueryLayersBaseMeshLayer | LayersQueryLayersBaseNetworkLayer | LayersQueryLayersBasePhasorLayer | LayersQueryLayersBasePointLayer | LayersQueryLayersBaseRgbLayer | LayersQueryLayersBaseTrackLayer | LayersQueryLayersBaseVectorLayer, Field(discriminator='typename')] | LayersQueryLayersBaseCatchAll, ...]
     'List layers placed in scenes (a heterogeneous list of layer kinds)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: LayerFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Layer, 'query Layers($filters: LayerFilter, $pagination: OffsetPaginationInput) {\n  layers(filters: $filters, pagination: $pagination) {\n    ...Layer\n    __typename\n  }\n}'))
-LayerFilter.model_rebuild()

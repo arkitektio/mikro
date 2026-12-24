@@ -1,15 +1,16 @@
 from datetime import datetime
 from kanne.scalars import Angle, Capacitance, Duration, ElectricCharge, ElectricCurrent, ElectricPotential, ElectricalResistance, Frequency, GenericQuantity, Length, MagneticFluxDensity, Power, Temperature
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_AnchorState, _fragment_CtState, _fragment_DeviceState, _fragment_ElementConfig, _fragment_ElementState, _fragment_EmState, _fragment_Imaging, _fragment_LightPath, _fragment_MicroscopeState, _fragment_MrPulseTrain, _fragment_MrState, _fragment_Nominal, _fragment_NominalBasis, _fragment_PathPiece, _fragment_RigState
 from .enums import ClampMode, CtAcquisitionKind, ElementKind, EmMode, EmRemovalMethod, EmSignal, MrAcquisitionKind, MrNucleus, MrPreparation, MrScanningSequence, MrSpoiling, MrSteadyState, MrStepKind, MrTrajectory, ValueQuantity
 from .imaging import Imaging
 from .light_path import LightPath
 
-class DeviceStateSettings(BaseModel):
+class DeviceStateSettings(_DeferredModel):
     """One named device setting, exactly one value slot filled"""
     typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
     name: str
@@ -19,7 +20,7 @@ class DeviceStateSettings(BaseModel):
     flag: bool | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class DeviceState(MikroFetchable, BaseModel):
+class DeviceState(MikroFetchable, _DeferredModel):
     """One hardware device's recorded state"""
     typename: Literal['DeviceState'] = Field(alias='__typename', default='DeviceState', exclude=True)
     label: str
@@ -34,7 +35,7 @@ class DeviceState(MikroFetchable, BaseModel):
         name = 'DeviceState'
         type = 'DeviceState'
 
-class ElementStateSettings(BaseModel):
+class ElementStateSettings(_DeferredModel):
     typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
     name: str
     quantity: GenericQuantity | None = Field(default=None)
@@ -43,7 +44,7 @@ class ElementStateSettings(BaseModel):
     flag: bool | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class ElementState(MikroFetchable, BaseModel):
+class ElementState(MikroFetchable, _DeferredModel):
     """How one element of the instrument was set; only the slots its kind reads are ever filled"""
     typename: Literal['ElementState'] = Field(alias='__typename', default='ElementState', exclude=True)
     element: ID
@@ -79,7 +80,7 @@ class ElementState(MikroFetchable, BaseModel):
         name = 'ElementState'
         type = 'ElementState'
 
-class MrPulseTrainStepsBase(BaseModel):
+class MrPulseTrainStepsBase(_DeferredModel):
     """One step of a pulse train: something done to the spins"""
     kind: MrStepKind
     'What it does'
@@ -93,26 +94,26 @@ class MrPulseTrainStepsBase(BaseModel):
     'True when no header states it and it follows from what one does'
     model_config = ConfigDict(frozen=True)
 
-class MrPulseTrainStepsBaseMrDiffuseStep(MrPulseTrainStepsBase, BaseModel):
+class MrPulseTrainStepsBaseMrDiffuseStep(MrPulseTrainStepsBase, _DeferredModel):
     """The diffusion gradients' timing. How strong and which way is the state's `diffusion`, per volume"""
     typename: Literal['MrDiffuseStep'] = Field(alias='__typename', default='MrDiffuseStep', exclude=True)
     gradient_duration: Duration | None = Field(default=None, alias='gradientDuration')
     gradient_separation: Duration | None = Field(default=None, alias='gradientSeparation')
 
-class MrPulseTrainStepsBaseMrExciteStep(MrPulseTrainStepsBase, BaseModel):
+class MrPulseTrainStepsBaseMrExciteStep(MrPulseTrainStepsBase, _DeferredModel):
     """Tips the magnetization: the start of the signal"""
     typename: Literal['MrExciteStep'] = Field(alias='__typename', default='MrExciteStep', exclude=True)
     flip_angle: Angle | None = Field(default=None, alias='flipAngle')
     variable_flip_angle: bool | None = Field(default=None, alias='variableFlipAngle')
     thickness: Length | None = Field(default=None)
 
-class MrPulseTrainStepsBaseMrPrepareStep(MrPulseTrainStepsBase, BaseModel):
+class MrPulseTrainStepsBaseMrPrepareStep(MrPulseTrainStepsBase, _DeferredModel):
     """Prepares the magnetization before the excitation"""
     typename: Literal['MrPrepareStep'] = Field(alias='__typename', default='MrPrepareStep', exclude=True)
     preparation: MrPreparation
     flip_angle: Angle | None = Field(default=None, alias='flipAngle')
 
-class MrPulseTrainStepsBaseMrReadStep(MrPulseTrainStepsBase, BaseModel):
+class MrPulseTrainStepsBaseMrReadStep(MrPulseTrainStepsBase, _DeferredModel):
     """Reads the signal: one echo"""
     typename: Literal['MrReadStep'] = Field(alias='__typename', default='MrReadStep', exclude=True)
     trajectory: MrTrajectory | None = Field(default=None)
@@ -121,21 +122,21 @@ class MrPulseTrainStepsBaseMrReadStep(MrPulseTrainStepsBase, BaseModel):
     partial_fourier: bool | None = Field(default=None, alias='partialFourier')
     partial_fourier_fraction: float | None = Field(default=None, alias='partialFourierFraction')
 
-class MrPulseTrainStepsBaseMrRefocusStep(MrPulseTrainStepsBase, BaseModel):
+class MrPulseTrainStepsBaseMrRefocusStep(MrPulseTrainStepsBase, _DeferredModel):
     """Turns the spins back into phase: what makes a spin echo"""
     typename: Literal['MrRefocusStep'] = Field(alias='__typename', default='MrRefocusStep', exclude=True)
     flip_angle: Angle | None = Field(default=None, alias='flipAngle')
 
-class MrPulseTrainStepsBaseMrSpoilStep(MrPulseTrainStepsBase, BaseModel):
+class MrPulseTrainStepsBaseMrSpoilStep(MrPulseTrainStepsBase, _DeferredModel):
     """Destroys what transverse magnetization is left"""
     typename: Literal['MrSpoilStep'] = Field(alias='__typename', default='MrSpoilStep', exclude=True)
     spoiling: MrSpoiling | None = Field(default=None)
 
-class MrPulseTrainStepsBaseCatchAll(MrPulseTrainStepsBase, BaseModel):
+class MrPulseTrainStepsBaseCatchAll(MrPulseTrainStepsBase, _DeferredModel):
     """Catch all class for MrPulseTrainStepsBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class MrPulseTrain(MikroFetchable, BaseModel):
+class MrPulseTrain(MikroFetchable, _DeferredModel):
     """What was done to the spins, in order: one repetition, repeated every `repetitionTime`"""
     typename: Literal['MrPulseTrain'] = Field(alias='__typename', default='MrPulseTrain', exclude=True)
     averages: float | None = Field(default=None)
@@ -149,7 +150,7 @@ class MrPulseTrain(MikroFetchable, BaseModel):
         name = 'MrPulseTrain'
         type = 'MrPulseTrain'
 
-class RigState(MikroFetchable, BaseModel):
+class RigState(MikroFetchable, _DeferredModel):
     """The recorded electrophysiology rig state: the hardware truth at the moment of acquisition"""
     typename: Literal['RigStateGraph'] = Field(alias='__typename', default='RigStateGraph', exclude=True)
     mode: ClampMode | None = Field(default=None)
@@ -166,7 +167,7 @@ class RigState(MikroFetchable, BaseModel):
         name = 'RigState'
         type = 'RigStateGraph'
 
-class CtState(MikroFetchable, BaseModel):
+class CtState(MikroFetchable, _DeferredModel):
     """The recorded CT scanner state: the hardware truth at the moment of acquisition"""
     typename: Literal['CtStateGraph'] = Field(alias='__typename', default='CtStateGraph', exclude=True)
     tube_voltage: ElectricPotential | None = Field(default=None, alias='tubeVoltage')
@@ -192,7 +193,7 @@ class CtState(MikroFetchable, BaseModel):
         name = 'CtState'
         type = 'CtStateGraph'
 
-class EmStateStage(BaseModel):
+class EmStateStage(_DeferredModel):
     """Where the stage held the specimen"""
     typename: Literal['EmStagePose'] = Field(alias='__typename', default='EmStagePose', exclude=True)
     x: Length | None = Field(default=None)
@@ -203,7 +204,7 @@ class EmStateStage(BaseModel):
     rotation: Angle | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class EmStateDetection(BaseModel):
+class EmStateDetection(_DeferredModel):
     """What was detected, by which detector, between which angles"""
     typename: Literal['EmDetection'] = Field(alias='__typename', default='EmDetection', exclude=True)
     signal: EmSignal | None = Field(default=None)
@@ -213,7 +214,7 @@ class EmStateDetection(BaseModel):
     counting: bool | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class EmStateEnergyWindow(BaseModel):
+class EmStateEnergyWindow(_DeferredModel):
     """The energy loss an energy filter let through"""
     typename: Literal['EmEnergyWindow'] = Field(alias='__typename', default='EmEnergyWindow', exclude=True)
     component: str | None = Field(default=None)
@@ -221,7 +222,7 @@ class EmStateEnergyWindow(BaseModel):
     width: GenericQuantity | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class EmStateRemoval(BaseModel):
+class EmStateRemoval(_DeferredModel):
     """What was taken off between one section of a volume and the next"""
     typename: Literal['EmRemoval'] = Field(alias='__typename', default='EmRemoval', exclude=True)
     method: EmRemovalMethod
@@ -229,7 +230,7 @@ class EmStateRemoval(BaseModel):
     component: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class EmState(MikroFetchable, BaseModel):
+class EmState(MikroFetchable, _DeferredModel):
     """The recorded electron microscope state: the hardware truth at the moment of acquisition"""
     typename: Literal['EmStateGraph'] = Field(alias='__typename', default='EmStateGraph', exclude=True)
     mode: EmMode | None = Field(default=None)
@@ -260,7 +261,7 @@ class EmState(MikroFetchable, BaseModel):
         name = 'EmState'
         type = 'EmStateGraph'
 
-class MicroscopeStateBeams(BaseModel):
+class MicroscopeStateBeams(_DeferredModel):
     """The light on one edge of the instrument"""
     typename: Literal['EdgeBeam'] = Field(alias='__typename', default='EdgeBeam', exclude=True)
     edge: ID
@@ -269,14 +270,14 @@ class MicroscopeStateBeams(BaseModel):
     polarization: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class MicroscopeStateStage(BaseModel):
+class MicroscopeStateStage(_DeferredModel):
     typename: Literal['StageState'] = Field(alias='__typename', default='StageState', exclude=True)
     x: Length | None = Field(default=None)
     y: Length | None = Field(default=None)
     z: Length | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class MicroscopeStateScan(BaseModel):
+class MicroscopeStateScan(_DeferredModel):
     """How a point scanner swept"""
     typename: Literal['ScanState'] = Field(alias='__typename', default='ScanState', exclude=True)
     dwell_time: Duration | None = Field(default=None, alias='dwellTime')
@@ -285,13 +286,13 @@ class MicroscopeStateScan(BaseModel):
     bidirectional: bool | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class MicroscopeStateChannelDetection(BaseModel):
+class MicroscopeStateChannelDetection(_DeferredModel):
     typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
     min: Length
     max: Length
     model_config = ConfigDict(frozen=True)
 
-class MicroscopeStateChannel(BaseModel):
+class MicroscopeStateChannel(_DeferredModel):
     """What one channel excited and detected"""
     typename: Literal['ChannelSpectrum'] = Field(alias='__typename', default='ChannelSpectrum', exclude=True)
     excitation: Length | None = Field(default=None)
@@ -299,7 +300,7 @@ class MicroscopeStateChannel(BaseModel):
     detection: MicroscopeStateChannelDetection | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class MicroscopeState(MikroFetchable, BaseModel):
+class MicroscopeState(MikroFetchable, _DeferredModel):
     """The recorded microscope state: the instrument it names and how that was set at the moment of acquisition"""
     typename: Literal['OptikitStateGraph'] = Field(alias='__typename', default='OptikitStateGraph', exclude=True)
     instrument: str | None = Field(default=None)
@@ -320,7 +321,7 @@ class MicroscopeState(MikroFetchable, BaseModel):
         name = 'MicroscopeState'
         type = 'OptikitStateGraph'
 
-class MrStatePhaseEncoding(BaseModel):
+class MrStatePhaseEncoding(_DeferredModel):
     """A dataset axis an encoding ran along, and the sense it was traversed in"""
     typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
     axis: str
@@ -328,14 +329,14 @@ class MrStatePhaseEncoding(BaseModel):
     reversed: bool
     model_config = ConfigDict(frozen=True)
 
-class MrStateSliceEncoding(BaseModel):
+class MrStateSliceEncoding(_DeferredModel):
     typename: Literal['MrEncodingAxis'] = Field(alias='__typename', default='MrEncodingAxis', exclude=True)
     axis: str
     "A dataset axis name, e.g. 'y'"
     reversed: bool
     model_config = ConfigDict(frozen=True)
 
-class MrStateDiffusion(BaseModel):
+class MrStateDiffusion(_DeferredModel):
     """The diffusion weighting of one volume"""
     typename: Literal['MrDiffusion'] = Field(alias='__typename', default='MrDiffusion', exclude=True)
     b_value: GenericQuantity = Field(alias='bValue')
@@ -343,7 +344,7 @@ class MrStateDiffusion(BaseModel):
     'Unit gradient direction (x, y, z) in scanner space'
     model_config = ConfigDict(frozen=True)
 
-class MrState(MikroFetchable, BaseModel):
+class MrState(MikroFetchable, _DeferredModel):
     """The recorded MRI scanner state: the hardware truth at the moment of acquisition"""
     typename: Literal['MrStateGraph'] = Field(alias='__typename', default='MrStateGraph', exclude=True)
     field_strength: MagneticFluxDensity | None = Field(default=None, alias='fieldStrength')
@@ -371,7 +372,7 @@ class MrState(MikroFetchable, BaseModel):
         name = 'MrState'
         type = 'MrStateGraph'
 
-class AnchorStateMicroscope(BaseModel):
+class AnchorStateMicroscope(_DeferredModel):
     """The hardware truth: the recorded microscope (Optikit) state pinned to a coordinate anchor"""
     typename: Literal['OptikitState'] = Field(alias='__typename', default='OptikitState', exclude=True)
     state: MicroscopeState
@@ -382,28 +383,28 @@ class AnchorStateMicroscope(BaseModel):
     "What each detector saw -- magnification, pixel at the sample, resolution -- calculated from the light path, the machine's statements and the image's own scale. Empty without a `lightPath`"
     model_config = ConfigDict(frozen=True)
 
-class AnchorStateRig(BaseModel):
+class AnchorStateRig(_DeferredModel):
     """The hardware truth: the recorded electrophysiology rig state pinned to a coordinate anchor"""
     typename: Literal['RigState'] = Field(alias='__typename', default='RigState', exclude=True)
     state: RigState
     "The recorded rig state: clamp mode, holding level and the amplifier's measurements as quantities, everything else as per-device named settings"
     model_config = ConfigDict(frozen=True)
 
-class AnchorStateMr(BaseModel):
+class AnchorStateMr(_DeferredModel):
     """The hardware truth: the recorded MRI scanner state pinned to a coordinate anchor"""
     typename: Literal['MrState'] = Field(alias='__typename', default='MrState', exclude=True)
     state: MrState
     'The recorded scanner state: field, sequence timing and encoding as quantities, everything else as per-device named settings'
     model_config = ConfigDict(frozen=True)
 
-class AnchorStateCt(BaseModel):
+class AnchorStateCt(_DeferredModel):
     """The hardware truth: the recorded CT scanner state pinned to a coordinate anchor"""
     typename: Literal['CtState'] = Field(alias='__typename', default='CtState', exclude=True)
     state: CtState
     'The recorded scanner state: tube, exposure and reconstruction as quantities, everything else as per-device named settings'
     model_config = ConfigDict(frozen=True)
 
-class AnchorStateEm(BaseModel):
+class AnchorStateEm(_DeferredModel):
     """The hardware truth: the recorded electron microscope state pinned to a coordinate anchor"""
     typename: Literal['EmState'] = Field(alias='__typename', default='EmState', exclude=True)
     wavelength: GenericQuantity | None = Field(default=None)
@@ -412,14 +413,14 @@ class AnchorStateEm(BaseModel):
     'The recorded microscope state: voltage, dose, lenses, detection and stage as quantities, everything else as per-device named settings'
     model_config = ConfigDict(frozen=True)
 
-class AnchorStateAcquisitionMetadata(BaseModel):
+class AnchorStateAcquisitionMetadata(_DeferredModel):
     """The file truth: what the source format said, pinned to a coordinate anchor and kept as it said it"""
     typename: Literal['AcquisitionMetadata'] = Field(alias='__typename', default='AcquisitionMetadata', exclude=True)
     metadata: Any
     'The acquisition metadata, as a JSON object'
     model_config = ConfigDict(frozen=True)
 
-class AnchorStateAcquisitionWindow(BaseModel):
+class AnchorStateAcquisitionWindow(_DeferredModel):
     """The time truth: when the data at a coordinate anchor's coordinates was acquired, from the first of it to the last"""
     typename: Literal['AcquisitionWindow'] = Field(alias='__typename', default='AcquisitionWindow', exclude=True)
     start: datetime
@@ -428,13 +429,13 @@ class AnchorStateAcquisitionWindow(BaseModel):
     'When the last of it was acquired. Equal to start for one instant'
     model_config = ConfigDict(frozen=True)
 
-class AnchorStateChannelLabel(BaseModel):
+class AnchorStateChannelLabel(_DeferredModel):
     """The channel truth: a human-readable label for a channel, pinned to a coordinate anchor"""
     typename: Literal['ChannelLabel'] = Field(alias='__typename', default='ChannelLabel', exclude=True)
     label: str
     model_config = ConfigDict(frozen=True)
 
-class AnchorStateMeaning(BaseModel):
+class AnchorStateMeaning(_DeferredModel):
     """What the values at an anchor's coordinates are of, and in which unit"""
     typename: Literal['ValueMeaning'] = Field(alias='__typename', default='ValueMeaning', exclude=True)
     quantity: ValueQuantity
@@ -443,14 +444,14 @@ class AnchorStateMeaning(BaseModel):
     "Their unit, as the source spells it, e.g. 'cm/s' or 'HU'. Null: they have none, or nobody said"
     model_config = ConfigDict(frozen=True)
 
-class AnchorStatePositionLabel(BaseModel):
+class AnchorStatePositionLabel(_DeferredModel):
     """What a person calls the data at a coordinate anchor's positions, e.g. 'GFP'. Beside the channel label ingest recorded, and read before it: it is how a lens pinning those positions is named"""
     typename: Literal['PositionLabel'] = Field(alias='__typename', default='PositionLabel', exclude=True)
     label: str
     'The name'
     model_config = ConfigDict(frozen=True)
 
-class AnchorState(MikroFetchable, BaseModel):
+class AnchorState(MikroFetchable, _DeferredModel):
     """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)

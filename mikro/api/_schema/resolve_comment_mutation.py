@@ -1,11 +1,11 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .comment import Comment
 from .documents import _fragment_Comment
 
-class ResolveCommentInput(BaseModel):
+class ResolveCommentInput(_DeferredModel):
     """Resolve a comment, or reopen it"""
     id: ID
     resolved: Annotated[bool | None, GraphQLDefault('True')] = None
@@ -16,12 +16,12 @@ class ResolveCommentInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ResolveCommentMutation(BaseModel):
+class ResolveCommentMutation(_DeferredModel):
     """No documentation found for this operation."""
     resolve_comment: Comment = Field(alias='resolveComment')
     'Resolve a comment, or reopen it (`resolved: false`)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: ResolveCommentInput
 
     class Meta:

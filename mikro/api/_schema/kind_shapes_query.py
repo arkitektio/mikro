@@ -1,15 +1,16 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+from .base import _DeferredModel
 from .documents import _fragment_KindFeature, _fragment_KindShape
 from .entity_kind_filter import EntityKindFilter
 from .kind_shape import KindShape
 from .offset_pagination_input import OffsetPaginationInput
 
-class KindShapesQuery(BaseModel):
+class KindShapesQuery(_DeferredModel):
     """No documentation found for this operation."""
     entity_kinds: tuple[KindShape, ...] = Field(alias='entityKinds')
     'List the kinds of things (Animal, Cell, MAP2)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: EntityKindFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 

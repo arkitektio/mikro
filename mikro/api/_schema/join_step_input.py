@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class JoinStepInput(BaseModel):
+class JoinStepInput(_DeferredModel):
     """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
     table: ID
     column: str

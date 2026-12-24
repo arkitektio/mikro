@@ -1,14 +1,14 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_MediaStore, _fragment_Scene, _fragment_SceneSnapshot
 from .offset_pagination_input import OffsetPaginationInput
 from .scene_snapshot import SceneSnapshot
 from .str_filter_lookup import StrFilterLookup
 
-class SceneSnapshotFilter(BaseModel):
+class SceneSnapshotFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -37,15 +37,14 @@ class SceneSnapshotFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class GetSceneSnapshotsQuery(BaseModel):
+class GetSceneSnapshotsQuery(_DeferredModel):
     """No documentation found for this operation."""
     scene_snapshots: tuple[SceneSnapshot, ...] = Field(alias='sceneSnapshots')
     'List scene snapshots (pre-rendered pictures of a composition, for previewing it without compositing the layers)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: SceneSnapshotFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_MediaStore, _fragment_Scene, _fragment_SceneSnapshot, 'query GetSceneSnapshots($filters: SceneSnapshotFilter, $pagination: OffsetPaginationInput) {\n  sceneSnapshots(filters: $filters, pagination: $pagination) {\n    ...SceneSnapshot\n    __typename\n  }\n}'))
-SceneSnapshotFilter.model_rebuild()

@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_LineageExport
 from .lineage_export import LineageExport
 from .lineage_root_input import LineageRootInput
 
-class ExportLineageInput(BaseModel):
+class ExportLineageInput(_DeferredModel):
     """What to sign: the lineage of some roots"""
     roots: tuple['LineageRootInput', ...] = Field(description='The nodes to export, with everything they were made from')
     down: Annotated[int | None, GraphQLDefault('10')] = Field(default=None, description='How many hops of what was made from them to include')
@@ -18,14 +18,13 @@ class ExportLineageInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ExportLineageMutation(BaseModel):
+class ExportLineageMutation(_DeferredModel):
     """No documentation found for this operation."""
     export_lineage: LineageExport = Field(alias='exportLineage')
     "Sign the lineage of some roots with this instance's key and log it: a manifest of every node by digest, in a DSSE envelope. Refused while any node's bytes are not hashed or a digest is not final. A signed claim that this instance recorded this, not a backup"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: ExportLineageInput
 
     class Meta:
         document = '\n\n'.join((_fragment_LineageExport, 'mutation ExportLineage($input: ExportLineageInput!) {\n  exportLineage(input: $input) {\n    ...LineageExport\n    __typename\n  }\n}'))
-ExportLineageInput.model_rebuild()

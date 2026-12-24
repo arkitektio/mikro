@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeletePlannedEventInput(BaseModel):
+class DeletePlannedEventInput(_DeferredModel):
     """Delete a plan; the plans after it keep their times and follow nothing"""
     id: ID
 
@@ -11,12 +11,12 @@ class DeletePlannedEventInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeletePlannedEventMutation(BaseModel):
+class DeletePlannedEventMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_planned_event: ID = Field(alias='deletePlannedEvent')
     'Delete a plan'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeletePlannedEventInput
 
     class Meta:

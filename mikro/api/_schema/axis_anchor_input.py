@@ -1,6 +1,7 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
+from .base import _DeferredModel
 
-class AxisAnchorInput(BaseModel):
+class AxisAnchorInput(_DeferredModel):
     """Input type for an axis anchor, which pins one axis to one discrete position"""
     axis: str
     value: int

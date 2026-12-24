@@ -1,6 +1,7 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
+from .base import _DeferredModel
 
-class CoordinateInput(BaseModel):
+class CoordinateInput(_DeferredModel):
     """A discrete coordinate an annotation is pinned to, e.g. a timepoint or a channel"""
     name: str
     value: int

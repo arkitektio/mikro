@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from kanne.scalars import Frequency, FrequencyCoercible, Length, LengthCoercible
 from mikro.scalars import LengthRange
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import ChannelKind, FilterKind, ObjectiveImmersion, PortRole, PulseKind
 from .pose3_d_input import Pose3DInput
 from .setting_input import SettingInput
 from .spectrum_input import SpectrumInput
 
-class ApertureElementInput(BaseModel):
+class ApertureElementInput(_DeferredModel):
     """The fields an APERTURE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['APERTURE'] = Field(default='APERTURE')
     id: ID
@@ -33,7 +33,7 @@ class ApertureElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BeamSplitterElementInput(BaseModel):
+class BeamSplitterElementInput(_DeferredModel):
     """The fields a BEAM_SPLITTER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['BEAM_SPLITTER'] = Field(default='BEAM_SPLITTER')
     id: ID
@@ -62,7 +62,7 @@ class BeamSplitterElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CCDElementInput(BaseModel):
+class CCDElementInput(_DeferredModel):
     """The fields a CCD element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['CCD'] = Field(default='CCD')
     id: ID
@@ -87,7 +87,7 @@ class CCDElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CustomElementInput(BaseModel):
+class CustomElementInput(_DeferredModel):
     """The fields a CUSTOM element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
     id: ID
@@ -116,7 +116,7 @@ class CustomElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DetectorElementInput(BaseModel):
+class DetectorElementInput(_DeferredModel):
     """The fields a DETECTOR element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['DETECTOR'] = Field(default='DETECTOR')
     id: ID
@@ -140,7 +140,7 @@ class DetectorElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class FilterElementInput(BaseModel):
+class FilterElementInput(_DeferredModel):
     """The fields a FILTER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['FILTER'] = Field(default='FILTER')
     id: ID
@@ -168,7 +168,7 @@ class FilterElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LampElementInput(BaseModel):
+class LampElementInput(_DeferredModel):
     """The fields a LAMP element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['LAMP'] = Field(default='LAMP')
     id: ID
@@ -193,7 +193,7 @@ class LampElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LaserElementInput(BaseModel):
+class LaserElementInput(_DeferredModel):
     """The fields a LASER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['LASER'] = Field(default='LASER')
     id: ID
@@ -223,7 +223,7 @@ class LaserElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LensElementInput(BaseModel):
+class LensElementInput(_DeferredModel):
     """The fields a LENS element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['LENS'] = Field(default='LENS')
     id: ID
@@ -249,7 +249,7 @@ class LensElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MirrorElementInput(BaseModel):
+class MirrorElementInput(_DeferredModel):
     """The fields a MIRROR element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['MIRROR'] = Field(default='MIRROR')
     id: ID
@@ -277,7 +277,7 @@ class MirrorElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ObjectiveElementInput(BaseModel):
+class ObjectiveElementInput(_DeferredModel):
     """The fields an OBJECTIVE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['OBJECTIVE'] = Field(default='OBJECTIVE')
     id: ID
@@ -308,7 +308,7 @@ class ObjectiveElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class OtherElementInput(BaseModel):
+class OtherElementInput(_DeferredModel):
     """The fields an OTHER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['OTHER'] = Field(default='OTHER')
     id: ID
@@ -332,7 +332,7 @@ class OtherElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class OtherSourceElementInput(BaseModel):
+class OtherSourceElementInput(_DeferredModel):
     """The fields an OTHER_SOURCE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['OTHER_SOURCE'] = Field(default='OTHER_SOURCE')
     id: ID
@@ -357,7 +357,7 @@ class OtherSourceElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PinholeElementInput(BaseModel):
+class PinholeElementInput(_DeferredModel):
     """The fields a PINHOLE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['PINHOLE'] = Field(default='PINHOLE')
     id: ID
@@ -380,7 +380,7 @@ class PinholeElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PolarizerElementInput(BaseModel):
+class PolarizerElementInput(_DeferredModel):
     """The fields a POLARIZER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['POLARIZER'] = Field(default='POLARIZER')
     id: ID
@@ -404,7 +404,7 @@ class PolarizerElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SampleElementInput(BaseModel):
+class SampleElementInput(_DeferredModel):
     """The fields a SAMPLE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['SAMPLE'] = Field(default='SAMPLE')
     id: ID
@@ -428,7 +428,7 @@ class SampleElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ShutterElementInput(BaseModel):
+class ShutterElementInput(_DeferredModel):
     """The fields a SHUTTER element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['SHUTTER'] = Field(default='SHUTTER')
     id: ID
@@ -452,7 +452,7 @@ class ShutterElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class WaveplateElementInput(BaseModel):
+class WaveplateElementInput(_DeferredModel):
     """The fields a WAVEPLATE element reads. Published for codegen; the wire type is the flat OpticalElementInput"""
     kind: Literal['WAVEPLATE'] = Field(default='WAVEPLATE')
     id: ID
@@ -477,7 +477,7 @@ class WaveplateElementInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ElementGroupInput(BaseModel):
+class ElementGroupInput(_DeferredModel):
     """Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider."""
     name: str
     elements: tuple[ID, ...]
@@ -487,7 +487,7 @@ class ElementGroupInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class InstrumentInput(BaseModel):
+class InstrumentInput(_DeferredModel):
     """An instrument: every element it has, the edges light can take between their ports, and the groups of which one is engaged at a time. Stored once by its content; an optikit state names it and says how it was set."""
     elements: tuple['OpticalElementInput', ...]
     edges: tuple['LightEdgeInput', ...]
@@ -499,7 +499,7 @@ class InstrumentInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LightEdgeInput(BaseModel):
+class LightEdgeInput(_DeferredModel):
     """Input for connecting two optical ports."""
     id: str | None = None
     source_element_id: ID = Field(validation_alias=AliasChoices('source_element_id', 'sourceElementId'), serialization_alias='sourceElementId')
@@ -517,7 +517,7 @@ class LightEdgeInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LightPortInput(BaseModel):
+class LightPortInput(_DeferredModel):
     """Input definition for an optical port on an element."""
     id: ID | None = None
     name: str
@@ -532,7 +532,7 @@ class LightPortInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 OpticalElementInput = Annotated[ApertureElementInput | BeamSplitterElementInput | CCDElementInput | CustomElementInput | DetectorElementInput | FilterElementInput | LampElementInput | LaserElementInput | LensElementInput | MirrorElementInput | ObjectiveElementInput | OtherElementInput | OtherSourceElementInput | PinholeElementInput | PolarizerElementInput | SampleElementInput | ShutterElementInput | WaveplateElementInput, Field(discriminator='kind')]
 
-class OpticalSurfaceInput(BaseModel):
+class OpticalSurfaceInput(_DeferredModel):
     """One surface of an element's prescription, in the order light meets it. Thickness and material are what follows it; the last surface has neither (the edge after the element carries that)."""
     radius: Length | None = None
     thickness: Length | None = None
@@ -546,23 +546,3 @@ class OpticalSurfaceInput(BaseModel):
     def __init__(self, *, radius: 'LengthCoercible | None'=None, thickness: 'LengthCoercible | None'=None, material: 'str | None'=None, conic: 'float | None'=None, semi_diameter: 'LengthCoercible | None'=None, is_stop: 'bool | None'=None, reflects: 'bool | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-ApertureElementInput.model_rebuild()
-BeamSplitterElementInput.model_rebuild()
-CCDElementInput.model_rebuild()
-CustomElementInput.model_rebuild()
-DetectorElementInput.model_rebuild()
-FilterElementInput.model_rebuild()
-InstrumentInput.model_rebuild()
-LampElementInput.model_rebuild()
-LaserElementInput.model_rebuild()
-LensElementInput.model_rebuild()
-LightPortInput.model_rebuild()
-MirrorElementInput.model_rebuild()
-ObjectiveElementInput.model_rebuild()
-OtherElementInput.model_rebuild()
-OtherSourceElementInput.model_rebuild()
-PinholeElementInput.model_rebuild()
-PolarizerElementInput.model_rebuild()
-SampleElementInput.model_rebuild()
-ShutterElementInput.model_rebuild()
-WaveplateElementInput.model_rebuild()

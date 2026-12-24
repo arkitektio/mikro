@@ -1,13 +1,13 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Annotated, Literal
 from .array_dataset import ArrayDataset
 from .array_dataset_filter import ArrayDatasetFilter
 from .array_lens import ArrayLens
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .documents import _fragment_ArrayDataset, _fragment_ArrayLens, _fragment_Axis, _fragment_CoordinateSystem, _fragment_Slice, _fragment_ZarrStore
 from .enums import DerivedPick
 
-class DerivedPairsQueryDerivedPairs(BaseModel):
+class DerivedPairsQueryDerivedPairs(_DeferredModel):
     """A source dataset and a dataset made from it along `derivedPairs`' steps: one training pair"""
     typename: Literal['DerivedPair'] = Field(alias='__typename', default='DerivedPair', exclude=True)
     source: ArrayDataset
@@ -18,12 +18,12 @@ class DerivedPairsQueryDerivedPairs(BaseModel):
     'The lens of `source` the first step was computed from -- a channel, a crop, or the whole dataset. Null when that hop was no derivation edge'
     model_config = ConfigDict(frozen=True)
 
-class DerivedPairsQuery(BaseModel):
+class DerivedPairsQuery(_DeferredModel):
     """ Training pairs: a source and what was made from it, one direct hop per step."""
     derived_pairs: tuple[DerivedPairsQueryDerivedPairs, ...] = Field(alias='derivedPairs')
     "Pairs of a source dataset and a dataset made from it -- an image and its segmentation, for training. From every dataset `sources` admits, one direct derivation hop per step, each into a dataset that step's filter admits (its app, its task, its segmentation...): the last step's datasets are the pairs. `pick` says what one source with several matches keeps. Refuses rather than cuts a pair short: too many sources or ways is an error"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         sources: ArrayDatasetFilter
         steps: list[ArrayDatasetFilter]
         pick: Annotated[DerivedPick | None, GraphQLDefault('ALL')] = Field(default=None)

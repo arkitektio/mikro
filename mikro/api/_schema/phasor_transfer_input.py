@@ -1,12 +1,12 @@
 from collections.abc import Iterable
 from kanne.scalars import GenericQuantity, GenericQuantityCoercible
 from mikro.traits import RGBAColorInputTrait
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 from .enums import ColorMap, PhasorColorMode, PhasorCursorKind
 from .transfer_function_input import TransferFunctionInput
 
-class PhasorCursorInput(RGBAColorInputTrait, BaseModel):
+class PhasorCursorInput(RGBAColorInputTrait, _DeferredModel):
     """A region of phasor space, and the color the pixels falling inside it are painted. A color rule on the image, not a plot widget"""
     kind: PhasorCursorKind | None = None
     g: float | None = None
@@ -22,7 +22,7 @@ class PhasorCursorInput(RGBAColorInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PhasorTransferInput(BaseModel):
+class PhasorTransferInput(_DeferredModel):
     """How a phasor becomes the pixel's color: the transfer function of a phasor source"""
     mode: PhasorColorMode | None = None
     min: GenericQuantity | None = None
@@ -36,4 +36,3 @@ class PhasorTransferInput(BaseModel):
     def __init__(self, *, mode: 'PhasorColorMode | None'=None, min: 'GenericQuantityCoercible | None'=None, max: 'GenericQuantityCoercible | None'=None, colormap: 'ColorMap | None'=None, weight_by_intensity: 'bool | None'=None, intensity: 'TransferFunctionInput | None'=None, cursors: 'Iterable[PhasorCursorInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-PhasorTransferInput.model_rebuild()

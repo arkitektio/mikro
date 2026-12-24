@@ -1,21 +1,21 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 
-class SearchAnimationsQueryOptions(BaseModel):
+class SearchAnimationsQueryOptions(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/animation']] = '@mikro/animation'
     typename: Literal['Animation'] = Field(alias='__typename', default='Animation', exclude=True)
     value: ID
     label: str
     model_config = ConfigDict(frozen=True)
 
-class SearchAnimationsQuery(BaseModel):
+class SearchAnimationsQuery(_DeferredModel):
     """No documentation found for this operation."""
     options: tuple[SearchAnimationsQueryOptions, ...]
     'List animations (named camera tours through a scene)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         search: str | None = Field(default=None)
         values: list[ID] | None = Field(default=None)
         limit: int | None = Field(default=None)

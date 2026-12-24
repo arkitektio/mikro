@@ -1,18 +1,18 @@
 from collections.abc import Iterable
 from kanne.scalars import Unit
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import AxisType, BoundSide, ColumnRole
 from .identification_input import IdentificationInput
 
-class ColumnBoundsInput(BaseModel):
+class ColumnBoundsInput(_DeferredModel):
     """Which side of the row's box a BOUND column holds, along which axis of the mask keying the table"""
     axis: str
     side: BoundSide
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ColumnInput(BaseModel):
+class ColumnInput(_DeferredModel):
     """One column of the table -- THE one declaration a column gets. **Every column of the Parquet is declared, and the declaration is checked against the file** -- same names, same order, same types -- so a declaration that has drifted from the data is refused rather than stored. That check is the whole reason `name` is here: it is a fact about the file, and stating it is how a caller says which file they think they are describing. `dtype` is **optional** -- the server read every column's type off the Parquet when the upload finished, so it is checked when given and taken from the file when not. Given, it is a **DuckDB** type name (`BIGINT`, `DOUBLE`, `VARCHAR`), not a pandas one where a float64 is a `double`. A non-null `axisType` makes the column an axis of the table's own space; **the axis-typed columns, in this list's (= the file's) order, ARE the space** -- a table has no byte order, its axes are named columns, and an edge wanting a different order states its own `inputAxes`/`outputAxes`. `identifiedBy` says what the values are, for an axis and a data column alike"""
     name: str
     dtype: str | None = None
@@ -30,4 +30,3 @@ class ColumnInput(BaseModel):
     def __init__(self, *, name: 'str', dtype: 'str | None'=None, role: 'ColumnRole | None'=None, axis_type: 'AxisType | None'=None, unit: 'Unit | None'=None, long_name: 'str | None'=None, description: 'str | None'=None, identified_by: 'Iterable[IdentificationInput] | None'=None, varies_over: 'Iterable[str] | None'=None, bounds: 'ColumnBoundsInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-ColumnInput.model_rebuild()

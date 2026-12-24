@@ -1,13 +1,14 @@
 from kursiv import Descendants
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_Parameter, _fragment_Protocol
 from .enums import KindCategory, RoleDirection
 from .parameter import Parameter
 
-class ProtocolSymbol(BaseModel):
+class ProtocolSymbol(_DeferredModel):
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     hash: str
     '`sha256:` of what it draws: keep a drawing under it'
@@ -15,7 +16,7 @@ class ProtocolSymbol(BaseModel):
     'The blok in BSX'
     model_config = ConfigDict(frozen=True)
 
-class ProtocolRolesKinds(BaseModel):
+class ProtocolRolesKinds(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -23,7 +24,7 @@ class ProtocolRolesKinds(BaseModel):
     label: str
     model_config = ConfigDict(frozen=True)
 
-class ProtocolRoles(BaseModel):
+class ProtocolRoles(_DeferredModel):
     """A role a protocol's events fill"""
     typename: Literal['ProtocolRole'] = Field(alias='__typename', default='ProtocolRole', exclude=True)
     key: str
@@ -39,7 +40,7 @@ class ProtocolRoles(BaseModel):
     'What each of its participants carries (a volume)'
     model_config = ConfigDict(frozen=True)
 
-class ProtocolVersion(BaseModel):
+class ProtocolVersion(_DeferredModel):
     """A protocol as it read after one save: what an event that pinned it followed"""
     typename: Literal['ProtocolVersion'] = Field(alias='__typename', default='ProtocolVersion', exclude=True)
     id: ID
@@ -48,7 +49,7 @@ class ProtocolVersion(BaseModel):
     '1 for the protocol as made, then one up per save'
     model_config = ConfigDict(frozen=True)
 
-class Protocol(MikroFetchable, BaseModel):
+class Protocol(MikroFetchable, _DeferredModel):
     """A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed"""
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
     typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)

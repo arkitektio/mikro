@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_Event, _fragment_InstanceMention, _fragment_Participant
 from .enums import EventCategory
 from .event import Event
 from .mention_source_input import MentionSourceInput
 from .participant_input import ParticipantInput
 
-class MeasuredInput(BaseModel):
+class MeasuredInput(_DeferredModel):
     """One piece of acquired data, and of what"""
     source: 'MentionSourceInput' = Field(description='The data: an anchor (a dataset, or a channel of it) or a scalar; acquired, never computed')
     entity: ID = Field(description='What it was taken of: a SPECIMEN')
@@ -22,7 +22,7 @@ class MeasuredInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RecordEventInput(BaseModel):
+class RecordEventInput(_DeferredModel):
     """One thing that happened: a procedure (`protocol`, `participants`), a measurement (`measured`), or an occurrence (`name`, `participants`)"""
     category: Annotated[EventCategory | None, GraphQLDefault('PROCEDURE')] = Field(default=None, description='PROCEDURE (default), MEASUREMENT or OCCURRENCE')
     'PROCEDURE (default), MEASUREMENT or OCCURRENCE\nDefault: PROCEDURE'
@@ -42,14 +42,13 @@ class RecordEventInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RecordEventMutation(BaseModel):
+class RecordEventMutation(_DeferredModel):
     """No documentation found for this operation."""
     record_event: Event = Field(alias='recordEvent')
     'Record a procedure (its participants and the entities it brought out), a measurement (the data it acquired, and of what) or an occurrence'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: RecordEventInput
 
     class Meta:
         document = '\n\n'.join((_fragment_InstanceMention, _fragment_Participant, _fragment_Event, 'mutation RecordEvent($input: RecordEventInput!) {\n  recordEvent(input: $input) {\n    ...Event\n    __typename\n  }\n}'))
-MeasuredInput.model_rebuild()

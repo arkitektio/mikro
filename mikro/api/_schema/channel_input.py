@@ -1,10 +1,10 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .enums import ChannelEvidence
 
-class ChannelInput(BaseModel):
+class ChannelInput(_DeferredModel):
     """What a channel shows or detects: kinds (their ids), on one channel"""
     shows: ID | None = Field(default=None, description='A kind it shows: MAP2, the nuclei')
     fluorophore: ID | None = Field(default=None, description='A fluorophore or stain it detects: AF488, hematoxylin')

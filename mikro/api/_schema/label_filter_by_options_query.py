@@ -1,18 +1,18 @@
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, Field
 from rath.scalars import ID
 from typing import Annotated
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .column_option_filter import ColumnOptionFilter
 from .documents import _fragment_ColumnOptionJoinStep, _fragment_FilterByOption
 from .filter_by_option import FilterByOption
 from .offset_pagination_input import OffsetPaginationInput
 
-class LabelFilterByOptionsQuery(BaseModel):
+class LabelFilterByOptionsQuery(_DeferredModel):
     """No documentation found for this operation."""
     label_filter_by_options: tuple[FilterByOption, ...] = Field(alias='labelFilterByOptions')
     "Every column a mask's objects can be filtered by -- **the same set `labelColorByOptions` returns**, under the name that reads right where a rule is being authored. One relation, one walk, two names, exactly as `filterByOptions` pairs with `colorByOptions` over a collection: what differs is what a control *means*, since MEASURE takes a `min`/`max` bound here and a colormap there. Everything returned is something `createLabelLayer(render: {filterBys: ...})` accepts"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         lens: ID
         filters: ColumnOptionFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)

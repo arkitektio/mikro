@@ -1,9 +1,10 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_Window
 
-class Window(MikroFetchable, BaseModel):
+class Window(MikroFetchable, _DeferredModel):
     """A value window along a named axis of a container that is not an array: the positions kept, by value, with an open side as null"""
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str

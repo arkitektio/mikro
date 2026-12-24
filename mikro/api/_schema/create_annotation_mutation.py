@@ -1,15 +1,15 @@
 from collections.abc import Iterable
 from mikro.scalars import ThreeDVector
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .annotation import Annotation
 from .annotation_source_input import AnnotationSourceInput
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .coordinate_input import CoordinateInput
 from .documents import _fragment_Annotation, _fragment_AnnotationCollectionRef, _fragment_Axis, _fragment_CoordinateSystem
 from .enums import AnnotationKind
 
-class CreateAnnotationInput(BaseModel):
+class CreateAnnotationInput(_DeferredModel):
     """Input for drawing an annotation. Provide exactly one of `collection` (append to it) or `scene` (draw on the scene: its annotation collection is found, or minted on first use together with its coordinate system, its registration into the world, and its layer; a layer removed since is added back)"""
     kind: AnnotationKind
     vectors: tuple[ThreeDVector, ...]
@@ -31,12 +31,12 @@ class CreateAnnotationInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateAnnotationMutation(BaseModel):
+class CreateAnnotationMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_annotation: Annotation = Field(alias='createAnnotation')
     "Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer. A shape a person drew passes `judgedFrom` (the lenses looked at, or empty); that needs `mikro_judge`"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateAnnotationInput
 
     class Meta:

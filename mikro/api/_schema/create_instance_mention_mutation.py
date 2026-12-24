@@ -1,13 +1,13 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_InstanceMention
 from .enums import InstanceVerb
 from .instance_mention import InstanceMention
 from .mention_source_input import MentionSourceInput
 
-class CreateInstanceMentionInput(BaseModel):
+class CreateInstanceMentionInput(_DeferredModel):
     """Acquired data of a SPECIMEN (MEASURES: an anchor or a scalar), or where a thing is (MARKS: a shape or an instance-mask label). The thing is `entity`, or one made with it from `newEntity`"""
     verb: InstanceVerb
     source: 'MentionSourceInput'
@@ -24,7 +24,7 @@ class CreateInstanceMentionInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class NewEntityInput(BaseModel):
+class NewEntityInput(_DeferredModel):
     """A thing made with its first mention, in the same transaction: a mention refused takes it back"""
     kind: ID | None = Field(default=None, description='Its kind, by id')
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None, description='Its kind, by key; a new one is a STRUCTURE for a MARKS, a SPECIMEN for a MEASURES')
@@ -36,14 +36,13 @@ class NewEntityInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateInstanceMentionMutation(BaseModel):
+class CreateInstanceMentionMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_instance_mention: InstanceMention = Field(alias='createInstanceMention')
     'Say data is about a thing (MEASURES) or shows where it is (MARKS)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateInstanceMentionInput
 
     class Meta:
         document = '\n\n'.join((_fragment_InstanceMention, 'mutation CreateInstanceMention($input: CreateInstanceMentionInput!) {\n  createInstanceMention(input: $input) {\n    ...InstanceMention\n    __typename\n  }\n}'))
-CreateInstanceMentionInput.model_rebuild()

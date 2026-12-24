@@ -1,7 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 
-class LineageStepOptionsQueryLineageStepOptionsApps(BaseModel):
+class LineageStepOptionsQueryLineageStepOptionsApps(_DeferredModel):
     """An app the organization's data was made with, and how much of it"""
     typename: Literal['CreatingApp'] = Field(alias='__typename', default='CreatingApp', exclude=True)
     identifier: str
@@ -10,7 +11,7 @@ class LineageStepOptionsQueryLineageStepOptionsApps(BaseModel):
     'How many it made: of what `roots` lists, or of the asked kind'
     model_config = ConfigDict(frozen=True)
 
-class LineageStepOptionsQueryLineageStepOptionsActions(BaseModel):
+class LineageStepOptionsQueryLineageStepOptionsActions(_DeferredModel):
     """An action the organization's tasks ran, and how often"""
     typename: Literal['CreatingAction'] = Field(alias='__typename', default='CreatingAction', exclude=True)
     hash: str
@@ -21,7 +22,7 @@ class LineageStepOptionsQueryLineageStepOptionsActions(BaseModel):
     'How many tasks ran it here'
     model_config = ConfigDict(frozen=True)
 
-class LineageStepOptionsQueryLineageStepOptions(BaseModel):
+class LineageStepOptionsQueryLineageStepOptions(_DeferredModel):
     """What a step of a lineage path can ask anywhere in the organization"""
     typename: Literal['LineageStepOptions'] = Field(alias='__typename', default='LineageStepOptions', exclude=True)
     apps: tuple[LineageStepOptionsQueryLineageStepOptionsApps, ...]
@@ -30,12 +31,12 @@ class LineageStepOptionsQueryLineageStepOptions(BaseModel):
     'The actions its tasks ran, most first'
     model_config = ConfigDict(frozen=True)
 
-class LineageStepOptionsQuery(BaseModel):
+class LineageStepOptionsQuery(_DeferredModel):
     """ What a path step can ask anywhere: the apps data was made with, the actions its tasks ran."""
     lineage_step_options: LineageStepOptionsQueryLineageStepOptions = Field(alias='lineageStepOptions')
     'What a step of a lineage path (`derivedLineage`, `RootFilter.derived`) can ask anywhere in the organization: the apps any of its data was made with and the actions its tasks ran, most first. Where a root is at hand, its own lineage says it more narrowly'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         pass
 
     class Meta:

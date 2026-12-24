@@ -1,10 +1,10 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .enums import ClassVerb
 
-class ClassMentionFilter(BaseModel):
+class ClassMentionFilter(_DeferredModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     id: ID | None = None
@@ -27,4 +27,3 @@ class ClassMentionFilter(BaseModel):
     def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, id: 'IDCoercible | None'=None, and_: 'ClassMentionFilter | None'=None, or_: 'ClassMentionFilter | None'=None, not_: 'ClassMentionFilter | None'=None, distinct: 'bool | None'=None, verb: 'ClassVerb | None'=None, kind: 'IDCoercible | None'=None, kind_key: 'str | None'=None, feature: 'str | None'=None, dataset: 'IDCoercible | None'=None, annotation_collection: 'IDCoercible | None'=None, annotation: 'IDCoercible | None'=None, anchor: 'IDCoercible | None'=None, table_dataset: 'IDCoercible | None'=None, sparse_dataset: 'IDCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-ClassMentionFilter.model_rebuild()

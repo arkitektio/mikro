@@ -1,6 +1,6 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 from .behaviour_input import BehaviourInput
 from .documents import _fragment_EntityKind, _fragment_Parameter
 from .entity_kind import EntityKind
@@ -8,7 +8,7 @@ from .enums import KindCategory
 from .kind_identifier_input import KindIdentifierInput
 from .parameter_input import ParameterInput
 
-class EnsureEntityKindInput(BaseModel):
+class EnsureEntityKindInput(_DeferredModel):
     """A kind, made on first ask"""
     key: str = Field(description='One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`')
     label: str | None = None
@@ -25,14 +25,13 @@ class EnsureEntityKindInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EnsureEntityKindMutation(BaseModel):
+class EnsureEntityKindMutation(_DeferredModel):
     """ Get-or-create by key."""
     ensure_entity_kind: EntityKind = Field(alias='ensureEntityKind')
     'The kind of this key, made on first ask'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: EnsureEntityKindInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Parameter, _fragment_EntityKind, 'mutation EnsureEntityKind($input: EnsureEntityKindInput!) {\n  ensureEntityKind(input: $input) {\n    ...EntityKind\n    __typename\n  }\n}'))
-EnsureEntityKindInput.model_rebuild()

@@ -1,14 +1,14 @@
-from pydantic import BaseModel
 from rath.scalars import ID
+from .base import _DeferredModel
 from .documents import _fragment_Project
 from .project import Project
 
-class GetProjectQuery(BaseModel):
+class GetProjectQuery(_DeferredModel):
     """No documentation found for this operation."""
     project: Project
     'Get a project by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

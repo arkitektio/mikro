@@ -1,10 +1,11 @@
 from mikro.traits import TransformationTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .enums import TransformKind
 from .transformation_base import TransformationBase
 
-class TransformationSteps(BaseModel):
+class TransformationSteps(_DeferredModel):
     """One step of a SEQUENCE transformation: a kind and its parameters, in the axis order of the sequence's input. A step is not an edge -- it has no endpoints, no id and no history of its own -- so it is read here and refined nowhere: the sequence is the ingest's statement of a crop or a pyramid level, derived from the data's own shapes"""
     typename: Literal['TransformationStep'] = Field(alias='__typename', default='TransformationStep', exclude=True)
     kind: TransformKind
@@ -19,7 +20,7 @@ class TransformationSteps(BaseModel):
     '(UNMAPPABLE) Why nothing corresponds, if the author said'
     model_config = ConfigDict(frozen=True)
 
-class TransformationSequenceTransformation(TransformationBase, TransformationTrait, BaseModel):
+class TransformationSequenceTransformation(TransformationBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
     steps: tuple[TransformationSteps, ...]

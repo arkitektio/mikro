@@ -1,8 +1,8 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 
-class StrFilterLookup(BaseModel):
+class StrFilterLookup(_DeferredModel):
     """No documentation"""
     exact: str | None = None
     i_exact: str | None = Field(validation_alias=AliasChoices('i_exact', 'iExact'), serialization_alias='iExact', default=None)

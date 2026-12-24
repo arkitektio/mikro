@@ -1,15 +1,15 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Grid, _fragment_GridLayer
 from .grid import Grid
 from .offset_pagination_input import OffsetPaginationInput
 from .str_filter_lookup import StrFilterLookup
 
-class GridFilter(BaseModel):
+class GridFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -32,15 +32,14 @@ class GridFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ListGridsQuery(BaseModel):
+class ListGridsQuery(_DeferredModel):
     """No documentation found for this operation."""
     grids: tuple[Grid, ...]
     "List grids (compositions laying out the members of one or two enumerating axes: a heatmap of genes against cells, a table's cells against channels)"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: GridFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_GridLayer, _fragment_Grid, 'query ListGrids($filters: GridFilter, $pagination: OffsetPaginationInput) {\n  grids(filters: $filters, pagination: $pagination) {\n    ...Grid\n    __typename\n  }\n}'))
-GridFilter.model_rebuild()

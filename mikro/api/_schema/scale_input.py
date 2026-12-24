@@ -1,10 +1,10 @@
 from collections.abc import Iterable
 from mikro.scalars import ArrayCoercible, ArrayLike
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 from .enums import ScaleMethod
 
-class ScaleInput(BaseModel):
+class ScaleInput(_DeferredModel):
     """Input type for one pyramid level: the array backing it, how it was downsampled, and -- from a writer that knows -- where it sits in level 0's grid. Without `scale` and `translation` the level is read as a resize covering all of level 0"""
     level: int
     array: ArrayLike = Field(description='The array-like object to create the image from')

@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending
 from .layer_fixture_layer import LayerFixtureLayer
 
-class UpdateFixtureLayerInput(BaseModel):
+class UpdateFixtureLayerInput(_DeferredModel):
     """Retune how a fixture layer is drawn. A patch: an omitted field keeps its value, and an explicit `null` for `materialColor` returns to the model's own materials. The model and the scene are not editable"""
     id: ID = Field(description='The ID of the fixture layer to update')
     material_color: tuple[int, ...] | None = Field(validation_alias=AliasChoices('material_color', 'materialColor'), serialization_alias='materialColor', default=None, description="One RGBA colour replacing every material of the model, each component 0..255. Null draws the model's own materials as authored. Omit to keep the current one")
@@ -21,12 +21,12 @@ class UpdateFixtureLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateFixtureLayerMutation(BaseModel):
+class UpdateFixtureLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_fixture_layer: LayerFixtureLayer = Field(alias='updateFixtureLayer')
     'Retune how a fixture layer is drawn: its material override, wireframe and compositing. A patch -- an omitted field keeps its value'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateFixtureLayerInput
 
     class Meta:

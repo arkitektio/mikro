@@ -1,8 +1,9 @@
 from kanne.scalars import Unit
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel
 from .enums import AxisType
 
-class PhysicalAxisInput(BaseModel):
+class PhysicalAxisInput(_DeferredModel):
     """Input type for one axis of a unit-carrying coordinate system: its name, its semantic kind and its physical unit"""
     name: str
     type: AxisType

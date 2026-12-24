@@ -1,8 +1,9 @@
 from mikro.scalars import DerivationKey
 from mikro.traits import MeshCollectionTrait, MikroFetchable, TransformationTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
+from .base import _DeferredModel
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_FabriksStore, _fragment_MeshCollection, _fragment_Transformation, _fragment_TransformationPart
 from .fabriks_store import FabriksStore
@@ -17,51 +18,50 @@ from .transformation_sequence_transformation import TransformationSequenceTransf
 from .transformation_translation_transformation import TransformationTranslationTransformation
 from .transformation_unmappable_transformation import TransformationUnmappableTransformation
 
-class MeshCollectionDerivedFromBase(BaseModel):
-    pass
+class MeshCollectionDerivedFromBase(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
-class MeshCollectionDerivedFromBaseAffineTransformation(TransformationAffineTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
+class MeshCollectionDerivedFromBaseAffineTransformation(TransformationAffineTransformation, MeshCollectionDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
 
-class MeshCollectionDerivedFromBaseByDimensionTransformation(TransformationByDimensionTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
+class MeshCollectionDerivedFromBaseByDimensionTransformation(TransformationByDimensionTransformation, MeshCollectionDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
 
-class MeshCollectionDerivedFromBaseIdentityTransformation(TransformationIdentityTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
+class MeshCollectionDerivedFromBaseIdentityTransformation(TransformationIdentityTransformation, MeshCollectionDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
 
-class MeshCollectionDerivedFromBaseMapAxisTransformation(TransformationMapAxisTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
+class MeshCollectionDerivedFromBaseMapAxisTransformation(TransformationMapAxisTransformation, MeshCollectionDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
 
-class MeshCollectionDerivedFromBaseRotationTransformation(TransformationRotationTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
+class MeshCollectionDerivedFromBaseRotationTransformation(TransformationRotationTransformation, MeshCollectionDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
 
-class MeshCollectionDerivedFromBaseScaleTransformation(TransformationScaleTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
+class MeshCollectionDerivedFromBaseScaleTransformation(TransformationScaleTransformation, MeshCollectionDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
 
-class MeshCollectionDerivedFromBaseSequenceTransformation(TransformationSequenceTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
+class MeshCollectionDerivedFromBaseSequenceTransformation(TransformationSequenceTransformation, MeshCollectionDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
 
-class MeshCollectionDerivedFromBaseTranslationTransformation(TransformationTranslationTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
+class MeshCollectionDerivedFromBaseTranslationTransformation(TransformationTranslationTransformation, MeshCollectionDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
 
-class MeshCollectionDerivedFromBaseUnmappableTransformation(TransformationUnmappableTransformation, MeshCollectionDerivedFromBase, TransformationTrait, BaseModel):
+class MeshCollectionDerivedFromBaseUnmappableTransformation(TransformationUnmappableTransformation, MeshCollectionDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
 
-class MeshCollectionDerivedFromBaseCatchAll(TransformationCatch, MeshCollectionDerivedFromBase, BaseModel):
+class MeshCollectionDerivedFromBaseCatchAll(TransformationCatch, MeshCollectionDerivedFromBase, _DeferredModel):
     """Catch all class for MeshCollectionDerivedFromBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class MeshCollection(MeshCollectionTrait, MikroFetchable, BaseModel):
+class MeshCollection(MeshCollectionTrait, MikroFetchable, _DeferredModel):
     """An immutable collection of meshes, stored as one fabriks prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating meshes through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/meshcollection']] = '@mikro/meshcollection'
     typename: Literal['MeshCollection'] = Field(alias='__typename', default='MeshCollection', exclude=True)

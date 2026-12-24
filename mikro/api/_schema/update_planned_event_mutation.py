@@ -1,14 +1,14 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Any
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_PlannedEvent, _fragment_PlannedParticipant
 from .planned_event import PlannedEvent
 from .planned_participant_input import PlannedParticipantInput
 
-class UpdatePlannedEventInput(BaseModel):
+class UpdatePlannedEventInput(_DeferredModel):
     """Edit an open plan: what it leaves out stays; moving it moves the plans after it"""
     id: ID
     name: str | None = None
@@ -27,12 +27,12 @@ class UpdatePlannedEventInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdatePlannedEventMutation(BaseModel):
+class UpdatePlannedEventMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_planned_event: PlannedEvent = Field(alias='updatePlannedEvent')
     'Edit an open plan; the plans after it move with it'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdatePlannedEventInput
 
     class Meta:

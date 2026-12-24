@@ -348,16 +348,22 @@ def route_coords(
 
 def read_field_array(mikro: MikroReader) -> Callable[[str], np.ndarray]:
     """Reads the 1-D array living in a field part's system, once per system."""
+    from mikro.api.schema import ArrayDataset
+
     seen: dict[str, np.ndarray] = {}
 
     def read(system: str) -> np.ndarray:
         if system not in seen:
-            residents = mikro.get_field_array(system).residents
-            if not residents:
+            arrays = [
+                resident
+                for resident in mikro.get_field_array(system).residents
+                if isinstance(resident, ArrayDataset)
+            ]
+            if not arrays:
                 raise ValueError(
                     f"No dataset lives in field system {system}, so its values cannot be read"
                 )
-            seen[system] = compute_numpy(residents[0].data, dtype=float).ravel()
+            seen[system] = compute_numpy(arrays[0].data, dtype=float).ravel()
         return seen[system]
 
     return read

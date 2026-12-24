@@ -1,12 +1,13 @@
 from kanne.scalars import Unit
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_Axis
 from .enums import AxisType
 
-class Axis(MikroFetchable, BaseModel):
+class Axis(MikroFetchable, _DeferredModel):
     """One named, typed dimension of a coordinate system. Its `order` is its index into the array shape"""
     typename: Literal['Axis'] = Field(alias='__typename', default='Axis', exclude=True)
     id: ID

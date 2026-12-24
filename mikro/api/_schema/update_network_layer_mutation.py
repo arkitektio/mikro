@@ -1,14 +1,14 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending
 from .layer_network_layer import LayerNetworkLayer
 from .network_color_by_input import NetworkColorByInput
 from .network_filter_by_input import NetworkFilterByInput
 
-class UpdateNetworkLayerInput(BaseModel):
+class UpdateNetworkLayerInput(_DeferredModel):
     """Retune how a network layer is drawn. A patch: an OMITTED field keeps its current value. The collection and the scene are not editable -- a layer renders what it was created to render"""
     id: ID = Field(description='The ID of the network layer to update')
     material_color: tuple[int, ...] | None = Field(validation_alias=AliasChoices('material_color', 'materialColor'), serialization_alias='materialColor', default=None, description='The flat colour of every segment, as RGBA')
@@ -32,12 +32,12 @@ class UpdateNetworkLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateNetworkLayerMutation(BaseModel):
+class UpdateNetworkLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_network_layer: LayerNetworkLayer = Field(alias='updateNetworkLayer')
     'Retune how a network layer is drawn: its colour, its widths, whether direction and nodes are drawn, and the compositing it takes part in. A patch -- an omitted field keeps its value'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateNetworkLayerInput
 
     class Meta:

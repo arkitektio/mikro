@@ -1,9 +1,10 @@
 from kanne.scalars import Unit
 from mikro.scalars import DerivationKey
 from mikro.traits import ChartTrait, GridTrait, HasParquestStoreTrait, MikroFetchable, NetworkCollectionTrait, SceneTrait, TableDatasetLensTrait, TransformationTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
+from .base import _DeferredModel
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_ParquetStore, _fragment_TableDataset, _fragment_Transformation, _fragment_TransformationPart
 from .enums import AxisType, BoundSide, ColumnRole
@@ -19,26 +20,26 @@ from .transformation_sequence_transformation import TransformationSequenceTransf
 from .transformation_translation_transformation import TransformationTranslationTransformation
 from .transformation_unmappable_transformation import TransformationUnmappableTransformation
 
-class TableDatasetColumnsReferences(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
+class TableDatasetColumnsReferences(HasParquestStoreTrait, TableDatasetLensTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class TableDatasetColumnsNodeReferences(NetworkCollectionTrait, BaseModel):
+class TableDatasetColumnsNodeReferences(NetworkCollectionTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/networkcollection']] = '@mikro/networkcollection'
     typename: Literal['NetworkCollection'] = Field(alias='__typename', default='NetworkCollection', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class TableDatasetColumnsBounds(BaseModel):
+class TableDatasetColumnsBounds(_DeferredModel):
     """Which side of the row's box a BOUND column holds, along an axis of the keying mask"""
     typename: Literal['ColumnBounds'] = Field(alias='__typename', default='ColumnBounds', exclude=True)
     axis: str
     side: BoundSide
     model_config = ConfigDict(frozen=True)
 
-class TableDatasetColumns(BaseModel):
+class TableDatasetColumns(_DeferredModel):
     typename: Literal['Column'] = Field(alias='__typename', default='Column', exclude=True)
     id: ID
     order: int
@@ -58,73 +59,72 @@ class TableDatasetColumns(BaseModel):
     "For a BOUND column: the keying mask's axis it bounds and which side, in level-0 voxels (MIN inclusive, MAX exclusive)"
     model_config = ConfigDict(frozen=True)
 
-class TableDatasetDerivedFromBase(BaseModel):
-    pass
+class TableDatasetDerivedFromBase(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
-class TableDatasetDerivedFromBaseAffineTransformation(TransformationAffineTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
+class TableDatasetDerivedFromBaseAffineTransformation(TransformationAffineTransformation, TableDatasetDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
 
-class TableDatasetDerivedFromBaseByDimensionTransformation(TransformationByDimensionTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
+class TableDatasetDerivedFromBaseByDimensionTransformation(TransformationByDimensionTransformation, TableDatasetDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
 
-class TableDatasetDerivedFromBaseIdentityTransformation(TransformationIdentityTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
+class TableDatasetDerivedFromBaseIdentityTransformation(TransformationIdentityTransformation, TableDatasetDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
 
-class TableDatasetDerivedFromBaseMapAxisTransformation(TransformationMapAxisTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
+class TableDatasetDerivedFromBaseMapAxisTransformation(TransformationMapAxisTransformation, TableDatasetDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
 
-class TableDatasetDerivedFromBaseRotationTransformation(TransformationRotationTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
+class TableDatasetDerivedFromBaseRotationTransformation(TransformationRotationTransformation, TableDatasetDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
 
-class TableDatasetDerivedFromBaseScaleTransformation(TransformationScaleTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
+class TableDatasetDerivedFromBaseScaleTransformation(TransformationScaleTransformation, TableDatasetDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
 
-class TableDatasetDerivedFromBaseSequenceTransformation(TransformationSequenceTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
+class TableDatasetDerivedFromBaseSequenceTransformation(TransformationSequenceTransformation, TableDatasetDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
 
-class TableDatasetDerivedFromBaseTranslationTransformation(TransformationTranslationTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
+class TableDatasetDerivedFromBaseTranslationTransformation(TransformationTranslationTransformation, TableDatasetDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
 
-class TableDatasetDerivedFromBaseUnmappableTransformation(TransformationUnmappableTransformation, TableDatasetDerivedFromBase, TransformationTrait, BaseModel):
+class TableDatasetDerivedFromBaseUnmappableTransformation(TransformationUnmappableTransformation, TableDatasetDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
 
-class TableDatasetDerivedFromBaseCatchAll(TransformationCatch, TableDatasetDerivedFromBase, BaseModel):
+class TableDatasetDerivedFromBaseCatchAll(TransformationCatch, TableDatasetDerivedFromBase, _DeferredModel):
     """Catch all class for TableDatasetDerivedFromBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class TableDatasetVisualizationsBase(BaseModel):
+class TableDatasetVisualizationsBase(_DeferredModel):
     """A composition: something that draws data through lenses, names it by id and owns none of it. A **scene** shows *where* -- every screen axis is an axis of its world, data is placed there by the graph's edges, and values are drawn as appearance (colour, size). A **chart** shows *how much* -- values are drawn as position, and at most one axis is drawn from its world: an AXIS chart draws its one axis (intensity against `t`), a VALUES chart draws its rows at the values of their columns (nuclei at `area` against `volume`), its world saying whose rows. Only what every kind has is here -- the layers differ per kind, so select them on the concrete type"""
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class TableDatasetVisualizationsBaseChart(TableDatasetVisualizationsBase, ChartTrait, BaseModel):
+class TableDatasetVisualizationsBaseChart(TableDatasetVisualizationsBase, ChartTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/chart']] = '@mikro/chart'
     typename: Literal['Chart'] = Field(alias='__typename', default='Chart', exclude=True)
 
-class TableDatasetVisualizationsBaseGrid(TableDatasetVisualizationsBase, GridTrait, BaseModel):
+class TableDatasetVisualizationsBaseGrid(TableDatasetVisualizationsBase, GridTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/grid']] = '@mikro/grid'
     typename: Literal['Grid'] = Field(alias='__typename', default='Grid', exclude=True)
 
-class TableDatasetVisualizationsBaseScene(TableDatasetVisualizationsBase, SceneTrait, BaseModel):
+class TableDatasetVisualizationsBaseScene(TableDatasetVisualizationsBase, SceneTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/scene']] = '@mikro/scene'
     typename: Literal['Scene'] = Field(alias='__typename', default='Scene', exclude=True)
 
-class TableDatasetVisualizationsBaseCatchAll(TableDatasetVisualizationsBase, BaseModel):
+class TableDatasetVisualizationsBaseCatchAll(TableDatasetVisualizationsBase, _DeferredModel):
     """Catch all class for TableDatasetVisualizationsBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class TableDataset(HasParquestStoreTrait, TableDatasetLensTrait, MikroFetchable, BaseModel):
+class TableDataset(HasParquestStoreTrait, TableDatasetLensTrait, MikroFetchable, _DeferredModel):
     """A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL"""
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)

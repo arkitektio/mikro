@@ -1,13 +1,14 @@
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_Event, _fragment_InstanceMention, _fragment_Participant
 from .enums import EventCategory, RoleDirection
 from .instance_mention import InstanceMention
 
-class ParticipantEntity(BaseModel):
+class ParticipantEntity(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -15,7 +16,7 @@ class ParticipantEntity(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
-class ParticipantMadeFromEntity(BaseModel):
+class ParticipantMadeFromEntity(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -23,14 +24,14 @@ class ParticipantMadeFromEntity(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
-class ParticipantMadeFrom(BaseModel):
+class ParticipantMadeFrom(_DeferredModel):
     typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
     id: ID
     role: str
     entity: ParticipantMadeFromEntity
     model_config = ConfigDict(frozen=True)
 
-class Participant(MikroFetchable, BaseModel):
+class Participant(MikroFetchable, _DeferredModel):
     """An entity in a role of an event"""
     typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
     id: ID
@@ -51,14 +52,14 @@ class Participant(MikroFetchable, BaseModel):
         name = 'Participant'
         type = 'Participant'
 
-class EventProtocol(BaseModel):
+class EventProtocol(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
     typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class EventProtocolVersion(BaseModel):
+class EventProtocolVersion(_DeferredModel):
     typename: Literal['ProtocolVersion'] = Field(alias='__typename', default='ProtocolVersion', exclude=True)
     id: ID
     "The history row's id"
@@ -66,7 +67,7 @@ class EventProtocolVersion(BaseModel):
     '1 for the protocol as made, then one up per save'
     model_config = ConfigDict(frozen=True)
 
-class EventSetup(BaseModel):
+class EventSetup(_DeferredModel):
     typename: Literal['Setup'] = Field(alias='__typename', default='Setup', exclude=True)
     id: ID
     name: str
@@ -75,7 +76,7 @@ class EventSetup(BaseModel):
     "What kind of machine it is: 'vibratome', 'confocal'"
     model_config = ConfigDict(frozen=True)
 
-class Event(MikroFetchable, BaseModel):
+class Event(MikroFetchable, _DeferredModel):
     """One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was"""
     __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
     typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)

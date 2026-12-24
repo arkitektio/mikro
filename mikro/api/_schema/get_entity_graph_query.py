@@ -1,14 +1,14 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_EntityGraph, _fragment_EntityGraphEdge, _fragment_EntityGraphNode
 from .entity_graph import EntityGraph
 from .entity_graph_event_filter import EntityGraphEventFilter
 from .entity_graph_partner_filter import EntityGraphPartnerFilter
 from .enums import EntityGraphEdgeKind, EntityGraphLineage, EntityGraphRootKind
 
-class EntityGraphRootInput(BaseModel):
+class EntityGraphRootInput(_DeferredModel):
     """What an entity graph starts from"""
     kind: EntityGraphRootKind
     id: ID = Field(description='Its ID; a project starts from its members')
@@ -18,13 +18,13 @@ class EntityGraphRootInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class GetEntityGraphQuery(BaseModel):
+class GetEntityGraphQuery(_DeferredModel):
     """ The entities, events and data around an entity, an event or a project's members, `depth` hops.
  `lineage` DOWN follows its lifetime on; `partners` / `events` narrow whom and through which events."""
     entity_graph: EntityGraph = Field(alias='entityGraph')
     "The entities, events and data around an entity, an event or a project's members, `depth` hops: what each is part of and its parts, its relations, the events it took part in, what it was made from and into, the data mentioning it. `lineage` walks only down (its lifetime on) or up; `partners` and `events` narrow whom and through which events; CONTINUES (in `include`) chains each entity's events in time. Data ends the walk: its key is `lineage`'s, which walks on. Blinding holds: coded names, hidden events and withheld roles left out"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         start: EntityGraphRootInput
         depth: Annotated[int | None, GraphQLDefault('2')] = Field(default=None)
         limit: Annotated[int | None, GraphQLDefault('300')] = Field(default=None)

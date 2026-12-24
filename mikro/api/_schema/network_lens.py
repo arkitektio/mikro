@@ -1,18 +1,19 @@
 from mikro.traits import MikroFetchable, NetworkCollectionTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_NetworkLens, _fragment_Window
 from .enums import LensKind
 from .window import Window
 
-class NetworkLensNetworkCollection(NetworkCollectionTrait, BaseModel):
+class NetworkLensNetworkCollection(NetworkCollectionTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/networkcollection']] = '@mikro/networkcollection'
     typename: Literal['NetworkCollection'] = Field(alias='__typename', default='NetworkCollection', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class NetworkLens(MikroFetchable, BaseModel):
+class NetworkLens(MikroFetchable, _DeferredModel):
     """A selection over a network collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)

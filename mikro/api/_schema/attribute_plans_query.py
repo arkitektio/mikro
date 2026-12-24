@@ -1,29 +1,29 @@
 from mikro.traits import CoordinateSystemTrait, DataArrayTrait, DatasetTrait, HasParquestStoreTrait, HasParquetStoreAccesor, HasZarrStoreAccessor, SparseDatasetTrait, TableDatasetLensTrait, TransformationTrait
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .documents import _fragment_FabriksStore, _fragment_KonnektionStore, _fragment_ZarrStore
 from .enums import HopCardinality, PlacementValidity, TransformKind
 from .fabriks_store import FabriksStore
 from .konnektion_store import KonnektionStore
 from .zarr_store import ZarrStore
 
-class AttributePlansQueryAttributePlansEdgeInput(CoordinateSystemTrait, BaseModel):
+class AttributePlansQueryAttributePlansEdgeInput(CoordinateSystemTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
     typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansEdgeOutput(CoordinateSystemTrait, BaseModel):
+class AttributePlansQueryAttributePlansEdgeOutput(CoordinateSystemTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
     typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansEdge(TransformationTrait, BaseModel):
+class AttributePlansQueryAttributePlansEdge(TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
     id: ID
@@ -43,54 +43,54 @@ class AttributePlansQueryAttributePlansEdge(TransformationTrait, BaseModel):
     'The system this edge maps to'
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansPathTransformationBase(BaseModel):
+class AttributePlansQueryAttributePlansPathTransformationBase(_DeferredModel):
     id: ID
     kind: TransformKind
     version: int
     "How many times this edge has been written, counting the row that created it -- so a new edge reads 1. Only comparison is meaningful: this and the edge's `id` together are the cache key for anything derived from the edge, and a change means refetch. It counts the same provenance rows `provenanceEntries` lists, so the audit trail and the token cannot disagree; a rename moves it too, which errs towards refetching something that did not change rather than trusting something that did"
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansPathTransformationBaseAffineTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, BaseModel):
+class AttributePlansQueryAttributePlansPathTransformationBaseAffineTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
 
-class AttributePlansQueryAttributePlansPathTransformationBaseByDimensionTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, BaseModel):
+class AttributePlansQueryAttributePlansPathTransformationBaseByDimensionTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
 
-class AttributePlansQueryAttributePlansPathTransformationBaseIdentityTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, BaseModel):
+class AttributePlansQueryAttributePlansPathTransformationBaseIdentityTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
 
-class AttributePlansQueryAttributePlansPathTransformationBaseMapAxisTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, BaseModel):
+class AttributePlansQueryAttributePlansPathTransformationBaseMapAxisTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
 
-class AttributePlansQueryAttributePlansPathTransformationBaseRotationTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, BaseModel):
+class AttributePlansQueryAttributePlansPathTransformationBaseRotationTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
 
-class AttributePlansQueryAttributePlansPathTransformationBaseScaleTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, BaseModel):
+class AttributePlansQueryAttributePlansPathTransformationBaseScaleTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
 
-class AttributePlansQueryAttributePlansPathTransformationBaseSequenceTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, BaseModel):
+class AttributePlansQueryAttributePlansPathTransformationBaseSequenceTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
 
-class AttributePlansQueryAttributePlansPathTransformationBaseTranslationTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, BaseModel):
+class AttributePlansQueryAttributePlansPathTransformationBaseTranslationTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
 
-class AttributePlansQueryAttributePlansPathTransformationBaseUnmappableTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, BaseModel):
+class AttributePlansQueryAttributePlansPathTransformationBaseUnmappableTransformation(AttributePlansQueryAttributePlansPathTransformationBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
 
-class AttributePlansQueryAttributePlansPathTransformationBaseCatchAll(AttributePlansQueryAttributePlansPathTransformationBase, BaseModel):
+class AttributePlansQueryAttributePlansPathTransformationBaseCatchAll(AttributePlansQueryAttributePlansPathTransformationBase, _DeferredModel):
     """Catch all class for AttributePlansQueryAttributePlansPathTransformationBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class AttributePlansQueryAttributePlansPath(BaseModel):
+class AttributePlansQueryAttributePlansPath(_DeferredModel):
     typename: Literal['PlacementStep'] = Field(alias='__typename', default='PlacementStep', exclude=True)
     inverted: bool
     'True when the edge is traversed output-to-input, so its map must be inverted before composing. Only ever set on a step that has an inverse -- a rank-changing edge and a warp field are never offered backwards'
@@ -98,20 +98,14 @@ class AttributePlansQueryAttributePlansPath(BaseModel):
     'The transformation edge this step walks along'
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansSampleSystem(CoordinateSystemTrait, BaseModel):
+class AttributePlansQueryAttributePlansSampleSystem(CoordinateSystemTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
     typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansSampleCollection(BaseModel):
-    __identifier__: ClassVar[Literal['@mikro/annotationcollection']] = '@mikro/annotationcollection'
-    typename: Literal['AnnotationCollection'] = Field(alias='__typename', default='AnnotationCollection', exclude=True)
-    id: ID
-    model_config = ConfigDict(frozen=True)
-
-class AttributePlansQueryAttributePlansSampleBase(BaseModel):
+class AttributePlansQueryAttributePlansSampleBase(_DeferredModel):
     """The first half of a plan: where the id comes from. Two substrates implement it, and they differ only in where the answer was materialised -- per pixel in an array, or per geometry row in a mesh collection. Everything a worker needs to bind the lookup is here on the interface; only the store differs, so select it through an `... on ArraySample` / `... on MeshSample` fragment. Either way the plan never says what the id *is* -- the client owns that, because it already has it"""
     consumes: tuple[str, ...]
     "The axes the point is resolved against, in the field system's axis order, e.g. ['y', 'x'] -- what you index an array with, or what your pick resolved for a collection"
@@ -123,41 +117,47 @@ class AttributePlansQueryAttributePlansSampleBase(BaseModel):
     "The coordinate system whose contents are the map. Equal to the queried system when the thing's own contents are the map (a label mask, a mesh collection); a different, array-backed system when the map is a separate field. `consumes` is stated in this system's axis order"
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansSampleBaseAnnotationSample(AttributePlansQueryAttributePlansSampleBase, BaseModel):
+class AttributePlansQueryAttributePlansSampleCollection(_DeferredModel):
+    __identifier__: ClassVar[Literal['@mikro/annotationcollection']] = '@mikro/annotationcollection'
+    typename: Literal['AnnotationCollection'] = Field(alias='__typename', default='AnnotationCollection', exclude=True)
+    id: ID
+    model_config = ConfigDict(frozen=True)
+
+class AttributePlansQueryAttributePlansSampleBaseAnnotationSample(AttributePlansQueryAttributePlansSampleBase, _DeferredModel):
     """An annotation collection whose shapes carry the ids. **Nothing is sampled at a coordinate here**: the id is the picked shape's `index` -- never its `id`, which addresses the row in the server, not the position along the keyed axis. Only shapes with an area carry one. A headless worker reads the shapes from `collection`"""
     typename: Literal['AnnotationSample'] = Field(alias='__typename', default='AnnotationSample', exclude=True)
     collection: AttributePlansQueryAttributePlansSampleCollection
     'The annotation collection whose shapes are the map. Their `index` is the id'
 
-class AttributePlansQueryAttributePlansSampleBaseArraySample(AttributePlansQueryAttributePlansSampleBase, BaseModel):
+class AttributePlansQueryAttributePlansSampleBaseArraySample(AttributePlansQueryAttributePlansSampleBase, _DeferredModel):
     """An array whose values are the map: sample it at the point's coordinates. The client that is already rendering the array reads the value from the chunk it already has; a headless worker fetches it through the store's access grant. Either way the plan never says what is in the array -- the client owns pixels"""
     typename: Literal['ArraySample'] = Field(alias='__typename', default='ArraySample', exclude=True)
     store: ZarrStore
     'The zarr store holding the array (the level-0 store for an intrinsic system). Ask it for an accessGrant to actually read chunks -- credentials never appear in a plan'
 
-class AttributePlansQueryAttributePlansSampleBaseMeshSample(AttributePlansQueryAttributePlansSampleBase, BaseModel):
+class AttributePlansQueryAttributePlansSampleBaseMeshSample(AttributePlansQueryAttributePlansSampleBase, _DeferredModel):
     """A mesh collection whose geometry carries the ids. **Nothing is sampled at a coordinate here**: an id rides on the geometry row, so a client that picked a surface is already holding one and goes straight to the lookup -- the mesh case of the rule that makes a plan worth caching, that it never costs a round-trip. `consumes` names the axes that pick resolved rather than axes to index anything with. The store is named for a headless worker that did not do the picking and must read the object catalog itself"""
     typename: Literal['MeshSample'] = Field(alias='__typename', default='MeshSample', exclude=True)
     store: FabriksStore
     'The fabriks store holding the collection -- its manifest, both catalogs and every octree level. Ask it for an accessGrant; one grant covers the whole prefix'
 
-class AttributePlansQueryAttributePlansSampleBaseNetworkSample(AttributePlansQueryAttributePlansSampleBase, BaseModel):
+class AttributePlansQueryAttributePlansSampleBaseNetworkSample(AttributePlansQueryAttributePlansSampleBase, _DeferredModel):
     """A network collection whose geometry carries the ids -- `MeshSample`'s sentence over a wireframe. **Nothing is sampled at a coordinate here**: an OBJECT id (one per traced filament or arbor, never per node) rides on the geometry rows and the object catalog, so a client that picked a segment is already holding one and goes straight to the lookup. The store is named for a headless worker that did not do the picking and must read the object catalog itself"""
     typename: Literal['NetworkSample'] = Field(alias='__typename', default='NetworkSample', exclude=True)
     store: KonnektionStore
     'The konnektion store holding the collection -- its manifest, both catalogs and every octree level. Ask it for an accessGrant; one grant covers the whole prefix'
 
-class AttributePlansQueryAttributePlansSampleBaseCatchAll(AttributePlansQueryAttributePlansSampleBase, BaseModel):
+class AttributePlansQueryAttributePlansSampleBaseCatchAll(AttributePlansQueryAttributePlansSampleBase, _DeferredModel):
     """Catch all class for AttributePlansQueryAttributePlansSampleBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class AttributePlansQueryAttributePlansHopsViaColumn(BaseModel):
+class AttributePlansQueryAttributePlansHopsViaColumn(_DeferredModel):
     typename: Literal['Column'] = Field(alias='__typename', default='Column', exclude=True)
     name: str
     dtype: str
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsVia(BaseModel):
+class AttributePlansQueryAttributePlansHopsVia(_DeferredModel):
     """The schema fact one hop crosses. `column`: a `Column.references` hop -- the parent row's column whose values are row ids of the next table -- or, on a hop into a matrix, or a dense array, the parent table's INDEX column whose values are positions along `axis`. `axis`: the matrix axis crossed, in either direction, or the array axis entered. Whichever is set, its name is the name the hop's lookup binds under (`keyColumns[].axis` / `keyHeld`)"""
     typename: Literal['HopVia'] = Field(alias='__typename', default='HopVia', exclude=True)
     column: AttributePlansQueryAttributePlansHopsViaColumn | None = Field(default=None)
@@ -166,35 +166,35 @@ class AttributePlansQueryAttributePlansHopsVia(BaseModel):
     "The axis crossed: the parent slice's value axis when the hop leaves a matrix, the target's indexed axis when it enters one, the array's key axis when it enters a dense array"
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
+class AttributePlansQueryAttributePlansHopsTable(HasParquestStoreTrait, TableDatasetLensTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsSparseDataset(SparseDatasetTrait, BaseModel):
+class AttributePlansQueryAttributePlansHopsSparseDataset(SparseDatasetTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/sparsedataset']] = '@mikro/sparsedataset'
     typename: Literal['SparseDataset'] = Field(alias='__typename', default='SparseDataset', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsArrayDatasetDataArraysStore(HasZarrStoreAccessor, BaseModel):
+class AttributePlansQueryAttributePlansHopsArrayDatasetDataArraysStore(HasZarrStoreAccessor, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/zarrstore']] = '@mikro/zarrstore'
     typename: Literal['ZarrStore'] = Field(alias='__typename', default='ZarrStore', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsArrayDatasetDataArrays(DataArrayTrait, BaseModel):
+class AttributePlansQueryAttributePlansHopsArrayDatasetDataArrays(DataArrayTrait, _DeferredModel):
     typename: Literal['DataArray'] = Field(alias='__typename', default='DataArray', exclude=True)
     id: ID
     level: int
     store: AttributePlansQueryAttributePlansHopsArrayDatasetDataArraysStore
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsArrayDataset(DatasetTrait, BaseModel):
+class AttributePlansQueryAttributePlansHopsArrayDataset(DatasetTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
     typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
     id: ID
@@ -203,14 +203,14 @@ class AttributePlansQueryAttributePlansHopsArrayDataset(DatasetTrait, BaseModel)
     'The multiscale data arrays belonging to this dataset'
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsLookupStore(HasParquetStoreAccesor, BaseModel):
+class AttributePlansQueryAttributePlansHopsLookupStore(HasParquetStoreAccesor, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/parquetstore']] = '@mikro/parquetstore'
     typename: Literal['ParquetStore'] = Field(alias='__typename', default='ParquetStore', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsLookupSparseArrayStore(BaseModel):
+class AttributePlansQueryAttributePlansHopsLookupSparseArrayStore(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/sparsestore']] = '@mikro/sparsestore'
     typename: Literal['SparseStore'] = Field(alias='__typename', default='SparseStore', exclude=True)
     id: ID
@@ -219,7 +219,7 @@ class AttributePlansQueryAttributePlansHopsLookupSparseArrayStore(BaseModel):
     'The version of the `sporadik` block this store was accepted under. A spec selects how every byte in the prefix is read, so an unknown one is refused rather than guessed at'
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsLookupSparseArray(BaseModel):
+class AttributePlansQueryAttributePlansHopsLookupSparseArray(_DeferredModel):
     typename: Literal['SparseArray'] = Field(alias='__typename', default='SparseArray', exclude=True)
     id: ID
     path: str
@@ -230,7 +230,7 @@ class AttributePlansQueryAttributePlansHopsLookupSparseArray(BaseModel):
     'The store holding this layout. Both layouts of one matrix share it -- one matrix is one upload -- so `path` is what says which of them this is. Ask the store for an access grant and read the three arrays directly'
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsLookupKeyMap(BaseModel):
+class AttributePlansQueryAttributePlansHopsLookupKeyMap(_DeferredModel):
     """A held id as a position along a dense array's axis: `position = held * scale + offset`. The inverse of the derivation edge that relates the array to the table whose rows the ids are. Computed in floating point, so round to the nearest position; one that is not a whole number within a small tolerance, or lies outside the axis, identifies nothing in the array: the object has no row there"""
     typename: Literal['KeyMap'] = Field(alias='__typename', default='KeyMap', exclude=True)
     scale: float
@@ -239,13 +239,13 @@ class AttributePlansQueryAttributePlansHopsLookupKeyMap(BaseModel):
     'What is added after scaling'
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsLookupKeyColumnsColumn(BaseModel):
+class AttributePlansQueryAttributePlansHopsLookupKeyColumnsColumn(_DeferredModel):
     typename: Literal['Column'] = Field(alias='__typename', default='Column', exclude=True)
     name: str
     dtype: str
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsLookupKeyColumns(BaseModel):
+class AttributePlansQueryAttributePlansHopsLookupKeyColumns(_DeferredModel):
     """One key binding of a lookup: the sampled or passthrough value named `axis` binds the parquet column `column`. For a depth-1 plan the two names coincide by construction (a coordinate column and its derived axis are the same fact), but the worker should always bind by this pair: values live under axis names, columns live in a file, and the plan is the bridge"""
     typename: Literal['PlanKeyColumn'] = Field(alias='__typename', default='PlanKeyColumn', exclude=True)
     axis: str
@@ -254,13 +254,13 @@ class AttributePlansQueryAttributePlansHopsLookupKeyColumns(BaseModel):
     'The declared coordinate column this value binds, carrying the parquet column name and its dtype'
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsLookupAttributes(BaseModel):
+class AttributePlansQueryAttributePlansHopsLookupAttributes(_DeferredModel):
     typename: Literal['Column'] = Field(alias='__typename', default='Column', exclude=True)
     name: str
     dtype: str
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsLookup(BaseModel):
+class AttributePlansQueryAttributePlansHopsLookup(_DeferredModel):
     """The lookup half of a hop: read the rows (TABLE), the slice (SPARSE) or the dense row (ARRAY) the held value identifies. There is no statement here, deliberately -- a TABLE lookup is `keyColumns` and `attributes`, and the DuckDB statement is derived from them by the worker (`core/logic/plan_sql.py`, a standard-library-only module the client carries unchanged): `SELECT <attributes> FROM read_parquet(?) WHERE <key> = ? ...`, bound with the parquet path/URL first (from the worker's own access grant) and then the key values in `keyColumns` order; a MANY hop binds lists and selects the keys too. Do not assume one row per point: (t, i) uniqueness is a convention no unique index backs, so the worker gets rows, plural"""
     typename: Literal['LookupStep'] = Field(alias='__typename', default='LookupStep', exclude=True)
     kind: str
@@ -283,18 +283,18 @@ class AttributePlansQueryAttributePlansHopsLookup(BaseModel):
     "(TABLE) What the statement selects -- every declared non-coordinate column, never `*`. A column whose `references` names another table holds row ids of that table; the plan's later hops say where they lead"
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsJoinPathTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
+class AttributePlansQueryAttributePlansHopsJoinPathTable(HasParquestStoreTrait, TableDatasetLensTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsJoinPathColumn(BaseModel):
+class AttributePlansQueryAttributePlansHopsJoinPathColumn(_DeferredModel):
     typename: Literal['Column'] = Field(alias='__typename', default='Column', exclude=True)
     name: str
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHopsJoinPath(BaseModel):
+class AttributePlansQueryAttributePlansHopsJoinPath(_DeferredModel):
     typename: Literal['ColumnOptionJoinStep'] = Field(alias='__typename', default='ColumnOptionJoinStep', exclude=True)
     table: AttributePlansQueryAttributePlansHopsJoinPathTable
     'The table this hop stands in'
@@ -302,7 +302,7 @@ class AttributePlansQueryAttributePlansHopsJoinPath(BaseModel):
     'The column of it whose `references` identifies rows of the next table'
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlansHops(BaseModel):
+class AttributePlansQueryAttributePlansHops(_DeferredModel):
     """One step of a plan's chain through record-land. `hops[0]` is the landing -- the key's own target, bound from `sample` -- and every later hop binds from the rows or slice its `parent` returned, under the name `via` states, and lands one declared reference further: a `Column.references`, a matrix axis a table identifies, the same axis walked into the matrix, or a dense array derived from a table with one of its enumerating axes mapped onto the table's row ids. Nothing hops out of an array. Execute in list order; a hop's parent always precedes it. `cardinality` says whether to bind a scalar or a list. The server describes the chain and reads nothing; the client runs it hop by hop with grants it already holds"""
     typename: Literal['Hop'] = Field(alias='__typename', default='Hop', exclude=True)
     index: int
@@ -325,7 +325,7 @@ class AttributePlansQueryAttributePlansHops(BaseModel):
     "The picker's name for this hop: the `(table, column)` reference steps from the landing table to here, exactly what a layer's `colorBys[].joinPath` stores -- so a stored colouring finds the hop that resolves it, and its key column, here. Empty on `hops[0]`, and empty once the chain has crossed a matrix, which no `joinPath` can name"
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQueryAttributePlans(BaseModel):
+class AttributePlansQueryAttributePlans(_DeferredModel):
     """One executable answer to 'what is under this point?': map the point along `path` if the plan is not rooted where you probed, sample the field array, then run the hops -- the landing first, then every declared reference reachable from it, each bound from the one before. Plans are discovered across the fact component -- probe a source image and the plans of the instance mask derived from it are found through the derivation edge -- but never through a registration: which claims compose is a scene's say-so, and this query has no scene. A plan takes no coordinate -- it is the same plan for every point, so fetch it once, cache it, and execute per hover locally with zero round-trips. attributePlans returns instructions, never attributes: anything that wants values runs the plan"""
     typename: Literal['AttributePlan'] = Field(alias='__typename', default='AttributePlan', exclude=True)
     edge: AttributePlansQueryAttributePlansEdge
@@ -338,7 +338,7 @@ class AttributePlansQueryAttributePlans(BaseModel):
     "The chain, in execution order. `hops[0]` is the landing: the table or matrix the key's id keys, bound from `sample`. Each later hop crosses one declared reference from a parent hop, up to the query's `maxJoinDepth`. A client that only wants the landing reads `hops[0]`"
     model_config = ConfigDict(frozen=True)
 
-class AttributePlansQuery(BaseModel):
+class AttributePlansQuery(_DeferredModel):
     """ Every attribute plan reachable from one system: one per FIELD edge landing on a table.
 
  A plan is instructions, never attributes -- map along `path`, get the id from the sample
@@ -353,7 +353,7 @@ class AttributePlansQuery(BaseModel):
     attribute_plans: tuple[AttributePlansQueryAttributePlans, ...] = Field(alias='attributePlans')
     'Every attribute plan reachable from one system: one per FIELD edge landing on a table, discovered across the fact component -- probe a source image and the plans of the instance mask derived from it come back, each carrying the `path` of steps from the probed system to its root. Registrations are never crossed (no scene, no world). A plan is instructions, never attributes -- map along the path, sample this array, look the value up in this parquet -- and takes no coordinate, so a client fetches it once and executes it per hover against the chunks it is already rendering. Cache it against the FIELD edge plus every path step (ids and versions); `maxDepth` bounds the discovery. Each plan is a chain of `hops`: the landing, then every declared reference reachable from it -- `Column.references` into another table, a matrix axis a table identifies, or the same axis walked into the matrix -- up to `maxJoinDepth` (default 1, at most 4; 0 is the landing alone), each bound from the hop before and executed by the client in order. `tables` keeps only the plans landing on those tables: several runs can key one source, and only the reader can say which it reads. The server reads no store and composes nothing'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         system: ID
         max_depth: int | None = Field(validation_alias=AliasChoices('max_depth', 'maxDepth'), serialization_alias='maxDepth', default=None)
         max_join_depth: Annotated[int | None, GraphQLDefault('1')] = Field(validation_alias=AliasChoices('max_join_depth', 'maxJoinDepth'), serialization_alias='maxJoinDepth', default=None)

@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class RemoveAtlasVolumeInput(BaseModel):
+class RemoveAtlasVolumeInput(_DeferredModel):
     """Remove a volume from its atlas; the dataset stays"""
     id: ID
 
@@ -11,12 +11,12 @@ class RemoveAtlasVolumeInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RemoveAtlasVolumeMutation(BaseModel):
+class RemoveAtlasVolumeMutation(_DeferredModel):
     """No documentation found for this operation."""
     remove_atlas_volume: ID = Field(alias='removeAtlasVolume')
     'Remove a volume from its atlas'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: RemoveAtlasVolumeInput
 
     class Meta:

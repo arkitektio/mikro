@@ -1,17 +1,17 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.scalars import DerivationKey
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .axis_constraint_input import AxisConstraintInput
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .descendant_of_input import DescendantOfInput
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .enums import AnnotationKind, ArrayDatasetSpec, AxisType, SegmentationKind, SourceCompression
 from .fits_constraint_input import FitsConstraintInput
 from .str_filter_lookup import StrFilterLookup
 
-class ArrayDatasetFilter(BaseModel):
+class ArrayDatasetFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     key: DerivationKey | None = Field(default=None, description='Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`')
@@ -65,4 +65,3 @@ class ArrayDatasetFilter(BaseModel):
     def __init__(self, *, created_with_app: 'str | None'=None, key: 'DerivationKey | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, name: 'StrFilterLookup | None'=None, description: 'StrFilterLookup | None'=None, and_: 'ArrayDatasetFilter | None'=None, or_: 'ArrayDatasetFilter | None'=None, not_: 'ArrayDatasetFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, instrument: 'IDCoercible | None'=None, part: 'IDCoercible | None'=None, setup: 'IDCoercible | None'=None, fits: 'Iterable[FitsConstraintInput] | None'=None, folder: 'IDCoercible | None'=None, folders: 'Iterable[IDCoercible] | None'=None, spec: 'Iterable[ArrayDatasetSpec] | None'=None, has_axis_types: 'Iterable[AxisType] | None'=None, axes: 'Iterable[AxisConstraintInput] | None'=None, source_compression: 'SourceCompression | None'=None, multiscale: 'bool | None'=None, has_physical_space: 'bool | None'=None, scene: 'IDCoercible | None'=None, placeable_in: 'IDCoercible | None'=None, derived_from: 'IDCoercible | None'=None, descendant_of: 'DescendantOfInput | None'=None, segmentation: 'SegmentationKind | None'=None, labelled_by: 'AnnotationKind | None'=None, not_derived: 'bool | None'=None, source_file: 'IDCoercible | None'=None, source_series_identifier: 'str | None'=None, has_source_file: 'bool | None'=None, acquired_after: 'datetime | None'=None, acquired_before: 'datetime | None'=None, has_derivation_conflicts: 'bool | None'=None, has_default_scene: 'bool | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-ArrayDatasetFilter.model_rebuild()

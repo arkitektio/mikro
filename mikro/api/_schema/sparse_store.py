@@ -1,10 +1,11 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_SparseStore
 
-class SparseStoreLayouts(BaseModel):
+class SparseStoreLayouts(_DeferredModel):
     """One stored layout of a sparse matrix: an anndata-spelled group under `layouts/<encoding>`, holding `data`, `indices` and `indptr`. Read it with two requests -- `indptr[i:i+2]` at the position, then the range those two offsets name in `indices` and `data`."""
     typename: Literal['SparseLayout'] = Field(alias='__typename', default='SparseLayout', exclude=True)
     path: str
@@ -27,7 +28,7 @@ class SparseStoreLayouts(BaseModel):
     'Whether a slice can be fetched as an exact byte range instead of as whole chunks -- true when every array is one uncompressed chunk, so `indptr` names byte offsets into the raw buffer. False is the ordinary case and not a defect: the default trades bytes for cache reuse, which is the better trade when the cost is requests'
     model_config = ConfigDict(frozen=True)
 
-class SparseStore(MikroFetchable, BaseModel):
+class SparseStore(MikroFetchable, _DeferredModel):
     """A sparse matrix stored as an anndata-spelled zarr group behind the S3 datalayer: `data`, `indices` and `indptr`, with the encoding, shape and chunking read from the group itself rather than declared. Its `encoding` says which axis `indptr` indexes, and so which question it answers in one contiguous read -- ask the other and there is no range to read at all."""
     __identifier__: ClassVar[Literal['@mikro/sparsestore']] = '@mikro/sparsestore'
     typename: Literal['SparseStore'] = Field(alias='__typename', default='SparseStore', exclude=True)

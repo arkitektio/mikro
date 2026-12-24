@@ -1,11 +1,11 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .enums import PartKind
 
-class AffineTransformInput(BaseModel):
+class AffineTransformInput(_DeferredModel):
     """The fields an AFFINE member of TransformInput reads. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['AFFINE'] = Field(default='AFFINE')
     affine: tuple[tuple[float, ...], ...]
@@ -18,7 +18,7 @@ class AffineTransformInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ByDimensionTransformInput(BaseModel):
+class ByDimensionTransformInput(_DeferredModel):
     """The fields a BY_DIMENSION member of TransformInput reads. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['BY_DIMENSION'] = Field(default='BY_DIMENSION')
     parts: tuple['DimensionPartInput', ...]
@@ -31,7 +31,7 @@ class ByDimensionTransformInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class IdentityTransformInput(BaseModel):
+class IdentityTransformInput(_DeferredModel):
     """The fields an IDENTITY member of TransformInput reads -- only the discriminator, the map having no parameters. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['IDENTITY'] = Field(default='IDENTITY')
 
@@ -39,7 +39,7 @@ class IdentityTransformInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MapAxisTransformInput(BaseModel):
+class MapAxisTransformInput(_DeferredModel):
     """The fields a MAP_AXIS member of TransformInput reads. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['MAP_AXIS'] = Field(default='MAP_AXIS')
     input_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('input_axes', 'inputAxes'), serialization_alias='inputAxes')
@@ -53,7 +53,7 @@ class MapAxisTransformInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RotationTransformInput(BaseModel):
+class RotationTransformInput(_DeferredModel):
     """The fields a ROTATION member of TransformInput reads. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['ROTATION'] = Field(default='ROTATION')
     affine: tuple[tuple[float, ...], ...]
@@ -66,7 +66,7 @@ class RotationTransformInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ScaleTransformInput(BaseModel):
+class ScaleTransformInput(_DeferredModel):
     """The fields a SCALE member of TransformInput reads. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['SCALE'] = Field(default='SCALE')
     scale: tuple[float, ...]
@@ -79,7 +79,7 @@ class ScaleTransformInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class TranslationTransformInput(BaseModel):
+class TranslationTransformInput(_DeferredModel):
     """The fields a TRANSLATION member of TransformInput reads. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['TRANSLATION'] = Field(default='TRANSLATION')
     translation: tuple[float, ...]
@@ -92,7 +92,7 @@ class TranslationTransformInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UnmappableTransformInput(BaseModel):
+class UnmappableTransformInput(_DeferredModel):
     """The fields an UNMAPPABLE member of TransformInput reads. Published for codegen; the wire type is the flat TransformInput"""
     kind: Literal['UNMAPPABLE'] = Field(default='UNMAPPABLE')
     reason: str | None = None
@@ -101,7 +101,7 @@ class UnmappableTransformInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DimensionPartInput(BaseModel):
+class DimensionPartInput(_DeferredModel):
     """One part of a BY_DIMENSION: its own input axes onto its own output axes, by one kind. Each kind reads only its own field beside the axes -- `scale`, `translation`, `affine` or `field` -- and refuses any other"""
     kind: PartKind
     input_axes: tuple[str, ...] = Field(validation_alias=AliasChoices('input_axes', 'inputAxes'), serialization_alias='inputAxes')
@@ -117,7 +117,7 @@ class DimensionPartInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class FieldInput(BaseModel):
+class FieldInput(_DeferredModel):
     """The array a FIELD part reads: a times array, a warp field, a label mask whose pixels are the ids of a table's rows. The array is read at a fractional position by linear interpolation of its sample centres, so a pyramid level's fractional index is still a position"""
     system: ID
     unit: str | None = None
@@ -129,5 +129,3 @@ class FieldInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 TransformInput = Annotated[AffineTransformInput | ByDimensionTransformInput | IdentityTransformInput | MapAxisTransformInput | RotationTransformInput | ScaleTransformInput | TranslationTransformInput | UnmappableTransformInput, Field(discriminator='kind')]
-ByDimensionTransformInput.model_rebuild()
-DimensionPartInput.model_rebuild()

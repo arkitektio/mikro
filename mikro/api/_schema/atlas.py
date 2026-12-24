@@ -1,26 +1,27 @@
 from mikro.traits import CoordinateSystemTrait, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
 from .atlas_volume import AtlasVolume
+from .base import _DeferredModel
 from .documents import _fragment_Atlas, _fragment_AtlasVolume, _fragment_Axis, _fragment_CoordinateSystem, _fragment_ParquetStore, _fragment_TableDataset, _fragment_Transformation, _fragment_TransformationPart
 from .table_dataset import TableDataset
 
-class AtlasSpecies(BaseModel):
+class AtlasSpecies(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class AtlasFrame(CoordinateSystemTrait, BaseModel):
+class AtlasFrame(CoordinateSystemTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
     typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class Atlas(MikroFetchable, BaseModel):
+class Atlas(MikroFetchable, _DeferredModel):
     """An atlas: a shared frame, the volumes registered into it, and the structure table its annotation volumes key"""
     __identifier__: ClassVar[Literal['@mikro/atlas']] = '@mikro/atlas'
     typename: Literal['Atlas'] = Field(alias='__typename', default='Atlas', exclude=True)

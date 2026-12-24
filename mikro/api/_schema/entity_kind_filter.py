@@ -1,15 +1,15 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .entity_filter import EntityFilter
 from .enums import KindCategory
 from .kind_identifier_input import KindIdentifierInput
 from .str_filter_lookup import StrFilterLookup
 
-class EntityKindFilter(BaseModel):
+class EntityKindFilter(_DeferredModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
@@ -38,4 +38,3 @@ class EntityKindFilter(BaseModel):
     def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, pinned: 'bool | None'=None, id: 'IDCoercible | None'=None, key: 'StrFilterLookup | None'=None, and_: 'EntityKindFilter | None'=None, or_: 'EntityKindFilter | None'=None, not_: 'EntityKindFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, having: 'EntityFilter | None'=None, measured: 'bool | None'=None, search: 'str | None'=None, category: 'Iterable[KindCategory] | None'=None, carries: 'IDCoercible | None'=None, tags: 'Iterable[str] | None'=None, fluorophore: 'bool | None'=None, stain: 'bool | None'=None, orderable: 'bool | None'=None, identifier: 'KindIdentifierInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-EntityKindFilter.model_rebuild()

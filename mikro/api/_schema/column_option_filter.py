@@ -1,10 +1,10 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .enums import ColumnControl, ColumnRole
 
-class ColumnOptionFilter(BaseModel):
+class ColumnOptionFilter(_DeferredModel):
     """No documentation"""
     search: str | None = Field(default=None, description="Case-insensitive substring, matched against the column's name, its `longName` and the name of the table it lives in. The same `icontains` the list queries' `search` uses")
     controls: tuple[ColumnControl, ...] | None = Field(default=None, description='Keep only the options admitting these controls: MEASURE for the ones taking a colormap and a range, CATEGORICAL for the ones taking a value set')

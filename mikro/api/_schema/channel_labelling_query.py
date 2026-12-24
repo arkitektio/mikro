@@ -1,10 +1,11 @@
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .enums import ChannelEvidence
 
-class ChannelLabellingQueryChannelLabellingEntities(BaseModel):
+class ChannelLabellingQueryChannelLabellingEntities(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -12,55 +13,55 @@ class ChannelLabellingQueryChannelLabellingEntities(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
-class ChannelLabellingQueryChannelLabellingChannelsAnchor(BaseModel):
+class ChannelLabellingQueryChannelLabellingChannelsAnchor(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind(BaseModel):
+class ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class ChannelLabellingQueryChannelLabellingChannelsFluorophores(BaseModel):
+class ChannelLabellingQueryChannelLabellingChannelsFluorophores(_DeferredModel):
     """A fluorophore or stain a channel detects, and how that is known"""
     typename: Literal['DetectedFluorophore'] = Field(alias='__typename', default='DetectedFluorophore', exclude=True)
     kind: ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind
     source: ChannelEvidence
     model_config = ConfigDict(frozen=True)
 
-class ChannelLabellingQueryChannelLabellingChannelsCandidates(BaseModel):
+class ChannelLabellingQueryChannelLabellingChannelsCandidates(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class ChannelLabellingQueryChannelLabellingChannelsShowsKind(BaseModel):
+class ChannelLabellingQueryChannelLabellingChannelsShowsKind(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class ChannelLabellingQueryChannelLabellingChannelsShowsVia(BaseModel):
+class ChannelLabellingQueryChannelLabellingChannelsShowsVia(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class ChannelLabellingQueryChannelLabellingChannelsShowsPath(BaseModel):
+class ChannelLabellingQueryChannelLabellingChannelsShowsPath(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class ChannelLabellingQueryChannelLabellingChannelsShows(BaseModel):
+class ChannelLabellingQueryChannelLabellingChannelsShows(_DeferredModel):
     """A kind a channel shows, and how that is known"""
     typename: Literal['ShownKind'] = Field(alias='__typename', default='ShownKind', exclude=True)
     kind: ChannelLabellingQueryChannelLabellingChannelsShowsKind
@@ -73,7 +74,7 @@ class ChannelLabellingQueryChannelLabellingChannelsShows(BaseModel):
     'A stored LABELS says so too (redundant when DERIVED)'
     model_config = ConfigDict(frozen=True)
 
-class ChannelLabellingQueryChannelLabellingChannels(BaseModel):
+class ChannelLabellingQueryChannelLabellingChannels(_DeferredModel):
     """One channel: what it detects and what it shows"""
     typename: Literal['ChannelReading'] = Field(alias='__typename', default='ChannelReading', exclude=True)
     index: int | None = Field(default=None)
@@ -91,7 +92,7 @@ class ChannelLabellingQueryChannelLabellingChannels(BaseModel):
     'A stored LABELS the records contradict'
     model_config = ConfigDict(frozen=True)
 
-class ChannelLabellingQueryChannelLabelling(BaseModel):
+class ChannelLabellingQueryChannelLabelling(_DeferredModel):
     """What each channel of a dataset shows, computed from the records"""
     typename: Literal['ChannelLabelling'] = Field(alias='__typename', default='ChannelLabelling', exclude=True)
     acquired_at: datetime | None = Field(default=None, alias='acquiredAt')
@@ -101,12 +102,12 @@ class ChannelLabellingQueryChannelLabelling(BaseModel):
     channels: tuple[ChannelLabellingQueryChannelLabellingChannels, ...]
     model_config = ConfigDict(frozen=True)
 
-class ChannelLabellingQuery(BaseModel):
+class ChannelLabellingQuery(_DeferredModel):
     """ What each channel shows, computed from stains: nothing stored."""
     channel_labelling: ChannelLabellingQueryChannelLabelling = Field(alias='channelLabelling')
     "What each channel of a dataset shows, computed from its stains: its fluorophore (asserted, named or matched by spectrum) and where the reagents' bonds lead from it. Nothing is stored; a contradicting LABELS is reported"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         dataset: ID
 
     class Meta:

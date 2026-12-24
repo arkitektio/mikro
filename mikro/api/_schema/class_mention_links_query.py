@@ -1,15 +1,16 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+from .base import _DeferredModel
 from .class_mention_filter import ClassMentionFilter
 from .class_mention_link import ClassMentionLink
 from .documents import _fragment_ClassMentionLink
 from .offset_pagination_input import OffsetPaginationInput
 
-class ClassMentionLinksQuery(BaseModel):
+class ClassMentionLinksQuery(_DeferredModel):
     """No documentation found for this operation."""
     class_mentions: tuple[ClassMentionLink, ...] = Field(alias='classMentions')
     'List class mentions: data showing a kind (LABELS) or one of it (CLASSIFIES)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: ClassMentionFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 

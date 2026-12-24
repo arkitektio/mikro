@@ -1,18 +1,19 @@
 from mikro.traits import MeshCollectionTrait, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_MeshLens, _fragment_Window
 from .enums import LensKind
 from .window import Window
 
-class MeshLensMeshCollection(MeshCollectionTrait, BaseModel):
+class MeshLensMeshCollection(MeshCollectionTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/meshcollection']] = '@mikro/meshcollection'
     typename: Literal['MeshCollection'] = Field(alias='__typename', default='MeshCollection', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class MeshLens(MikroFetchable, BaseModel):
+class MeshLens(MikroFetchable, _DeferredModel):
     """A selection over a mesh collection by windows in its own space"""
     __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)

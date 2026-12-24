@@ -1,11 +1,12 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_MeasuredNode
 from .enums import LineageNodeKind
 
-class MeasuredNodeSource(BaseModel):
+class MeasuredNodeSource(_DeferredModel):
     """A lineage node, named"""
     typename: Literal['LineageRef'] = Field(alias='__typename', default='LineageRef', exclude=True)
     key: ID
@@ -18,7 +19,7 @@ class MeasuredNodeSource(BaseModel):
     'Its name'
     model_config = ConfigDict(frozen=True)
 
-class MeasuredNode(MikroFetchable, BaseModel):
+class MeasuredNode(MikroFetchable, _DeferredModel):
     """A value measured from data: the child of a MEASURED derivation edge -- a table of per-object intensities, a length, a count, a trace"""
     typename: Literal['MeasuredNode'] = Field(alias='__typename', default='MeasuredNode', exclude=True)
     key: ID

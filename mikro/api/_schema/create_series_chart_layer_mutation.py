@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .chart_layer_series_chart_layer import ChartLayerSeriesChartLayer
 from .documents import _fragment_ChartLayer
 from .enums import ChartMark, ChartMarkerShape
 
-class CreateSeriesChartLayerInput(BaseModel):
+class CreateSeriesChartLayerInput(_DeferredModel):
     """Input for drawing a table as a series in a chart: one numeric column read as the value against the coordinate column the graph lays along the chart's axis. The coordinate column is not named here -- it is whichever of the table's coordinate columns its registration maps onto the chart's axis. The table must already be registered into the chart's world: this writes no edge"""
     name: str | None = None
     visible: bool | None = None
@@ -28,12 +28,12 @@ class CreateSeriesChartLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateSeriesChartLayerMutation(BaseModel):
+class CreateSeriesChartLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_series_chart_layer: ChartLayerSeriesChartLayer = Field(alias='createSeriesChartLayer')
     "Draw a table as a series in a chart: one numeric column as the value, against the coordinate column the graph lays along the chart's axis"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateSeriesChartLayerInput
 
     class Meta:

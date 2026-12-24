@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import KindCategory, RoleDirection
 from .parameter_input import ParameterInput
 
-class RoleInput(BaseModel):
+class RoleInput(_DeferredModel):
     """A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles"""
     key: str
     direction: RoleDirection | None = None

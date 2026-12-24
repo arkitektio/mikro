@@ -1,8 +1,8 @@
 from kanne.scalars import Duration, DurationCoercible
-from pydantic import BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 
-class DetectorGateInput(BaseModel):
+class DetectorGateInput(_DeferredModel):
     """When a detector counted, within each laser period"""
     delay: Duration | None = Field(default=None, description='When it opens')
     width: Duration | None = Field(default=None, description='How long it stays open')

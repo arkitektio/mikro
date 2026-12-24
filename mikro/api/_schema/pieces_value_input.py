@@ -1,14 +1,14 @@
 from collections.abc import Iterable
 from kanne.scalars import GenericQuantity, GenericQuantityCoercible
 from mikro.scalars import PlainValue, axis_value
-from pydantic import AliasChoices, BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .enums import KnownBy
 from .slice_input import SliceInput
 
-class ConstantValueInput(BaseModel):
+class ConstantValueInput(_DeferredModel):
     """The fields CONSTANT reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['CONSTANT'] = Field(default='CONSTANT')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
@@ -26,7 +26,7 @@ class ConstantValueInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LinearValueInput(BaseModel):
+class LinearValueInput(_DeferredModel):
     """The fields LINEAR reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['LINEAR'] = Field(default='LINEAR')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
@@ -44,7 +44,7 @@ class LinearValueInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ListValueInput(BaseModel):
+class ListValueInput(_DeferredModel):
     """The fields LIST reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['LIST'] = Field(default='LIST')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
@@ -63,7 +63,7 @@ class ListValueInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LookupValueInput(BaseModel):
+class LookupValueInput(_DeferredModel):
     """The fields LOOKUP reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['LOOKUP'] = Field(default='LOOKUP')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
@@ -81,7 +81,7 @@ class LookupValueInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PiecesValueInput(BaseModel):
+class PiecesValueInput(_DeferredModel):
     """The fields PIECES reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['PIECES'] = Field(default='PIECES')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
@@ -96,7 +96,7 @@ class PiecesValueInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SumValueInput(BaseModel):
+class SumValueInput(_DeferredModel):
     """The fields SUM reads. Published for codegen; the wire type is the flat AxisValueInput"""
     kind: Literal['SUM'] = Field(default='SUM')
     known_by: KnownBy | None = Field(validation_alias=AliasChoices('known_by', 'knownBy'), serialization_alias='knownBy', default=None, description='How it is known. In PIECES and a SUM it holds for every part that does not say so itself. Left out: nobody said. A setting both set and measured is stated as measured')
@@ -112,7 +112,7 @@ class SumValueInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 AxisValueInput = Annotated[ConstantValueInput | LinearValueInput | ListValueInput | LookupValueInput | PiecesValueInput | SumValueInput, Field(discriminator='kind'), BeforeValidator(axis_value)]
 
-class PieceInput(BaseModel):
+class PieceInput(_DeferredModel):
     """One part of the dataset, and what a setting was there"""
     where: tuple['SliceInput', ...] = Field(description="Which of the dataset's positions, along each axis it names. `stop` is excluded")
     value: AxisValueInput = Field(description='What it was there: any kind but PIECES. A LINEAR or a LIST counts through the part')
@@ -121,6 +121,3 @@ class PieceInput(BaseModel):
     def __init__(self, *, where: 'Iterable[SliceInput]', value: 'AxisValueInput | PlainValue') -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-PieceInput.model_rebuild()
-PiecesValueInput.model_rebuild()
-SumValueInput.model_rebuild()

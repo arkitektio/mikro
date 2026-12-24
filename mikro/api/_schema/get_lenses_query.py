@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.traits import Lensable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .enums import AnnotationLensRelation, ArrayDatasetSpec, LayerKind, LensKind, SparseDatasetSpec, TableDatasetSpec
 from .fits_constraint_input import FitsConstraintInput
 from .offset_pagination_input import OffsetPaginationInput
 
-class LensFilter(BaseModel):
+class LensFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -55,7 +55,7 @@ class LensFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LensPlaceableFilter(BaseModel):
+class LensPlaceableFilter(_DeferredModel):
     """What a lens picker is asking for: a destination space, and optionally which sort of candidate. Structured rather than a bare space id because `derivedOnly` and `asLayer` are qualifications *of* the placeability question -- a lens is not derived or label-shaped in the abstract, it is those things on the way into a particular space"""
     space: ID = Field(description='The space to be placed into. A *space*, not a scene: every scene over one world offers the same candidates, so a scene-shaped argument would ask for more than the answer depends on. Pass `scene.worldCoordinateSystem.id` to ask it of a scene')
     derived_only: bool | None = Field(validation_alias=AliasChoices('derived_only', 'derivedOnly'), serialization_alias='derivedOnly', default=None, description="Keep only the lenses that *needed* a lineage tree to get here: the segmentations, deconvolutions and projections placed by an ancestor's registration. What the space registers directly is dropped, even when it is itself a derived dataset -- it does not need its lineage to be placeable. A narrowing of the candidate list and nothing more: every lens it keeps is one `createLayer` accepts, and every lens it drops is too")
@@ -66,7 +66,7 @@ class LensPlaceableFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LensRelationInput(BaseModel):
+class LensRelationInput(_DeferredModel):
     """The lenses related to an annotation"""
     annotation: ID | None = None
     relation: Annotated[AnnotationLensRelation | None, GraphQLDefault('OVERLAPS')] = None
@@ -77,7 +77,7 @@ class LensRelationInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class GetLensesQueryLensesBase(BaseModel):
+class GetLensesQueryLensesBase(_DeferredModel):
     id: ID
     name: str | None = Field(default=None)
     "What this selection is called, or null when nothing names it: the labels at the positions it pins (a person's `setPositionLabel` over a LABEL fact over an anchor's channel label) and the name of the annotation it was cut to, e.g. 'GFP · nucleus 3'. Derived and kept by the server, never set: naming channel 1 names every lens through channel 1. No part of the lens' identity, which is its container and its selection. `nameAnchors` says where it comes from"
@@ -85,49 +85,48 @@ class GetLensesQueryLensesBase(BaseModel):
     'What this lens selects over: an array by slices, or a table, a sparse dataset, a mesh, a network or an annotation collection by windows'
     model_config = ConfigDict(frozen=True)
 
-class GetLensesQueryLensesBaseAnnotationLens(GetLensesQueryLensesBase, BaseModel):
+class GetLensesQueryLensesBaseAnnotationLens(GetLensesQueryLensesBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
 
-class GetLensesQueryLensesBaseArrayLens(GetLensesQueryLensesBase, Lensable, BaseModel):
+class GetLensesQueryLensesBaseArrayLens(GetLensesQueryLensesBase, Lensable, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
 
-class GetLensesQueryLensesBaseFixtureLens(GetLensesQueryLensesBase, BaseModel):
+class GetLensesQueryLensesBaseFixtureLens(GetLensesQueryLensesBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
     typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)
 
-class GetLensesQueryLensesBaseMeshLens(GetLensesQueryLensesBase, BaseModel):
+class GetLensesQueryLensesBaseMeshLens(GetLensesQueryLensesBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
 
-class GetLensesQueryLensesBaseNetworkLens(GetLensesQueryLensesBase, BaseModel):
+class GetLensesQueryLensesBaseNetworkLens(GetLensesQueryLensesBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
 
-class GetLensesQueryLensesBaseSparseLens(GetLensesQueryLensesBase, BaseModel):
+class GetLensesQueryLensesBaseSparseLens(GetLensesQueryLensesBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/sparselens']] = '@mikro/sparselens'
     typename: Literal['SparseLens'] = Field(alias='__typename', default='SparseLens', exclude=True)
 
-class GetLensesQueryLensesBaseTableLens(GetLensesQueryLensesBase, BaseModel):
+class GetLensesQueryLensesBaseTableLens(GetLensesQueryLensesBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
 
-class GetLensesQueryLensesBaseCatchAll(GetLensesQueryLensesBase, BaseModel):
+class GetLensesQueryLensesBaseCatchAll(GetLensesQueryLensesBase, _DeferredModel):
     """Catch all class for GetLensesQueryLensesBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class GetLensesQuery(BaseModel):
+class GetLensesQuery(_DeferredModel):
     """ Lenses of every kind. Most have no name and are known by their container's, which
  is what `filters.search` matches too; `filters.sliced: true` keeps the ones that cut
  something out, which is what a list meant for people wants."""
     lenses: tuple[Annotated[GetLensesQueryLensesBaseAnnotationLens | GetLensesQueryLensesBaseArrayLens | GetLensesQueryLensesBaseFixtureLens | GetLensesQueryLensesBaseMeshLens | GetLensesQueryLensesBaseNetworkLens | GetLensesQueryLensesBaseSparseLens | GetLensesQueryLensesBaseTableLens, Field(discriminator='typename')] | GetLensesQueryLensesBaseCatchAll, ...]
     'List lenses: selections over array datasets (by slices) and over tables, sparse datasets, meshes, networks and annotation collections (by windows), a heterogeneous list of lens kinds'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: LensFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = 'query GetLenses($filters: LensFilter, $pagination: OffsetPaginationInput) {\n  lenses(filters: $filters, pagination: $pagination) {\n    id\n    name\n    kind\n    __typename\n  }\n}'
-LensFilter.model_rebuild()

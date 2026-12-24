@@ -1,18 +1,19 @@
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_ScalarDataset
 from .enums import Origin
 
-class ScalarDatasetSupersedes(BaseModel):
+class ScalarDatasetSupersedes(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/scalardataset']] = '@mikro/scalardataset'
     typename: Literal['ScalarDataset'] = Field(alias='__typename', default='ScalarDataset', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class ScalarDataset(MikroFetchable, BaseModel):
+class ScalarDataset(MikroFetchable, _DeferredModel):
     """One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it"""
     __identifier__: ClassVar[Literal['@mikro/scalardataset']] = '@mikro/scalardataset'
     typename: Literal['ScalarDataset'] = Field(alias='__typename', default='ScalarDataset', exclude=True)

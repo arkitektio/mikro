@@ -1,12 +1,13 @@
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_Entity, _fragment_EntityKind, _fragment_Parameter
 from .entity_kind import EntityKind
 
-class EntityPartOf(BaseModel):
+class EntityPartOf(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -14,7 +15,7 @@ class EntityPartOf(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
-class EntitySample(BaseModel):
+class EntitySample(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -22,7 +23,7 @@ class EntitySample(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
-class EntitySubject(BaseModel):
+class EntitySubject(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -30,7 +31,7 @@ class EntitySubject(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
-class Entity(MikroFetchable, BaseModel):
+class Entity(MikroFetchable, _DeferredModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)

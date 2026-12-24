@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import ColorSourceKind, GraphTarget
 from .join_step_input import JoinStepInput
 
-class NetworkFilterByInput(BaseModel):
+class NetworkFilterByInput(_DeferredModel):
     """Draw only the objects -- or, for a GRAPH rule, the nodes and segments -- whose value satisfies this rule. Which half applies follows from the source: bounds for a measure column, a sparse slice or a graph attribute; an explicit value set for a categorical column"""
     kind: Annotated[ColorSourceKind | None, GraphQLDefault('COLUMN')] = None
     'Default: COLUMN'

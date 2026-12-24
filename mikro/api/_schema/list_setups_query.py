@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Setup
 from .offset_pagination_input import OffsetPaginationInput
 from .setup import Setup
 
-class SetupFilter(BaseModel):
+class SetupFilter(_DeferredModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     and_: 'SetupFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
@@ -20,15 +20,14 @@ class SetupFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ListSetupsQuery(BaseModel):
+class ListSetupsQuery(_DeferredModel):
     """No documentation found for this operation."""
     setups: tuple[Setup, ...]
     'List setups (instruments grouped as revisions of one physical setup)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: SetupFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Setup, 'query ListSetups($filters: SetupFilter, $pagination: OffsetPaginationInput) {\n  setups(filters: $filters, pagination: $pagination) {\n    ...Setup\n    __typename\n  }\n}'))
-SetupFilter.model_rebuild()

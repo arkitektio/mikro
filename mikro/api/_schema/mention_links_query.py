@@ -1,15 +1,16 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+from .base import _DeferredModel
 from .documents import _fragment_MentionLink
 from .instance_mention_filter import InstanceMentionFilter
 from .mention_link import MentionLink
 from .offset_pagination_input import OffsetPaginationInput
 
-class MentionLinksQuery(BaseModel):
+class MentionLinksQuery(_DeferredModel):
     """No documentation found for this operation."""
     instance_mentions: tuple[MentionLink, ...] = Field(alias='instanceMentions')
     'List instance mentions: data about a thing (MEASURES) or showing where it is (MARKS)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: InstanceMentionFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 

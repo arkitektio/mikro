@@ -1,14 +1,14 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending, MeshShading
 from .layer_mesh_layer import LayerMeshLayer
 from .mesh_color_by_input import MeshColorByInput
 from .mesh_filter_by_input import MeshFilterByInput
 
-class CreateMeshLayerInput(BaseModel):
+class CreateMeshLayerInput(_DeferredModel):
     """Create a layer that renders a mesh collection (surface reconstructions / isosurfaces) in a scene. The collection's own coordinate system is the layer's space, so it must already have a path to the scene's world"""
     scene: ID
     lens: ID
@@ -30,14 +30,13 @@ class CreateMeshLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateMeshLayerMutation(BaseModel):
+class CreateMeshLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_mesh_layer: LayerMeshLayer = Field(alias='createMeshLayer')
     'Create a layer that renders a 3D mesh (surface reconstruction / isosurface) in a scene'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateMeshLayerInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Layer, 'mutation CreateMeshLayer($input: CreateMeshLayerInput!) {\n  createMeshLayer(input: $input) {\n    ...Layer\n    __typename\n  }\n}'))
-CreateMeshLayerInput.model_rebuild()

@@ -1,11 +1,12 @@
 from kanne.scalars import Unit
 from mikro.traits import HasParquestStoreTrait, TableDatasetLensTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .grid_layer_base import GridLayerBase
 
-class GridLayerCellsLensWindows(BaseModel):
+class GridLayerCellsLensWindows(_DeferredModel):
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -15,7 +16,7 @@ class GridLayerCellsLensWindows(BaseModel):
     'The largest position kept, inclusive, or None for no upper bound'
     model_config = ConfigDict(frozen=True)
 
-class GridLayerCellsLens(BaseModel):
+class GridLayerCellsLens(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
     id: ID
@@ -25,14 +26,14 @@ class GridLayerCellsLens(BaseModel):
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
 
-class GridLayerCellsTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
+class GridLayerCellsTable(HasParquestStoreTrait, TableDatasetLensTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class GridLayerCellsGridLayer(GridLayerBase, BaseModel):
+class GridLayerCellsGridLayer(GridLayerBase, _DeferredModel):
     """A layer that draws a table's rows as cells: each row at its position along the grid's axes (the table's frame), coloured by the value of `valueColumn`. Example: a long-form `(cell, c, mean)` table, cells against channels coloured by `mean`; a plate's `(row, column)` wells coloured by a readout"""
     typename: Literal['CellsGridLayer'] = Field(alias='__typename', default='CellsGridLayer', exclude=True)
     cells_lens: GridLayerCellsLens = Field(alias='cellsLens')

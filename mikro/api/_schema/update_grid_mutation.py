@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Grid, _fragment_GridLayer
 from .grid import Grid
 
-class UpdateGridInput(BaseModel):
+class UpdateGridInput(_DeferredModel):
     """Input for renaming or re-describing a grid. Its world is not editable: a grid over another space is another grid"""
     id: ID
     name: str | None = None
@@ -15,12 +15,12 @@ class UpdateGridInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateGridMutation(BaseModel):
+class UpdateGridMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_grid: Grid = Field(alias='updateGrid')
     'Rename or re-describe a grid. Its world is fixed'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateGridInput
 
     class Meta:

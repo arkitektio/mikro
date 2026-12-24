@@ -1,11 +1,11 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Any
 from .amount_input import AmountInput
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class ParticipantInput(BaseModel):
+class ParticipantInput(_DeferredModel):
     """An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`)"""
     role: str
     amount: AmountInput | None = Field(default=None, description='(a QUANTIFIED kind) how much it used, in any unit of its dimension: 20 µl of a 1 ml stock')

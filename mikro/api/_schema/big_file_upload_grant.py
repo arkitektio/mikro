@@ -1,9 +1,10 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_BigFileUploadGrant
 
-class BigFileUploadGrant(MikroFetchable, BaseModel):
+class BigFileUploadGrant(MikroFetchable, _DeferredModel):
     """Temporary S3 credentials for uploading a big file."""
     typename: Literal['BigFileUploadGrant'] = Field(alias='__typename', default='BigFileUploadGrant', exclude=True)
     access_key: str = Field(alias='accessKey')

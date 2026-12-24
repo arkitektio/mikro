@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, DerivationKey
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from typing import Annotated
 from .array_dataset import ArrayDataset
 from .axis_input import AxisInput
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .coordinate_anchor_input import CoordinateAnchorInput
 from .derived_from_input import DerivedFromInput
 from .documents import _fragment_ArrayDataset, _fragment_Axis, _fragment_CoordinateSystem, _fragment_ZarrStore
 from .scale_input import ScaleInput
 
-class CreateDerivedArrayDatasetInput(BaseModel):
+class CreateDerivedArrayDatasetInput(_DeferredModel):
     """Input type for creating an array dataset computed from other data. It has no name of its own -- it is named `<primary source> › <key>` and filed with its primary source -- and says what its app calls it through `key`"""
     derived_from: Annotated[tuple['DerivedFromInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
     'Default: []'
@@ -27,14 +27,13 @@ class CreateDerivedArrayDatasetInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateDerivedArrayDatasetMutation(BaseModel):
+class CreateDerivedArrayDatasetMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_derived_array_dataset: ArrayDataset = Field(alias='createDerivedArrayDataset')
     "Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateDerivedArrayDatasetInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_ZarrStore, _fragment_ArrayDataset, 'mutation CreateDerivedArrayDataset($input: CreateDerivedArrayDatasetInput!) {\n  createDerivedArrayDataset(input: $input) {\n    ...ArrayDataset\n    __typename\n  }\n}'))
-CreateDerivedArrayDatasetInput.model_rebuild()

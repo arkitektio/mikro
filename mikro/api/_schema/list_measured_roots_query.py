@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .axis_constraint_input import AxisConstraintInput
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .channel_input import ChannelInput
 from .documents import _fragment_RootNode
 from .entity_filter import EntityFilter
@@ -12,7 +12,7 @@ from .lineage_step_input import LineageStepInput
 from .offset_pagination_input import OffsetPaginationInput
 from .root_node import RootNode
 
-class MeasuredRootFilter(BaseModel):
+class MeasuredRootFilter(_DeferredModel):
     """What narrows `measuredRoots`: `roots`' filter, and what the data is about. A field left out does not narrow"""
     owner: ID | None = Field(default=None, description='Only what this user created, by their subject ID. Kinds that record no creator drop out')
     collaboration: ID | None = Field(default=None, description='Only what is in this collaboration, by its key: put in, or part of what was -- what `inCollaboration` lists. A file counts when it, or a series converted out of it, is in it')
@@ -33,12 +33,12 @@ class MeasuredRootFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ListMeasuredRootsQuery(BaseModel):
+class ListMeasuredRootsQuery(_DeferredModel):
     """ `roots`, narrowed also by what the data is about (`about`) and what a channel shows (`channel`)."""
     measured_roots: tuple[RootNode, ...] = Field(alias='measuredRoots')
     '`roots`, narrowed also by what the data is about: `filters.about` takes an entity filter (what the sample underwent, what was applied to it, where it is stored), `filters.channel` what a channel shows or detects. Only array data answers either -- a file by the series converted out of it -- so other kinds drop out while one is set'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         kinds: list[LineageNodeKind] | None = Field(default=None)
         filters: MeasuredRootFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)

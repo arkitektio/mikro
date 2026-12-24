@@ -1,14 +1,14 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_ReadoutMeasure, _fragment_ReadoutPath
 from .readout_measure import ReadoutMeasure
 from .readout_measure_input import ReadoutMeasureInput
 from .readout_path_input import ReadoutPathInput
 
-class SetProjectReadoutInput(BaseModel):
+class SetProjectReadoutInput(_DeferredModel):
     """A new version of a project's readout: its rows (a slot's members) and its measures. Its owner only"""
     project: ID
     slot: str | None = Field(default=None, description="The slot whose members are its rows; the first slot's (or every member) when none")
@@ -22,19 +22,19 @@ class SetProjectReadoutInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SetProjectReadoutMutationSetProjectReadout(BaseModel):
+class SetProjectReadoutMutationSetProjectReadout(_DeferredModel):
     typename: Literal['ProjectReadout'] = Field(alias='__typename', default='ProjectReadout', exclude=True)
     id: ID
     version: int
     measures: tuple[ReadoutMeasure, ...]
     model_config = ConfigDict(frozen=True)
 
-class SetProjectReadoutMutation(BaseModel):
+class SetProjectReadoutMutation(_DeferredModel):
     """ A new version of a project's readout: its rows (a slot's members) and measures. Its owner only."""
     set_project_readout: SetProjectReadoutMutationSetProjectReadout = Field(alias='setProjectReadout')
     "Set what a project's members are read by: its readout's rows and measures, as a new version (unless nothing changed). Its owner only"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: SetProjectReadoutInput
 
     class Meta:

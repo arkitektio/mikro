@@ -1,18 +1,19 @@
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_Archive, _fragment_ArchivedProject, _fragment_Project
 from .project import Project
 
-class ArchiveUser(BaseModel):
+class ArchiveUser(_DeferredModel):
     """A user account. The sub is the stable subject identifier from the identity provider; creator and assigner fields across the API reference this type."""
     typename: Literal['User'] = Field(alias='__typename', default='User', exclude=True)
     sub: str
     model_config = ConfigDict(frozen=True)
 
-class Archive(MikroFetchable, BaseModel):
+class Archive(MikroFetchable, _DeferredModel):
     """Rows archived together: read-only until unarchived."""
     typename: Literal['Archive'] = Field(alias='__typename', default='Archive', exclude=True)
     id: ID
@@ -33,7 +34,7 @@ class Archive(MikroFetchable, BaseModel):
         name = 'Archive'
         type = 'Archive'
 
-class ArchivedProject(Project, MikroFetchable, BaseModel):
+class ArchivedProject(Project, MikroFetchable, _DeferredModel):
     """One piece of work, such as a study: the entities added to it, and everything they are made of"""
     __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
     typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)

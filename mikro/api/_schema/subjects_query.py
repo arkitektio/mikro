@@ -1,14 +1,14 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .documents import _fragment_InstanceMention, _fragment_Subject
 from .enums import LineageNodeKind
 from .instance_mention import InstanceMention
 from .lineage_root_input import LineageRootInput
 
-class SubjectVia(BaseModel):
+class SubjectVia(_DeferredModel):
     typename: Literal['LineageRef'] = Field(alias='__typename', default='LineageRef', exclude=True)
     key: ID
     '`<kind>:<id>`, the key `lineage` gives it'
@@ -20,7 +20,7 @@ class SubjectVia(BaseModel):
     'Its name'
     model_config = ConfigDict(frozen=True)
 
-class Subject(MikroFetchable, BaseModel):
+class Subject(MikroFetchable, _DeferredModel):
     """An entity some data is about: a MEASURES mention of the data itself, or (`depth` > 0) of something it was made from, named in `via`"""
     typename: Literal['Subject'] = Field(alias='__typename', default='Subject', exclude=True)
     mention: InstanceMention
@@ -36,12 +36,12 @@ class Subject(MikroFetchable, BaseModel):
         name = 'Subject'
         type = 'Subject'
 
-class SubjectsQuery(BaseModel):
+class SubjectsQuery(_DeferredModel):
     """ What data is about, through what it was made from: nearest first."""
     subjects: tuple[Subject, ...]
     "What some data is about, through what it was made from: the MEASURES mentions of `start` and of every container `up` hops up its lineage, nearest first, each with `depth` and the container it was said of (`via`). A mask, a table or a crop says nothing of its own and answers with its image's; a shape (or a collection, by its newest shapes) answers with what the images it OVERLAPS measure, one hop up, wherever both are registered. Computed on every read; nothing is stored"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         start: LineageRootInput
         up: Annotated[int | None, GraphQLDefault('4')] = Field(default=None)
 

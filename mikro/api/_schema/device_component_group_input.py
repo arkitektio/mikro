@@ -1,9 +1,9 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeviceComponentGroupInput(BaseModel):
+class DeviceComponentGroupInput(_DeferredModel):
     """Components of which at most one is engaged at a time"""
     name: str
     components: tuple[ID, ...]

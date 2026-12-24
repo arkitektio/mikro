@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import ColorMap
 from .join_step_input import JoinStepInput
 
-class ColumnColorByInput(BaseModel):
+class ColumnColorByInput(_DeferredModel):
     """The fields a COLUMN member of a colour picker entry reads. Published for codegen; the wire type is the flat LabelColorByInput / MeshColorByInput / NetworkColorByInput"""
     kind: Literal['COLUMN'] = Field(default='COLUMN')
     colormap: ColorMap | None = None
@@ -25,4 +25,3 @@ class ColumnColorByInput(BaseModel):
     def __init__(self, *, kind: "Literal['COLUMN']"='COLUMN', colormap: 'ColorMap | None'=None, min: 'float | None'=None, max: 'float | None'=None, label: 'str | None'=None, table: 'IDCoercible', column: 'str', join_path: 'Iterable[JoinStepInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-ColumnColorByInput.model_rebuild()

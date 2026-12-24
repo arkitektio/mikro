@@ -1,11 +1,11 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Project
 from .project import Project
 
-class CreateProjectInput(BaseModel):
+class CreateProjectInput(_DeferredModel):
     """A project, with the entities it starts with"""
     name: str
     description: str | None = None
@@ -16,12 +16,12 @@ class CreateProjectInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateProjectMutation(BaseModel):
+class CreateProjectMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_project: Project = Field(alias='createProject')
     'Create a project, with the entities it starts with'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateProjectInput
 
     class Meta:

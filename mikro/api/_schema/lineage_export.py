@@ -1,11 +1,12 @@
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, Literal
+from .base import _DeferredModel
 from .documents import _fragment_LineageExport
 
-class LineageExport(MikroFetchable, BaseModel):
+class LineageExport(MikroFetchable, _DeferredModel):
     """One signed export of lineage. Each names the export before it, so the organization's exports form a chain"""
     typename: Literal['LineageExport'] = Field(alias='__typename', default='LineageExport', exclude=True)
     id: ID

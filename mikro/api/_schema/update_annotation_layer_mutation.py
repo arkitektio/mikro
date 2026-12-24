@@ -1,13 +1,13 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending
 from .label_color_by_input import LabelColorByInput
 from .layer_annotation_layer import LayerAnnotationLayer
 
-class UpdateAnnotationLayerInput(BaseModel):
+class UpdateAnnotationLayerInput(_DeferredModel):
     """Retune how an annotation layer is drawn. A patch: an omitted field keeps its value, an explicit `null` on `activeColorBy` draws no colouring"""
     id: ID = Field(description='The ID of the annotation layer to update')
     color_bys: tuple[LabelColorByInput, ...] | None = Field(validation_alias=AliasChoices('color_bys', 'colorBys'), serialization_alias='colorBys', default=None, description='Replaces the published picker wholesale. Pass `[]` to remove every colouring')
@@ -22,12 +22,12 @@ class UpdateAnnotationLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateAnnotationLayerMutation(BaseModel):
+class UpdateAnnotationLayerMutation(_DeferredModel):
     """ Switch or republish its colour picker; `[]` clears, an omitted field leaves alone."""
     update_annotation_layer: LayerAnnotationLayer = Field(alias='updateAnnotationLayer')
     'Retune how an annotation layer is drawn: its colour picker over the tables the collection keys, and its compositing. A patch -- an omitted field keeps its value'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateAnnotationLayerInput
 
     class Meta:

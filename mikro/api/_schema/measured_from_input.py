@@ -1,10 +1,10 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import LineageNodeKind
 
-class MeasuredFromInput(BaseModel):
+class MeasuredFromInput(_DeferredModel):
     """Data, and whether what was made from it counts too"""
     kind: LineageNodeKind = Field(description='What it is')
     id: ID = Field(description='Its ID')

@@ -1,14 +1,15 @@
 from mikro.traits import MikroFetchable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_MediaAccessGrant
 
-class RequestMediaAccessInput(BaseModel):
+class RequestMediaAccessInput(_DeferredModel):
     """No documentation"""
     store_id: str = Field(validation_alias=AliasChoices('store_id', 'storeId'), serialization_alias='storeId')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MediaAccessGrant(MikroFetchable, BaseModel):
+class MediaAccessGrant(MikroFetchable, _DeferredModel):
     """Temporary S3 credentials for reading a media object."""
     typename: Literal['MediaAccessGrant'] = Field(alias='__typename', default='MediaAccessGrant', exclude=True)
     access_key: str = Field(alias='accessKey')
@@ -25,12 +26,12 @@ class MediaAccessGrant(MikroFetchable, BaseModel):
         name = 'MediaAccessGrant'
         type = 'MediaAccessGrant'
 
-class RequestMediaAccessMutation(BaseModel):
+class RequestMediaAccessMutation(_DeferredModel):
     """No documentation found for this operation."""
     request_media_access: MediaAccessGrant = Field(alias='requestMediaAccess')
     'Request temporary S3 read credentials for a media file'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: RequestMediaAccessInput
 
     class Meta:

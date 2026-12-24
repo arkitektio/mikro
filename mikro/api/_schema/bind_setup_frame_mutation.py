@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Setup
 from .setup import Setup
 
-class BindSetupFrameInput(BaseModel):
+class BindSetupFrameInput(_DeferredModel):
     """Make a space a setup's own frame: its stage, its bore"""
     setup: ID
     frame: ID = Field(description='The coordinate system')
@@ -14,12 +14,12 @@ class BindSetupFrameInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BindSetupFrameMutation(BaseModel):
+class BindSetupFrameMutation(_DeferredModel):
     """No documentation found for this operation."""
     bind_setup_frame: Setup = Field(alias='bindSetupFrame')
     "Make a space a setup's own frame (its stage, its bore)"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: BindSetupFrameInput
 
     class Meta:

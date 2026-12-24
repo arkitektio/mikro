@@ -1,24 +1,25 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_CuratedEntity
 
-class CuratedEntityKind(BaseModel):
+class CuratedEntityKind(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class CuratedEntityPartOfKind(BaseModel):
+class CuratedEntityPartOfKind(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class CuratedEntityPartOf(BaseModel):
+class CuratedEntityPartOf(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -27,32 +28,32 @@ class CuratedEntityPartOf(BaseModel):
     kind: CuratedEntityPartOfKind
     model_config = ConfigDict(frozen=True)
 
-class CuratedEntityProjects(BaseModel):
+class CuratedEntityProjects(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
     typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class CuratedEntityRelationsType(BaseModel):
+class CuratedEntityRelationsType(_DeferredModel):
     """A curated way one entity relates to another: `Synapses onto` (read back `Receives synapses from`), `Littermate of` (the same both ways). Kinds take it up as a RELATES behaviour"""
     typename: Literal['RelationType'] = Field(alias='__typename', default='RelationType', exclude=True)
     id: ID
     label: str
     model_config = ConfigDict(frozen=True)
 
-class CuratedEntityRelationsSource(BaseModel):
+class CuratedEntityRelationsSource(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class CuratedEntityRelationsTarget(BaseModel):
+class CuratedEntityRelationsTarget(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class CuratedEntityRelations(BaseModel):
+class CuratedEntityRelations(_DeferredModel):
     """One entity related to another by a relation type, at a feature of each if named. Hidden (kept) while its source's kind no longer relates that way"""
     typename: Literal['Relation'] = Field(alias='__typename', default='Relation', exclude=True)
     id: ID
@@ -65,12 +66,12 @@ class CuratedEntityRelations(BaseModel):
     "The target's feature it ends at; null, the whole thing"
     model_config = ConfigDict(frozen=True)
 
-class CuratedEntityHistory(BaseModel):
+class CuratedEntityHistory(_DeferredModel):
     typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class CuratedEntity(MikroFetchable, BaseModel):
+class CuratedEntity(MikroFetchable, _DeferredModel):
     """One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it"""
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)

@@ -1,9 +1,9 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 
-class DescendantOfInput(BaseModel):
+class DescendantOfInput(_DeferredModel):
     """Where a lineage walk down starts: a dataset, or a lens' dataset"""
     dataset: ID | None = None
     lens: ID | None = None

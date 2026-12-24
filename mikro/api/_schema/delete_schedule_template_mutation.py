@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteScheduleTemplateInput(BaseModel):
+class DeleteScheduleTemplateInput(_DeferredModel):
     """Delete a schedule; plans made from it stay"""
     id: ID
 
@@ -11,12 +11,12 @@ class DeleteScheduleTemplateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteScheduleTemplateMutation(BaseModel):
+class DeleteScheduleTemplateMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_schedule_template: ID = Field(alias='deleteScheduleTemplate')
     'Delete a schedule; plans made from it stay'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteScheduleTemplateInput
 
     class Meta:

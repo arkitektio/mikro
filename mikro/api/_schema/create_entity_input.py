@@ -1,10 +1,10 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Any
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .enums import KindCategory
 
-class CreateEntityInput(BaseModel):
+class CreateEntityInput(_DeferredModel):
     """An entity; with a `reference`, the one already holding it is returned"""
     name: str | None = Field(default=None, description="Its name; none: the kind's next (`Sample 13`). An IDENTIFIABLE kind's are the server's pseudonyms, never given")
     kind: ID | None = Field(default=None, description='Its kind, by id')

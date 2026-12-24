@@ -1,14 +1,14 @@
-from pydantic import BaseModel
 from rath.scalars import ID
+from .base import _DeferredModel
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Grid, _fragment_GridLayer
 from .grid import Grid
 
-class GetGridQuery(BaseModel):
+class GetGridQuery(_DeferredModel):
     """No documentation found for this operation."""
     grid: Grid
     'Get a single grid by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_MentionLink
 from .mention_link import MentionLink
 
-class MoveInstanceMentionInput(BaseModel):
+class MoveInstanceMentionInput(_DeferredModel):
     """Re-point an instance mention: its id and who made it stay"""
     id: ID
     entity: ID | None = Field(default=None, description='The thing it now is or is about; left out, the same')
@@ -15,12 +15,12 @@ class MoveInstanceMentionInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MoveInstanceMentionMutation(BaseModel):
+class MoveInstanceMentionMutation(_DeferredModel):
     """No documentation found for this operation."""
     move_instance_mention: MentionLink = Field(alias='moveInstanceMention')
     'Re-point an instance mention to another thing or feature (curators), checked as if made there; its id and provenance stay'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: MoveInstanceMentionInput
 
     class Meta:

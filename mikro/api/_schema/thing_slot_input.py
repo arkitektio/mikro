@@ -1,6 +1,7 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
+from .base import _DeferredModel
 
-class ThingSlotInput(BaseModel):
+class ThingSlotInput(_DeferredModel):
     """A thing (a rekuest agent of kind THING) a plan of the protocol binds: a key, and its design, shown when binding"""
     key: str
     label: str | None = None

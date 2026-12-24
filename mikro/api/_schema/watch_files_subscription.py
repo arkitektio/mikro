@@ -1,22 +1,23 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_BigFileStore, _fragment_File
 from .file import File
 
-class WatchFilesSubscriptionFiles(BaseModel):
+class WatchFilesSubscriptionFiles(_DeferredModel):
     typename: Literal['FileEvent'] = Field(alias='__typename', default='FileEvent', exclude=True)
     create: File | None = Field(default=None)
     delete: ID | None = Field(default=None)
     update: File | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class WatchFilesSubscription(BaseModel):
+class WatchFilesSubscription(_DeferredModel):
     """No documentation found for this operation."""
     files: WatchFilesSubscriptionFiles
     'Subscribe to real-time file updates'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         folder: ID | None = Field(default=None)
 
     class Meta:

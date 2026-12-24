@@ -1,11 +1,11 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_SpecimenFrame
 from .specimen_frame import SpecimenFrame
 
-class BindSpecimenFrameInput(BaseModel):
+class BindSpecimenFrameInput(_DeferredModel):
     """Bind a frame to a specimen: the specimen at that event, in 3D. Its first frame becomes its main one"""
     entity: ID
     frame: ID = Field(description='The coordinate system')
@@ -18,12 +18,12 @@ class BindSpecimenFrameInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BindSpecimenFrameMutation(BaseModel):
+class BindSpecimenFrameMutation(_DeferredModel):
     """ The frame becomes the specimen at that event; its first is its main one."""
     bind_specimen_frame: SpecimenFrame = Field(alias='bindSpecimenFrame')
     'Bind a frame to a specimen at an event; structures and reagents have none'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: BindSpecimenFrameInput
 
     class Meta:

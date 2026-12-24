@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_SparseArray, _fragment_SparseAxisReference, _fragment_SparseDataset, _fragment_SparseStore
 from .sparse_dataset import SparseDataset
 
-class UpdateSparseDatasetInput(BaseModel):
+class UpdateSparseDatasetInput(_DeferredModel):
     """Input for renaming or redescribing a sparse dataset"""
     id: ID
     name: str | None = None
@@ -15,12 +15,12 @@ class UpdateSparseDatasetInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateSparseDatasetMutation(BaseModel):
+class UpdateSparseDatasetMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_sparse_dataset: SparseDataset = Field(alias='updateSparseDataset')
     'Rename a sparse dataset or redescribe it -- the whole of what is editable. Its stores, axes and coordinate system are fixed at creation; a recomputation is a new dataset'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateSparseDatasetInput
 
     class Meta:

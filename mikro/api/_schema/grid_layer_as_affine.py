@@ -1,7 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 
-class GridLayerAsAffine(BaseModel):
+class GridLayerAsAffine(_DeferredModel):
     typename: Literal['AffinePlacement'] = Field(alias='__typename', default='AffinePlacement', exclude=True)
     matrix: tuple[tuple[float, ...], ...]
     'The composed map, M x (N+1), rows outermost. One row per axis in `outputAxes`, one column per axis in `inputAxes`, plus a final translation column'

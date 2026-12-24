@@ -3,11 +3,11 @@ from datetime import datetime
 from kanne.scalars import Angle, AngleCoercible, Capacitance, CapacitanceCoercible, Duration, DurationCoercible, ElectricCharge, ElectricChargeCoercible, ElectricCurrent, ElectricCurrentCoercible, ElectricPotential, ElectricPotentialCoercible, ElectricalResistance, ElectricalResistanceCoercible, Frequency, FrequencyCoercible, GenericQuantity, GenericQuantityCoercible, Length, LengthCoercible, MagneticFluxDensity, MagneticFluxDensityCoercible, Power, PowerCoercible, Temperature, TemperatureCoercible
 from mikro.scalars import AxisPositions, LengthRange, LightPathCoercible
 from mikro.traits import CoordinateAnchorInputTrait, LabelInputTrait, OptikitStateInputTrait, ValueHistogramInputTrait
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any, Literal
 from .axis_anchor_input import AxisAnchorInput
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .device_component_group_input import DeviceComponentGroupInput
 from .device_connection_input import DeviceConnectionInput
 from .em_hardware_input import EmHardwareInput
@@ -20,7 +20,7 @@ from .setting_input import SettingInput
 from .spectrum_input import SpectrumInput
 from .stage_state_input import StageStateInput
 
-class MrDiffuseStepInput(BaseModel):
+class MrDiffuseStepInput(_DeferredModel):
     """The fields a DIFFUSE step reads. Published for codegen; the wire type is the flat MrStepInput"""
     kind: Literal['DIFFUSE'] = Field(default='DIFFUSE')
     at: Duration | None = None
@@ -39,7 +39,7 @@ class MrDiffuseStepInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrExciteStepInput(BaseModel):
+class MrExciteStepInput(_DeferredModel):
     """The fields a EXCITE step reads. Published for codegen; the wire type is the flat MrStepInput"""
     kind: Literal['EXCITE'] = Field(default='EXCITE')
     at: Duration | None = None
@@ -59,7 +59,7 @@ class MrExciteStepInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrPrepareStepInput(BaseModel):
+class MrPrepareStepInput(_DeferredModel):
     """The fields a PREPARE step reads. Published for codegen; the wire type is the flat MrStepInput"""
     kind: Literal['PREPARE'] = Field(default='PREPARE')
     at: Duration | None = None
@@ -78,7 +78,7 @@ class MrPrepareStepInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrReadStepInput(BaseModel):
+class MrReadStepInput(_DeferredModel):
     """The fields a READ step reads. Published for codegen; the wire type is the flat MrStepInput"""
     kind: Literal['READ'] = Field(default='READ')
     at: Duration | None = None
@@ -100,7 +100,7 @@ class MrReadStepInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrRefocusStepInput(BaseModel):
+class MrRefocusStepInput(_DeferredModel):
     """The fields a REFOCUS step reads. Published for codegen; the wire type is the flat MrStepInput"""
     kind: Literal['REFOCUS'] = Field(default='REFOCUS')
     at: Duration | None = None
@@ -118,7 +118,7 @@ class MrRefocusStepInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrSpoilStepInput(BaseModel):
+class MrSpoilStepInput(_DeferredModel):
     """The fields a SPOIL step reads. Published for codegen; the wire type is the flat MrStepInput"""
     kind: Literal['SPOIL'] = Field(default='SPOIL')
     at: Duration | None = None
@@ -136,19 +136,19 @@ class MrSpoilStepInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class AcquisitionMetadataInput(BaseModel):
+class AcquisitionMetadataInput(_DeferredModel):
     """Input type for acquisition metadata: what the source format said (a DICOM header, a BIDS sidecar, an ABF header), kept as a JSON object"""
     metadata_string: str = Field(validation_alias=AliasChoices('metadata_string', 'metadataString'), serialization_alias='metadataString', description='The acquisition metadata as a JSON string')
     format: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class AcquisitionWindowInput(BaseModel):
+class AcquisitionWindowInput(_DeferredModel):
     """Input type for an acquisition window: when the data at an anchor's coordinates was acquired, from the first of it to the last"""
     start: datetime = Field(description='When the first of the data at these coordinates was acquired')
     end: datetime | None = Field(default=None, description='When the last of it was acquired. Defaults to start: one instant')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ChannelSpectrumInput(BaseModel):
+class ChannelSpectrumInput(_DeferredModel):
     """What one channel excited and detected, written on its `{c: i}` anchor"""
     excitation: Length | None = None
     emission: Length | None = None
@@ -159,7 +159,7 @@ class ChannelSpectrumInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ColumnSummaryInput(BaseModel):
+class ColumnSummaryInput(_DeferredModel):
     """What a client computed over one column of a table, pinned to an anchor of it so every later reader finds it: a histogram, the distinct values. The server never scans a table's rows; whoever holds an access grant computes this once"""
     column: str = Field(description='The name of the column summarised')
     histogram: Annotated[tuple[float, ...] | None, GraphQLDefault('[]')] = Field(default=None, description='The counts per bin (y values)')
@@ -174,7 +174,7 @@ class ColumnSummaryInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
+class CoordinateAnchorInput(CoordinateAnchorInputTrait, _DeferredModel):
     """Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to"""
     axis_anchors: tuple[AxisAnchorInput, ...] = Field(validation_alias=AliasChoices('axis_anchors', 'axisAnchors'), serialization_alias='axisAnchors')
     microscope: 'OptikitStateInput | None' = None
@@ -199,7 +199,7 @@ class CoordinateAnchorInput(CoordinateAnchorInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtStateInput(BaseModel):
+class CtStateInput(_DeferredModel):
     """The recorded CT scanner state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after the DICOM CT Image module; everything else (detector, filter, collimation) is per-device named settings. Voxel spacing is a transformation edge: it does not belong here"""
     instrument: str | None = None
     components: Annotated[tuple['DeviceComponentStateInput', ...] | None, GraphQLDefault('[]')] = None
@@ -228,7 +228,7 @@ class CtStateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DefaultDisplayInput(BaseModel):
+class DefaultDisplayInput(_DeferredModel):
     """How the values at an anchor's coordinates are drawn unless a layer says otherwise. Every field is optional; what is left out falls through to the data it was derived from, then to the defaults"""
     colormap: ColorMap | None = None
     color: tuple[int, ...] | None = None
@@ -243,7 +243,7 @@ class DefaultDisplayInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeviceComponentInput(BaseModel):
+class DeviceComponentInput(_DeferredModel):
     """One part of an instrument that is not a light path: a scanner, a coil, an amplifier, a headstage. Its identity and nominal specs, never how it was set"""
     id: ID
     kind: str
@@ -259,7 +259,7 @@ class DeviceComponentInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeviceComponentStateInput(BaseModel):
+class DeviceComponentStateInput(_DeferredModel):
     """How one component of the instrument was set"""
     component: ID
     engaged: bool | None = None
@@ -271,7 +271,7 @@ class DeviceComponentStateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeviceGraphInput(BaseModel):
+class DeviceGraphInput(_DeferredModel):
     """An instrument that is not a light path: its components, their wiring and its groups. Stored once by its content"""
     components: Annotated[tuple[DeviceComponentInput, ...] | None, GraphQLDefault('[]')] = None
     'Default: []'
@@ -285,7 +285,7 @@ class DeviceGraphInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeviceStateInput(BaseModel):
+class DeviceStateInput(_DeferredModel):
     """One hardware device's recorded state: its identity in the setup plus its settings at this coordinate"""
     label: str = Field(description="The device's identity in the setup, e.g. 'filter-wheel-1'")
     kind: str | None = Field(default=None, description="A free-form device kind, e.g. 'laser', 'amplifier', 'coil'")
@@ -297,7 +297,7 @@ class DeviceStateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EdgeBeamInput(BaseModel):
+class EdgeBeamInput(_DeferredModel):
     """The light on one edge of the instrument"""
     wavelength: Length | None = None
     power: Power | None = None
@@ -310,7 +310,7 @@ class EdgeBeamInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ElementStateInput(BaseModel):
+class ElementStateInput(_DeferredModel):
     """How one element of the instrument was set. Besides `engaged`, `pose` and `settings`, only the slots its kind reads: LASER on/power/wavelength/repetitionRate; LAMP on/intensity; OTHER_SOURCE on/intensity/power/wavelength; SHUTTER open/transmission; DETECTOR exposure/gain/offset/voltage; CCD exposure/gain/offset/binning; OBJECTIVE correctionCollar/iris; LENS focalLength; FILTER band/transmittance; MIRROR tiltX/tiltY; BEAM_SPLITTER rFraction; PINHOLE and APERTURE diameter; POLARIZER angle; WAVEPLATE angle/retardance"""
     element: ID
     engaged: bool | None = None
@@ -346,7 +346,7 @@ class ElementStateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmDetectionInput(BaseModel):
+class EmDetectionInput(_DeferredModel):
     """What was detected, by which detector, between which angles"""
     signal: EmSignal | None = None
     component: str | None = None
@@ -359,7 +359,7 @@ class EmDetectionInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmEnergyWindowInput(BaseModel):
+class EmEnergyWindowInput(_DeferredModel):
     """The energy loss an energy filter let through"""
     component: str | None = None
     loss: GenericQuantity | None = None
@@ -370,7 +370,7 @@ class EmEnergyWindowInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmRemovalInput(BaseModel):
+class EmRemovalInput(_DeferredModel):
     """What was taken off between one section of a volume and the next"""
     method: EmRemovalMethod
     thickness: Length | None = None
@@ -381,7 +381,7 @@ class EmRemovalInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmStagePoseInput(BaseModel):
+class EmStagePoseInput(_DeferredModel):
     """Where the stage held the specimen"""
     x: Length | None = None
     y: Length | None = None
@@ -395,7 +395,7 @@ class EmStagePoseInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmStateInput(BaseModel):
+class EmStateInput(_DeferredModel):
     """The recorded electron microscope state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after OSC-EM and NeXus NXem; everything else is per-device named settings. Pixel size and slice spacing are transformation edges: they do not belong here"""
     instrument: str | None = None
     components: Annotated[tuple[DeviceComponentStateInput, ...] | None, GraphQLDefault('[]')] = None
@@ -430,12 +430,12 @@ class EmStateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LabelInput(LabelInputTrait, BaseModel):
+class LabelInput(LabelInputTrait, _DeferredModel):
     """Input type for a label, which specifies a label to associate with a coordinate anchor or an image"""
     label: str
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrDiffusionInput(BaseModel):
+class MrDiffusionInput(_DeferredModel):
     """The diffusion weighting of one volume"""
     b_value: GenericQuantity = Field(validation_alias=AliasChoices('b_value', 'bValue'), serialization_alias='bValue')
     direction: tuple[float, ...] | None = Field(default=None, description='Unit gradient direction (x, y, z) in scanner space')
@@ -445,14 +445,14 @@ class MrDiffusionInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrEncodingAxisInput(BaseModel):
+class MrEncodingAxisInput(_DeferredModel):
     """A dataset axis an encoding ran along, and the sense it was traversed in"""
     axis: str = Field(description="A dataset axis name, e.g. 'y'")
     reversed: Annotated[bool | None, GraphQLDefault('False')] = None
     'Default: False'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrPulseTrainInput(BaseModel):
+class MrPulseTrainInput(_DeferredModel):
     """What was done to the spins, in the order it was played: one repetition, repeated every `repetitionTime`. Its times count from the centre of the first excitation. It may not contradict the state's `echoTime`, `inversionTime` or `flipAngle`"""
     steps: tuple['MrStepInput', ...]
     averages: float | None = None
@@ -465,7 +465,7 @@ class MrPulseTrainInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrStateInput(BaseModel):
+class MrStateInput(_DeferredModel):
     """The recorded MRI scanner state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after the BIDS sidecar; everything else (scanner, coils, gradients) is per-device named settings. Geometry is a transformation edge and slice timing an acquisition window: neither belongs here"""
     instrument: str | None = None
     components: Annotated[tuple[DeviceComponentStateInput, ...] | None, GraphQLDefault('[]')] = None
@@ -499,12 +499,12 @@ class MrStateInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 MrStepInput = Annotated[MrDiffuseStepInput | MrExciteStepInput | MrPrepareStepInput | MrReadStepInput | MrRefocusStepInput | MrSpoilStepInput, Field(discriminator='kind')]
 
-class OmeMetadataInput(BaseModel):
+class OmeMetadataInput(_DeferredModel):
     """Input type for OME metadata"""
     metadata_string: str = Field(validation_alias=AliasChoices('metadata_string', 'metadataString'), serialization_alias='metadataString', description='The OME metadata as a JSON string')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class OptikitStateInput(OptikitStateInputTrait, BaseModel):
+class OptikitStateInput(OptikitStateInputTrait, _DeferredModel):
     """The recorded microscope state: which instrument (by ref, or inline to be stored by its content), how its elements were set, and the facts every microscope has"""
     instrument: str | None = None
     elements: Annotated[tuple[ElementStateInput, ...] | None, GraphQLDefault('[]')] = None
@@ -528,7 +528,7 @@ class OptikitStateInput(OptikitStateInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PhasorCalibrationInput(BaseModel):
+class PhasorCalibrationInput(_DeferredModel):
     """Input type for an instrument-response correction: the phase offset and modulation factor taking a raw phasor to a calibrated one"""
     axis: str = Field(description='The axis the correction applies to')
     harmonic: int | None = Field(default=None, description='The harmonic the correction applies at')
@@ -537,7 +537,7 @@ class PhasorCalibrationInput(BaseModel):
     reference: str | None = Field(default=None, description='What the correction was measured against')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PhasorHistogramInput(BaseModel):
+class PhasorHistogramInput(_DeferredModel):
     """Input type for a phasor distribution: the 2D (g, s) density of a phasor taken over one axis at one harmonic, plus the summed profile it came from. Persisted so a client can pick a value range for a phasor overlay without reading the cube"""
     axis: str = Field(description='The axis the phasor was taken over')
     counts: tuple[float, ...] = Field(description='The flattened bins x bins density')
@@ -556,7 +556,7 @@ class PhasorHistogramInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigStateInput(BaseModel):
+class RigStateInput(_DeferredModel):
     """The recorded electrophysiology rig state: the hardware truth at the moment of acquisition. The common facts (clamp mode, holding level, access and membrane measurements, temperature) are first-class and quantity-typed; everything else is per-device named settings"""
     instrument: str | None = None
     components: Annotated[tuple[DeviceComponentStateInput, ...] | None, GraphQLDefault('[]')] = None
@@ -576,7 +576,7 @@ class RigStateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ScanStateInput(BaseModel):
+class ScanStateInput(_DeferredModel):
     """How a point scanner swept"""
     dwell_time: Duration | None = Field(validation_alias=AliasChoices('dwell_time', 'dwellTime'), serialization_alias='dwellTime', default=None)
     zoom: float | None = None
@@ -588,12 +588,12 @@ class ScanStateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SegmentationInput(BaseModel):
+class SegmentationInput(_DeferredModel):
     """The values at the anchor's coordinates are a segmentation of this kind"""
     kind: SegmentationKind
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ValueHistogramInput(ValueHistogramInputTrait, BaseModel):
+class ValueHistogramInput(ValueHistogramInputTrait, _DeferredModel):
     """Input type for a value histogram, which specifies the histogram of pixel values along certain dimensions to provide additional context about the distribution of pixel values in an image"""
     histogram: tuple[float, ...] = Field(description='The histogram of the pixel values (y values)')
     bins: tuple[float, ...] = Field(description='The bin indices of the histogram (x values)')
@@ -607,17 +607,8 @@ class ValueHistogramInput(ValueHistogramInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ValueMeaningInput(BaseModel):
+class ValueMeaningInput(_DeferredModel):
     """What the values at the anchor's coordinates are of, where they are not simply how much signal there was"""
     quantity: ValueQuantity
     unit: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
-ChannelSpectrumInput.model_rebuild()
-CoordinateAnchorInput.model_rebuild()
-CtStateInput.model_rebuild()
-DeviceComponentInput.model_rebuild()
-DeviceComponentStateInput.model_rebuild()
-DeviceStateInput.model_rebuild()
-ElementStateInput.model_rebuild()
-MrPulseTrainInput.model_rebuild()
-OptikitStateInput.model_rebuild()

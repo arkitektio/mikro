@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteSceneSnapshotInput(BaseModel):
+class DeleteSceneSnapshotInput(_DeferredModel):
     """Input for deleting a lens snapshot by ID"""
     id: ID = Field(description='The ID of the snapshot to delete')
 
@@ -11,12 +11,12 @@ class DeleteSceneSnapshotInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteSceneSnapshotMutation(BaseModel):
+class DeleteSceneSnapshotMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_scene_snapshot: ID = Field(alias='deleteSceneSnapshot')
     'Delete an existing scene snapshot'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteSceneSnapshotInput
 
     class Meta:

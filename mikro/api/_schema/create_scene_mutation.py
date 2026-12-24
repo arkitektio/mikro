@@ -1,14 +1,14 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Scene
 from .enums import Blending, PreferredView
 from .physical_axis_input import PhysicalAxisInput
 from .scene import Scene
 
-class CreateSceneInput(BaseModel):
+class CreateSceneInput(_DeferredModel):
     """Input type for creating a scene over a world coordinate system: an adopted existing system (a shared space, a dataset's intrinsic grid, a physical space), or one created for it"""
     name: str
     blending: Blending | None = None
@@ -25,14 +25,13 @@ class CreateSceneInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateSceneMutation(BaseModel):
+class CreateSceneMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_scene: Scene = Field(alias='createScene')
     'Create a new scene over a world coordinate system: an adopted existing system, or an ordinary SHARED one created for it (never owned by the scene -- it outlives it)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateSceneInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_Scene, 'mutation CreateScene($input: CreateSceneInput!) {\n  createScene(input: $input) {\n    ...Scene\n    __typename\n  }\n}'))
-CreateSceneInput.model_rebuild()

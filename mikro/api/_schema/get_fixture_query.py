@@ -1,14 +1,14 @@
-from pydantic import BaseModel
 from rath.scalars import ID
+from .base import _DeferredModel
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Fixture, _fragment_FixtureLens, _fragment_KulisseStore, _fragment_Transformation, _fragment_TransformationPart, _fragment_Window
 from .fixture import Fixture
 
-class GetFixtureQuery(BaseModel):
+class GetFixtureQuery(_DeferredModel):
     """No documentation found for this operation."""
     fixture: Fixture
     'Get a single fixture by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

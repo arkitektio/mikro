@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 from kanne.scalars import ElectricalResistance, ElectricalResistanceCoercible, Length, LengthCoercible
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .device_component_group_input import DeviceComponentGroupInput
 from .device_connection_input import DeviceConnectionInput
 from .em_hardware_input import EmHardwareInput
@@ -13,7 +13,7 @@ from .mr_hardware_input import MrHardwareInput
 from .nominal_basis_input import NominalBasisInput
 from .setting_input import SettingInput
 
-class CtCustomComponentInput(BaseModel):
+class CtCustomComponentInput(_DeferredModel):
     """The fields CUSTOM reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -34,7 +34,7 @@ class CtCustomComponentInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtDetectorInput(BaseModel):
+class CtDetectorInput(_DeferredModel):
     """The fields DETECTOR reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['DETECTOR'] = Field(default='DETECTOR')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -55,7 +55,7 @@ class CtDetectorInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtFilterInput(BaseModel):
+class CtFilterInput(_DeferredModel):
     """The fields FILTER reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['FILTER'] = Field(default='FILTER')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -75,7 +75,7 @@ class CtFilterInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtGantryInput(BaseModel):
+class CtGantryInput(_DeferredModel):
     """The fields GANTRY reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['GANTRY'] = Field(default='GANTRY')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -94,7 +94,7 @@ class CtGantryInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtInstrumentInput(BaseModel):
+class CtInstrumentInput(_DeferredModel):
     """The fields CT reads. Published for codegen; the wire type is the flat RecordedWithInput"""
     kind: Literal['CT'] = Field(default='CT')
     ct: 'CtRecordingInput' = Field(description="(CT) The CT scanner's parts, and how it moved")
@@ -103,7 +103,7 @@ class CtInstrumentInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtScannerInput(BaseModel):
+class CtScannerInput(_DeferredModel):
     """The fields SCANNER reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['SCANNER'] = Field(default='SCANNER')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -121,7 +121,7 @@ class CtScannerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtTableInput(BaseModel):
+class CtTableInput(_DeferredModel):
     """The fields TABLE reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['TABLE'] = Field(default='TABLE')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -139,7 +139,7 @@ class CtTableInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtTubeInput(BaseModel):
+class CtTubeInput(_DeferredModel):
     """The fields TUBE reads. Published for codegen; the wire type is the flat CtComponentInput"""
     kind: Literal['TUBE'] = Field(default='TUBE')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -158,7 +158,7 @@ class CtTubeInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmInstrumentInput(BaseModel):
+class EmInstrumentInput(_DeferredModel):
     """The fields EM reads. Published for codegen; the wire type is the flat RecordedWithInput"""
     kind: Literal['EM'] = Field(default='EM')
     em: 'EmRecordingInput' = Field(description="(EM) The electron microscope's parts")
@@ -167,7 +167,7 @@ class EmInstrumentInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LightPathInstrumentInput(BaseModel):
+class LightPathInstrumentInput(_DeferredModel):
     """The fields LIGHT_PATH reads. Published for codegen; the wire type is the flat RecordedWithInput"""
     kind: Literal['LIGHT_PATH'] = Field(default='LIGHT_PATH')
     light_path: 'LightPathInput' = Field(validation_alias=AliasChoices('light_path', 'lightPath'), serialization_alias='lightPath', description='(LIGHT_PATH) Every element the light could meet and every way it could go, for the whole dataset. A turret or wheel lists its `slots`. No element has a `config`')
@@ -176,7 +176,7 @@ class LightPathInstrumentInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrInstrumentInput(BaseModel):
+class MrInstrumentInput(_DeferredModel):
     """The fields MR reads. Published for codegen; the wire type is the flat RecordedWithInput"""
     kind: Literal['MR'] = Field(default='MR')
     mr: 'MrRecordingInput' = Field(description='(MR) The scanner. Its pulses and echoes are in the `recording`, as holds and reads of its coils')
@@ -185,7 +185,7 @@ class MrInstrumentInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigAmplifierInput(BaseModel):
+class RigAmplifierInput(_DeferredModel):
     """The fields AMPLIFIER reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['AMPLIFIER'] = Field(default='AMPLIFIER')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -203,7 +203,7 @@ class RigAmplifierInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigBathInput(BaseModel):
+class RigBathInput(_DeferredModel):
     """The fields BATH reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['BATH'] = Field(default='BATH')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -221,7 +221,7 @@ class RigBathInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigCustomComponentInput(BaseModel):
+class RigCustomComponentInput(_DeferredModel):
     """The fields CUSTOM reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -242,7 +242,7 @@ class RigCustomComponentInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigDigitizerInput(BaseModel):
+class RigDigitizerInput(_DeferredModel):
     """The fields DIGITIZER reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['DIGITIZER'] = Field(default='DIGITIZER')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -261,7 +261,7 @@ class RigDigitizerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigElectrodeInput(BaseModel):
+class RigElectrodeInput(_DeferredModel):
     """The fields ELECTRODE reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['ELECTRODE'] = Field(default='ELECTRODE')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -283,7 +283,7 @@ class RigElectrodeInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigHeadstageInput(BaseModel):
+class RigHeadstageInput(_DeferredModel):
     """The fields HEADSTAGE reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['HEADSTAGE'] = Field(default='HEADSTAGE')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -301,7 +301,7 @@ class RigHeadstageInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigInstrumentInput(BaseModel):
+class RigInstrumentInput(_DeferredModel):
     """The fields RIG reads. Published for codegen; the wire type is the flat RecordedWithInput"""
     kind: Literal['RIG'] = Field(default='RIG')
     rig: 'RigRecordingInput' = Field(description="(RIG) The electrophysiology rig's parts")
@@ -310,7 +310,7 @@ class RigInstrumentInput(BaseModel):
         self.__pydantic_fields_set__.update({'kind'})
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigStimulatorInput(BaseModel):
+class RigStimulatorInput(_DeferredModel):
     """The fields STIMULATOR reads. Published for codegen; the wire type is the flat RigComponentInput"""
     kind: Literal['STIMULATOR'] = Field(default='STIMULATOR')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -329,7 +329,7 @@ class RigStimulatorInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 CtComponentInput = Annotated[CtCustomComponentInput | CtDetectorInput | CtFilterInput | CtGantryInput | CtScannerInput | CtTableInput | CtTubeInput, Field(discriminator='kind')]
 
-class CtHardwareInput(BaseModel):
+class CtHardwareInput(_DeferredModel):
     """A CT scanner in typed parts and their wiring"""
     components: tuple[CtComponentInput, ...]
     connections: Annotated[tuple['DeviceConnectionInput', ...] | None, GraphQLDefault('[]')] = None
@@ -342,26 +342,26 @@ class CtHardwareInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtRecordingInput(BaseModel):
+class CtRecordingInput(_DeferredModel):
     """The CT scanner a dataset was recorded with. How it was set -- tube voltage, tilt, pitch -- is in the `recording`, and so is how the volume was calculated"""
     hardware: CtHardwareInput
     acquisition: CtAcquisitionKind | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmRecordingInput(BaseModel):
+class EmRecordingInput(_DeferredModel):
     """The electron microscope a dataset was recorded with. How it was set -- voltage, defocus, tilt, which aperture was in -- is in the `recording`, and what the specimen was is said by what `measures` the dataset"""
     hardware: EmHardwareInput
     mode: EmMode | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrRecordingInput(BaseModel):
+class MrRecordingInput(_DeferredModel):
     """The MR scanner a dataset was recorded with. What it played is in the `recording`: a pulse is a HOLD of the transmit coil, an echo a READ of the receive coil, a repetition a LOOP, and a RECONSTRUCTION is around what the image was calculated from"""
     hardware: MrHardwareInput
     model_config = ConfigDict(frozen=True, extra='forbid')
 RecordedWithInput = Annotated[CtInstrumentInput | EmInstrumentInput | LightPathInstrumentInput | MrInstrumentInput | RigInstrumentInput, Field(discriminator='kind')]
 RigComponentInput = Annotated[RigAmplifierInput | RigBathInput | RigCustomComponentInput | RigDigitizerInput | RigElectrodeInput | RigHeadstageInput | RigStimulatorInput, Field(discriminator='kind')]
 
-class RigHardwareInput(BaseModel):
+class RigHardwareInput(_DeferredModel):
     """An electrophysiology rig in typed parts and their wiring"""
     components: tuple[RigComponentInput, ...]
     connections: Annotated[tuple[DeviceConnectionInput, ...] | None, GraphQLDefault('[]')] = None
@@ -374,27 +374,7 @@ class RigHardwareInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigRecordingInput(BaseModel):
+class RigRecordingInput(_DeferredModel):
     """The electrophysiology rig a dataset was recorded with. How it was set -- clamp, holding level, bath temperature -- is in the `recording`"""
     hardware: RigHardwareInput
     model_config = ConfigDict(frozen=True, extra='forbid')
-CtCustomComponentInput.model_rebuild()
-CtDetectorInput.model_rebuild()
-CtFilterInput.model_rebuild()
-CtGantryInput.model_rebuild()
-CtHardwareInput.model_rebuild()
-CtInstrumentInput.model_rebuild()
-CtScannerInput.model_rebuild()
-CtTableInput.model_rebuild()
-CtTubeInput.model_rebuild()
-EmInstrumentInput.model_rebuild()
-LightPathInstrumentInput.model_rebuild()
-MrInstrumentInput.model_rebuild()
-RigAmplifierInput.model_rebuild()
-RigBathInput.model_rebuild()
-RigCustomComponentInput.model_rebuild()
-RigDigitizerInput.model_rebuild()
-RigElectrodeInput.model_rebuild()
-RigHeadstageInput.model_rebuild()
-RigInstrumentInput.model_rebuild()
-RigStimulatorInput.model_rebuild()

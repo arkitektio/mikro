@@ -1,11 +1,11 @@
 from mikro.traits import MikroFetchable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_WorkflowShare
 
-class ShareWorkflowInput(BaseModel):
+class ShareWorkflowInput(_DeferredModel):
     """Put what a workflow created in a collaboration, as it is now"""
     collaboration: ID = Field(description="The collaboration's key (lok's)")
     root_task: ID = Field(validation_alias=AliasChoices('root_task', 'rootTask'), serialization_alias='rootTask', description='The workflow: the id of the task a person started, the root of every task it caused')
@@ -18,7 +18,7 @@ class ShareWorkflowInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class WorkflowShareAdded(BaseModel):
+class WorkflowShareAdded(_DeferredModel):
     """An object, by its structure and id"""
     typename: Literal['SharedObject'] = Field(alias='__typename', default='SharedObject', exclude=True)
     identifier: str | None = Field(default=None)
@@ -27,7 +27,7 @@ class WorkflowShareAdded(BaseModel):
     "The object's id"
     model_config = ConfigDict(frozen=True)
 
-class WorkflowShareSkipped(BaseModel):
+class WorkflowShareSkipped(_DeferredModel):
     """Created in the workflow, but part of something made before it that is not shared: left out"""
     typename: Literal['SkippedObject'] = Field(alias='__typename', default='SkippedObject', exclude=True)
     identifier: str | None = Field(default=None)
@@ -40,7 +40,7 @@ class WorkflowShareSkipped(BaseModel):
     'The id of what it is part of: put that in, and share the workflow again, to bring it'
     model_config = ConfigDict(frozen=True)
 
-class WorkflowShare(MikroFetchable, BaseModel):
+class WorkflowShare(MikroFetchable, _DeferredModel):
     """What sharing a workflow put in a collaboration here (or, tried, would put in)"""
     typename: Literal['WorkflowShare'] = Field(alias='__typename', default='WorkflowShare', exclude=True)
     collaboration: ID
@@ -62,12 +62,12 @@ class WorkflowShare(MikroFetchable, BaseModel):
         name = 'WorkflowShare'
         type = 'WorkflowShare'
 
-class ShareWorkflowMutation(BaseModel):
+class ShareWorkflowMutation(_DeferredModel):
     """No documentation found for this operation."""
     share_workflow: WorkflowShare = Field(alias='shareWorkflow')
     'Put what a workflow (its root task) created in mikro in a collaboration, as it is now: a whole goes in, its parts come along, and a part of something made before the workflow and not shared is left out and reported. `dryRun` only says what would be. What the workflow makes later is not in it: share it again'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: ShareWorkflowInput
 
     class Meta:

@@ -1,8 +1,9 @@
 from mikro.traits import AxisInputTrait
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel
 from .enums import AxisType
 
-class AxisInput(AxisInputTrait, BaseModel):
+class AxisInput(AxisInputTrait, _DeferredModel):
     """Input type for one structural axis of a dataset's pixel grid: its name and its semantic kind. Units and spacings do not belong here -- they belong to a physical space, a separate coordinate system plus one edge"""
     name: str
     type: AxisType

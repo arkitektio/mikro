@@ -1,15 +1,16 @@
 from mikro.traits import DatasetTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 
-class ChartLayerAsAffineFieldsDataset(DatasetTrait, BaseModel):
+class ChartLayerAsAffineFieldsDataset(DatasetTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
     typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class ChartLayerAsAffineFields(BaseModel):
+class ChartLayerAsAffineFields(_DeferredModel):
     """One destination axis of a placement given by an array's values: the world coordinate of a source position `x` (a vector over `AffinePlacement.inputAxes`) is `scale * field[inner · x](component) + base · x`, where `field` is the array of `dataset`, read at the fractional position each row of `inner` gives, one row per axis the array is indexed by, and `component` picks the value-axis position of a vector field (null for a scalar one). `inner` and `base` rows hold one coefficient per source axis and a final constant. `base` is the constant offset for a positions field and adds the source position for a DISPLACEMENT field. The array's values are the positions of the sample *centres*; between samples the map interpolates linearly, so a fractional index (a pyramid level's) is still a position. The server never reads the values: fetch the array and evaluate it. A field read along one source axis -- a lookup, the time of each frame -- also states `inputAxis`, `innerScale` and `innerOffset`, and its values strictly increase, so it can be inverted by binary search"""
     typename: Literal['PlacementField'] = Field(alias='__typename', default='PlacementField', exclude=True)
     output_axis: str = Field(alias='outputAxis')
@@ -34,7 +35,7 @@ class ChartLayerAsAffineFields(BaseModel):
     'The dataset whose values are the map. Read its level-0 store to evaluate the field'
     model_config = ConfigDict(frozen=True)
 
-class ChartLayerAsAffine(BaseModel):
+class ChartLayerAsAffine(_DeferredModel):
     typename: Literal['AffinePlacement'] = Field(alias='__typename', default='AffinePlacement', exclude=True)
     matrix: tuple[tuple[float, ...], ...]
     'The composed map, M x (N+1), rows outermost. One row per axis in `outputAxes`, one column per axis in `inputAxes`, plus a final translation column'

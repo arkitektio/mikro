@@ -1,6 +1,7 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
+from .base import _DeferredModel
 
-class WindowInput(BaseModel):
+class WindowInput(_DeferredModel):
     """Input type for a window along one axis of a container that is not an array: the positions kept, by value"""
     axis: str
     min: float | None = None

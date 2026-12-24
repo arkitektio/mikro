@@ -1,8 +1,8 @@
 from kanne.scalars import GenericQuantity, GenericQuantityCoercible
-from pydantic import BaseModel, ConfigDict
-from .base import _signature_only
+from pydantic import ConfigDict
+from .base import _DeferredModel, _signature_only
 
-class SettingInput(BaseModel):
+class SettingInput(_DeferredModel):
     """One named device setting with exactly one value slot filled: a quantity when the setting carries a unit, else a number, text or flag. A setting holding two values is two settings"""
     name: str
     quantity: GenericQuantity | None = None

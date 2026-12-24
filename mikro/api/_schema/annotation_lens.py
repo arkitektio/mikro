@@ -1,19 +1,20 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_AnnotationLens, _fragment_Window
 from .enums import LensKind
 from .window import Window
 
-class AnnotationLensAnnotationCollection(BaseModel):
+class AnnotationLensAnnotationCollection(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/annotationcollection']] = '@mikro/annotationcollection'
     typename: Literal['AnnotationCollection'] = Field(alias='__typename', default='AnnotationCollection', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class AnnotationLens(MikroFetchable, BaseModel):
+class AnnotationLens(MikroFetchable, _DeferredModel):
     """A selection over an annotation collection by windows in its drawing space"""
     __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)

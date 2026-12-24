@@ -1,12 +1,12 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_PlannedEvent, _fragment_PlannedParticipant
 from .planned_event import PlannedEvent
 
-class ApplyScheduleInput(BaseModel):
+class ApplyScheduleInput(_DeferredModel):
     """Plan a schedule for entities: from `start`, or (left out) from the event each was made by, its birth"""
     template: ID
     entities: tuple[ID, ...]
@@ -19,12 +19,12 @@ class ApplyScheduleInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ApplyScheduleMutation(BaseModel):
+class ApplyScheduleMutation(_DeferredModel):
     """No documentation found for this operation."""
     apply_schedule: tuple[PlannedEvent, ...] = Field(alias='applySchedule')
     "Plan a schedule's steps for each of these entities"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: ApplyScheduleInput
 
     class Meta:

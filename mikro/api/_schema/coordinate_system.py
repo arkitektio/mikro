@@ -1,12 +1,13 @@
 from datetime import datetime
 from mikro.traits import CoordinateSystemTrait, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
 from .axis import Axis
+from .base import _DeferredModel
 from .documents import _fragment_Axis, _fragment_CoordinateSystem
 
-class CoordinateSystem(CoordinateSystemTrait, MikroFetchable, BaseModel):
+class CoordinateSystem(CoordinateSystemTrait, MikroFetchable, _DeferredModel):
     """A named coordinate space: a node in the transformation graph. Its axes are ordered, and that order is the order of the array's dimensions"""
     __identifier__: ClassVar[Literal['@mikro/coordinatesystem']] = '@mikro/coordinatesystem'
     typename: Literal['CoordinateSystem'] = Field(alias='__typename', default='CoordinateSystem', exclude=True)

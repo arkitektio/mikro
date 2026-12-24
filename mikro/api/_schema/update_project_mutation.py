@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Project
 from .project import Project
 
-class UpdateProjectInput(BaseModel):
+class UpdateProjectInput(_DeferredModel):
     """Rename or redescribe a project"""
     id: ID
     name: str | None = None
@@ -15,12 +15,12 @@ class UpdateProjectInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateProjectMutation(BaseModel):
+class UpdateProjectMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_project: Project = Field(alias='updateProject')
     'Rename or redescribe a project'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateProjectInput
 
     class Meta:

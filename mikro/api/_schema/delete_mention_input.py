@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteMentionInput(BaseModel):
+class DeleteMentionInput(_DeferredModel):
     """Delete a mention by id"""
     id: ID
 

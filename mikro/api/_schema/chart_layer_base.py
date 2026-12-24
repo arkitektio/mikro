@@ -1,10 +1,11 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from rath.scalars import ID
+from .base import _DeferredModel
 from .chart_layer_as_affine import ChartLayerAsAffine
 from .chart_layer_chart import ChartLayerChart
 from .enums import ChartLayerKind, PlacementState, PlacementValidity
 
-class ChartLayerBase(BaseModel):
+class ChartLayerBase(_DeferredModel):
     """A layer drawn in a chart. It carries view state only. A placed layer's position along the chart's axis -- `pathToWorld`, `asAffine`, `alongAxis`, `placement`, `placementValidity`, `placementInvariance` -- is derived from the graph on read and stored nowhere, so refining one registration moves every layer that looks through it. A value layer is placed the same way -- its rows into the chart's world, which says they are the same rows as the others' -- and drawn at the values of the columns it names. The concrete kind says what the layer reads: TraceChartLayer an array, SeriesChartLayer a table's value column, AnnotationChartLayer drawn marks -- along the chart's axis -- and PointsChartLayer and DistributionChartLayer a table's columns, by their values -- the kind says which, and one chart may hold both"""
     id: ID
     kind: ChartLayerKind

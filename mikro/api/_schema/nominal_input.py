@@ -1,13 +1,13 @@
 from collections.abc import Iterable
 from kanne.scalars import Duration, DurationCoercible, Frequency, FrequencyCoercible, Length, LengthCoercible
 from mikro.scalars import LengthRange
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 from .enums import DetectorMode
 from .nominal_basis_input import NominalBasisInput
 from .spectrum_input import SpectrumInput
 
-class NominalInput(BaseModel):
+class NominalInput(_DeferredModel):
     """What a piece is sold as. Only the fields its kind has: LASER and LAMP wavelength/bandwidth/pulseWidth/repetitionRate/tunable/lampType; LENS focalLength/numericalAperture/magnification; OBJECTIVE magnification/designTubeLength/numericalAperture/immersion/workingDistance; FILTER bands; BEAM_SPLITTER reflects; WAVEPLATE retardance; PHASE_PLATE retardance/vortexCharge; DISPERSER lineSpacing/freeSpectralRange; DETECTOR elements/modes; CCD pixelSize/width/height/modes; every kind basis"""
     wavelength: Length | None = Field(default=None, description="A source's line, e.g. '488 nm'")
     bandwidth: Length | None = Field(default=None, description='How broad a source is: the full width at half maximum')
@@ -38,4 +38,3 @@ class NominalInput(BaseModel):
     def __init__(self, *, wavelength: 'LengthCoercible | None'=None, bandwidth: 'LengthCoercible | None'=None, pulse_width: 'DurationCoercible | None'=None, repetition_rate: 'FrequencyCoercible | None'=None, tunable: 'SpectrumInput | LengthRange | None'=None, lamp_type: 'str | None'=None, focal_length: 'LengthCoercible | None'=None, numerical_aperture: 'float | None'=None, magnification: 'float | None'=None, design_tube_length: 'LengthCoercible | None'=None, immersion: 'str | None'=None, working_distance: 'LengthCoercible | None'=None, bands: 'Iterable[SpectrumInput | LengthRange] | None'=None, reflects: 'float | None'=None, pixel_size: 'LengthCoercible | None'=None, width: 'int | None'=None, height: 'int | None'=None, retardance: 'float | None'=None, vortex_charge: 'int | None'=None, line_spacing: 'LengthCoercible | None'=None, free_spectral_range: 'FrequencyCoercible | None'=None, elements: 'int | None'=None, modes: 'Iterable[DetectorMode] | None'=None, basis: 'Iterable[NominalBasisInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-NominalInput.model_rebuild()

@@ -1,14 +1,14 @@
-from pydantic import BaseModel
 from rath.scalars import ID
+from .base import _DeferredModel
 from .documents import _fragment_Parameter, _fragment_Protocol
 from .protocol import Protocol
 
-class GetProtocolQuery(BaseModel):
+class GetProtocolQuery(_DeferredModel):
     """No documentation found for this operation."""
     protocol: Protocol
     'Get a protocol by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

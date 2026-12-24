@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteAtlasInput(BaseModel):
+class DeleteAtlasInput(_DeferredModel):
     """Delete an atlas. Its frame, structure table and datasets stay"""
     id: ID
 
@@ -11,12 +11,12 @@ class DeleteAtlasInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteAtlasMutation(BaseModel):
+class DeleteAtlasMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_atlas: ID = Field(alias='deleteAtlas')
     'Delete an atlas'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteAtlasInput
 
     class Meta:

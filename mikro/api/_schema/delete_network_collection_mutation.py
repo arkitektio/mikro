@@ -1,9 +1,9 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 
-class DeleteNetworkCollectionInput(BaseModel):
+class DeleteNetworkCollectionInput(_DeferredModel):
     """Input for deleting a network collection by ID"""
     id: ID = Field(description='The ID of the network collection to delete')
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
@@ -14,12 +14,12 @@ class DeleteNetworkCollectionInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteNetworkCollectionMutation(BaseModel):
+class DeleteNetworkCollectionMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_network_collection: ID = Field(alias='deleteNetworkCollection')
     'Delete an existing network collection'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteNetworkCollectionInput
 
     class Meta:

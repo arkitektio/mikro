@@ -1,8 +1,8 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_ScalarDataset
 from .enums import Origin
@@ -11,7 +11,7 @@ from .offset_pagination_input import OffsetPaginationInput
 from .scalar_dataset import ScalarDataset
 from .str_filter_lookup import StrFilterLookup
 
-class ScalarDatasetFilter(BaseModel):
+class ScalarDatasetFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -43,7 +43,7 @@ class ScalarDatasetFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ScalarSourceInput(BaseModel):
+class ScalarSourceInput(_DeferredModel):
     """A lineage node: what a scalar was derived from"""
     kind: str = Field(description='Its lineage kind: dataset, tabledataset, sparsedataset, meshcollection, networkcollection, annotationcollection, fixture or annotation')
     id: ID = Field(description='Its ID')
@@ -53,15 +53,14 @@ class ScalarSourceInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ListScalarDatasetsQuery(BaseModel):
+class ListScalarDatasetsQuery(_DeferredModel):
     """No documentation found for this operation."""
     scalar_datasets: tuple[ScalarDataset, ...] = Field(alias='scalarDatasets')
     'List scalar datasets: single values (a quantity or a code), each derived from what it was computed from'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: ScalarDatasetFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_ScalarDataset, 'query ListScalarDatasets($filters: ScalarDatasetFilter, $pagination: OffsetPaginationInput) {\n  scalarDatasets(filters: $filters, pagination: $pagination) {\n    ...ScalarDataset\n    __typename\n  }\n}'))
-ScalarDatasetFilter.model_rebuild()

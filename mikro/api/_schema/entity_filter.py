@@ -1,14 +1,14 @@
 from collections.abc import Iterable
 from datetime import date, datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .enums import KindCategory
 from .str_filter_lookup import StrFilterLookup
 
-class AdmittedByInput(BaseModel):
+class AdmittedByInput(_DeferredModel):
     """What a protocol role admits: entities of these kinds, of kinds in these categories, or of kinds carrying these tags. None given, anything"""
     kinds: tuple[ID, ...] | None = None
     categories: tuple[KindCategory, ...] | None = None
@@ -19,7 +19,7 @@ class AdmittedByInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EntityFilter(BaseModel):
+class EntityFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -70,19 +70,19 @@ class EntityFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class HasAttributeInput(BaseModel):
+class HasAttributeInput(_DeferredModel):
     """Entities holding this attribute value"""
     attribute: str
     equals: Any
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class IdentitySearchInput(BaseModel):
+class IdentitySearchInput(_DeferredModel):
     """Find people by who they are: a custodian's search, logged"""
     name: str | None = Field(default=None, description='Every word must be a whole word of the stored name')
     identifier: 'PersonIdentifierInput | None' = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class InGroupInput(BaseModel):
+class InGroupInput(_DeferredModel):
     """The subjects one group of a project sorted in"""
     project: ID
     group: str
@@ -92,7 +92,7 @@ class InGroupInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class InProjectInput(BaseModel):
+class InProjectInput(_DeferredModel):
     """The entities of a project"""
     project: ID
     inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description="Count what its members are made of: a mouse's slices and cells")
@@ -103,7 +103,7 @@ class InProjectInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PartOfInput(BaseModel):
+class PartOfInput(_DeferredModel):
     """An entity and how deep below it"""
     entity: ID
     depth: Annotated[int | None, GraphQLDefault('16')] = None
@@ -114,13 +114,13 @@ class PartOfInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PersonIdentifierInput(BaseModel):
+class PersonIdentifierInput(_DeferredModel):
     """A number naming a person in a register"""
     issuer: str
     value: str
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class StoredInInput(BaseModel):
+class StoredInInput(_DeferredModel):
     """A storage, and whether what is in the storages below it counts"""
     storage: ID
     deep: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Through its racks and boxes: everything in Freezer −80 #2')
@@ -133,7 +133,7 @@ class StoredInInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UnderwentInput(BaseModel):
+class UnderwentInput(_DeferredModel):
     """Entities that underwent a protocol (any version of it)"""
     protocol: ID | None = Field(default=None, description='The protocol, any version; omitted, any event')
     role: str | None = None
@@ -147,5 +147,3 @@ class UnderwentInput(BaseModel):
     def __init__(self, *, protocol: 'IDCoercible | None'=None, role: 'str | None'=None, after: 'datetime | None'=None, before: 'datetime | None'=None, applied: 'EntityFilter | None'=None, inherited: 'bool | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-EntityFilter.model_rebuild()
-IdentitySearchInput.model_rebuild()

@@ -1,29 +1,29 @@
 from mikro.traits import GridTrait, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
 from .axis import Axis
+from .base import _DeferredModel
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Grid, _fragment_GridLayer
 from .grid_layer_catch import GridLayerCatch
 from .grid_layer_cells_grid_layer import GridLayerCellsGridLayer
 from .grid_layer_heatmap_grid_layer import GridLayerHeatmapGridLayer
 
-class GridGridLayersBase(BaseModel):
-    pass
+class GridGridLayersBase(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
-class GridGridLayersBaseCellsGridLayer(GridLayerCellsGridLayer, GridGridLayersBase, BaseModel):
+class GridGridLayersBaseCellsGridLayer(GridLayerCellsGridLayer, GridGridLayersBase, _DeferredModel):
     typename: Literal['CellsGridLayer'] = Field(alias='__typename', default='CellsGridLayer', exclude=True)
 
-class GridGridLayersBaseHeatmapGridLayer(GridLayerHeatmapGridLayer, GridGridLayersBase, BaseModel):
+class GridGridLayersBaseHeatmapGridLayer(GridLayerHeatmapGridLayer, GridGridLayersBase, _DeferredModel):
     typename: Literal['HeatmapGridLayer'] = Field(alias='__typename', default='HeatmapGridLayer', exclude=True)
 
-class GridGridLayersBaseCatchAll(GridLayerCatch, GridGridLayersBase, BaseModel):
+class GridGridLayersBaseCatchAll(GridLayerCatch, GridGridLayersBase, _DeferredModel):
     """Catch all class for GridGridLayersBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class Grid(GridTrait, MikroFetchable, BaseModel):
+class Grid(GridTrait, MikroFetchable, _DeferredModel):
     """A composition that shows **which**: its rows and columns are the members of its world's one or two enumerating axes (INDEX, CHANNEL, CATEGORY), in order and with no distance between them, and a value is drawn as a cell's colour. Beside a scene, which shows *where* (screen axes a place), and a chart, which shows *how much* (values as position): row 3 of a grid comes after row 2, it is not one unit from it. Examples: a sparse matrix of genes against cells as a heatmap; a long-form table's mean per cell and channel; a plate's wells. It adopts its world -- the space whose members it lays out -- names data through lenses and owns none of it"""
     __identifier__: ClassVar[Literal['@mikro/grid']] = '@mikro/grid'
     typename: Literal['Grid'] = Field(alias='__typename', default='Grid', exclude=True)

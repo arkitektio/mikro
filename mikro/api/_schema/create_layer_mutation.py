@@ -1,14 +1,14 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending, ProjectionMode
 from .layer_image_layer import LayerImageLayer
 from .phasor_transfer_input import PhasorTransferInput
 from .transfer_function_input import TransferFunctionInput
 
-class CreateLayerInput(BaseModel):
+class CreateLayerInput(_DeferredModel):
     """Input for creating an image layer: an array lens drawn through a composable render graph"""
     lens: ID
     scene: ID
@@ -23,7 +23,7 @@ class CreateLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LayerNodeInput(BaseModel):
+class LayerNodeInput(_DeferredModel):
     """A node in a layer's internal render graph. A 'channel' node samples one single-channel lens through a transfer function; a 'phasor' node reduces an axis to a phasor and colors the pixel by it; a 'blend' node composites its children; a 'projection' node projects theirs over z."""
     kind: str
     label: str | None = None
@@ -42,20 +42,18 @@ class LayerNodeInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LayerRenderGraphInput(BaseModel):
+class LayerRenderGraphInput(_DeferredModel):
     """The composable render recipe inside a single layer, rooted at a blend node"""
     root: LayerNodeInput
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateLayerMutation(BaseModel):
+class CreateLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_layer: LayerImageLayer = Field(alias='createLayer')
     'Create a general image layer: array (lens) data rendered through a composable render graph. The kind for a layer that actually composites -- several channels together, an authored transfer curve, a tint, per-channel opacity. For a recipe of fixed shape, createIntensityLayer, createRgbLayer, createVolumeLayer and createPhasorLayer make a layer of that kind, whose settings are fields rather than a tree'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateLayerInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Layer, 'mutation CreateLayer($input: CreateLayerInput!) {\n  createLayer(input: $input) {\n    ...Layer\n    __typename\n  }\n}'))
-CreateLayerInput.model_rebuild()
-LayerNodeInput.model_rebuild()

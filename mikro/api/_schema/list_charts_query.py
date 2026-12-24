@@ -1,15 +1,15 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .chart import Chart
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_Axis, _fragment_Chart, _fragment_ChartLayer, _fragment_CoordinateSystem
 from .offset_pagination_input import OffsetPaginationInput
 from .str_filter_lookup import StrFilterLookup
 
-class ChartFilter(BaseModel):
+class ChartFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -32,15 +32,14 @@ class ChartFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ListChartsQuery(BaseModel):
+class ListChartsQuery(_DeferredModel):
     """No documentation found for this operation."""
     charts: tuple[Chart, ...]
     'List charts (compositions of data laid out along one metric axis)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: ChartFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_ChartLayer, _fragment_CoordinateSystem, _fragment_Chart, 'query ListCharts($filters: ChartFilter, $pagination: OffsetPaginationInput) {\n  charts(filters: $filters, pagination: $pagination) {\n    ...Chart\n    __typename\n  }\n}'))
-ChartFilter.model_rebuild()

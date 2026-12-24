@@ -1,15 +1,15 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_KindFeature, _fragment_KindShape
 from .enums import FeatureCardinality, RuleMode
 from .kind_shape import KindShape
 from .readout_measure_input import ReadoutMeasureInput
 
-class FeatureConditionInput(BaseModel):
+class FeatureConditionInput(_DeferredModel):
     """One condition: the thing underwent the protocol (any version), or is part of one that did, in an event applying one of the kinds"""
     protocol: ID | None = Field(default=None, description='The protocol; left out, any procedure')
     applied_kinds: tuple[ID, ...] | None = Field(validation_alias=AliasChoices('applied_kinds', 'appliedKinds'), serialization_alias='appliedKinds', default=None, description='Reagent kinds the event applied, any of them (anti-AnkG, anti-βIV-spectrin); left out, any')
@@ -19,7 +19,7 @@ class FeatureConditionInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class FeatureLinkableInput(BaseModel):
+class FeatureLinkableInput(_DeferredModel):
     """What may be a feature: a structure identifier and, for one of mikro's own, what its descriptors must say"""
     identifier: str = Field(description="`@mikro/annotation`, `@mikro/masklabel`, `@mikro/arraydataset`, or another service's (`@elektro/trace`)")
     requires: tuple[DescriptorConstraintInput, ...] | None = Field(default=None, description="What its descriptors must say, as a port's `requires`: `@mikro/annotation_kind` IN [POINT]. Only mikro's own structures take any")
@@ -29,7 +29,7 @@ class FeatureLinkableInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class FeatureWhenInput(BaseModel):
+class FeatureWhenInput(_DeferredModel):
     """When a feature is offered: its conditions, OR'd, as a suggestion or a rule"""
     conditions: tuple[FeatureConditionInput, ...]
     mode: Annotated[RuleMode | None, GraphQLDefault('SUGGESTION')] = Field(default=None, description='SUGGESTION: offered first where it holds. RULE: offered only there, and marking it elsewhere is refused')
@@ -40,7 +40,7 @@ class FeatureWhenInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class KindFeatureInput(BaseModel):
+class KindFeatureInput(_DeferredModel):
     """One feature a kind declares"""
     key: str = Field(description='A lowercase word, or dotted under a feature declared before it: `soma`, `ais.start`. `general` narrows the whole thing')
     label: str | None = None
@@ -56,7 +56,7 @@ class KindFeatureInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SetKindFeaturesInput(BaseModel):
+class SetKindFeaturesInput(_DeferredModel):
     """Declare a kind's features, replacing the list. A feature links name stays; the links it holds keep fitting it"""
     kind: ID
     features: tuple[KindFeatureInput, ...]
@@ -67,12 +67,12 @@ class SetKindFeaturesInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SetKindFeaturesMutation(BaseModel):
+class SetKindFeaturesMutation(_DeferredModel):
     """No documentation found for this operation."""
     set_kind_features: KindShape = Field(alias='setKindFeatures')
     "Declare a kind's features (curators): the parts links name, what may be each, and how many"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: SetKindFeaturesInput
 
     class Meta:

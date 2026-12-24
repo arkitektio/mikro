@@ -1,8 +1,9 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 
-class AtlasClaimsQueryAtlas(BaseModel):
+class AtlasClaimsQueryAtlas(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/atlas']] = '@mikro/atlas'
     typename: Literal['Atlas'] = Field(alias='__typename', default='Atlas', exclude=True)
     id: ID
@@ -10,12 +11,12 @@ class AtlasClaimsQueryAtlas(BaseModel):
     'The structure indices a dataset is claimed within'
     model_config = ConfigDict(frozen=True)
 
-class AtlasClaimsQuery(BaseModel):
+class AtlasClaimsQuery(_DeferredModel):
     """ The structure indices a dataset is claimed within."""
     atlas: AtlasClaimsQueryAtlas
     'Get an atlas by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
         dataset: ID
 

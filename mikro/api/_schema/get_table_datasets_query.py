@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.scalars import DerivationKey
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_ParquetStore, _fragment_TableDataset, _fragment_Transformation, _fragment_TransformationPart
 from .enums import ColumnRole, TableDatasetSpec
@@ -12,7 +12,7 @@ from .offset_pagination_input import OffsetPaginationInput
 from .str_filter_lookup import StrFilterLookup
 from .table_dataset import TableDataset
 
-class TableDatasetFilter(BaseModel):
+class TableDatasetFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     key: DerivationKey | None = Field(default=None, description='Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`')
@@ -50,15 +50,14 @@ class TableDatasetFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class GetTableDatasetsQuery(BaseModel):
+class GetTableDatasetsQuery(_DeferredModel):
     """No documentation found for this operation."""
     table_datasets: tuple[TableDataset, ...] = Field(alias='tableDatasets')
     'List table datasets (Parquet-backed tables of scientific records: measurements, localizations, expression levels)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: TableDatasetFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_TransformationPart, _fragment_CoordinateSystem, _fragment_ParquetStore, _fragment_Transformation, _fragment_TableDataset, 'query GetTableDatasets($filters: TableDatasetFilter, $pagination: OffsetPaginationInput) {\n  tableDatasets(filters: $filters, pagination: $pagination) {\n    ...TableDataset\n    __typename\n  }\n}'))
-TableDatasetFilter.model_rebuild()

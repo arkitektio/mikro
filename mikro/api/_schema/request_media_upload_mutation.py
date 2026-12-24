@@ -1,10 +1,10 @@
 from mikro.scalars import ByteCount, ByteCountCoercible
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_MediaUploadGrant
 from .media_upload_grant import MediaUploadGrant
 
-class RequestMediaUploadInput(BaseModel):
+class RequestMediaUploadInput(_DeferredModel):
     """No documentation"""
     original_file_name: str = Field(validation_alias=AliasChoices('original_file_name', 'originalFileName'), serialization_alias='originalFileName')
     file_size: ByteCount = Field(validation_alias=AliasChoices('file_size', 'fileSize'), serialization_alias='fileSize')
@@ -15,12 +15,12 @@ class RequestMediaUploadInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RequestMediaUploadMutation(BaseModel):
+class RequestMediaUploadMutation(_DeferredModel):
     """No documentation found for this operation."""
     request_media_upload: MediaUploadGrant = Field(alias='requestMediaUpload')
     'Upload media and return a URL for access'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: RequestMediaUploadInput
 
     class Meta:

@@ -1,7 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 
-class IdentitySupportQueryIdentitySupport(BaseModel):
+class IdentitySupportQueryIdentitySupport(_DeferredModel):
     """Whether this server stores identities, and whether you may see them"""
     typename: Literal['IdentitySupport'] = Field(alias='__typename', default='IdentitySupport', exclude=True)
     enabled: bool
@@ -10,12 +11,12 @@ class IdentitySupportQueryIdentitySupport(BaseModel):
     'You are a custodian, through an app granted `mikro_identities`'
     model_config = ConfigDict(frozen=True)
 
-class IdentitySupportQuery(BaseModel):
+class IdentitySupportQuery(_DeferredModel):
     """ Whether this server stores identities, and whether this caller may see them."""
     identity_support: IdentitySupportQueryIdentitySupport = Field(alias='identitySupport')
     'Whether this server stores identities (off: pseudonymised), and whether you may see them'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         pass
 
     class Meta:

@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .axis_constraint_input import AxisConstraintInput
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_RootNode
 from .enums import ArrayDatasetSpec, LineageNodeKind
 from .lineage_step_input import LineageStepInput
 from .offset_pagination_input import OffsetPaginationInput
 from .root_node import RootNode
 
-class RootFilter(BaseModel):
+class RootFilter(_DeferredModel):
     """What narrows `roots`. A field left out does not narrow"""
     owner: ID | None = Field(default=None, description='Only what this user created, by their subject ID. Kinds that record no creator drop out')
     collaboration: ID | None = Field(default=None, description='Only what is in this collaboration, by its key: put in, or part of what was -- what `inCollaboration` lists. A file counts when it, or a series converted out of it, is in it')
@@ -29,12 +29,12 @@ class RootFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ListRootsQuery(BaseModel):
+class ListRootsQuery(_DeferredModel):
     """ Where lineages start, e.g. the roots something was made from along `filters.derived`."""
     roots: tuple[RootNode, ...]
     "The newest parentless data, whatever its kind, newest first: what a home page lists. A root has no up-hop in `lineage` -- no derivation edge into another container and no file it was converted from; a file is one unless it was exported from a container. A file's converted series and a dataset's mask are not roots: they are reached from their parent, with `descendants`. Annotation collections are drawn rather than brought in and are never listed. `kinds` narrows it; the default is every other kind. `filters` narrows it further, by creator, collaboration, creation time and acquisition time; its `search` ranks by match instead of newest first"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         kinds: list[LineageNodeKind] | None = Field(default=None)
         filters: RootFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)

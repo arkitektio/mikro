@@ -1,11 +1,12 @@
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, Literal
+from .base import _DeferredModel
 from .documents import _fragment_TrustedHub
 
-class TrustedHub(MikroFetchable, BaseModel):
+class TrustedHub(MikroFetchable, _DeferredModel):
     """A hub whose instances this organization believes, with the keys an admin pinned for it"""
     typename: Literal['TrustedHub'] = Field(alias='__typename', default='TrustedHub', exclude=True)
     id: ID

@@ -1,12 +1,13 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .comment import Comment
 from .documents import _fragment_Comment, _fragment_CommentThread
 from .offset_pagination_input import OffsetPaginationInput
 
-class CommentThread(Comment, MikroFetchable, BaseModel):
+class CommentThread(Comment, MikroFetchable, _DeferredModel):
     """A remark on an object; a thread is the comments on one object, replies under what they answer."""
     typename: Literal['Comment'] = Field(alias='__typename', default='Comment', exclude=True)
     replies: tuple[Comment, ...]
@@ -18,12 +19,12 @@ class CommentThread(Comment, MikroFetchable, BaseModel):
         name = 'CommentThread'
         type = 'Comment'
 
-class CommentsForQuery(BaseModel):
+class CommentsForQuery(_DeferredModel):
     """No documentation found for this operation."""
     comments_for: tuple[CommentThread, ...] = Field(alias='commentsFor')
     'The threads on an object (an entity, kind, event, protocol, project, dataset, annotation or collection), oldest first: comments answering none, each with its replies. `resolved` keeps open (false) or resolved (true) ones'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         identifier: str
         object: ID
         resolved: bool | None = Field(default=None)

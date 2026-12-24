@@ -2,10 +2,10 @@ from collections.abc import Iterable
 from kanne.scalars import Angle, AngleCoercible, Duration, DurationCoercible, ElectricPotential, ElectricPotentialCoercible, Frequency, FrequencyCoercible, Length, LengthCoercible, Power, PowerCoercible, Temperature, TemperatureCoercible
 from mikro.scalars import Beam, LengthRange, RoleCoercible
 from mikro.traits import LightPathEdgeInputTrait, LightPathInputTrait
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .detector_gate_input import DetectorGateInput
 from .enums import DetectorMode, LightRole, PartScope, PathElementSubkind, PathVia, StatedBasis, StatedTrust
 from .nominal_basis_input import NominalBasisInput
@@ -14,7 +14,7 @@ from .setting_input import SettingInput
 from .spectrum_input import SpectrumInput
 from .stage_state_input import StageStateInput
 
-class PathApertureInput(BaseModel):
+class PathApertureInput(_DeferredModel):
     """The fields APERTURE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['APERTURE'] = Field(default='APERTURE')
     id: ID = Field(description='Unique within the path')
@@ -33,7 +33,7 @@ class PathApertureInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathBeamSplitterInput(BaseModel):
+class PathBeamSplitterInput(_DeferredModel):
     """The fields BEAM_SPLITTER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['BEAM_SPLITTER'] = Field(default='BEAM_SPLITTER')
     id: ID = Field(description='Unique within the path')
@@ -52,7 +52,7 @@ class PathBeamSplitterInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathCameraInput(BaseModel):
+class PathCameraInput(_DeferredModel):
     """The fields CCD reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['CCD'] = Field(default='CCD')
     id: ID = Field(description='Unique within the path')
@@ -72,7 +72,7 @@ class PathCameraInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathChangerInput(BaseModel):
+class PathChangerInput(_DeferredModel):
     """The fields CHANGER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['CHANGER'] = Field(default='CHANGER')
     id: ID = Field(description='Unique within the path')
@@ -94,7 +94,7 @@ class PathChangerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathCustomInput(BaseModel):
+class PathCustomInput(_DeferredModel):
     """The fields CUSTOM reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
     id: ID = Field(description='Unique within the path')
@@ -114,7 +114,7 @@ class PathCustomInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathDetectorInput(BaseModel):
+class PathDetectorInput(_DeferredModel):
     """The fields DETECTOR reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['DETECTOR'] = Field(default='DETECTOR')
     id: ID = Field(description='Unique within the path')
@@ -134,7 +134,7 @@ class PathDetectorInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathDisperserInput(BaseModel):
+class PathDisperserInput(_DeferredModel):
     """The fields DISPERSER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['DISPERSER'] = Field(default='DISPERSER')
     id: ID = Field(description='Unique within the path')
@@ -153,7 +153,7 @@ class PathDisperserInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathFilterInput(BaseModel):
+class PathFilterInput(_DeferredModel):
     """The fields FILTER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['FILTER'] = Field(default='FILTER')
     id: ID = Field(description='Unique within the path')
@@ -173,7 +173,7 @@ class PathFilterInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathLampInput(BaseModel):
+class PathLampInput(_DeferredModel):
     """The fields LAMP reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['LAMP'] = Field(default='LAMP')
     id: ID = Field(description='Unique within the path')
@@ -193,7 +193,7 @@ class PathLampInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathLaserInput(BaseModel):
+class PathLaserInput(_DeferredModel):
     """The fields LASER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['LASER'] = Field(default='LASER')
     id: ID = Field(description='Unique within the path')
@@ -213,7 +213,7 @@ class PathLaserInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathLensInput(BaseModel):
+class PathLensInput(_DeferredModel):
     """The fields LENS reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['LENS'] = Field(default='LENS')
     id: ID = Field(description='Unique within the path')
@@ -232,7 +232,7 @@ class PathLensInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathMirrorInput(BaseModel):
+class PathMirrorInput(_DeferredModel):
     """The fields MIRROR reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['MIRROR'] = Field(default='MIRROR')
     id: ID = Field(description='Unique within the path')
@@ -250,7 +250,7 @@ class PathMirrorInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathModulatorInput(BaseModel):
+class PathModulatorInput(_DeferredModel):
     """The fields MODULATOR reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['MODULATOR'] = Field(default='MODULATOR')
     id: ID = Field(description='Unique within the path')
@@ -270,7 +270,7 @@ class PathModulatorInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathObjectiveInput(BaseModel):
+class PathObjectiveInput(_DeferredModel):
     """The fields OBJECTIVE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['OBJECTIVE'] = Field(default='OBJECTIVE')
     id: ID = Field(description='Unique within the path')
@@ -290,7 +290,7 @@ class PathObjectiveInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathPhasePlateInput(BaseModel):
+class PathPhasePlateInput(_DeferredModel):
     """The fields PHASE_PLATE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['PHASE_PLATE'] = Field(default='PHASE_PLATE')
     id: ID = Field(description='Unique within the path')
@@ -309,7 +309,7 @@ class PathPhasePlateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathPinholeInput(BaseModel):
+class PathPinholeInput(_DeferredModel):
     """The fields PINHOLE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['PINHOLE'] = Field(default='PINHOLE')
     id: ID = Field(description='Unique within the path')
@@ -328,7 +328,7 @@ class PathPinholeInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathPolarizerInput(BaseModel):
+class PathPolarizerInput(_DeferredModel):
     """The fields POLARIZER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['POLARIZER'] = Field(default='POLARIZER')
     id: ID = Field(description='Unique within the path')
@@ -347,7 +347,7 @@ class PathPolarizerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathSampleInput(BaseModel):
+class PathSampleInput(_DeferredModel):
     """The fields SAMPLE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['SAMPLE'] = Field(default='SAMPLE')
     id: ID = Field(description='Unique within the path')
@@ -366,7 +366,7 @@ class PathSampleInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathScannerInput(BaseModel):
+class PathScannerInput(_DeferredModel):
     """The fields SCANNER reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['SCANNER'] = Field(default='SCANNER')
     id: ID = Field(description='Unique within the path')
@@ -385,7 +385,7 @@ class PathScannerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathStageInput(BaseModel):
+class PathStageInput(_DeferredModel):
     """The fields STAGE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['STAGE'] = Field(default='STAGE')
     id: ID = Field(description='Unique within the path')
@@ -405,7 +405,7 @@ class PathStageInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PathWaveplateInput(BaseModel):
+class PathWaveplateInput(_DeferredModel):
     """The fields WAVEPLATE reads. Published for codegen; the wire type is the flat LightPathElementInput"""
     kind: Literal['WAVEPLATE'] = Field(default='WAVEPLATE')
     id: ID = Field(description='Unique within the path')
@@ -425,7 +425,7 @@ class PathWaveplateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class StatedPinholeInput(BaseModel):
+class StatedPinholeInput(_DeferredModel):
     """The fields PINHOLE_AIRY reads. Published for codegen; the wire type is the flat StatedValueInput"""
     kind: Literal['PINHOLE_AIRY'] = Field(default='PINHOLE_AIRY')
     trust: Annotated[StatedTrust | None, GraphQLDefault('SUGGESTION')] = Field(default=None, description='Whether it wins over the calculated value')
@@ -443,7 +443,7 @@ class StatedPinholeInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class StatedPixelSizeInput(BaseModel):
+class StatedPixelSizeInput(_DeferredModel):
     """The fields PIXEL_SIZE reads. Published for codegen; the wire type is the flat StatedValueInput"""
     kind: Literal['PIXEL_SIZE'] = Field(default='PIXEL_SIZE')
     trust: Annotated[StatedTrust | None, GraphQLDefault('SUGGESTION')] = Field(default=None, description='Whether it wins over the calculated value')
@@ -461,7 +461,7 @@ class StatedPixelSizeInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ApertureConfigInput(BaseModel):
+class ApertureConfigInput(_DeferredModel):
     """What PINHOLE was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     diameter: Length | None = Field(default=None, description='Pinhole or aperture diameter')
     inner_diameter: Length | None = Field(validation_alias=AliasChoices('inner_diameter', 'innerDiameter'), serialization_alias='innerDiameter', default=None, description='Up to where a ring stop blocks the light: dark field, phase contrast')
@@ -471,7 +471,7 @@ class ApertureConfigInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CameraNominalInput(BaseModel):
+class CameraNominalInput(_DeferredModel):
     """What CCD is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
     pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None, description="A camera's physical pixel, unbinned")
@@ -484,13 +484,13 @@ class CameraNominalInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ChangerSlotInput(BaseModel):
+class ChangerSlotInput(_DeferredModel):
     """One slot of a turret, wheel or slider"""
     name: str = Field(description='What the machine calls it')
     holds: 'LightPathElementInput | None' = Field(default=None, description='What is in it. Leave it out for an empty slot')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CustomConfigInput(BaseModel):
+class CustomConfigInput(_DeferredModel):
     """What CUSTOM was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     settings: tuple['SettingInput', ...] | None = Field(default=None, description='Named settings of a CUSTOM element')
 
@@ -499,7 +499,7 @@ class CustomConfigInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DetectorConfigInput(BaseModel):
+class DetectorConfigInput(_DeferredModel):
     """What DETECTOR was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     mode: DetectorMode | None = Field(default=None, description='The mode a detector worked in, of those it has')
     exposure: Duration | None = Field(default=None, description='Exposure')
@@ -516,7 +516,7 @@ class DetectorConfigInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DetectorNominalInput(BaseModel):
+class DetectorNominalInput(_DeferredModel):
     """What DETECTOR is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
     elements: int | None = Field(default=None, description='How many detectors are read as this one: 32 for an Airyscan')
@@ -527,7 +527,7 @@ class DetectorNominalInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DisperserNominalInput(BaseModel):
+class DisperserNominalInput(_DeferredModel):
     """What DISPERSER is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
     line_spacing: Length | None = Field(validation_alias=AliasChoices('line_spacing', 'lineSpacing'), serialization_alias='lineSpacing', default=None, description='From one line of a grating to the next')
@@ -538,7 +538,7 @@ class DisperserNominalInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class FilterConfigInput(BaseModel):
+class FilterConfigInput(_DeferredModel):
     """What FILTER was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     band: 'SpectrumInput | None' = Field(default=None, description='What a tunable filter let through')
     transmission: float | None = Field(default=None, description='Fraction let through, 0-1')
@@ -548,7 +548,7 @@ class FilterConfigInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class FilterNominalInput(BaseModel):
+class FilterNominalInput(_DeferredModel):
     """What FILTER is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
     bands: tuple['SpectrumInput', ...] | None = Field(default=None, description='What a filter lets through')
@@ -558,7 +558,7 @@ class FilterNominalInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LensNominalInput(BaseModel):
+class LensNominalInput(_DeferredModel):
     """What LENS is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
     focal_length: Length | None = Field(validation_alias=AliasChoices('focal_length', 'focalLength'), serialization_alias='focalLength', default=None, description="A lens' focal length")
@@ -570,7 +570,7 @@ class LensNominalInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LightPathEdgeInput(LightPathEdgeInputTrait, BaseModel):
+class LightPathEdgeInput(LightPathEdgeInputTrait, _DeferredModel):
     """Light going from one element of the path to the next. A changer stands for what it had in the beam, a stage for its sample"""
     source: ID = Field(description='Where it came from')
     target: ID = Field(description='Where it went')
@@ -592,7 +592,7 @@ class LightPathEdgeInput(LightPathEdgeInputTrait, BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 LightPathElementInput = Annotated[PathApertureInput | PathBeamSplitterInput | PathCameraInput | PathChangerInput | PathCustomInput | PathDetectorInput | PathDisperserInput | PathFilterInput | PathLampInput | PathLaserInput | PathLensInput | PathMirrorInput | PathModulatorInput | PathObjectiveInput | PathPhasePlateInput | PathPinholeInput | PathPolarizerInput | PathSampleInput | PathScannerInput | PathStageInput | PathWaveplateInput, Field(discriminator='kind')]
 
-class LightPathInput(LightPathInputTrait, BaseModel):
+class LightPathInput(LightPathInputTrait, _DeferredModel):
     """What the light of this image went through, and how each piece was set. Stored once by content: which elements, in which order, tuned to what. Powers, exposures and positions are this image's own"""
     identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which microscope: its serial, its design')
     'Which microscope: its serial, its design\nDefault: []'
@@ -607,7 +607,7 @@ class LightPathInput(LightPathInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ModulatorConfigInput(BaseModel):
+class ModulatorConfigInput(_DeferredModel):
     """What MODULATOR was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     period: Length | None = Field(default=None, description='From one stripe of a modulator to the next, at the sample')
     angle: Angle | None = Field(default=None, description="Rotation of a polarizer or waveplate, or of a modulator's stripes")
@@ -620,7 +620,7 @@ class ModulatorConfigInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ObjectiveConfigInput(BaseModel):
+class ObjectiveConfigInput(_DeferredModel):
     """What OBJECTIVE was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     focus: Length | None = Field(default=None, description='The focus drive, when the objective moves. When the stage does, its `position.z`')
     correction_collar: Length | None = Field(validation_alias=AliasChoices('correction_collar', 'correctionCollar'), serialization_alias='correctionCollar', default=None, description='Correction collar, as the coverslip thickness')
@@ -631,7 +631,7 @@ class ObjectiveConfigInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ObjectiveNominalInput(BaseModel):
+class ObjectiveNominalInput(_DeferredModel):
     """What OBJECTIVE is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple[NominalBasisInput, ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
     magnification: float | None = Field(default=None, description="An objective's engraved magnification, or a camera adapter's")
@@ -645,13 +645,13 @@ class ObjectiveNominalInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PartIdentifierInput(BaseModel):
+class PartIdentifierInput(_DeferredModel):
     """Names a part. An app is held to `value` being unique within `scope`; the server adds which app from the login"""
     scope: PartScope = Field(description='How much `value` names')
     value: str = Field(description='The serial number, article number or design name')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PhasePlateNominalInput(BaseModel):
+class PhasePlateNominalInput(_DeferredModel):
     """What PHASE_PLATE is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple[NominalBasisInput, ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
     retardance: float | None = Field(default=None, description="Retardance in waves: a waveplate's, or a phase ring's")
@@ -662,7 +662,7 @@ class PhasePlateNominalInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RotationConfigInput(BaseModel):
+class RotationConfigInput(_DeferredModel):
     """What POLARIZER was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     angle: Angle | None = Field(default=None, description="Rotation of a polarizer or waveplate, or of a modulator's stripes")
 
@@ -671,7 +671,7 @@ class RotationConfigInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SampleConfigInput(BaseModel):
+class SampleConfigInput(_DeferredModel):
     """What SAMPLE was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     temperature: Temperature | None = Field(default=None, description="Around the sample, e.g. '37 degC'")
     humidity: float | None = Field(default=None, description='Relative humidity, 0-1')
@@ -682,7 +682,7 @@ class SampleConfigInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ScannerConfigInput(BaseModel):
+class ScannerConfigInput(_DeferredModel):
     """What SCANNER was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     zoom: float | None = Field(default=None, description='Scan zoom')
     dwell_time: Duration | None = Field(validation_alias=AliasChoices('dwell_time', 'dwellTime'), serialization_alias='dwellTime', default=None, description='Pixel dwell time')
@@ -694,7 +694,7 @@ class ScannerConfigInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SourceConfigInput(BaseModel):
+class SourceConfigInput(_DeferredModel):
     """What LASER was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     wavelength: Length | None = Field(default=None, description='The wavelength emitted')
     power: Power | None = Field(default=None, description="Output power, e.g. '20 mW'")
@@ -708,7 +708,7 @@ class SourceConfigInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SourceNominalInput(BaseModel):
+class SourceNominalInput(_DeferredModel):
     """What LASER is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple[NominalBasisInput, ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
     wavelength: Length | None = Field(default=None, description="A source's line, e.g. '488 nm'")
@@ -723,7 +723,7 @@ class SourceNominalInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SplitterNominalInput(BaseModel):
+class SplitterNominalInput(_DeferredModel):
     """What BEAM_SPLITTER is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple[NominalBasisInput, ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
     reflects: float | None = Field(default=None, description='The fraction a splitter reflects, 0-1')
@@ -733,13 +733,13 @@ class SplitterNominalInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class StageConfigInput(BaseModel):
+class StageConfigInput(_DeferredModel):
     """What STAGE was set to. Published for codegen; the wire type is the flat ElementConfigInput"""
     position: 'StageStateInput | None' = Field(default=None, description='Where the stage was, as it reads')
     model_config = ConfigDict(frozen=True, extra='forbid')
 StatedValueInput = Annotated[StatedPinholeInput | StatedPixelSizeInput, Field(discriminator='kind')]
 
-class WaveplateNominalInput(BaseModel):
+class WaveplateNominalInput(_DeferredModel):
     """What WAVEPLATE is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple[NominalBasisInput, ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
     retardance: float | None = Field(default=None, description="Retardance in waves: a waveplate's, or a phase ring's")
@@ -748,36 +748,3 @@ class WaveplateNominalInput(BaseModel):
     def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, retardance: 'float | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-CameraNominalInput.model_rebuild()
-ChangerSlotInput.model_rebuild()
-CustomConfigInput.model_rebuild()
-DetectorConfigInput.model_rebuild()
-DetectorNominalInput.model_rebuild()
-DisperserNominalInput.model_rebuild()
-FilterConfigInput.model_rebuild()
-FilterNominalInput.model_rebuild()
-LensNominalInput.model_rebuild()
-LightPathInput.model_rebuild()
-PathApertureInput.model_rebuild()
-PathBeamSplitterInput.model_rebuild()
-PathCameraInput.model_rebuild()
-PathChangerInput.model_rebuild()
-PathCustomInput.model_rebuild()
-PathDetectorInput.model_rebuild()
-PathDisperserInput.model_rebuild()
-PathFilterInput.model_rebuild()
-PathLampInput.model_rebuild()
-PathLaserInput.model_rebuild()
-PathLensInput.model_rebuild()
-PathMirrorInput.model_rebuild()
-PathModulatorInput.model_rebuild()
-PathObjectiveInput.model_rebuild()
-PathPhasePlateInput.model_rebuild()
-PathPinholeInput.model_rebuild()
-PathPolarizerInput.model_rebuild()
-PathSampleInput.model_rebuild()
-PathScannerInput.model_rebuild()
-PathStageInput.model_rebuild()
-PathWaveplateInput.model_rebuild()
-SourceNominalInput.model_rebuild()
-StageConfigInput.model_rebuild()

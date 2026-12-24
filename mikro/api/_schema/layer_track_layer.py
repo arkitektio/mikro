@@ -1,11 +1,12 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from typing import Literal
+from .base import _DeferredModel
 from .enums import ColorMap
 from .layer_base import LayerBase
 from .layer_table_dataset import LayerTableDataset
 from .layer_table_lens import LayerTableLens
 
-class LayerTrackLayer(LayerBase, BaseModel):
+class LayerTrackLayer(LayerBase, _DeferredModel):
     """A layer that renders trajectories (e.g. particle/cell tracks) from a table dataset, grouped by its TRACK_ID column."""
     typename: Literal['TrackLayer'] = Field(alias='__typename', default='TrackLayer', exclude=True)
     table_lens: LayerTableLens = Field(alias='tableLens')

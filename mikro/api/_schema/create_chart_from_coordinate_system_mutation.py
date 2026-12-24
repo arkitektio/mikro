@@ -1,17 +1,17 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .chart import Chart
 from .documents import _fragment_Axis, _fragment_Chart, _fragment_ChartLayer, _fragment_CoordinateSystem
 
-class ChartPolicyInput(BaseModel):
+class ChartPolicyInput(_DeferredModel):
     """How a chart is drawn from what is already placed in a space"""
     nchildren: Annotated[int | None, GraphQLDefault('32')] = None
     'Default: 32'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateChartFromCoordinateSystemInput(BaseModel):
+class CreateChartFromCoordinateSystemInput(_DeferredModel):
     """Bootstrap a chart over an existing coordinate system, drawing what is already laid along its axis: each array placed in it that is a trace, each table that is a series, each annotation collection. Authors no edges -- what places each layer is the registration already in the graph -- and leaves out anything placed in the space that no layer kind reads. Rerunning makes another chart over the same space"""
     coordinate_system: ID = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem')
     name: str | None = None
@@ -23,12 +23,12 @@ class CreateChartFromCoordinateSystemInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateChartFromCoordinateSystemMutation(BaseModel):
+class CreateChartFromCoordinateSystemMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_chart_from_coordinate_system: Chart = Field(alias='createChartFromCoordinateSystem')
     'Bootstrap a chart over an existing coordinate system, drawing every array, table and annotation collection already laid along its axis. Authors no edges'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateChartFromCoordinateSystemInput
 
     class Meta:

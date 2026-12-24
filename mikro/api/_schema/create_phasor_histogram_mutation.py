@@ -1,14 +1,14 @@
 from collections.abc import Iterable
 from mikro.scalars import AxisPositions
 from mikro.traits import AxisAnchorsInputTrait, MikroFetchable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Literal
 from .axis_anchor_input import AxisAnchorInput
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_PhasorHistogram
 
-class CreatePhasorHistogramInput(AxisAnchorsInputTrait, BaseModel):
+class CreatePhasorHistogramInput(AxisAnchorsInputTrait, _DeferredModel):
     """Attach a phasor distribution to a dataset: the 2D (g, s) density of a phasor taken over one axis at one harmonic. Computed after ingest by a task that reads the cube; recomputing at the same harmonic replaces it, while a second harmonic lands beside the first"""
     axis: str = Field(description='The axis the phasor was taken over')
     counts: tuple[float, ...] = Field(description='The flattened bins x bins density')
@@ -29,7 +29,7 @@ class CreatePhasorHistogramInput(AxisAnchorsInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PhasorHistogram(MikroFetchable, BaseModel):
+class PhasorHistogram(MikroFetchable, _DeferredModel):
     """The distribution of a phasor pinned to a coordinate anchor: a 2D (g, s) density plus the summed profile it was computed from. What ValueHistogram is to an intensity channel -- it lets a client pick a sane value range for a phasor overlay without reading the cube"""
     typename: Literal['PhasorHistogram'] = Field(alias='__typename', default='PhasorHistogram', exclude=True)
     id: ID
@@ -53,12 +53,12 @@ class PhasorHistogram(MikroFetchable, BaseModel):
         name = 'PhasorHistogram'
         type = 'PhasorHistogram'
 
-class CreatePhasorHistogramMutation(BaseModel):
+class CreatePhasorHistogramMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_phasor_histogram: PhasorHistogram = Field(alias='createPhasorHistogram')
     'Attach a phasor distribution (the 2D g/s density at one axis and harmonic) to a dataset, so a client can range a phasor overlay without reading the cube'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreatePhasorHistogramInput
 
     class Meta:

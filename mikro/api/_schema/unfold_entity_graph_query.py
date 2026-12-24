@@ -1,19 +1,19 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from rath.scalars import ID
 from typing import Annotated
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .documents import _fragment_EntityGraph, _fragment_EntityGraphEdge, _fragment_EntityGraphNode
 from .entity_graph import EntityGraph
 from .entity_graph_event_filter import EntityGraphEventFilter
 from .entity_graph_partner_filter import EntityGraphPartnerFilter
 from .enums import EntityGraphEdgeKind, EntityGraphLineage
 
-class UnfoldEntityGraphQuery(BaseModel):
+class UnfoldEntityGraphQuery(_DeferredModel):
     """ Walk on from nodes a client shows; `exclude` what it already draws."""
     entity_graph_unfold: EntityGraph = Field(alias='entityGraphUnfold')
     'Walk on from nodes of an entity graph a client shows (`keys`), with their own filters: the nodes in `exclude` (what it already draws) are not sent again nor take a place in `fanout`, but edges to them are'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         keys: list[ID]
         exclude: list[ID] | None = Field(default=None)
         depth: Annotated[int | None, GraphQLDefault('1')] = Field(default=None)

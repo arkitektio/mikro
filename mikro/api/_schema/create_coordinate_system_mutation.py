@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_Axis, _fragment_CoordinateSystem
 from .enums import PlacementValidity
 from .physical_axis_input import PhysicalAxisInput
 from .transform_input import TransformInput
 
-class CreateCoordinateSystemInput(BaseModel):
+class CreateCoordinateSystemInput(_DeferredModel):
     """Create a SHARED coordinate system -- a reference space with no owner, e.g. a world or an atlas -- and, in the same call, author the edges registering any number of sources (datasets, table datasets, mesh collections, coordinate systems) into it. Every other system is owned by a container and created with it, so a shared space is the only system created directly. createSceneFromCoordinateSystem later builds a scene over it and materializes those sources as layers"""
     name: str
     axes: tuple['PhysicalAxisInput', ...]
@@ -24,7 +24,7 @@ class CreateCoordinateSystemInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RegistrationPathInput(BaseModel):
+class RegistrationPathInput(_DeferredModel):
     """A source (dataset, table dataset, mesh collection, or coordinate system) to register into a shared space, plus the edge that places it. The edge points from the source's own coordinate system to the shared space; the transform is validated exactly as createTransformation validates one"""
     dataset: ID | None = None
     table_dataset: ID | None = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset', default=None)
@@ -40,15 +40,13 @@ class RegistrationPathInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateCoordinateSystemMutation(BaseModel):
+class CreateCoordinateSystemMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_coordinate_system: CoordinateSystem = Field(alias='createCoordinateSystem')
     'Create a SHARED coordinate system (an ownerless space) and, in one call, author the edges registering any number of sources (datasets, table datasets, mesh collections, coordinate systems) into it'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateCoordinateSystemInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, 'mutation CreateCoordinateSystem($input: CreateCoordinateSystemInput!) {\n  createCoordinateSystem(input: $input) {\n    ...CoordinateSystem\n    __typename\n  }\n}'))
-CreateCoordinateSystemInput.model_rebuild()
-RegistrationPathInput.model_rebuild()

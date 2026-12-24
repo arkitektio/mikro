@@ -1,21 +1,22 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .descriptor_constraint_input import DescriptorConstraintInput
 
-class SearchProtocolsQueryOptions(BaseModel):
+class SearchProtocolsQueryOptions(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
     typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
     value: ID
     label: str
     model_config = ConfigDict(frozen=True)
 
-class SearchProtocolsQuery(BaseModel):
+class SearchProtocolsQuery(_DeferredModel):
     """No documentation found for this operation."""
     options: tuple[SearchProtocolsQueryOptions, ...]
     'List protocols'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         search: str | None = Field(default=None)
         values: list[ID] | None = Field(default=None)
         requires: list[DescriptorConstraintInput] | None = Field(default=None)

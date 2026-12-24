@@ -1,6 +1,7 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
+from .base import _DeferredModel
 
-class SliceInput(BaseModel):
+class SliceInput(_DeferredModel):
     """Input type for a slice along one axis of a dataset"""
     axis: str
     start: int | None = None

@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteProjectInput(BaseModel):
+class DeleteProjectInput(_DeferredModel):
     """Delete a project; its entities stay"""
     id: ID
 
@@ -11,12 +11,12 @@ class DeleteProjectInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteProjectMutation(BaseModel):
+class DeleteProjectMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_project: ID = Field(alias='deleteProject')
     'Delete a project; its entities stay'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteProjectInput
 
     class Meta:

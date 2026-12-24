@@ -1,14 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from rath.scalars import ID
+from .base import _DeferredModel
 from .documents import _fragment_ScalarDataset
 from .scalar_dataset import ScalarDataset
 
-class GetScalarDatasetQuery(BaseModel):
+class GetScalarDatasetQuery(_DeferredModel):
     """No documentation found for this operation."""
     scalar_dataset: ScalarDataset = Field(alias='scalarDataset')
     'Get a single scalar dataset by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

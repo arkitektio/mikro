@@ -1,14 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+from .base import _DeferredModel
 from .documents import _fragment_Project
 from .project import Project
 from .project_members_input import ProjectMembersInput
 
-class AddToProjectMutation(BaseModel):
+class AddToProjectMutation(_DeferredModel):
     """No documentation found for this operation."""
     add_to_project: Project = Field(alias='addToProject')
     'Add entities to a project; their parts come along'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: ProjectMembersInput
 
     class Meta:

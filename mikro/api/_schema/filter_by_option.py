@@ -1,27 +1,28 @@
 from kanne.scalars import Unit
 from mikro.traits import HasParquestStoreTrait, MikroFetchable, SparseDatasetTrait, TableDatasetLensTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .column_option_join_step import ColumnOptionJoinStep
 from .documents import _fragment_ColumnOptionJoinStep, _fragment_FilterByOption
 from .enums import ColumnControl, ColumnRole
 
-class FilterByOptionTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
+class FilterByOptionTable(HasParquestStoreTrait, TableDatasetLensTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class FilterByOptionSparseDataset(SparseDatasetTrait, BaseModel):
+class FilterByOptionSparseDataset(SparseDatasetTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/sparsedataset']] = '@mikro/sparsedataset'
     typename: Literal['SparseDataset'] = Field(alias='__typename', default='SparseDataset', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class FilterByOptionColumn(BaseModel):
+class FilterByOptionColumn(_DeferredModel):
     typename: Literal['Column'] = Field(alias='__typename', default='Column', exclude=True)
     id: ID
     name: str
@@ -32,7 +33,7 @@ class FilterByOptionColumn(BaseModel):
     description: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class FilterByOption(MikroFetchable, BaseModel):
+class FilterByOption(MikroFetchable, _DeferredModel):
     """One column a layer may be filtered by, and how it is reached. The same set the colour-options query returns, under the name that reads right where a rule is being authored: both pickers turn on the same measure-vs-categorical split, so the candidates are one answer and this is the second way to ask for it. Every option returned is one the mutation that publishes the picker accepts -- `createMeshLayer(filterBys:)` over a collection, `createLabelLayer(render: {filterBys: ...})` over a lens"""
     typename: Literal['FilterByOption'] = Field(alias='__typename', default='FilterByOption', exclude=True)
     table: FilterByOptionTable | None = Field(default=None)

@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Setup
 from .setup import Setup
 
-class UpdateSetupInput(BaseModel):
+class UpdateSetupInput(_DeferredModel):
     """Input for renaming or describing a setup. Unset fields stay"""
     id: ID
     name: str | None = None
@@ -17,12 +17,12 @@ class UpdateSetupInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateSetupMutation(BaseModel):
+class UpdateSetupMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_setup: Setup = Field(alias='updateSetup')
     'Rename or describe a setup'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateSetupInput
 
     class Meta:

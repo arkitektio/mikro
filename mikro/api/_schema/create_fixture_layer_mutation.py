@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending
 from .layer_fixture_layer import LayerFixtureLayer
 
-class CreateFixtureLayerInput(BaseModel):
+class CreateFixtureLayerInput(_DeferredModel):
     """Create a layer that renders a fixture in a scene. The model's own coordinate system is the layer's space, so it must already have a path to the scene's world"""
     scene: ID
     lens: ID
@@ -23,13 +23,13 @@ class CreateFixtureLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateFixtureLayerMutation(BaseModel):
+class CreateFixtureLayerMutation(_DeferredModel):
     """ A fixture's own materials are drawn unless `materialColor` overrides all of them; an update
  that sends `materialColor: null` returns to them, one that omits it keeps the override."""
     create_fixture_layer: LayerFixtureLayer = Field(alias='createFixtureLayer')
     'Create a layer that renders a fixture in a scene'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateFixtureLayerInput
 
     class Meta:

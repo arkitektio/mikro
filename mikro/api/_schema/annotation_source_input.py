@@ -1,9 +1,9 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .enums import AnnotationRelation
 
-class AnnotationSourceInput(BaseModel):
+class AnnotationSourceInput(_DeferredModel):
     """One thing a new shape was made from: a shape and how, or (`judgedFrom`) a lens it was judged on"""
     annotation: ID | None = None
     relation: AnnotationRelation | None = None

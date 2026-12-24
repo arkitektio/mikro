@@ -1,19 +1,18 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .enums import ColorMap, ColorSourceKind, PlacementState, PlacementValidity
 from .layer_base import LayerBase
 from .layer_lens import LayerLens
 
-class LayerLabelRenderColorBysJoinPath(BaseModel):
-    """One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it"""
+class LayerLabelRenderColorBysJoinPath(_DeferredModel):
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
     model_config = ConfigDict(frozen=True)
 
-class LayerLabelRenderColorBys(BaseModel):
-    """One entry of a label layer's colour picker: colour the mask's objects by a column of the table its FIELD edge keys into, instead of by hashing their id. The table is named, never the join: which of its columns holds row identity is already declared there, and the edge that makes the lookup possible is already in the coordinate graph"""
+class LayerLabelRenderColorBys(_DeferredModel):
     typename: Literal['LabelColorBy'] = Field(alias='__typename', default='LabelColorBy', exclude=True)
     kind: ColorSourceKind
     table: ID | None = Field(default=None)
@@ -26,13 +25,13 @@ class LayerLabelRenderColorBys(BaseModel):
     label: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class LayerLabelRenderFilterBysJoinPath(BaseModel):
+class LayerLabelRenderFilterBysJoinPath(_DeferredModel):
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
     model_config = ConfigDict(frozen=True)
 
-class LayerLabelRenderFilterBys(BaseModel):
+class LayerLabelRenderFilterBys(_DeferredModel):
     """One entry of a label layer's filter picker: draw only the objects whose row in the keyed table satisfies this rule. The sibling of `LabelColorBy` over the same FIELD edge -- same table, same column check -- deciding whether an object is drawn rather than what colour it takes"""
     typename: Literal['LabelFilterBy'] = Field(alias='__typename', default='LabelFilterBy', exclude=True)
     table: ID | None = Field(default=None)
@@ -45,7 +44,7 @@ class LayerLabelRenderFilterBys(BaseModel):
     label: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class LayerLabelRender(BaseModel):
+class LayerLabelRender(_DeferredModel):
     """How a label layer's discrete object ids become color. Not a transfer function and not a node graph: a label map has one source, no compositing tree, and none of an intensity image's vocabulary -- contrast limits, gamma and colormaps are all meaningless over ids"""
     typename: Literal['LabelRender'] = Field(alias='__typename', default='LabelRender', exclude=True)
     seed: int
@@ -62,7 +61,7 @@ class LayerLabelRender(BaseModel):
     active_filter_bys: tuple[int, ...] = Field(alias='activeFilterBys')
     model_config = ConfigDict(frozen=True)
 
-class LayerLabelLayer(LayerBase, BaseModel):
+class LayerLabelLayer(LayerBase, _DeferredModel):
     """A layer that renders array (lens) data whose values are discrete object ids -- a segmentation or an instance map. It shares the image layer's source and the same coordinate-graph placement, and none of its render settings: contrast limits, gamma, colormaps and intensity projections are all meaningless over ids."""
     typename: Literal['LabelLayer'] = Field(alias='__typename', default='LabelLayer', exclude=True)
     lens: LayerLens

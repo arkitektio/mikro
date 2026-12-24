@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteGridLayerInput(BaseModel):
+class DeleteGridLayerInput(_DeferredModel):
     """Input for deleting a grid layer by ID. Deletes the layer and nothing it drew"""
     id: ID = Field(description='The ID of the grid layer to delete')
 
@@ -11,12 +11,12 @@ class DeleteGridLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteGridLayerMutation(BaseModel):
+class DeleteGridLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_grid_layer: ID = Field(alias='deleteGridLayer')
     'Delete a grid layer. Deletes nothing it drew'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteGridLayerInput
 
     class Meta:

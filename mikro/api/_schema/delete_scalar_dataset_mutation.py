@@ -1,9 +1,9 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 
-class DeleteScalarDatasetInput(BaseModel):
+class DeleteScalarDatasetInput(_DeferredModel):
     """The scalar to delete"""
     id: ID
     cascade: Annotated[bool | None, GraphQLDefault('False')] = None
@@ -14,12 +14,12 @@ class DeleteScalarDatasetInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteScalarDatasetMutation(BaseModel):
+class DeleteScalarDatasetMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_scalar_dataset: ID = Field(alias='deleteScalarDataset')
     'Delete a scalar. One a correction supersedes is kept while the correction stands'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteScalarDatasetInput
 
     class Meta:

@@ -1,11 +1,12 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, Literal
+from .base import _DeferredModel
 from .documents import _fragment_ScheduleTemplate
 from .enums import EventCategory
 
-class ScheduleTemplateStepsParticipants(BaseModel):
+class ScheduleTemplateStepsParticipants(_DeferredModel):
     """Who or what a schedule step involves"""
     typename: Literal['ScheduleStepParticipant'] = Field(alias='__typename', default='ScheduleStepParticipant', exclude=True)
     role: str
@@ -16,7 +17,7 @@ class ScheduleTemplateStepsParticipants(BaseModel):
     count: int
     model_config = ConfigDict(frozen=True)
 
-class ScheduleTemplateSteps(BaseModel):
+class ScheduleTemplateSteps(_DeferredModel):
     """One step of a schedule: a plan, timed after an earlier step or the anchor"""
     typename: Literal['ScheduleStep'] = Field(alias='__typename', default='ScheduleStep', exclude=True)
     key: str
@@ -31,7 +32,7 @@ class ScheduleTemplateSteps(BaseModel):
     participants: tuple[ScheduleTemplateStepsParticipants, ...]
     model_config = ConfigDict(frozen=True)
 
-class ScheduleTemplate(MikroFetchable, BaseModel):
+class ScheduleTemplate(MikroFetchable, _DeferredModel):
     """A reusable experiment timeline: `applySchedule` makes it each entity's chain of plans"""
     typename: Literal['ScheduleTemplate'] = Field(alias='__typename', default='ScheduleTemplate', exclude=True)
     id: ID

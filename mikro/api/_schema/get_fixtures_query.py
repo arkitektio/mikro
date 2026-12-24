@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.scalars import DerivationKey
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Fixture, _fragment_FixtureLens, _fragment_KulisseStore, _fragment_Transformation, _fragment_TransformationPart, _fragment_Window
 from .fixture import Fixture
 from .offset_pagination_input import OffsetPaginationInput
 from .str_filter_lookup import StrFilterLookup
 
-class FixtureFilter(BaseModel):
+class FixtureFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     key: DerivationKey | None = Field(default=None, description='Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`')
@@ -36,15 +36,14 @@ class FixtureFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class GetFixturesQuery(BaseModel):
+class GetFixturesQuery(_DeferredModel):
     """No documentation found for this operation."""
     fixtures: tuple[Fixture, ...]
     'List fixtures (binary glTF scenes of hardware around the sample, each in a unit-carrying coordinate system of its own)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: FixtureFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_TransformationPart, _fragment_Window, _fragment_CoordinateSystem, _fragment_FixtureLens, _fragment_KulisseStore, _fragment_Transformation, _fragment_Fixture, 'query GetFixtures($filters: FixtureFilter, $pagination: OffsetPaginationInput) {\n  fixtures(filters: $filters, pagination: $pagination) {\n    ...Fixture\n    __typename\n  }\n}'))
-FixtureFilter.model_rebuild()

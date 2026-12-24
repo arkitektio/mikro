@@ -1,12 +1,12 @@
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .amount_input import AmountInput
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_StockCheck
 from .stock_check import StockCheck
 
-class RecordStockCheckInput(BaseModel):
+class RecordStockCheckInput(_DeferredModel):
     """What someone found of a counted entity: later uses draw from it"""
     entity: ID
     amount: AmountInput
@@ -18,12 +18,12 @@ class RecordStockCheckInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RecordStockCheckMutation(BaseModel):
+class RecordStockCheckMutation(_DeferredModel):
     """No documentation found for this operation."""
     record_stock_check: StockCheck = Field(alias='recordStockCheck')
     'Record how much of a counted entity is there: its stock estimate starts again from it'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: RecordStockCheckInput
 
     class Meta:

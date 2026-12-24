@@ -1,10 +1,10 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .enums import PlacementValidity
 
-class AnnotationCollectionIdentifiesInput(BaseModel):
+class AnnotationCollectionIdentifiesInput(_DeferredModel):
     """The fields an ANNOTATION_COLLECTION identification reads. Published for codegen; the wire type is the flat IdentificationInput"""
     kind: Literal['ANNOTATION_COLLECTION'] = Field(default='ANNOTATION_COLLECTION')
     name: str | None = None
@@ -19,7 +19,7 @@ class AnnotationCollectionIdentifiesInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DatasetIdentifiesInput(BaseModel):
+class DatasetIdentifiesInput(_DeferredModel):
     """The fields a DATASET identification reads. Published for codegen; the wire type is the flat IdentificationInput"""
     kind: Literal['DATASET'] = Field(default='DATASET')
     name: str | None = None
@@ -34,7 +34,7 @@ class DatasetIdentifiesInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MeshCollectionIdentifiesInput(BaseModel):
+class MeshCollectionIdentifiesInput(_DeferredModel):
     """The fields a MESH_COLLECTION identification reads. Published for codegen; the wire type is the flat IdentificationInput"""
     kind: Literal['MESH_COLLECTION'] = Field(default='MESH_COLLECTION')
     name: str | None = None
@@ -49,7 +49,7 @@ class MeshCollectionIdentifiesInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class NetworkCollectionIdentifiesInput(BaseModel):
+class NetworkCollectionIdentifiesInput(_DeferredModel):
     """The fields a NETWORK_COLLECTION identification reads. Published for codegen; the wire type is the flat IdentificationInput"""
     kind: Literal['NETWORK_COLLECTION'] = Field(default='NETWORK_COLLECTION')
     name: str | None = None
@@ -64,7 +64,7 @@ class NetworkCollectionIdentifiesInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class NetworkCollectionNodesIdentifiesInput(BaseModel):
+class NetworkCollectionNodesIdentifiesInput(_DeferredModel):
     """The fields a NETWORK_COLLECTION_NODES identification reads. Published for codegen; the wire type is the flat IdentificationInput"""
     kind: Literal['NETWORK_COLLECTION_NODES'] = Field(default='NETWORK_COLLECTION_NODES')
     network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
@@ -77,7 +77,7 @@ class NetworkCollectionNodesIdentifiesInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class TableIdentifiesInput(BaseModel):
+class TableIdentifiesInput(_DeferredModel):
     """The fields a TABLE identification reads. Published for codegen; the wire type is the flat IdentificationInput"""
     kind: Literal['TABLE'] = Field(default='TABLE')
     table: ID

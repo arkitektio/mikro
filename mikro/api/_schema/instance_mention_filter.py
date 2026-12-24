@@ -1,11 +1,11 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .entity_filter import UnderwentInput
 from .enums import InstanceVerb
 
-class InstanceMentionFilter(BaseModel):
+class InstanceMentionFilter(_DeferredModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     id: ID | None = None
@@ -33,4 +33,3 @@ class InstanceMentionFilter(BaseModel):
     def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, id: 'IDCoercible | None'=None, and_: 'InstanceMentionFilter | None'=None, or_: 'InstanceMentionFilter | None'=None, not_: 'InstanceMentionFilter | None'=None, distinct: 'bool | None'=None, verb: 'InstanceVerb | None'=None, entity: 'IDCoercible | None'=None, feature: 'str | None'=None, within: 'IDCoercible | None'=None, measurement: 'IDCoercible | None'=None, kind_key: 'str | None'=None, dataset: 'IDCoercible | None'=None, annotation_collection: 'IDCoercible | None'=None, annotation: 'IDCoercible | None'=None, anchor: 'IDCoercible | None'=None, table_dataset: 'IDCoercible | None'=None, sparse_dataset: 'IDCoercible | None'=None, scalar: 'IDCoercible | None'=None, project: 'IDCoercible | None'=None, underwent: 'UnderwentInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-InstanceMentionFilter.model_rebuild()

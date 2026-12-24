@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Entity, _fragment_EntityKind, _fragment_Parameter
 from .entity import Entity
 
-class UnbindSpecimenFrameInput(BaseModel):
+class UnbindSpecimenFrameInput(_DeferredModel):
     """Unbind a frame from its specimen; a main one passes to its earliest other"""
     frame: ID
 
@@ -13,12 +13,12 @@ class UnbindSpecimenFrameInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UnbindSpecimenFrameMutation(BaseModel):
+class UnbindSpecimenFrameMutation(_DeferredModel):
     """No documentation found for this operation."""
     unbind_specimen_frame: Entity = Field(alias='unbindSpecimenFrame')
     'Unbind a frame from its specimen'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UnbindSpecimenFrameInput
 
     class Meta:

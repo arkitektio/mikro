@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .archived_project import ArchivedProject
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Archive, _fragment_ArchivedProject, _fragment_Project
 
-class ArchiveProjectInput(BaseModel):
+class ArchiveProjectInput(_DeferredModel):
     """Archive a project: read-only and out of lists until unarchived"""
     id: ID
     reason: str | None = Field(default=None, description='Why: the work ended, the project moved, ...')
@@ -14,12 +14,12 @@ class ArchiveProjectInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ArchiveProjectMutation(BaseModel):
+class ArchiveProjectMutation(_DeferredModel):
     """No documentation found for this operation."""
     archive_project: ArchivedProject = Field(alias='archiveProject')
     'Archive a project: read-only and out of lists until unarchived. Curators, admins and (unless this mikro says otherwise) its owner'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: ArchiveProjectInput
 
     class Meta:

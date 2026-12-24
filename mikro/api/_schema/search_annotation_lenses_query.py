@@ -1,11 +1,11 @@
 from mikro.traits import Lensable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .descriptor_constraint_input import DescriptorConstraintInput
 
-class SearchAnnotationLensesQueryOptionsBase(BaseModel):
+class SearchAnnotationLensesQueryOptionsBase(_DeferredModel):
     value: ID
     label: str
     "What a layer drawing this lens is called, never empty: its `name` when something names it, else its container's name. The short half of `label`: what a picker's row says under a heading that already names the container (`origin`)"
@@ -15,44 +15,44 @@ class SearchAnnotationLensesQueryOptionsBase(BaseModel):
     "The name of the container this lens selects over, never empty: what `title` falls back to, and what a picker groups a container's lenses under"
     model_config = ConfigDict(frozen=True)
 
-class SearchAnnotationLensesQueryOptionsBaseAnnotationLens(SearchAnnotationLensesQueryOptionsBase, BaseModel):
+class SearchAnnotationLensesQueryOptionsBaseAnnotationLens(SearchAnnotationLensesQueryOptionsBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
 
-class SearchAnnotationLensesQueryOptionsBaseArrayLens(SearchAnnotationLensesQueryOptionsBase, Lensable, BaseModel):
+class SearchAnnotationLensesQueryOptionsBaseArrayLens(SearchAnnotationLensesQueryOptionsBase, Lensable, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
 
-class SearchAnnotationLensesQueryOptionsBaseFixtureLens(SearchAnnotationLensesQueryOptionsBase, BaseModel):
+class SearchAnnotationLensesQueryOptionsBaseFixtureLens(SearchAnnotationLensesQueryOptionsBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
     typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)
 
-class SearchAnnotationLensesQueryOptionsBaseMeshLens(SearchAnnotationLensesQueryOptionsBase, BaseModel):
+class SearchAnnotationLensesQueryOptionsBaseMeshLens(SearchAnnotationLensesQueryOptionsBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
 
-class SearchAnnotationLensesQueryOptionsBaseNetworkLens(SearchAnnotationLensesQueryOptionsBase, BaseModel):
+class SearchAnnotationLensesQueryOptionsBaseNetworkLens(SearchAnnotationLensesQueryOptionsBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
 
-class SearchAnnotationLensesQueryOptionsBaseSparseLens(SearchAnnotationLensesQueryOptionsBase, BaseModel):
+class SearchAnnotationLensesQueryOptionsBaseSparseLens(SearchAnnotationLensesQueryOptionsBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/sparselens']] = '@mikro/sparselens'
     typename: Literal['SparseLens'] = Field(alias='__typename', default='SparseLens', exclude=True)
 
-class SearchAnnotationLensesQueryOptionsBaseTableLens(SearchAnnotationLensesQueryOptionsBase, BaseModel):
+class SearchAnnotationLensesQueryOptionsBaseTableLens(SearchAnnotationLensesQueryOptionsBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
 
-class SearchAnnotationLensesQueryOptionsBaseCatchAll(SearchAnnotationLensesQueryOptionsBase, BaseModel):
+class SearchAnnotationLensesQueryOptionsBaseCatchAll(SearchAnnotationLensesQueryOptionsBase, _DeferredModel):
     """Catch all class for SearchAnnotationLensesQueryOptionsBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class SearchAnnotationLensesQuery(BaseModel):
+class SearchAnnotationLensesQuery(_DeferredModel):
     """No documentation found for this operation."""
     options: tuple[Annotated[SearchAnnotationLensesQueryOptionsBaseAnnotationLens | SearchAnnotationLensesQueryOptionsBaseArrayLens | SearchAnnotationLensesQueryOptionsBaseFixtureLens | SearchAnnotationLensesQueryOptionsBaseMeshLens | SearchAnnotationLensesQueryOptionsBaseNetworkLens | SearchAnnotationLensesQueryOptionsBaseSparseLens | SearchAnnotationLensesQueryOptionsBaseTableLens, Field(discriminator='typename')] | SearchAnnotationLensesQueryOptionsBaseCatchAll, ...]
     'List lenses: selections over array datasets (by slices) and over tables, sparse datasets, meshes, networks and annotation collections (by windows), a heterogeneous list of lens kinds'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         search: str | None = Field(default=None)
         values: list[ID] | None = Field(default=None)
         requires: list[DescriptorConstraintInput] | None = Field(default=None)

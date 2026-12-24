@@ -1,10 +1,11 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_KonnektionStore
 
-class KonnektionStore(MikroFetchable, BaseModel):
+class KonnektionStore(MikroFetchable, _DeferredModel):
     """A konnektion collection stored as a prefix of Parquet files behind the S3 datalayer. Its grid and encoding are read from its own manifest, never declared by a caller."""
     __identifier__: ClassVar[Literal['@mikro/konnektionstore']] = '@mikro/konnektionstore'
     typename: Literal['KonnektionStore'] = Field(alias='__typename', default='KonnektionStore', exclude=True)

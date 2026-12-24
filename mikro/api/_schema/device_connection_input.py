@@ -1,9 +1,9 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 
-class DeviceConnectionInput(BaseModel):
+class DeviceConnectionInput(_DeferredModel):
     """A wire between two components, e.g. headstage to amplifier channel 1"""
     id: Annotated[ID | None, GraphQLDefault('')] = None
     'Default: '

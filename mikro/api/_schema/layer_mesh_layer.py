@@ -1,11 +1,12 @@
 from mikro.traits import MeshCollectionTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .enums import ColorMap, ColorSourceKind, MeshShading, PlacementState, PlacementValidity
 from .layer_base import LayerBase
 
-class LayerMeshLensWindows(BaseModel):
+class LayerMeshLensWindows(_DeferredModel):
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -15,7 +16,7 @@ class LayerMeshLensWindows(BaseModel):
     'The largest position kept, inclusive, or None for no upper bound'
     model_config = ConfigDict(frozen=True)
 
-class LayerMeshLens(BaseModel):
+class LayerMeshLens(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
     id: ID
@@ -25,7 +26,7 @@ class LayerMeshLens(BaseModel):
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
 
-class LayerCollection(MeshCollectionTrait, BaseModel):
+class LayerCollection(MeshCollectionTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/meshcollection']] = '@mikro/meshcollection'
     typename: Literal['MeshCollection'] = Field(alias='__typename', default='MeshCollection', exclude=True)
     id: ID
@@ -34,13 +35,13 @@ class LayerCollection(MeshCollectionTrait, BaseModel):
     "What to call this collection: its name, or its store's key when it has none"
     model_config = ConfigDict(frozen=True)
 
-class LayerColorBysJoinPath(BaseModel):
+class LayerColorBysJoinPath(_DeferredModel):
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
     model_config = ConfigDict(frozen=True)
 
-class LayerColorBys(BaseModel):
+class LayerColorBys(_DeferredModel):
     """One entry of a mesh layer's picker: color the collection's objects by a column of the table its FIELD edge keys into, instead of by the layer's flat material color. The same shape `LabelColorBy` carries, and the same relation -- a collection's ids reach a table exactly as a mask's pixel values do -- plus the caption a picker needs"""
     typename: Literal['MeshColorBy'] = Field(alias='__typename', default='MeshColorBy', exclude=True)
     kind: ColorSourceKind
@@ -54,13 +55,13 @@ class LayerColorBys(BaseModel):
     label: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class LayerFilterBysJoinPath(BaseModel):
+class LayerFilterBysJoinPath(_DeferredModel):
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
     model_config = ConfigDict(frozen=True)
 
-class LayerFilterBys(BaseModel):
+class LayerFilterBys(_DeferredModel):
     """One entry of a mesh layer's filter picker: draw only the objects whose row in the keyed table satisfies this rule. The sibling of `MeshColorBy` over the same FIELD edge -- same table, same column check -- deciding whether an object is drawn rather than what colour it takes"""
     typename: Literal['MeshFilterBy'] = Field(alias='__typename', default='MeshFilterBy', exclude=True)
     table: ID | None = Field(default=None)
@@ -73,7 +74,7 @@ class LayerFilterBys(BaseModel):
     label: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class LayerMeshLayer(LayerBase, BaseModel):
+class LayerMeshLayer(LayerBase, _DeferredModel):
     """A layer that renders a 3D mesh (surface reconstruction / isosurface) placed and styled in a scene."""
     typename: Literal['MeshLayer'] = Field(alias='__typename', default='MeshLayer', exclude=True)
     mesh_lens: LayerMeshLens = Field(alias='meshLens')

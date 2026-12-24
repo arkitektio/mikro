@@ -1,5 +1,9 @@
 """Coordinates built from a scale's route, and anchors placed as coordinates. No server."""
 
+from types import SimpleNamespace
+from typing import Any
+
+import dask.array as da
 import numpy as np
 from kanne.scalars import Angle, Length, Unit
 
@@ -7,9 +11,11 @@ from mikro.api.schema import (
     AnchorState,
     AnchorStateChannelLabel,
     AnchorStateMicroscope,
+    ArrayDataset,
     Axis,
     AxisType,
     CoordinateSystem,
+    GetFieldArrayQuery,
     MicroscopeState,
     MicroscopeStateStage,
     PartKind,
@@ -24,7 +30,13 @@ from mikro.api.schema import (
     TransformKind,
     ZarrStore,
 )
-from mikro.io.xarray import anchor_coords, extractors, path_extractor, route_coords
+from mikro.io.xarray import (
+    anchor_coords,
+    extractors,
+    path_extractor,
+    read_field_array,
+    route_coords,
+)
 
 TIME, SPACE = AxisType.TIME, AxisType.SPACE
 
@@ -209,3 +221,25 @@ def test_a_light_path_is_read_beside_the_state() -> None:
     read = path_extractor("microscope.light_path.elements[grating].config.phase")
     assert read(anchor) == Angle.validate("72 deg")
     assert path_extractor("microscope.temperature")(anchor) is None
+
+
+def test_a_field_is_read_off_the_array_among_its_systems_residents() -> None:
+    class Times(ArrayDataset):
+        @property
+        def data(self) -> da.Array:
+            return da.from_array(np.array([0.0, 1.5]))
+
+    others = GetFieldArrayQuery.model_validate(
+        {
+            "coordinateSystem": {
+                "id": "1",
+                "residents": [{"__typename": "TableLens", "id": "2"}],
+            }
+        }
+    ).coordinate_system.residents
+    client: Any = SimpleNamespace(
+        get_field_array=lambda _: SimpleNamespace(
+            residents=(*others, Times.model_construct())
+        )
+    )
+    assert read_field_array(client)("1").tolist() == [0.0, 1.5]

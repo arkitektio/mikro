@@ -1,15 +1,16 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+from .base import _DeferredModel
 from .documents import _fragment_Entity, _fragment_EntityKind, _fragment_Parameter
 from .entity import Entity
 from .entity_filter import EntityFilter
 from .offset_pagination_input import OffsetPaginationInput
 
-class ListEntitiesQuery(BaseModel):
+class ListEntitiesQuery(_DeferredModel):
     """No documentation found for this operation."""
     entities: tuple[Entity, ...]
     'List entities: the things data is about and protocols happen to'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: EntityFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 

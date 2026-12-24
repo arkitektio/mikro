@@ -1,12 +1,13 @@
 from kanne.scalars import Length
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_Imaging
 from .enums import DerivedSource
 
-class ImagingMagnification(BaseModel):
+class ImagingMagnification(_DeferredModel):
     """One answer, and where it came from"""
     typename: Literal['DerivedNumber'] = Field(alias='__typename', default='DerivedNumber', exclude=True)
     value: float
@@ -17,7 +18,7 @@ class ImagingMagnification(BaseModel):
     'What was not stated, or only assumed, and could change it; empty when complete'
     model_config = ConfigDict(frozen=True)
 
-class ImagingPixelAtSample(BaseModel):
+class ImagingPixelAtSample(_DeferredModel):
     """One answer, and where it came from"""
     typename: Literal['DerivedLength'] = Field(alias='__typename', default='DerivedLength', exclude=True)
     value: Length
@@ -28,7 +29,7 @@ class ImagingPixelAtSample(BaseModel):
     'What was not stated, or only assumed, and could change it; empty when complete'
     model_config = ConfigDict(frozen=True)
 
-class ImagingNumericalAperture(BaseModel):
+class ImagingNumericalAperture(_DeferredModel):
     typename: Literal['DerivedNumber'] = Field(alias='__typename', default='DerivedNumber', exclude=True)
     value: float
     'The value'
@@ -38,7 +39,7 @@ class ImagingNumericalAperture(BaseModel):
     'What was not stated, or only assumed, and could change it; empty when complete'
     model_config = ConfigDict(frozen=True)
 
-class ImagingResolution(BaseModel):
+class ImagingResolution(_DeferredModel):
     typename: Literal['DerivedLength'] = Field(alias='__typename', default='DerivedLength', exclude=True)
     value: Length
     'The value'
@@ -48,7 +49,7 @@ class ImagingResolution(BaseModel):
     'What was not stated, or only assumed, and could change it; empty when complete'
     model_config = ConfigDict(frozen=True)
 
-class ImagingScanMagnification(BaseModel):
+class ImagingScanMagnification(_DeferredModel):
     typename: Literal['DerivedNumber'] = Field(alias='__typename', default='DerivedNumber', exclude=True)
     value: float
     'The value'
@@ -58,7 +59,7 @@ class ImagingScanMagnification(BaseModel):
     'What was not stated, or only assumed, and could change it; empty when complete'
     model_config = ConfigDict(frozen=True)
 
-class Imaging(MikroFetchable, BaseModel):
+class Imaging(MikroFetchable, _DeferredModel):
     """What one detector saw, calculated on reading. Every answer there is, the one to trust first; none when nothing says"""
     typename: Literal['Imaging'] = Field(alias='__typename', default='Imaging', exclude=True)
     detector: ID

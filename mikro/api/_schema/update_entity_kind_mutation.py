@@ -1,7 +1,7 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .behaviour_input import BehaviourInput
 from .documents import _fragment_EntityKind, _fragment_Parameter
 from .entity_kind import EntityKind
@@ -9,7 +9,7 @@ from .enums import KindCategory
 from .kind_identifier_input import KindIdentifierInput
 from .parameter_input import ParameterInput
 
-class UpdateEntityKindInput(BaseModel):
+class UpdateEntityKindInput(_DeferredModel):
     """Relabel, redescribe or recategorize a kind. Its key is fixed"""
     id: ID
     label: str | None = None
@@ -27,12 +27,12 @@ class UpdateEntityKindInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateEntityKindMutation(BaseModel):
+class UpdateEntityKindMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_entity_kind: EntityKind = Field(alias='updateEntityKind')
     'Relabel, redescribe or recategorize a kind'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateEntityKindInput
 
     class Meta:

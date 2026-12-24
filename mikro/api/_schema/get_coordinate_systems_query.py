@@ -1,15 +1,15 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .coordinate_system import CoordinateSystem
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_Axis, _fragment_CoordinateSystem
 from .offset_pagination_input import OffsetPaginationInput
 from .str_filter_lookup import StrFilterLookup
 
-class CoordinateSystemFilter(BaseModel):
+class CoordinateSystemFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -37,15 +37,14 @@ class CoordinateSystemFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class GetCoordinateSystemsQuery(BaseModel):
+class GetCoordinateSystemsQuery(_DeferredModel):
     """No documentation found for this operation."""
     coordinate_systems: tuple[CoordinateSystem, ...] = Field(alias='coordinateSystems')
     'List coordinate systems (the nodes of the RFC-5 coordinate graph)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: CoordinateSystemFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, 'query GetCoordinateSystems($filters: CoordinateSystemFilter, $pagination: OffsetPaginationInput) {\n  coordinateSystems(filters: $filters, pagination: $pagination) {\n    ...CoordinateSystem\n    __typename\n  }\n}'))
-CoordinateSystemFilter.model_rebuild()

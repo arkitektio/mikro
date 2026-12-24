@@ -1,11 +1,11 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .atlas_volume import AtlasVolume
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_AtlasVolume
 from .enums import VolumeRole
 
-class AddAtlasVolumeInput(BaseModel):
+class AddAtlasVolumeInput(_DeferredModel):
     """Add a dataset to an atlas. An ANNOTATION volume must already key the structure table"""
     atlas: ID
     dataset: ID
@@ -17,12 +17,12 @@ class AddAtlasVolumeInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class AddAtlasVolumeMutation(BaseModel):
+class AddAtlasVolumeMutation(_DeferredModel):
     """No documentation found for this operation."""
     add_atlas_volume: AtlasVolume = Field(alias='addAtlasVolume')
     'Add a template or annotation volume to an atlas'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: AddAtlasVolumeInput
 
     class Meta:

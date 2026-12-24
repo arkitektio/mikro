@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .chart_layer_trace_chart_layer import ChartLayerTraceChartLayer
 from .documents import _fragment_ChartLayer
 from .enums import ChartMark, ChartMarkerShape
 
-class CreateTraceChartLayerInput(BaseModel):
+class CreateTraceChartLayerInput(_DeferredModel):
     """Input for drawing an array as a trace in a chart. The lens must leave one metric axis free -- the one the graph lays along the chart's axis -- and may leave one CHANNEL or INDEX axis free beside it, drawn as one line per position; every other axis must be sliced to a single position. The lens' data must already be registered into the chart's world: this writes no edge"""
     name: str | None = None
     visible: bool | None = None
@@ -27,12 +27,12 @@ class CreateTraceChartLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateTraceChartLayerMutation(BaseModel):
+class CreateTraceChartLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_trace_chart_layer: ChartLayerTraceChartLayer = Field(alias='createTraceChartLayer')
     "Draw an array as a trace in a chart: a lens with one metric axis free, laid along the chart's axis by the graph, and optionally one CHANNEL or INDEX axis free as one line per position"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateTraceChartLayerInput
 
     class Meta:

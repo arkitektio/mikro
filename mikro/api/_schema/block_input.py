@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from mikro.scalars import PlainValue
 from mikro.traits import NamedValueSettingsInputTrait
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .claim_input import ClaimInput
 from .enums import BlockOrder, Combination, HoldRole, ReconstructedBy
 from .pieces_value_input import AxisValueInput
 from .slice_input import SliceInput
 
-class ApertureSettingsInput(BaseModel):
+class ApertureSettingsInput(_DeferredModel):
     """The fields APERTURE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['APERTURE'] = Field(default='APERTURE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -27,7 +27,7 @@ class ApertureSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BeamSplitterSettingsInput(BaseModel):
+class BeamSplitterSettingsInput(_DeferredModel):
     """The fields BEAM_SPLITTER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['BEAM_SPLITTER'] = Field(default='BEAM_SPLITTER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -42,7 +42,7 @@ class BeamSplitterSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BlockInput(BaseModel):
+class BlockInput(_DeferredModel):
     """The fields BLOCK reads. Published for codegen; the wire type is the flat RecordingBlockInput"""
     kind: Literal['BLOCK'] = Field(default='BLOCK')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
@@ -59,7 +59,7 @@ class BlockInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CameraSettingsInput(BaseModel):
+class CameraSettingsInput(_DeferredModel):
     """The fields CCD reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['CCD'] = Field(default='CCD')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -81,7 +81,7 @@ class CameraSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ChangerSettingsInput(NamedValueSettingsInputTrait, BaseModel):
+class ChangerSettingsInput(NamedValueSettingsInputTrait, _DeferredModel):
     """The fields CHANGER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['CHANGER'] = Field(default='CHANGER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -97,7 +97,7 @@ class ChangerSettingsInput(NamedValueSettingsInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtDetectorSettingsInput(BaseModel):
+class CtDetectorSettingsInput(_DeferredModel):
     """The fields CT_DETECTOR reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['CT_DETECTOR'] = Field(default='CT_DETECTOR')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -111,7 +111,7 @@ class CtDetectorSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtFilterSettingsInput(BaseModel):
+class CtFilterSettingsInput(_DeferredModel):
     """The fields CT_FILTER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['CT_FILTER'] = Field(default='CT_FILTER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -126,7 +126,7 @@ class CtFilterSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtGantrySettingsInput(BaseModel):
+class CtGantrySettingsInput(_DeferredModel):
     """The fields CT_GANTRY reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['CT_GANTRY'] = Field(default='CT_GANTRY')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -144,7 +144,7 @@ class CtGantrySettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtScannerSettingsInput(BaseModel):
+class CtScannerSettingsInput(_DeferredModel):
     """The fields CT_SCANNER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['CT_SCANNER'] = Field(default='CT_SCANNER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -158,7 +158,7 @@ class CtScannerSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtTableSettingsInput(BaseModel):
+class CtTableSettingsInput(_DeferredModel):
     """The fields CT_TABLE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['CT_TABLE'] = Field(default='CT_TABLE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -176,7 +176,7 @@ class CtTableSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CtTubeSettingsInput(BaseModel):
+class CtTubeSettingsInput(_DeferredModel):
     """The fields CT_TUBE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['CT_TUBE'] = Field(default='CT_TUBE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -194,7 +194,7 @@ class CtTubeSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CustomSettingsInput(BaseModel):
+class CustomSettingsInput(_DeferredModel):
     """The fields CUSTOM reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -209,7 +209,7 @@ class CustomSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DetectorSettingsInput(BaseModel):
+class DetectorSettingsInput(_DeferredModel):
     """The fields DETECTOR reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['DETECTOR'] = Field(default='DETECTOR')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -231,7 +231,7 @@ class DetectorSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DisperserSettingsInput(BaseModel):
+class DisperserSettingsInput(_DeferredModel):
     """The fields DISPERSER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['DISPERSER'] = Field(default='DISPERSER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -246,7 +246,7 @@ class DisperserSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmApertureSettingsInput(BaseModel):
+class EmApertureSettingsInput(_DeferredModel):
     """The fields EM_APERTURE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['EM_APERTURE'] = Field(default='EM_APERTURE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -261,7 +261,7 @@ class EmApertureSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmCorrectorSettingsInput(BaseModel):
+class EmCorrectorSettingsInput(_DeferredModel):
     """The fields EM_CORRECTOR reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['EM_CORRECTOR'] = Field(default='EM_CORRECTOR')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -276,7 +276,7 @@ class EmCorrectorSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmDetectorSettingsInput(BaseModel):
+class EmDetectorSettingsInput(_DeferredModel):
     """The fields EM_DETECTOR reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['EM_DETECTOR'] = Field(default='EM_DETECTOR')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -292,7 +292,7 @@ class EmDetectorSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmEnergyFilterSettingsInput(BaseModel):
+class EmEnergyFilterSettingsInput(_DeferredModel):
     """The fields EM_ENERGY_FILTER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['EM_ENERGY_FILTER'] = Field(default='EM_ENERGY_FILTER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -309,7 +309,7 @@ class EmEnergyFilterSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmIonColumnSettingsInput(BaseModel):
+class EmIonColumnSettingsInput(_DeferredModel):
     """The fields EM_ION_COLUMN reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['EM_ION_COLUMN'] = Field(default='EM_ION_COLUMN')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -325,7 +325,7 @@ class EmIonColumnSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmLensSettingsInput(BaseModel):
+class EmLensSettingsInput(_DeferredModel):
     """The fields EM_LENS reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['EM_LENS'] = Field(default='EM_LENS')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -340,7 +340,7 @@ class EmLensSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmMicroscopeSettingsInput(BaseModel):
+class EmMicroscopeSettingsInput(_DeferredModel):
     """The fields EM_MICROSCOPE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['EM_MICROSCOPE'] = Field(default='EM_MICROSCOPE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -355,7 +355,7 @@ class EmMicroscopeSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmMonochromatorSettingsInput(BaseModel):
+class EmMonochromatorSettingsInput(_DeferredModel):
     """The fields EM_MONOCHROMATOR reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['EM_MONOCHROMATOR'] = Field(default='EM_MONOCHROMATOR')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -370,7 +370,7 @@ class EmMonochromatorSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmPhasePlateSettingsInput(BaseModel):
+class EmPhasePlateSettingsInput(_DeferredModel):
     """The fields EM_PHASE_PLATE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['EM_PHASE_PLATE'] = Field(default='EM_PHASE_PLATE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -385,7 +385,7 @@ class EmPhasePlateSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmSourceSettingsInput(BaseModel):
+class EmSourceSettingsInput(_DeferredModel):
     """The fields EM_SOURCE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['EM_SOURCE'] = Field(default='EM_SOURCE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -401,7 +401,7 @@ class EmSourceSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmStageSettingsInput(BaseModel):
+class EmStageSettingsInput(_DeferredModel):
     """The fields EM_STAGE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['EM_STAGE'] = Field(default='EM_STAGE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -423,7 +423,7 @@ class EmStageSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class FilterSettingsInput(BaseModel):
+class FilterSettingsInput(_DeferredModel):
     """The fields FILTER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['FILTER'] = Field(default='FILTER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -441,7 +441,7 @@ class FilterSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class HoldInput(BaseModel):
+class HoldInput(_DeferredModel):
     """The fields HOLD reads. Published for codegen; the wire type is the flat RecordingBlockInput"""
     kind: Literal['HOLD'] = Field(default='HOLD')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
@@ -462,7 +462,7 @@ class HoldInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LampSettingsInput(BaseModel):
+class LampSettingsInput(_DeferredModel):
     """The fields LAMP reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['LAMP'] = Field(default='LAMP')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -480,7 +480,7 @@ class LampSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LaserSettingsInput(BaseModel):
+class LaserSettingsInput(_DeferredModel):
     """The fields LASER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['LASER'] = Field(default='LASER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -498,7 +498,7 @@ class LaserSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LensSettingsInput(BaseModel):
+class LensSettingsInput(_DeferredModel):
     """The fields LENS reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['LENS'] = Field(default='LENS')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -513,7 +513,7 @@ class LensSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LoopInput(BaseModel):
+class LoopInput(_DeferredModel):
     """The fields LOOP reads. Published for codegen; the wire type is the flat RecordingBlockInput"""
     kind: Literal['LOOP'] = Field(default='LOOP')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
@@ -537,7 +537,7 @@ class LoopInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MirrorSettingsInput(BaseModel):
+class MirrorSettingsInput(_DeferredModel):
     """The fields MIRROR reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['MIRROR'] = Field(default='MIRROR')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -553,7 +553,7 @@ class MirrorSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ModulatorSettingsInput(BaseModel):
+class ModulatorSettingsInput(_DeferredModel):
     """The fields MODULATOR reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['MODULATOR'] = Field(default='MODULATOR')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -572,7 +572,7 @@ class ModulatorSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrCoilSettingsInput(NamedValueSettingsInputTrait, BaseModel):
+class MrCoilSettingsInput(NamedValueSettingsInputTrait, _DeferredModel):
     """The fields MR_COIL reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['MR_COIL'] = Field(default='MR_COIL')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -589,7 +589,7 @@ class MrCoilSettingsInput(NamedValueSettingsInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrGradientSettingsInput(BaseModel):
+class MrGradientSettingsInput(_DeferredModel):
     """The fields MR_GRADIENT reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['MR_GRADIENT'] = Field(default='MR_GRADIENT')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -610,7 +610,7 @@ class MrGradientSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrMagnetSettingsInput(BaseModel):
+class MrMagnetSettingsInput(_DeferredModel):
     """The fields MR_MAGNET reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['MR_MAGNET'] = Field(default='MR_MAGNET')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -624,7 +624,7 @@ class MrMagnetSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrScannerSettingsInput(BaseModel):
+class MrScannerSettingsInput(_DeferredModel):
     """The fields MR_SCANNER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['MR_SCANNER'] = Field(default='MR_SCANNER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -640,7 +640,7 @@ class MrScannerSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrShimSettingsInput(BaseModel):
+class MrShimSettingsInput(_DeferredModel):
     """The fields MR_SHIM reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['MR_SHIM'] = Field(default='MR_SHIM')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -654,7 +654,7 @@ class MrShimSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrTableSettingsInput(BaseModel):
+class MrTableSettingsInput(_DeferredModel):
     """The fields MR_TABLE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['MR_TABLE'] = Field(default='MR_TABLE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -672,7 +672,7 @@ class MrTableSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ObjectiveSettingsInput(BaseModel):
+class ObjectiveSettingsInput(_DeferredModel):
     """The fields OBJECTIVE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['OBJECTIVE'] = Field(default='OBJECTIVE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -690,7 +690,7 @@ class ObjectiveSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PhasePlateSettingsInput(BaseModel):
+class PhasePlateSettingsInput(_DeferredModel):
     """The fields PHASE_PLATE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['PHASE_PLATE'] = Field(default='PHASE_PLATE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -705,7 +705,7 @@ class PhasePlateSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PinholeSettingsInput(BaseModel):
+class PinholeSettingsInput(_DeferredModel):
     """The fields PINHOLE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['PINHOLE'] = Field(default='PINHOLE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -722,7 +722,7 @@ class PinholeSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class PolarizerSettingsInput(BaseModel):
+class PolarizerSettingsInput(_DeferredModel):
     """The fields POLARIZER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['POLARIZER'] = Field(default='POLARIZER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -738,7 +738,7 @@ class PolarizerSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ReadInput(BaseModel):
+class ReadInput(_DeferredModel):
     """The fields READ reads. Published for codegen; the wire type is the flat RecordingBlockInput"""
     kind: Literal['READ'] = Field(default='READ')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
@@ -759,7 +759,7 @@ class ReadInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ReconstructionInput(BaseModel):
+class ReconstructionInput(_DeferredModel):
     """The fields RECONSTRUCTION reads. Published for codegen; the wire type is the flat RecordingBlockInput"""
     kind: Literal['RECONSTRUCTION'] = Field(default='RECONSTRUCTION')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
@@ -779,7 +779,7 @@ class ReconstructionInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigAmplifierSettingsInput(BaseModel):
+class RigAmplifierSettingsInput(_DeferredModel):
     """The fields RIG_AMPLIFIER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['RIG_AMPLIFIER'] = Field(default='RIG_AMPLIFIER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -801,7 +801,7 @@ class RigAmplifierSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigBathSettingsInput(NamedValueSettingsInputTrait, BaseModel):
+class RigBathSettingsInput(NamedValueSettingsInputTrait, _DeferredModel):
     """The fields RIG_BATH reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['RIG_BATH'] = Field(default='RIG_BATH')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -817,7 +817,7 @@ class RigBathSettingsInput(NamedValueSettingsInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigDigitizerSettingsInput(BaseModel):
+class RigDigitizerSettingsInput(_DeferredModel):
     """The fields RIG_DIGITIZER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['RIG_DIGITIZER'] = Field(default='RIG_DIGITIZER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -831,7 +831,7 @@ class RigDigitizerSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigElectrodeSettingsInput(BaseModel):
+class RigElectrodeSettingsInput(_DeferredModel):
     """The fields RIG_ELECTRODE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['RIG_ELECTRODE'] = Field(default='RIG_ELECTRODE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -848,7 +848,7 @@ class RigElectrodeSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigHeadstageSettingsInput(BaseModel):
+class RigHeadstageSettingsInput(_DeferredModel):
     """The fields RIG_HEADSTAGE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['RIG_HEADSTAGE'] = Field(default='RIG_HEADSTAGE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -870,7 +870,7 @@ class RigHeadstageSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RigStimulatorSettingsInput(BaseModel):
+class RigStimulatorSettingsInput(_DeferredModel):
     """The fields RIG_STIMULATOR reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['RIG_STIMULATOR'] = Field(default='RIG_STIMULATOR')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -886,7 +886,7 @@ class RigStimulatorSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RoutineInput(BaseModel):
+class RoutineInput(_DeferredModel):
     """The fields ROUTINE reads. Published for codegen; the wire type is the flat RecordingBlockInput"""
     kind: Literal['ROUTINE'] = Field(default='ROUTINE')
     where: tuple['SliceInput', ...] | None = Field(default=None, description='Only at these positions, e.g. every fifth frame. `stop` is excluded. Left out: at all')
@@ -908,7 +908,7 @@ class RoutineInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ScannerSettingsInput(BaseModel):
+class ScannerSettingsInput(_DeferredModel):
     """The fields SCANNER reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['SCANNER'] = Field(default='SCANNER')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -925,7 +925,7 @@ class ScannerSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class StageSettingsInput(BaseModel):
+class StageSettingsInput(_DeferredModel):
     """The fields STAGE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['STAGE'] = Field(default='STAGE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -945,7 +945,7 @@ class StageSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class WaveplateSettingsInput(BaseModel):
+class WaveplateSettingsInput(_DeferredModel):
     """The fields WAVEPLATE reads. Published for codegen; the wire type is the flat SettingsInput"""
     kind: Literal['WAVEPLATE'] = Field(default='WAVEPLATE')
     part: ID = Field(description="The part's id in `recordedWith`")
@@ -961,7 +961,7 @@ class WaveplateSettingsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class NamedSettingInput(BaseModel):
+class NamedSettingInput(_DeferredModel):
     """A setting only the vendor has a name for"""
     name: str = Field(description='What the vendor calls it')
     value: AxisValueInput = Field(description='What it was')
@@ -971,7 +971,7 @@ class NamedSettingInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RawAxisInput(BaseModel):
+class RawAxisInput(_DeferredModel):
     """An axis of what was read, of which the dataset only has what was calculated from it: the lines of an MR scan, the stripes of a SIM, the detector elements of an Airyscan"""
     name: str = Field(description="What it is called, e.g. 'ky'. Not like an axis of the dataset: what was read is not what was calculated from it, and has another size")
     becomes: tuple[str, ...] = Field(description="The axes of the dataset that came of it: ['y'] for a line of an MR scan, ['y', 'x'] for a SIM's stripe angle")
@@ -990,58 +990,3 @@ class RawAxisInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 RecordingBlockInput = Annotated[BlockInput | HoldInput | LoopInput | ReadInput | ReconstructionInput | RoutineInput, Field(discriminator='kind')]
 SettingsInput = Annotated[ApertureSettingsInput | BeamSplitterSettingsInput | CameraSettingsInput | ChangerSettingsInput | CtDetectorSettingsInput | CtFilterSettingsInput | CtGantrySettingsInput | CtScannerSettingsInput | CtTableSettingsInput | CtTubeSettingsInput | CustomSettingsInput | DetectorSettingsInput | DisperserSettingsInput | EmApertureSettingsInput | EmCorrectorSettingsInput | EmDetectorSettingsInput | EmEnergyFilterSettingsInput | EmIonColumnSettingsInput | EmLensSettingsInput | EmMicroscopeSettingsInput | EmMonochromatorSettingsInput | EmPhasePlateSettingsInput | EmSourceSettingsInput | EmStageSettingsInput | FilterSettingsInput | LampSettingsInput | LaserSettingsInput | LensSettingsInput | MirrorSettingsInput | ModulatorSettingsInput | MrCoilSettingsInput | MrGradientSettingsInput | MrMagnetSettingsInput | MrScannerSettingsInput | MrShimSettingsInput | MrTableSettingsInput | ObjectiveSettingsInput | PhasePlateSettingsInput | PinholeSettingsInput | PolarizerSettingsInput | RigAmplifierSettingsInput | RigBathSettingsInput | RigDigitizerSettingsInput | RigElectrodeSettingsInput | RigHeadstageSettingsInput | RigStimulatorSettingsInput | ScannerSettingsInput | StageSettingsInput | WaveplateSettingsInput, Field(discriminator='kind')]
-ApertureSettingsInput.model_rebuild()
-BeamSplitterSettingsInput.model_rebuild()
-BlockInput.model_rebuild()
-CameraSettingsInput.model_rebuild()
-ChangerSettingsInput.model_rebuild()
-CtDetectorSettingsInput.model_rebuild()
-CtFilterSettingsInput.model_rebuild()
-CtGantrySettingsInput.model_rebuild()
-CtScannerSettingsInput.model_rebuild()
-CtTableSettingsInput.model_rebuild()
-CtTubeSettingsInput.model_rebuild()
-CustomSettingsInput.model_rebuild()
-DetectorSettingsInput.model_rebuild()
-DisperserSettingsInput.model_rebuild()
-EmApertureSettingsInput.model_rebuild()
-EmCorrectorSettingsInput.model_rebuild()
-EmDetectorSettingsInput.model_rebuild()
-EmEnergyFilterSettingsInput.model_rebuild()
-EmIonColumnSettingsInput.model_rebuild()
-EmLensSettingsInput.model_rebuild()
-EmMicroscopeSettingsInput.model_rebuild()
-EmMonochromatorSettingsInput.model_rebuild()
-EmPhasePlateSettingsInput.model_rebuild()
-EmSourceSettingsInput.model_rebuild()
-EmStageSettingsInput.model_rebuild()
-FilterSettingsInput.model_rebuild()
-HoldInput.model_rebuild()
-LampSettingsInput.model_rebuild()
-LaserSettingsInput.model_rebuild()
-LensSettingsInput.model_rebuild()
-LoopInput.model_rebuild()
-MirrorSettingsInput.model_rebuild()
-ModulatorSettingsInput.model_rebuild()
-MrCoilSettingsInput.model_rebuild()
-MrGradientSettingsInput.model_rebuild()
-MrMagnetSettingsInput.model_rebuild()
-MrScannerSettingsInput.model_rebuild()
-MrShimSettingsInput.model_rebuild()
-MrTableSettingsInput.model_rebuild()
-ObjectiveSettingsInput.model_rebuild()
-PhasePlateSettingsInput.model_rebuild()
-PinholeSettingsInput.model_rebuild()
-PolarizerSettingsInput.model_rebuild()
-ReadInput.model_rebuild()
-ReconstructionInput.model_rebuild()
-RigAmplifierSettingsInput.model_rebuild()
-RigBathSettingsInput.model_rebuild()
-RigDigitizerSettingsInput.model_rebuild()
-RigElectrodeSettingsInput.model_rebuild()
-RigHeadstageSettingsInput.model_rebuild()
-RigStimulatorSettingsInput.model_rebuild()
-RoutineInput.model_rebuild()
-ScannerSettingsInput.model_rebuild()
-StageSettingsInput.model_rebuild()
-WaveplateSettingsInput.model_rebuild()

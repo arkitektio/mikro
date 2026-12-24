@@ -1,14 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from rath.scalars import ID
+from .base import _DeferredModel
 from .documents import _fragment_Part
 from .part import Part
 
-class MergePartsMutation(BaseModel):
+class MergePartsMutation(_DeferredModel):
     """No documentation found for this operation."""
     merge_parts: Part = Field(alias='mergeParts')
     'Merge parts found to be one piece of hardware: they become aliases of one, and every lookup follows. Keys, instruments and refs stay'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         into: ID
         parts: list[ID]
 

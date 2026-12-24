@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import ColorSourceKind
 from .join_step_input import JoinStepInput
 
-class MeshFilterByInput(BaseModel):
+class MeshFilterByInput(_DeferredModel):
     """Draw only the objects whose row in a table this collection's FIELD edge keys into satisfies this rule. Which half applies follows from the column's declared role -- bounds for a measure column, an explicit value set for a categorical one"""
     kind: Annotated[ColorSourceKind | None, GraphQLDefault('COLUMN')] = None
     'Default: COLUMN'

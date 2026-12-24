@@ -1,15 +1,15 @@
 from collections.abc import Iterable
 from kanne.scalars import Angle, AngleCoercible, Duration, DurationCoercible, ElectricPotential, ElectricPotentialCoercible, Frequency, FrequencyCoercible, Length, LengthCoercible, Power, PowerCoercible, Temperature, TemperatureCoercible
 from mikro.scalars import LengthRange
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 from .detector_gate_input import DetectorGateInput
 from .enums import DetectorMode
 from .setting_input import SettingInput
 from .spectrum_input import SpectrumInput
 from .stage_state_input import StageStateInput
 
-class ElementConfigInput(BaseModel):
+class ElementConfigInput(_DeferredModel):
     """How an element was set. Only the fields its kind has: LASER and LAMP wavelength/power/intensity/repetitionRate/pulseWidth/pulseDelay; FILTER band/transmission; DETECTOR and CCD mode/exposure/gain/offset/voltage/binning/gate/deadTime/timeResolution; SCANNER zoom/dwellTime/averaging/bidirectional; OBJECTIVE focus/correctionCollar/iris; PINHOLE and APERTURE diameter/innerDiameter; POLARIZER and WAVEPLATE angle; MODULATOR transmission/period/angle/phase/frequency; STAGE position; SAMPLE temperature/humidity/co2; CUSTOM settings"""
     wavelength: Length | None = Field(default=None, description='The wavelength emitted')
     power: Power | None = Field(default=None, description="Output power, e.g. '20 mW'")
@@ -51,4 +51,3 @@ class ElementConfigInput(BaseModel):
     def __init__(self, *, wavelength: 'LengthCoercible | None'=None, power: 'PowerCoercible | None'=None, intensity: 'float | None'=None, repetition_rate: 'FrequencyCoercible | None'=None, pulse_width: 'DurationCoercible | None'=None, pulse_delay: 'DurationCoercible | None'=None, band: 'SpectrumInput | LengthRange | None'=None, transmission: 'float | None'=None, mode: 'DetectorMode | None'=None, exposure: 'DurationCoercible | None'=None, gain: 'float | None'=None, offset: 'float | None'=None, voltage: 'ElectricPotentialCoercible | None'=None, binning: 'int | None'=None, gate: 'DetectorGateInput | None'=None, dead_time: 'DurationCoercible | None'=None, time_resolution: 'DurationCoercible | None'=None, zoom: 'float | None'=None, dwell_time: 'DurationCoercible | None'=None, averaging: 'int | None'=None, bidirectional: 'bool | None'=None, focus: 'LengthCoercible | None'=None, correction_collar: 'LengthCoercible | None'=None, iris: 'LengthCoercible | None'=None, diameter: 'LengthCoercible | None'=None, inner_diameter: 'LengthCoercible | None'=None, angle: 'AngleCoercible | None'=None, period: 'LengthCoercible | None'=None, phase: 'AngleCoercible | None'=None, frequency: 'FrequencyCoercible | None'=None, position: 'StageStateInput | None'=None, temperature: 'TemperatureCoercible | None'=None, humidity: 'float | None'=None, co2: 'float | None'=None, settings: 'Iterable[SettingInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-ElementConfigInput.model_rebuild()

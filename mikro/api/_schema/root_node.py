@@ -1,12 +1,13 @@
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_RootNode
 from .enums import LineageNodeKind
 
-class RootNode(MikroFetchable, BaseModel):
+class RootNode(MikroFetchable, _DeferredModel):
     """A piece of parentless data: nothing it was made from is recorded, so it is where a lineage starts"""
     typename: Literal['RootNode'] = Field(alias='__typename', default='RootNode', exclude=True)
     key: ID

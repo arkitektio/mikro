@@ -1,13 +1,13 @@
 from mikro.traits import MikroFetchable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .documents import _fragment_MarkingOption
 from .enums import AnnotationKind
 from .lineage_root_input import LineageRootInput
 
-class MarkingOption(MikroFetchable, BaseModel):
+class MarkingOption(MikroFetchable, _DeferredModel):
     """One feature of one structure a shape about to be drawn may mark: `soma` of Neuron 7"""
     typename: Literal['MarkingOption'] = Field(alias='__typename', default='MarkingOption', exclude=True)
     value: str
@@ -31,12 +31,12 @@ class MarkingOption(MikroFetchable, BaseModel):
         name = 'MarkingOption'
         type = 'MarkingOption'
 
-class MarkingOptionsQuery(BaseModel):
+class MarkingOptionsQuery(_DeferredModel):
     """ Before a shape is drawn: the structures' features in the sample it may mark."""
     marking_options: tuple[MarkingOption, ...] = Field(alias='markingOptions')
     "Before a shape is drawn: the features of the STRUCTUREs inside a sample whose kind declares them for a shape of `annotationKind` (a feature taking anything is not offered for it), as `soma of Neuron 7`, matching every word typed. The sample is `within`, or the one the data under `start` measures (the nearest, most specific; several are refused, naming them; none lists nothing). A feature whose linkables require descriptors is judged on what the shape will be: its kind, and the axes of its collection when `start` is a collection or a shape in one. Marked here (the collection's shapes), then marked lately, then newest; a feature that is ONE and marked is `taken` and last"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         start: LineageRootInput
         within: ID | None = Field(default=None)
         annotation_kind: AnnotationKind | None = Field(validation_alias=AliasChoices('annotation_kind', 'annotationKind'), serialization_alias='annotationKind', default=None)

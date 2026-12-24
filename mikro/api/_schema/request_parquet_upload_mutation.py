@@ -1,18 +1,19 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel
 from .documents import _fragment_ParquetUploadGrant
 from .parquet_upload_grant import ParquetUploadGrant
 
-class RequestParquetUploadInput(BaseModel):
+class RequestParquetUploadInput(_DeferredModel):
     """No documentation"""
     content_type: str | None = Field(validation_alias=AliasChoices('content_type', 'contentType'), serialization_alias='contentType', default=None)
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RequestParquetUploadMutation(BaseModel):
+class RequestParquetUploadMutation(_DeferredModel):
     """No documentation found for this operation."""
     request_parquet_upload: ParquetUploadGrant = Field(alias='requestParquetUpload')
     'Request an upload grant for a Parquet store'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: RequestParquetUploadInput
 
     class Meta:

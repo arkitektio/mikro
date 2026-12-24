@@ -1,14 +1,14 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending, MeshShading
 from .layer_mesh_layer import LayerMeshLayer
 from .mesh_color_by_input import MeshColorByInput
 from .mesh_filter_by_input import MeshFilterByInput
 
-class UpdateMeshLayerInput(BaseModel):
+class UpdateMeshLayerInput(_DeferredModel):
     """Retune how a mesh layer is drawn. A patch: an OMITTED field keeps its current value, so switching the colouring cannot silently drop the material or the wireframe -- while an explicit `null` CLEARS the fields whose null means something. The collection and the scene are not editable -- a layer renders what it was created to render"""
     id: ID = Field(description='The ID of the mesh layer to update')
     material_color: tuple[int, ...] | None = Field(validation_alias=AliasChoices('material_color', 'materialColor'), serialization_alias='materialColor', default=None, description='Material (surface) color of the mesh, as RGBA')
@@ -29,12 +29,12 @@ class UpdateMeshLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateMeshLayerMutation(BaseModel):
+class UpdateMeshLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_mesh_layer: LayerMeshLayer = Field(alias='updateMeshLayer')
     'Retune how a mesh layer is drawn: its material, wireframe, compositing, and which table column colours its objects. A patch -- an omitted field keeps its value'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateMeshLayerInput
 
     class Meta:

@@ -1,18 +1,19 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_FixtureLens, _fragment_Window
 from .enums import LensKind
 from .window import Window
 
-class FixtureLensFixture(BaseModel):
+class FixtureLensFixture(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/fixture']] = '@mikro/fixture'
     typename: Literal['Fixture'] = Field(alias='__typename', default='Fixture', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class FixtureLens(MikroFetchable, BaseModel):
+class FixtureLens(MikroFetchable, _DeferredModel):
     """A selection over a fixture by windows in its own space: a clip box, or the whole model"""
     __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
     typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)

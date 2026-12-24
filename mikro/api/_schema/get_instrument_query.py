@@ -1,14 +1,14 @@
-from pydantic import BaseModel
 from rath.scalars import ID
+from .base import _DeferredModel
 from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware, _fragment_NominalBasis
 from .instrument import Instrument
 
-class GetInstrumentQuery(BaseModel):
+class GetInstrumentQuery(_DeferredModel):
     """No documentation found for this operation."""
     instrument: Instrument
     'Get a single instrument by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

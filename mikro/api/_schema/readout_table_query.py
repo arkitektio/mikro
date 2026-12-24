@@ -1,10 +1,10 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_ReadoutCandidate, _fragment_ReadoutCellPlan, _fragment_ReadoutMeasure, _fragment_ReadoutPage, _fragment_ReadoutPath, _fragment_ReadoutRowPlan
 from .enums import LineageNodeKind, ReadoutAggregate
 from .readout_measure import ReadoutMeasure
@@ -12,7 +12,7 @@ from .readout_measure_input import ReadoutMeasureInput
 from .readout_path import ReadoutPath
 from .readout_path_input import ReadoutPathInput
 
-class ReadoutDraftInput(BaseModel):
+class ReadoutDraftInput(_DeferredModel):
     """Readout rules nobody saved, to read before saving: its rows (a slot's members, down `path`) and its measures"""
     slot: str | None = None
     measures: tuple['ReadoutMeasureInput', ...]
@@ -25,13 +25,13 @@ class ReadoutDraftInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ReadoutCandidateEvent(BaseModel):
+class ReadoutCandidateEvent(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
     typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class ReadoutCandidateTrail(BaseModel):
+class ReadoutCandidateTrail(_DeferredModel):
     """One node on the way down a row's path"""
     typename: Literal['ReadoutTrailNode'] = Field(alias='__typename', default='ReadoutTrailNode', exclude=True)
     kind: LineageNodeKind
@@ -39,7 +39,7 @@ class ReadoutCandidateTrail(BaseModel):
     name: str
     model_config = ConfigDict(frozen=True)
 
-class ReadoutCandidate(MikroFetchable, BaseModel):
+class ReadoutCandidate(MikroFetchable, _DeferredModel):
     """A table a row's path ends at, and the way to it: the measured data first, the table last"""
     typename: Literal['ReadoutCandidate'] = Field(alias='__typename', default='ReadoutCandidate', exclude=True)
     id: ID
@@ -62,7 +62,7 @@ class ReadoutCandidate(MikroFetchable, BaseModel):
         name = 'ReadoutCandidate'
         type = 'ReadoutCandidate'
 
-class ReadoutRowPlanColumns(BaseModel):
+class ReadoutRowPlanColumns(_DeferredModel):
     """One TABLE column in a member's plan: result columns `v{index}` (DOUBLE) and `c{index}` (its text)"""
     typename: Literal['ReadoutPlanColumn'] = Field(alias='__typename', default='ReadoutPlanColumn', exclude=True)
     measure: str
@@ -74,7 +74,7 @@ class ReadoutRowPlanColumns(BaseModel):
     unit: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class ReadoutRowPlan(MikroFetchable, BaseModel):
+class ReadoutRowPlan(MikroFetchable, _DeferredModel):
     """What a client runs for a member's TABLE columns: `sql` over the table's Parquet, its URL the one parameter. One result row per row of the table -- `k` its key, then `v{i}`, `c{i}` -- and each is a row of the readout, the member's own values repeated"""
     typename: Literal['ReadoutRowPlan'] = Field(alias='__typename', default='ReadoutRowPlan', exclude=True)
     found: ReadoutCandidate
@@ -89,7 +89,7 @@ class ReadoutRowPlan(MikroFetchable, BaseModel):
         name = 'ReadoutRowPlan'
         type = 'ReadoutRowPlan'
 
-class ReadoutCellPlan(MikroFetchable, BaseModel):
+class ReadoutCellPlan(MikroFetchable, _DeferredModel):
     """What a client runs for one member's TABLE column down its own path: `sql` over the table's Parquet, its URL the one parameter; one result row, `v0` the value (`v0 * factor` in `unit`), `c0` its text, `n` the rows read"""
     typename: Literal['ReadoutCellPlan'] = Field(alias='__typename', default='ReadoutCellPlan', exclude=True)
     found: ReadoutCandidate
@@ -106,7 +106,7 @@ class ReadoutCellPlan(MikroFetchable, BaseModel):
         name = 'ReadoutCellPlan'
         type = 'ReadoutCellPlan'
 
-class ReadoutPageReadout(BaseModel):
+class ReadoutPageReadout(_DeferredModel):
     """One version of a project's readout: its rows (a slot's members) and its measures. Values are read, never stored"""
     typename: Literal['ProjectReadout'] = Field(alias='__typename', default='ProjectReadout', exclude=True)
     id: ID
@@ -116,14 +116,14 @@ class ReadoutPageReadout(BaseModel):
     path: ReadoutPath | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class ReadoutPageRowsEntityKind(BaseModel):
+class ReadoutPageRowsEntityKind(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class ReadoutPageRowsEntity(BaseModel):
+class ReadoutPageRowsEntity(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -132,7 +132,7 @@ class ReadoutPageRowsEntity(BaseModel):
     kind: ReadoutPageRowsEntityKind
     model_config = ConfigDict(frozen=True)
 
-class ReadoutPageRowsCells(BaseModel):
+class ReadoutPageRowsCells(_DeferredModel):
     """One measure's value for one row, with what is wrong with it"""
     typename: Literal['ReadoutCell'] = Field(alias='__typename', default='ReadoutCell', exclude=True)
     measure: str
@@ -150,7 +150,7 @@ class ReadoutPageRowsCells(BaseModel):
     '(A TABLE column down its own path) What the client runs for its value'
     model_config = ConfigDict(frozen=True)
 
-class ReadoutPageRows(BaseModel):
+class ReadoutPageRows(_DeferredModel):
     """One member of a readout and its values; a TABLE cell stays empty until the client runs the row's plan"""
     typename: Literal['ReadoutRow'] = Field(alias='__typename', default='ReadoutRow', exclude=True)
     entity: ReadoutPageRowsEntity
@@ -165,7 +165,7 @@ class ReadoutPageRows(BaseModel):
     '(A path) Why it reads no table, or one to doubt'
     model_config = ConfigDict(frozen=True)
 
-class ReadoutPage(MikroFetchable, BaseModel):
+class ReadoutPage(MikroFetchable, _DeferredModel):
     """A project's readout read now: one row per member, one cell per measure. Paged by entity id, as an export reads it"""
     typename: Literal['ReadoutTable'] = Field(alias='__typename', default='ReadoutTable', exclude=True)
     total: int
@@ -186,12 +186,12 @@ class ReadoutPage(MikroFetchable, BaseModel):
         name = 'ReadoutPage'
         type = 'ReadoutTable'
 
-class ReadoutTableQuery(BaseModel):
+class ReadoutTableQuery(_DeferredModel):
     """ A project's readout read now, a page at a time: `after` the last entity of the page before, at one `version`."""
     readout_table: ReadoutPage = Field(alias='readoutTable')
     "A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful; TABLE columns come as each member's plan, whose rows are the table's rows. Values are worked out on every read; a blinded user reads it coded. Paged by member"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         project: ID
         version: int | None = Field(default=None)
         after: ID | None = Field(default=None)
@@ -200,4 +200,3 @@ class ReadoutTableQuery(BaseModel):
 
     class Meta:
         document = '\n\n'.join((_fragment_ReadoutCandidate, _fragment_ReadoutCellPlan, _fragment_ReadoutMeasure, _fragment_ReadoutPath, _fragment_ReadoutRowPlan, _fragment_ReadoutPage, 'query ReadoutTable($project: ID!, $version: Int, $after: ID, $limit: Int, $draft: ReadoutDraftInput) {\n  readoutTable(\n    project: $project\n    version: $version\n    after: $after\n    limit: $limit\n    draft: $draft\n  ) {\n    ...ReadoutPage\n    __typename\n  }\n}'))
-ReadoutDraftInput.model_rebuild()

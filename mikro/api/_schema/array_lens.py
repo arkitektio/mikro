@@ -1,13 +1,14 @@
 from mikro.traits import DataArrayTrait, DatasetTrait, Lensable, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_ArrayLens, _fragment_Axis, _fragment_CoordinateSystem, _fragment_Slice, _fragment_ZarrStore
 from .enums import AxisType, LensKind
 from .zarr_store import ZarrStore
 
-class Slice(MikroFetchable, BaseModel):
+class Slice(MikroFetchable, _DeferredModel):
     """A slice along a named axis, with optional start, stop and step"""
     typename: Literal['Slice'] = Field(alias='__typename', default='Slice', exclude=True)
     axis: str
@@ -25,14 +26,14 @@ class Slice(MikroFetchable, BaseModel):
         name = 'Slice'
         type = 'Slice'
 
-class ArrayLensDatasetDataArrays(DataArrayTrait, BaseModel):
+class ArrayLensDatasetDataArrays(DataArrayTrait, _DeferredModel):
     typename: Literal['DataArray'] = Field(alias='__typename', default='DataArray', exclude=True)
     id: ID
     level: int
     store: ZarrStore
     model_config = ConfigDict(frozen=True)
 
-class ArrayLensDataset(DatasetTrait, BaseModel):
+class ArrayLensDataset(DatasetTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
     typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
     id: ID
@@ -42,7 +43,7 @@ class ArrayLensDataset(DatasetTrait, BaseModel):
     'The multiscale data arrays belonging to this dataset'
     model_config = ConfigDict(frozen=True)
 
-class ArrayLensVoxelSize(BaseModel):
+class ArrayLensVoxelSize(_DeferredModel):
     """How far one step along a lens axis reaches in a physical space: the voxel size along that axis"""
     typename: Literal['AxisVoxelSize'] = Field(alias='__typename', default='AxisVoxelSize', exclude=True)
     axis: str
@@ -55,7 +56,7 @@ class ArrayLensVoxelSize(BaseModel):
     "That physical axis' kind. A calibration scales a time step or a spectral bin as well; a voxel's spatial size is the SPACE entries"
     model_config = ConfigDict(frozen=True)
 
-class ArrayLens(Lensable, MikroFetchable, BaseModel):
+class ArrayLens(Lensable, MikroFetchable, _DeferredModel):
     """A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices"""
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)

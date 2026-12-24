@@ -1,14 +1,14 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Annotated, Literal
 from .array_dataset import ArrayDataset
 from .array_dataset_filter import ArrayDatasetFilter
 from .array_lens import ArrayLens
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .documents import _fragment_ArrayDataset, _fragment_ArrayLens, _fragment_Axis, _fragment_CoordinateSystem, _fragment_LensPlacement, _fragment_Slice, _fragment_ZarrStore
 from .enums import DerivedPick
 from .lens_placement import LensPlacement
 
-class PlacedDerivedPairsQueryDerivedPairs(BaseModel):
+class PlacedDerivedPairsQueryDerivedPairs(_DeferredModel):
     typename: Literal['DerivedPair'] = Field(alias='__typename', default='DerivedPair', exclude=True)
     source: ArrayDataset
     'The dataset `sources` admitted'
@@ -20,12 +20,12 @@ class PlacedDerivedPairsQueryDerivedPairs(BaseModel):
     "Where `derived`'s voxels land on `sourceLens` (the whole source when null), composed. Computed per pair: ask only when needed"
     model_config = ConfigDict(frozen=True)
 
-class PlacedDerivedPairsQuery(BaseModel):
+class PlacedDerivedPairsQuery(_DeferredModel):
     """ `DerivedPairs` with each pair's placement on its source lens: computed per pair."""
     derived_pairs: tuple[PlacedDerivedPairsQueryDerivedPairs, ...] = Field(alias='derivedPairs')
     "Pairs of a source dataset and a dataset made from it -- an image and its segmentation, for training. From every dataset `sources` admits, one direct derivation hop per step, each into a dataset that step's filter admits (its app, its task, its segmentation...): the last step's datasets are the pairs. `pick` says what one source with several matches keeps. Refuses rather than cuts a pair short: too many sources or ways is an error"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         sources: ArrayDatasetFilter
         steps: list[ArrayDatasetFilter]
         pick: Annotated[DerivedPick | None, GraphQLDefault('ALL')] = Field(default=None)

@@ -1,23 +1,23 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .documents import _fragment_Event, _fragment_InstanceMention, _fragment_Participant
 from .event import Event
 
-class EntityMeasurementsQueryEntity(BaseModel):
+class EntityMeasurementsQueryEntity(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     measurements: tuple[Event, ...]
     'Its measurements in time order, current records only; `inherited` adds those of what it is part of, `parts` those of what it is made of'
     model_config = ConfigDict(frozen=True)
 
-class EntityMeasurementsQuery(BaseModel):
+class EntityMeasurementsQuery(_DeferredModel):
     """No documentation found for this operation."""
     entity: EntityMeasurementsQueryEntity
     'Get an entity by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
         inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None)
         parts: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None)

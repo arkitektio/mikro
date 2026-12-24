@@ -1,12 +1,13 @@
 from mikro.traits import MikroFetchable, SceneTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Scene
 from .enums import PreferredView
 
-class Scene(SceneTrait, MikroFetchable, BaseModel):
+class Scene(SceneTrait, MikroFetchable, _DeferredModel):
     """A composition that shows **where**: every screen axis is an axis of its world -- a place, with a time or space axis -- and each layer is placed there by the graph's edges, so refining a registration moves what is drawn. Values are drawn as appearance: an image's intensity as colour, a table's `area` as the colour or size of its points. The counterpart of a chart, which shows *how much*: there values are drawn as position. The same table lens may be drawn both ways -- nuclei at their `(y, x)` on the image here, at `(area, volume)` in a VALUES chart. If rotating the view makes sense, it is a scene. The scene carries no units of its own -- they are per-axis, on the axes of its world system"""
     __identifier__: ClassVar[Literal['@mikro/scene']] = '@mikro/scene'
     typename: Literal['Scene'] = Field(alias='__typename', default='Scene', exclude=True)

@@ -1,11 +1,11 @@
 from mikro.traits import SparseColorByInputTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Literal
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .enums import ColorMap
 
-class SparseColorByInput(SparseColorByInputTrait, BaseModel):
+class SparseColorByInput(SparseColorByInputTrait, _DeferredModel):
     """The fields a SPARSE member of a colour picker entry reads. Published for codegen; the wire type is the flat LabelColorByInput / MeshColorByInput / NetworkColorByInput"""
     kind: Literal['SPARSE'] = Field(default='SPARSE')
     colormap: ColorMap | None = None

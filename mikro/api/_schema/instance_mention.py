@@ -1,12 +1,13 @@
 from datetime import datetime
 from mikro.traits import AnnotationTrait, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_InstanceMention
 from .enums import InstanceVerb
 
-class InstanceMentionEntity(BaseModel):
+class InstanceMentionEntity(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -14,31 +15,31 @@ class InstanceMentionEntity(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
-class InstanceMentionAnchor(BaseModel):
+class InstanceMentionAnchor(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class InstanceMentionAnnotation(AnnotationTrait, BaseModel):
+class InstanceMentionAnnotation(AnnotationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class InstanceMentionSegmentation(BaseModel):
+class InstanceMentionSegmentation(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class InstanceMentionScalar(BaseModel):
+class InstanceMentionScalar(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/scalardataset']] = '@mikro/scalardataset'
     typename: Literal['ScalarDataset'] = Field(alias='__typename', default='ScalarDataset', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class InstanceMentionMeasurement(BaseModel):
+class InstanceMentionMeasurement(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/event']] = '@mikro/event'
     typename: Literal['Event'] = Field(alias='__typename', default='Event', exclude=True)
     id: ID
@@ -46,7 +47,7 @@ class InstanceMentionMeasurement(BaseModel):
     'When it began; null when no one knows'
     model_config = ConfigDict(frozen=True)
 
-class InstanceMention(MikroFetchable, BaseModel):
+class InstanceMention(MikroFetchable, _DeferredModel):
     """Data pointing at one thing: MEASURES (an anchor or a scalar is about it) or MARKS (a shape or an instance-mask label shows where it is)"""
     typename: Literal['InstanceMention'] = Field(alias='__typename', default='InstanceMention', exclude=True)
     id: ID

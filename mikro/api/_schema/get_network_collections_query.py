@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.scalars import DerivationKey
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_KonnektionStore, _fragment_NetworkCollection, _fragment_Transformation, _fragment_TransformationPart
 from .network_collection import NetworkCollection
 from .offset_pagination_input import OffsetPaginationInput
 from .str_filter_lookup import StrFilterLookup
 
-class NetworkCollectionFilter(BaseModel):
+class NetworkCollectionFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     key: DerivationKey | None = Field(default=None, description='Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`')
@@ -38,15 +38,14 @@ class NetworkCollectionFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class GetNetworkCollectionsQuery(BaseModel):
+class GetNetworkCollectionsQuery(_DeferredModel):
     """No documentation found for this operation."""
     network_collections: tuple[NetworkCollection, ...] = Field(alias='networkCollections')
     'List network collections (immutable Parquet-backed node/edge networks, each in a coordinate system of its own)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: NetworkCollectionFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_TransformationPart, _fragment_CoordinateSystem, _fragment_KonnektionStore, _fragment_Transformation, _fragment_NetworkCollection, 'query GetNetworkCollections($filters: NetworkCollectionFilter, $pagination: OffsetPaginationInput) {\n  networkCollections(filters: $filters, pagination: $pagination) {\n    ...NetworkCollection\n    __typename\n  }\n}'))
-NetworkCollectionFilter.model_rebuild()

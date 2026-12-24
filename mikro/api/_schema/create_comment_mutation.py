@@ -1,11 +1,11 @@
 from kursiv import Descendants, DescendantsCoercible
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .comment import Comment
 from .documents import _fragment_Comment
 
-class CreateCommentInput(BaseModel):
+class CreateCommentInput(_DeferredModel):
     """A comment on an object, or a reply to one on it"""
     identifier: str = Field(description='The structure of the object: @mikro/entity')
     object: ID = Field(description="The object's id")
@@ -17,12 +17,12 @@ class CreateCommentInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateCommentMutation(BaseModel):
+class CreateCommentMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_comment: Comment = Field(alias='createComment')
     'Comment on an object, or answer a comment on it: paragraphs and quotes of text, links, and mentions of people and objects'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateCommentInput
 
     class Meta:

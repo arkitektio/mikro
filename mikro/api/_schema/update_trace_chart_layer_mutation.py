@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .chart_layer_trace_chart_layer import ChartLayerTraceChartLayer
 from .documents import _fragment_ChartLayer
 from .enums import ChartMark, ChartMarkerShape
 
-class UpdateTraceChartLayerInput(BaseModel):
+class UpdateTraceChartLayerInput(_DeferredModel):
     """Retune a trace: draw another array lens along the chart's axis, or change how it is drawn"""
     name: str | None = None
     visible: bool | None = None
@@ -28,13 +28,13 @@ class UpdateTraceChartLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateTraceChartLayerMutation(BaseModel):
+class UpdateTraceChartLayerMutation(_DeferredModel):
     """ What a layer reads is its kind's own update, as for a scene's layers: another lens, other
  columns, another grouping or bin count. Each also takes the look."""
     update_trace_chart_layer: ChartLayerTraceChartLayer = Field(alias='updateTraceChartLayer')
     "Retune a trace: draw another array lens along the chart's axis, or restyle it"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateTraceChartLayerInput
 
     class Meta:

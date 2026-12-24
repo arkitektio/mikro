@@ -1,22 +1,22 @@
 from mikro.traits import ChartTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 
-class SearchChartsQueryOptions(ChartTrait, BaseModel):
+class SearchChartsQueryOptions(ChartTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/chart']] = '@mikro/chart'
     typename: Literal['Chart'] = Field(alias='__typename', default='Chart', exclude=True)
     value: ID
     label: str
     model_config = ConfigDict(frozen=True)
 
-class SearchChartsQuery(BaseModel):
+class SearchChartsQuery(_DeferredModel):
     """No documentation found for this operation."""
     options: tuple[SearchChartsQueryOptions, ...]
     'List charts (compositions of data laid out along one metric axis)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         search: str | None = Field(default=None)
         values: list[ID] | None = Field(default=None)
         limit: int | None = Field(default=None)

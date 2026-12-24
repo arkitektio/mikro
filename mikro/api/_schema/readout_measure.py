@@ -1,12 +1,13 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_ReadoutMeasure, _fragment_ReadoutPath
 from .enums import ReadoutAggregate, ReadoutSource
 from .readout_path import ReadoutPath
 
-class ReadoutMeasure(MikroFetchable, BaseModel):
+class ReadoutMeasure(MikroFetchable, _DeferredModel):
     """One measure of a readout (or a kind's default): what it reads, on which feature, and how it makes one value"""
     typename: Literal['ReadoutMeasure'] = Field(alias='__typename', default='ReadoutMeasure', exclude=True)
     key: str

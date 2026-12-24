@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .archived_project import ArchivedProject
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Archive, _fragment_ArchivedProject, _fragment_Project
 
-class UnarchiveProjectInput(BaseModel):
+class UnarchiveProjectInput(_DeferredModel):
     """Unarchive a project: writable and listed again"""
     id: ID
 
@@ -13,12 +13,12 @@ class UnarchiveProjectInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UnarchiveProjectMutation(BaseModel):
+class UnarchiveProjectMutation(_DeferredModel):
     """No documentation found for this operation."""
     unarchive_project: ArchivedProject = Field(alias='unarchiveProject')
     'Unarchive a project: writable and listed again; the archive keeps who did it'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UnarchiveProjectInput
 
     class Meta:

@@ -1,19 +1,20 @@
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_EntityGraph, _fragment_EntityGraphEdge, _fragment_EntityGraphNode
 from .enums import EntityGraphEdgeKind, EntityGraphNodeKind, EventCategory, InstanceVerb, KindCategory, LineageNodeKind, RoleDirection
 
-class EntityGraphNodeMore(BaseModel):
+class EntityGraphNodeMore(_DeferredModel):
     """How many neighbours of one edge kind a node has that are not drawn"""
     typename: Literal['EntityGraphMore'] = Field(alias='__typename', default='EntityGraphMore', exclude=True)
     kind: EntityGraphEdgeKind
     count: int
     model_config = ConfigDict(frozen=True)
 
-class EntityGraphNodeEntityKindSymbol(BaseModel):
+class EntityGraphNodeEntityKindSymbol(_DeferredModel):
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     hash: str
     '`sha256:` of what it draws: keep a drawing under it'
@@ -21,7 +22,7 @@ class EntityGraphNodeEntityKindSymbol(BaseModel):
     'The blok in BSX'
     model_config = ConfigDict(frozen=True)
 
-class EntityGraphNodeEntityKind(BaseModel):
+class EntityGraphNodeEntityKind(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -32,7 +33,7 @@ class EntityGraphNodeEntityKind(BaseModel):
     'What it is drawn as; null: drawn by its name or category'
     model_config = ConfigDict(frozen=True)
 
-class EntityGraphNodeProtocolSymbol(BaseModel):
+class EntityGraphNodeProtocolSymbol(_DeferredModel):
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     hash: str
     '`sha256:` of what it draws: keep a drawing under it'
@@ -40,7 +41,7 @@ class EntityGraphNodeProtocolSymbol(BaseModel):
     'The blok in BSX'
     model_config = ConfigDict(frozen=True)
 
-class EntityGraphNodeProtocol(BaseModel):
+class EntityGraphNodeProtocol(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
     typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
     id: ID
@@ -49,7 +50,7 @@ class EntityGraphNodeProtocol(BaseModel):
     'What it is drawn as, as a kind is; null: drawn by its name'
     model_config = ConfigDict(frozen=True)
 
-class EntityGraphNode(MikroFetchable, BaseModel):
+class EntityGraphNode(MikroFetchable, _DeferredModel):
     """One entity, event or piece of data in an entity graph"""
     typename: Literal['EntityGraphNode'] = Field(alias='__typename', default='EntityGraphNode', exclude=True)
     key: ID
@@ -89,7 +90,7 @@ class EntityGraphNode(MikroFetchable, BaseModel):
         name = 'EntityGraphNode'
         type = 'EntityGraphNode'
 
-class EntityGraphEdge(MikroFetchable, BaseModel):
+class EntityGraphEdge(MikroFetchable, _DeferredModel):
     """One link in an entity graph"""
     typename: Literal['EntityGraphEdge'] = Field(alias='__typename', default='EntityGraphEdge', exclude=True)
     key: ID
@@ -127,7 +128,7 @@ class EntityGraphEdge(MikroFetchable, BaseModel):
         name = 'EntityGraphEdge'
         type = 'EntityGraphEdge'
 
-class EntityGraph(MikroFetchable, BaseModel):
+class EntityGraph(MikroFetchable, _DeferredModel):
     """Entities, events and the data about them, around a start: `entityGraph`"""
     typename: Literal['EntityGraph'] = Field(alias='__typename', default='EntityGraph', exclude=True)
     roots: tuple[ID, ...]

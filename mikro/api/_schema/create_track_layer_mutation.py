@@ -1,11 +1,11 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending, ColorMap
 from .layer_track_layer import LayerTrackLayer
 
-class CreateTrackLayerInput(BaseModel):
+class CreateTrackLayerInput(_DeferredModel):
     """Create a layer that renders trajectories (e.g. particle/cell tracks) from a table dataset, grouped by its TRACK_ID column"""
     scene: ID
     lens: ID
@@ -22,14 +22,14 @@ class CreateTrackLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateTrackLayerMutation(BaseModel):
+class CreateTrackLayerMutation(_DeferredModel):
     """ Trajectories from a table dataset, one polyline per value of its TRACK_ID column.
  The trajectory itself is the table's declaration — coordinate, track and time
  columns are derived, never stored per layer — so the input only styles it."""
     create_track_layer: LayerTrackLayer = Field(alias='createTrackLayer')
     'Create a layer that renders trajectories from columns of a table, grouped by a track id'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateTrackLayerInput
 
     class Meta:

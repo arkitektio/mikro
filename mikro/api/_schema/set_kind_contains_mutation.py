@@ -1,13 +1,13 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_KindFeature, _fragment_KindShape
 from .enums import RuleMode
 from .kind_shape import KindShape
 
-class SetKindContainsInput(BaseModel):
+class SetKindContainsInput(_DeferredModel):
     """What a kind's things may hold, and whether that suggests or rules"""
     kind: ID
     contains: tuple[ID, ...] = Field(description='Structure kinds; walked through them, so a Hippocampus listed here brings what it holds')
@@ -19,12 +19,12 @@ class SetKindContainsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class SetKindContainsMutation(BaseModel):
+class SetKindContainsMutation(_DeferredModel):
     """No documentation found for this operation."""
     set_kind_contains: KindShape = Field(alias='setKindContains')
     "Declare which structure kinds a kind's things may hold (curators), as a suggestion (offered first) or a rule (nothing else may be part of them)"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: SetKindContainsInput
 
     class Meta:

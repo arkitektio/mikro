@@ -1,8 +1,8 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteRegistrationInput(BaseModel):
+class DeleteRegistrationInput(_DeferredModel):
     """Input for un-registering a source from a shared space by naming the source and the space, not the edge. Provide exactly one source -- the same selector registering it took"""
     dataset: ID | None = None
     table_dataset: ID | None = Field(validation_alias=AliasChoices('table_dataset', 'tableDataset'), serialization_alias='tableDataset', default=None)
@@ -16,12 +16,12 @@ class DeleteRegistrationInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteRegistrationMutation(BaseModel):
+class DeleteRegistrationMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_registration: tuple[ID, ...] = Field(alias='deleteRegistration')
     "Un-register a source from a space by naming the source and the space rather than the edge. Deletes every edge from the source's space into that one -- rivals are allowed, so there is no single edge to mean -- and returns their ids. An UNMAPPABLE declaration is not a placement and is never matched"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteRegistrationInput
 
     class Meta:

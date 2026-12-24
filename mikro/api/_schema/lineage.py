@@ -1,12 +1,13 @@
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_Lineage
 from .enums import LineageEdgeKind, LineageNodeKind
 
-class LineageNodesApp(BaseModel):
+class LineageNodesApp(_DeferredModel):
     """The app a lineage node was made with: the client its creation was recorded under, and that client's app"""
     typename: Literal['LineageApp'] = Field(alias='__typename', default='LineageApp', exclude=True)
     identifier: str | None = Field(default=None)
@@ -15,7 +16,7 @@ class LineageNodesApp(BaseModel):
     "The app release's version"
     model_config = ConfigDict(frozen=True)
 
-class LineageNodes(BaseModel):
+class LineageNodes(_DeferredModel):
     """One container or file in a lineage"""
     typename: Literal['LineageNode'] = Field(alias='__typename', default='LineageNode', exclude=True)
     key: ID
@@ -44,7 +45,7 @@ class LineageNodes(BaseModel):
     '(`derivedLineage`) The steps of the path it matched, counted from 1: empty for a node a path only passes through, and for every node of `lineage`'
     model_config = ConfigDict(frozen=True)
 
-class LineageEdgesAction(BaseModel):
+class LineageEdgesAction(_DeferredModel):
     """The action a lineage step's task ran, as rekuest named it in the task's provenance token"""
     typename: Literal['LineageAction'] = Field(alias='__typename', default='LineageAction', exclude=True)
     hash: str
@@ -53,7 +54,7 @@ class LineageEdgesAction(BaseModel):
     "The action's name when the task was assigned"
     model_config = ConfigDict(frozen=True)
 
-class LineageEdges(BaseModel):
+class LineageEdges(_DeferredModel):
     """That one node was made from another. Always parent to child, the way provenance reads"""
     typename: Literal['LineageEdge'] = Field(alias='__typename', default='LineageEdge', exclude=True)
     key: ID
@@ -72,7 +73,7 @@ class LineageEdges(BaseModel):
     'The action (function) its task ran. Null without a task, or for a task recorded before rekuest named actions in its tokens'
     model_config = ConfigDict(frozen=True)
 
-class Lineage(MikroFetchable, BaseModel):
+class Lineage(MikroFetchable, _DeferredModel):
     """The directed lineage around one container or file: `up` hops of what it was made from and `down` hops of what was made from it, files included. Unlike `lineageGraph`, which returns the whole undirected derivation component, this never turns sideways -- a node's siblings appear once its parent is walked from"""
     typename: Literal['Lineage'] = Field(alias='__typename', default='Lineage', exclude=True)
     root: ID

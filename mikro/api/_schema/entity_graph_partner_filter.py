@@ -1,10 +1,10 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .enums import KindCategory, RoleDirection
 
-class EntityGraphPartnerFilter(BaseModel):
+class EntityGraphPartnerFilter(_DeferredModel):
     """Which partners a walk reaches: the participants an event leads to, and the other end of a MADE_FROM. Every set field must hold"""
     roles: tuple[str, ...] | None = Field(default=None, description='Only in these roles: `primary`, `slice`')
     directions: tuple[RoleDirection, ...] | None = Field(default=None, description='Only so: THROUGH and OUT leave out the reagents put in')

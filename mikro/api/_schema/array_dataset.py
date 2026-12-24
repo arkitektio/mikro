@@ -1,14 +1,15 @@
 from datetime import datetime
 from mikro.scalars import DerivationKey
 from mikro.traits import DataArrayTrait, DatasetTrait, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_ArrayDataset, _fragment_Axis, _fragment_CoordinateSystem, _fragment_ZarrStore
 from .zarr_store import ZarrStore
 
-class ArrayDatasetDataArrays(DataArrayTrait, BaseModel):
+class ArrayDatasetDataArrays(DataArrayTrait, _DeferredModel):
     typename: Literal['DataArray'] = Field(alias='__typename', default='DataArray', exclude=True)
     id: ID
     level: int
@@ -17,7 +18,7 @@ class ArrayDatasetDataArrays(DataArrayTrait, BaseModel):
     store: ZarrStore
     model_config = ConfigDict(frozen=True)
 
-class ArrayDataset(DatasetTrait, MikroFetchable, BaseModel):
+class ArrayDataset(DatasetTrait, MikroFetchable, _DeferredModel):
     """A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid"""
     __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
     typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)

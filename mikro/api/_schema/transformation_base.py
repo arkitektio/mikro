@@ -1,11 +1,12 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from rath.scalars import ID
+from .base import _DeferredModel
 from .coordinate_system import CoordinateSystem
 from .enums import FrameRelation, PlacementValidity, TransformKind
 from .transformation_region import TransformationRegion
 from .transformation_selector import TransformationSelector
 
-class TransformationBase(BaseModel):
+class TransformationBase(_DeferredModel):
     """A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters"""
     id: ID
     kind: TransformKind

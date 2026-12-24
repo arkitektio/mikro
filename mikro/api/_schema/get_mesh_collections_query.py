@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.scalars import DerivationKey
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_FabriksStore, _fragment_MeshCollection, _fragment_Transformation, _fragment_TransformationPart
 from .mesh_collection import MeshCollection
 from .offset_pagination_input import OffsetPaginationInput
 from .str_filter_lookup import StrFilterLookup
 
-class MeshCollectionFilter(BaseModel):
+class MeshCollectionFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     key: DerivationKey | None = Field(default=None, description='Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`')
@@ -38,15 +38,14 @@ class MeshCollectionFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class GetMeshCollectionsQuery(BaseModel):
+class GetMeshCollectionsQuery(_DeferredModel):
     """No documentation found for this operation."""
     mesh_collections: tuple[MeshCollection, ...] = Field(alias='meshCollections')
     'List mesh collections (immutable Parquet-backed mesh sets, each in a coordinate system of its own)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: MeshCollectionFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_TransformationPart, _fragment_CoordinateSystem, _fragment_FabriksStore, _fragment_Transformation, _fragment_MeshCollection, 'query GetMeshCollections($filters: MeshCollectionFilter, $pagination: OffsetPaginationInput) {\n  meshCollections(filters: $filters, pagination: $pagination) {\n    ...MeshCollection\n    __typename\n  }\n}'))
-MeshCollectionFilter.model_rebuild()

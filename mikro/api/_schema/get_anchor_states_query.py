@@ -1,14 +1,14 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .anchor_state import AnchorState
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_AnchorState, _fragment_CtState, _fragment_DeviceState, _fragment_ElementConfig, _fragment_ElementState, _fragment_EmState, _fragment_Imaging, _fragment_LightPath, _fragment_MicroscopeState, _fragment_MrPulseTrain, _fragment_MrState, _fragment_Nominal, _fragment_NominalBasis, _fragment_PathPiece, _fragment_RigState
 from .enums import AnchorSpoke
 from .offset_pagination_input import OffsetPaginationInput
 
-class CoordinateAnchorFilter(BaseModel):
+class CoordinateAnchorFilter(_DeferredModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     in_collaboration: ID | None = Field(validation_alias=AliasChoices('in_collaboration', 'inCollaboration'), serialization_alias='inCollaboration', default=None, description='Only what is in this collaboration (its key): put in, or part of what was')
@@ -29,7 +29,7 @@ class CoordinateAnchorFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class IDFilterLookup(BaseModel):
+class IDFilterLookup(_DeferredModel):
     """No documentation"""
     exact: ID | None = None
     i_exact: ID | None = Field(validation_alias=AliasChoices('i_exact', 'iExact'), serialization_alias='iExact', default=None)
@@ -54,15 +54,14 @@ class IDFilterLookup(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class GetAnchorStatesQuery(BaseModel):
+class GetAnchorStatesQuery(_DeferredModel):
     """ The anchors of a container (`filters: {dataset: {exact: id}}`) with their instrument state."""
     coordinate_anchors: tuple[AnchorState, ...] = Field(alias='coordinateAnchors')
     'List coordinate anchors (the hubs pinning metadata spokes to coordinates of an array, table or sparse dataset)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: CoordinateAnchorFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_NominalBasis, _fragment_ElementConfig, _fragment_Nominal, _fragment_DeviceState, _fragment_ElementState, _fragment_MrPulseTrain, _fragment_PathPiece, _fragment_CtState, _fragment_EmState, _fragment_Imaging, _fragment_LightPath, _fragment_MicroscopeState, _fragment_MrState, _fragment_RigState, _fragment_AnchorState, 'query GetAnchorStates($filters: CoordinateAnchorFilter, $pagination: OffsetPaginationInput) {\n  coordinateAnchors(filters: $filters, pagination: $pagination) {\n    ...AnchorState\n    __typename\n  }\n}'))
-CoordinateAnchorFilter.model_rebuild()

@@ -1,75 +1,75 @@
 from collections.abc import Iterable
 from datetime import date
 from kanne.scalars import Length, LengthCoercible
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import BarcodeSymbology, BehaviourType
 
-class BarcodedInput(BaseModel):
+class BarcodedInput(_DeferredModel):
     """How the code on each one's label is drawn"""
     symbology: Annotated[BarcodeSymbology | None, GraphQLDefault('DATA_MATRIX')] = Field(default=None, description='DATA_MATRIX (the smallest: tubes) or QR')
     'DATA_MATRIX (the smallest: tubes) or QR\nDefault: DATA_MATRIX'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputFluoresces(BaseModel):
+class BehaviourInputFluoresces(_DeferredModel):
     """'fluoresces' variant of the @oneOf input 'BehaviourInput'"""
     fluoresces: 'FluorescesInput'
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputStains(BaseModel):
+class BehaviourInputStains(_DeferredModel):
     """It absorbs light: hematoxylin, eosin, DAB"""
     stains: 'StainsInput' = Field(description='It absorbs light: hematoxylin, eosin, DAB')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputBinds(BaseModel):
+class BehaviourInputBinds(_DeferredModel):
     """A kind it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI"""
     binds: ID = Field(description='A kind it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputBears(BaseModel):
+class BehaviourInputBears(_DeferredModel):
     """A kind it bears covalently: a conjugate's dye, the IgG of the species an antibody was raised in"""
     bears: ID = Field(description="A kind it bears covalently: a conjugate's dye, the IgG of the species an antibody was raised in")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputExpires(BaseModel):
+class BehaviourInputExpires(_DeferredModel):
     """The day every one of its entities expires"""
     expires: date = Field(description='The day every one of its entities expires')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputRelates(BaseModel):
+class BehaviourInputRelates(_DeferredModel):
     """Every one relates to a kind, by a curated relation type"""
     relates: 'RelatesInput' = Field(description='Every one relates to a kind, by a curated relation type')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputStorable(BaseModel):
+class BehaviourInputStorable(_DeferredModel):
     """Every one is stored, kept like this (-20 °C, protected from light); where each one is, is its placement"""
     storable: 'StorableInput' = Field(description='Every one is stored, kept like this (-20 °C, protected from light); where each one is, is its placement')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputOrderable(BaseModel):
+class BehaviourInputOrderable(_DeferredModel):
     """It can be ordered: one vendor's offer (a kind may have several)"""
     orderable: 'OrderableInput' = Field(description="It can be ordered: one vendor's offer (a kind may have several)")
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputEach(BaseModel):
+class BehaviourInputEach(_DeferredModel):
     """Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own"""
     each: 'EachOwnInput' = Field(description='Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputIdentifiable(BaseModel):
+class BehaviourInputIdentifiable(_DeferredModel):
     """Each one is a person (a specimen kind, before its first entity): the server names it by this template"""
     identifiable: 'IdentifiableInput' = Field(description='Each one is a person (a specimen kind, before its first entity): the server names it by this template')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BehaviourInputBarcoded(BaseModel):
+class BehaviourInputBarcoded(_DeferredModel):
     """Each one carries a code on its label: a new one gets its own, unless made with a `reference`"""
     barcoded: BarcodedInput = Field(description='Each one carries a code on its label: a new one gets its own, unless made with a `reference`')
     model_config = ConfigDict(frozen=True, extra='forbid')
 BehaviourInput = BehaviourInputFluoresces | BehaviourInputStains | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputStorable | BehaviourInputOrderable | BehaviourInputEach | BehaviourInputIdentifiable | BehaviourInputBarcoded
 
-class EachOwnInput(BaseModel):
+class EachOwnInput(_DeferredModel):
     """Something each of a kind's entities does differently: the column holding each one's own value; RELATES: each one's relations of a type"""
     type: BehaviourType
     attribute: str | None = Field(default=None, description='The column it marks: PEAKS for FLUORESCES, STAIN for STAINS, KINDS for BINDS and BEARS, DATE for EXPIRES, FLOAT for QUANTIFIED. Omitted: `peaks`, `stain`, `binds`, `bears`, `expires_on` or `amount`, declared if the kind has none. Not for RELATES')
@@ -81,7 +81,7 @@ class EachOwnInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class FluorescesInput(BaseModel):
+class FluorescesInput(_DeferredModel):
     """Its peaks: a channel whose wavelengths agree detects it"""
     excitation: Length | None = Field(default=None, description="Its excitation peak, e.g. '495 nm'")
     emission: Length = Field(description="Its emission peak, e.g. '519 nm'")
@@ -91,12 +91,12 @@ class FluorescesInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class IdentifiableInput(BaseModel):
+class IdentifiableInput(_DeferredModel):
     """How the server names a person: its pseudonym template"""
     template: str | None = Field(default=None, description='`sub-{n:03}` (a counter that never repeats), `{codename}` (`quiet heron`) or `{reference}` (its code without the scheme: `epigliom:EPI-017` → `EPI-017`), around any text; default `<kind key>-{n:04}`')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class OrderableInput(BaseModel):
+class OrderableInput(_DeferredModel):
     """A vendor's offer: who sells it, under which number, in which pack"""
     vendor: str = Field(description='Who sells it: Abcam, Thermo Fisher')
     catalog_number: str | None = Field(validation_alias=AliasChoices('catalog_number', 'catalogNumber'), serialization_alias='catalogNumber', default=None, description="The vendor's catalogue number")
@@ -104,7 +104,7 @@ class OrderableInput(BaseModel):
     url: str | None = Field(default=None, description='Its shop page')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RelatesInput(BaseModel):
+class RelatesInput(_DeferredModel):
     """Every one of a kind relates to a kind, by a relation type"""
     relation: ID = Field(description='The relation type')
     target: ID = Field(description='The kind every one relates to: a Purkinje cell projects to the deep cerebellar nuclei')
@@ -114,7 +114,7 @@ class RelatesInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class StainsInput(BaseModel):
+class StainsInput(_DeferredModel):
     """How it absorbs, at least one of: a transmitted-light channel shows it"""
     absorbance: Length | None = Field(default=None, description="Its absorbance peak, e.g. '540 nm'")
     vector: tuple[float, ...] | None = Field(default=None, description='Its reference RGB optical density for colour deconvolution, e.g. hematoxylin [0.65, 0.70, 0.29]; stored unit length')
@@ -124,15 +124,8 @@ class StainsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class StorableInput(BaseModel):
+class StorableInput(_DeferredModel):
     """How every one of a kind is kept: at -20 °C, protected from light. Both may be left out: it is stored, no more said"""
     temperature: float | None = Field(default=None, description='In °C')
     note: str | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
-BehaviourInputEach.model_rebuild()
-BehaviourInputFluoresces.model_rebuild()
-BehaviourInputIdentifiable.model_rebuild()
-BehaviourInputOrderable.model_rebuild()
-BehaviourInputRelates.model_rebuild()
-BehaviourInputStains.model_rebuild()
-BehaviourInputStorable.model_rebuild()

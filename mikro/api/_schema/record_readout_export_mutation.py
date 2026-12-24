@@ -1,9 +1,9 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Literal
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class RecordReadoutExportInput(BaseModel):
+class RecordReadoutExportInput(_DeferredModel):
     """Say a table is what a readout read: the version, and how many members. Refused to anyone blind to its project"""
     readout: ID = Field(description='The readout version it read')
     table: ID = Field(description='The table it wrote')
@@ -14,12 +14,12 @@ class RecordReadoutExportInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RecordReadoutExportMutationRecordReadoutExportReadout(BaseModel):
+class RecordReadoutExportMutationRecordReadoutExportReadout(_DeferredModel):
     typename: Literal['ProjectReadout'] = Field(alias='__typename', default='ProjectReadout', exclude=True)
     version: int
     model_config = ConfigDict(frozen=True)
 
-class RecordReadoutExportMutationRecordReadoutExport(BaseModel):
+class RecordReadoutExportMutationRecordReadoutExport(_DeferredModel):
     """A readout written out as a table: which version, of how many members, into which table"""
     typename: Literal['ReadoutExport'] = Field(alias='__typename', default='ReadoutExport', exclude=True)
     id: ID
@@ -28,12 +28,12 @@ class RecordReadoutExportMutationRecordReadoutExport(BaseModel):
     'The version it read'
     model_config = ConfigDict(frozen=True)
 
-class RecordReadoutExportMutation(BaseModel):
+class RecordReadoutExportMutation(_DeferredModel):
     """ Say a table is what a readout version read: an export's last step."""
     record_readout_export: RecordReadoutExportMutationRecordReadoutExport = Field(alias='recordReadoutExport')
     "Say a table is what a project's readout read (its version, how many members): what an export does once it has written the table. Refused to anyone blind to the project"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: RecordReadoutExportInput
 
     class Meta:

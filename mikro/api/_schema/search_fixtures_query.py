@@ -1,9 +1,9 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 
-class SearchFixturesQueryOptions(BaseModel):
+class SearchFixturesQueryOptions(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/fixture']] = '@mikro/fixture'
     typename: Literal['Fixture'] = Field(alias='__typename', default='Fixture', exclude=True)
     value: ID
@@ -11,12 +11,12 @@ class SearchFixturesQueryOptions(BaseModel):
     "What to call this model: its name, or its file's original name when it has none"
     model_config = ConfigDict(frozen=True)
 
-class SearchFixturesQuery(BaseModel):
+class SearchFixturesQuery(_DeferredModel):
     """No documentation found for this operation."""
     options: tuple[SearchFixturesQueryOptions, ...]
     'List fixtures (binary glTF scenes of hardware around the sample, each in a unit-carrying coordinate system of its own)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         search: str | None = Field(default=None)
         values: list[ID] | None = Field(default=None)
         limit: int | None = Field(default=None)

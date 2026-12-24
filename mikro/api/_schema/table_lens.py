@@ -1,19 +1,20 @@
 from mikro.traits import HasParquestStoreTrait, MikroFetchable, TableDatasetLensTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_TableLens, _fragment_Window
 from .enums import LensKind
 from .window import Window
 
-class TableLensTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
+class TableLensTableDataset(HasParquestStoreTrait, TableDatasetLensTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class TableLens(MikroFetchable, BaseModel):
+class TableLens(MikroFetchable, _DeferredModel):
     """A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space"""
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)

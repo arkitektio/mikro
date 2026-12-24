@@ -1,12 +1,13 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_Animation, _fragment_AnimationWaypoint, _fragment_Axis, _fragment_CameraState, _fragment_CoordinateSystem, _fragment_Scene
 from .enums import Easing
 from .scene import Scene
 
-class CameraState(MikroFetchable, BaseModel):
+class CameraState(MikroFetchable, _DeferredModel):
     """Where a viewer's camera is in a scene, and how it is looking at it. Carries a flat cross-section view and a volumetric projection view of one position, so a single pose serves both and `Scene.preferredView` picks which is used. Every number is read against the scene's world coordinate system, whose axes carry the units"""
     typename: Literal['CameraState'] = Field(alias='__typename', default='CameraState', exclude=True)
     position: Any
@@ -26,7 +27,7 @@ class CameraState(MikroFetchable, BaseModel):
         name = 'CameraState'
         type = 'CameraState'
 
-class AnimationWaypoint(MikroFetchable, BaseModel):
+class AnimationWaypoint(MikroFetchable, _DeferredModel):
     """One camera pose in a tour, and how the viewer travels to it"""
     typename: Literal['AnimationWaypoint'] = Field(alias='__typename', default='AnimationWaypoint', exclude=True)
     id: ID
@@ -47,7 +48,7 @@ class AnimationWaypoint(MikroFetchable, BaseModel):
         name = 'AnimationWaypoint'
         type = 'AnimationWaypoint'
 
-class Animation(MikroFetchable, BaseModel):
+class Animation(MikroFetchable, _DeferredModel):
     """A named camera tour of a scene: the poses a viewer pans through, in order. A view artifact -- it cascades with the scene, no placement walk crosses it, and refining a registration moves the data but never the camera"""
     __identifier__: ClassVar[Literal['@mikro/animation']] = '@mikro/animation'
     typename: Literal['Animation'] = Field(alias='__typename', default='Animation', exclude=True)

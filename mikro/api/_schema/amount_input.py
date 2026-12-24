@@ -1,6 +1,7 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
+from .base import _DeferredModel
 
-class AmountInput(BaseModel):
+class AmountInput(_DeferredModel):
     """An amount: a number in a unit"""
     value: float
     unit: str = Field(description='µl, mg, count')

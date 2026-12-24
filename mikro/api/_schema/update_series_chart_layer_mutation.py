@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .chart_layer_series_chart_layer import ChartLayerSeriesChartLayer
 from .documents import _fragment_ChartLayer
 from .enums import ChartMark, ChartMarkerShape
 
-class UpdateSeriesChartLayerInput(BaseModel):
+class UpdateSeriesChartLayerInput(_DeferredModel):
     """Retune a series: read another value column, or another table lens, against the chart's axis"""
     name: str | None = None
     visible: bool | None = None
@@ -29,12 +29,12 @@ class UpdateSeriesChartLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateSeriesChartLayerMutation(BaseModel):
+class UpdateSeriesChartLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_series_chart_layer: ChartLayerSeriesChartLayer = Field(alias='updateSeriesChartLayer')
     "Retune a series: read another value column or table lens against the chart's axis, or restyle it"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateSeriesChartLayerInput
 
     class Meta:

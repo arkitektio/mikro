@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class CollaborationObjectInput(BaseModel):
+class CollaborationObjectInput(_DeferredModel):
     """An object to put in, or take out of, a collaboration"""
     collaboration: ID = Field(description="The collaboration's key (lok's)")
     identifier: str = Field(description='The structure the object is known by: @mikro/scene')

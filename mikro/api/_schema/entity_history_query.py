@@ -1,11 +1,11 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .documents import _fragment_Event, _fragment_InstanceMention, _fragment_Participant
 from .event import Event
 
-class EntityHistoryQueryEntityHistory(BaseModel):
+class EntityHistoryQueryEntityHistory(_DeferredModel):
     typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
     role: str
     parameters: Any
@@ -13,19 +13,19 @@ class EntityHistoryQueryEntityHistory(BaseModel):
     event: Event
     model_config = ConfigDict(frozen=True)
 
-class EntityHistoryQueryEntity(BaseModel):
+class EntityHistoryQueryEntity(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     history: tuple[EntityHistoryQueryEntityHistory, ...]
     'Its participations in procedures and occurrences, in time order; `inherited` adds those of what it is part of'
     model_config = ConfigDict(frozen=True)
 
-class EntityHistoryQuery(BaseModel):
+class EntityHistoryQuery(_DeferredModel):
     """ Its participations in procedures and occurrences; `inherited` adds those of what it is part of."""
     entity: EntityHistoryQueryEntity
     'Get an entity by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
         inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None)
 

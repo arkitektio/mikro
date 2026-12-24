@@ -1,13 +1,13 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .chart_layer_points_chart_layer import ChartLayerPointsChartLayer
 from .documents import _fragment_ChartLayer
 from .enums import ChartMark, ChartMarkerShape
 
-class UpdatePointsChartLayerInput(BaseModel):
+class UpdatePointsChartLayerInput(_DeferredModel):
     """Retune a points layer: plot other columns, or another table lens' rows, or change how they are drawn"""
     name: str | None = None
     visible: bool | None = None
@@ -34,12 +34,12 @@ class UpdatePointsChartLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdatePointsChartLayerMutation(BaseModel):
+class UpdatePointsChartLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_points_chart_layer: ChartLayerPointsChartLayer = Field(alias='updatePointsChartLayer')
     "Retune a points layer: plot other columns or another table lens' rows, or restyle it"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdatePointsChartLayerInput
 
     class Meta:

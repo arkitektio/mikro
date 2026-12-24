@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class CreateFolderInput(BaseModel):
+class CreateFolderInput(_DeferredModel):
     """Input for creating a new folder to organize images and files"""
     name: str = Field(description='The name of the folder')
     parent: ID | None = Field(default=None, description='The ID of the parent folder to nest this folder under')

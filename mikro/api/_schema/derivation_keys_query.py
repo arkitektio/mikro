@@ -1,8 +1,9 @@
 from mikro.scalars import DerivationKey
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 
-class DerivationKeysQueryDerivationKeys(BaseModel):
+class DerivationKeysQueryDerivationKeys(_DeferredModel):
     """A key an app release has created derived data with: one word of its vocabulary"""
     typename: Literal['DerivationKeyUse'] = Field(alias='__typename', default='DerivationKeyUse', exclude=True)
     app: str | None = Field(default=None)
@@ -19,12 +20,12 @@ class DerivationKeysQueryDerivationKeys(BaseModel):
     'How many it made'
     model_config = ConfigDict(frozen=True)
 
-class DerivationKeysQuery(BaseModel):
+class DerivationKeysQuery(_DeferredModel):
     """No documentation found for this operation."""
     derivation_keys: tuple[DerivationKeysQueryDerivationKeys, ...] = Field(alias='derivationKeys')
     "The keys apps created derived data with, per app release, with the kinds and actions behind each: the vocabulary a filter's or a lineage step's `key` names. Computed from the data on every read"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         app: str | None = Field(default=None)
         release: str | None = Field(default=None)
 

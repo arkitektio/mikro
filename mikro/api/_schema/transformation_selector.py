@@ -1,7 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 
-class TransformationSelector(BaseModel):
+class TransformationSelector(_DeferredModel):
     """Where along one axis a transformation applies"""
     typename: Literal['Selector'] = Field(alias='__typename', default='Selector', exclude=True)
     axis: str

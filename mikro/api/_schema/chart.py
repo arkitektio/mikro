@@ -1,8 +1,9 @@
 from mikro.traits import ChartTrait, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
 from .axis import Axis
+from .base import _DeferredModel
 from .chart_layer_annotation_chart_layer import ChartLayerAnnotationChartLayer
 from .chart_layer_catch import ChartLayerCatch
 from .chart_layer_distribution_chart_layer import ChartLayerDistributionChartLayer
@@ -13,30 +14,29 @@ from .coordinate_system import CoordinateSystem
 from .documents import _fragment_Axis, _fragment_Chart, _fragment_ChartLayer, _fragment_CoordinateSystem
 from .enums import ChartLayout
 
-class ChartLayersBase(BaseModel):
-    pass
+class ChartLayersBase(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
-class ChartLayersBaseAnnotationChartLayer(ChartLayerAnnotationChartLayer, ChartLayersBase, BaseModel):
+class ChartLayersBaseAnnotationChartLayer(ChartLayerAnnotationChartLayer, ChartLayersBase, _DeferredModel):
     typename: Literal['AnnotationChartLayer'] = Field(alias='__typename', default='AnnotationChartLayer', exclude=True)
 
-class ChartLayersBaseDistributionChartLayer(ChartLayerDistributionChartLayer, ChartLayersBase, BaseModel):
+class ChartLayersBaseDistributionChartLayer(ChartLayerDistributionChartLayer, ChartLayersBase, _DeferredModel):
     typename: Literal['DistributionChartLayer'] = Field(alias='__typename', default='DistributionChartLayer', exclude=True)
 
-class ChartLayersBasePointsChartLayer(ChartLayerPointsChartLayer, ChartLayersBase, BaseModel):
+class ChartLayersBasePointsChartLayer(ChartLayerPointsChartLayer, ChartLayersBase, _DeferredModel):
     typename: Literal['PointsChartLayer'] = Field(alias='__typename', default='PointsChartLayer', exclude=True)
 
-class ChartLayersBaseSeriesChartLayer(ChartLayerSeriesChartLayer, ChartLayersBase, BaseModel):
+class ChartLayersBaseSeriesChartLayer(ChartLayerSeriesChartLayer, ChartLayersBase, _DeferredModel):
     typename: Literal['SeriesChartLayer'] = Field(alias='__typename', default='SeriesChartLayer', exclude=True)
 
-class ChartLayersBaseTraceChartLayer(ChartLayerTraceChartLayer, ChartLayersBase, BaseModel):
+class ChartLayersBaseTraceChartLayer(ChartLayerTraceChartLayer, ChartLayersBase, _DeferredModel):
     typename: Literal['TraceChartLayer'] = Field(alias='__typename', default='TraceChartLayer', exclude=True)
 
-class ChartLayersBaseCatchAll(ChartLayerCatch, ChartLayersBase, BaseModel):
+class ChartLayersBaseCatchAll(ChartLayerCatch, ChartLayersBase, _DeferredModel):
     """Catch all class for ChartLayersBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class Chart(ChartTrait, MikroFetchable, BaseModel):
+class Chart(ChartTrait, MikroFetchable, _DeferredModel):
     """A composition that shows **how much**: values drawn as position. The counterpart of a scene, which shows **where**: in a scene every screen axis is a world axis, data is placed by the graph's edges and values are drawn as appearance (a colour, a size); in a chart at most one axis is drawn from the world and every other position is a value. Every chart has a world -- the domain its layers' rows live in -- and every layer is placed into it. An **AXIS** chart draws its world, one metric axis with a unit, and lays TRACE, SERIES and ANNOTATION layers along it: a timelapse's intensity against `t`. A **VALUES** chart does not draw its world, which says whose rows -- a table's space, usually its INDEX axis -- and its POINTS and DISTRIBUTION layers draw those rows at the values of the columns they name: nuclei at `area` against `volume`, a histogram of `area` per `condition`. Two layers in one VALUES world are about the same rows (a table and the PCA derived from it). The same table lens may be drawn as a scene, at its `(y, x)` coloured by `area`, and as a chart at `(area, volume)`. A chart names data through lenses and owns none of it; if rotating its view would mix units, it is a chart, and if it would not, a scene"""
     __identifier__: ClassVar[Literal['@mikro/chart']] = '@mikro/chart'
     typename: Literal['Chart'] = Field(alias='__typename', default='Chart', exclude=True)

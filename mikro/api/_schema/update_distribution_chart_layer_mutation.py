@@ -1,13 +1,13 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .chart_layer_distribution_chart_layer import ChartLayerDistributionChartLayer
 from .documents import _fragment_ChartLayer
 from .enums import ChartMark
 
-class UpdateDistributionChartLayerInput(BaseModel):
+class UpdateDistributionChartLayerInput(_DeferredModel):
     """Retune a distribution: summarise another column, group it otherwise, bin it otherwise, or draw it as a histogram or a box"""
     name: str | None = None
     visible: bool | None = None
@@ -31,12 +31,12 @@ class UpdateDistributionChartLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateDistributionChartLayerMutation(BaseModel):
+class UpdateDistributionChartLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_distribution_chart_layer: ChartLayerDistributionChartLayer = Field(alias='updateDistributionChartLayer')
     'Retune a distribution: summarise another column, regroup or rebin it, switch between histogram and box, or restyle it'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateDistributionChartLayerInput
 
     class Meta:

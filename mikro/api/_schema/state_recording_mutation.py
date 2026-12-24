@@ -1,15 +1,15 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .array_dataset import ArrayDataset
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .block_input import RecordingBlockInput
 from .claim_input import ClaimInput
 from .documents import _fragment_ArrayDataset, _fragment_Axis, _fragment_CoordinateSystem, _fragment_ZarrStore
 from .recorded_with_input import RecordedWithInput
 
-class StateRecordingInput(BaseModel):
+class StateRecordingInput(_DeferredModel):
     """Input for saying, or correcting, how a dataset was recorded. What is given replaces what was said before, whole; what is left out stays"""
     recorded_with: RecordedWithInput | None = Field(validation_alias=AliasChoices('recorded_with', 'recordedWith'), serialization_alias='recordedWith', default=None)
     recording: RecordingBlockInput | None = None
@@ -23,12 +23,12 @@ class StateRecordingInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class StateRecordingMutation(BaseModel):
+class StateRecordingMutation(_DeferredModel):
     """ How a dataset was recorded. Each thing given replaces what was said of it before."""
     state_recording: ArrayDataset = Field(alias='stateRecording')
     'Say how a dataset was recorded, or correct it: with what, what was held, repeated and read, and when. Not on data computed from other data: its source says it'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: StateRecordingInput
 
     class Meta:

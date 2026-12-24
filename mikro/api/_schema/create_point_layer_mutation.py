@@ -1,14 +1,14 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending, ColorMap
 from .label_color_by_input import LabelColorByInput
 from .label_filter_by_input import LabelFilterByInput
 from .layer_point_layer import LayerPointLayer
 
-class CreatePointLayerInput(BaseModel):
+class CreatePointLayerInput(_DeferredModel):
     """Create a layer that renders a point cloud (e.g. SMLM localisations, centroids) from a table dataset"""
     scene: ID
     lens: ID
@@ -29,16 +29,15 @@ class CreatePointLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreatePointLayerMutation(BaseModel):
+class CreatePointLayerMutation(_DeferredModel):
     """ A point cloud drawn from a table dataset's coordinate columns. Its objects ARE
  rows of that table, so a colouring by one of its own columns needs no FIELD
  edge — which is the one way this layer differs from the other two kinds."""
     create_point_layer: LayerPointLayer = Field(alias='createPointLayer')
     'Create a layer that renders a point cloud (e.g. SMLM localisations, centroids) from columns of a table'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreatePointLayerInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Layer, 'mutation CreatePointLayer($input: CreatePointLayerInput!) {\n  createPointLayer(input: $input) {\n    ...Layer\n    __typename\n  }\n}'))
-CreatePointLayerInput.model_rebuild()

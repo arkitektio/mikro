@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteAnimationInput(BaseModel):
+class DeleteAnimationInput(_DeferredModel):
     """Input for deleting a camera tour by ID"""
     id: ID = Field(description='The ID of the tour to delete')
 
@@ -11,12 +11,12 @@ class DeleteAnimationInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteAnimationMutation(BaseModel):
+class DeleteAnimationMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_animation: ID = Field(alias='deleteAnimation')
     'Delete an existing camera tour'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteAnimationInput
 
     class Meta:

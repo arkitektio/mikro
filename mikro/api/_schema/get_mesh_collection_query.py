@@ -1,14 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from rath.scalars import ID
+from .base import _DeferredModel
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_FabriksStore, _fragment_MeshCollection, _fragment_Transformation, _fragment_TransformationPart
 from .mesh_collection import MeshCollection
 
-class GetMeshCollectionQuery(BaseModel):
+class GetMeshCollectionQuery(_DeferredModel):
     """No documentation found for this operation."""
     mesh_collection: MeshCollection = Field(alias='meshCollection')
     'Get a single mesh collection by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

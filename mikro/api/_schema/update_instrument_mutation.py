@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware, _fragment_NominalBasis
 from .instrument import Instrument
 
-class UpdateInstrumentInput(BaseModel):
+class UpdateInstrumentInput(_DeferredModel):
     """Input for naming an instrument. The name is a label: the instrument's ref and optics stay"""
     id: ID
     name: str | None = None
@@ -14,12 +14,12 @@ class UpdateInstrumentInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateInstrumentMutation(BaseModel):
+class UpdateInstrumentMutation(_DeferredModel):
     """ A label only: the ref and optics stay."""
     update_instrument: Instrument = Field(alias='updateInstrument')
     "Name an instrument, e.g. 'LSM 980, room 2.14'. The name is a label: its ref and optics stay"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateInstrumentInput
 
     class Meta:

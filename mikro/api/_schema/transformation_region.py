@@ -1,8 +1,9 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 
-class TransformationRegion(BaseModel):
+class TransformationRegion(_DeferredModel):
     """The boundary an edge holds inside"""
     typename: Literal['EdgeRegion'] = Field(alias='__typename', default='EdgeRegion', exclude=True)
     annotation: ID | None = Field(default=None)

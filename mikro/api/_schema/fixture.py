@@ -1,9 +1,10 @@
 from datetime import datetime
 from mikro.scalars import DerivationKey
 from mikro.traits import MikroFetchable, TransformationTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
+from .base import _DeferredModel
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Fixture, _fragment_FixtureLens, _fragment_KulisseStore, _fragment_Transformation, _fragment_TransformationPart, _fragment_Window
 from .fixture_lens import FixtureLens
@@ -19,51 +20,50 @@ from .transformation_sequence_transformation import TransformationSequenceTransf
 from .transformation_translation_transformation import TransformationTranslationTransformation
 from .transformation_unmappable_transformation import TransformationUnmappableTransformation
 
-class FixtureDerivedFromBase(BaseModel):
-    pass
+class FixtureDerivedFromBase(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
-class FixtureDerivedFromBaseAffineTransformation(TransformationAffineTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
+class FixtureDerivedFromBaseAffineTransformation(TransformationAffineTransformation, FixtureDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
 
-class FixtureDerivedFromBaseByDimensionTransformation(TransformationByDimensionTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
+class FixtureDerivedFromBaseByDimensionTransformation(TransformationByDimensionTransformation, FixtureDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
 
-class FixtureDerivedFromBaseIdentityTransformation(TransformationIdentityTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
+class FixtureDerivedFromBaseIdentityTransformation(TransformationIdentityTransformation, FixtureDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
 
-class FixtureDerivedFromBaseMapAxisTransformation(TransformationMapAxisTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
+class FixtureDerivedFromBaseMapAxisTransformation(TransformationMapAxisTransformation, FixtureDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
 
-class FixtureDerivedFromBaseRotationTransformation(TransformationRotationTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
+class FixtureDerivedFromBaseRotationTransformation(TransformationRotationTransformation, FixtureDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
 
-class FixtureDerivedFromBaseScaleTransformation(TransformationScaleTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
+class FixtureDerivedFromBaseScaleTransformation(TransformationScaleTransformation, FixtureDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
 
-class FixtureDerivedFromBaseSequenceTransformation(TransformationSequenceTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
+class FixtureDerivedFromBaseSequenceTransformation(TransformationSequenceTransformation, FixtureDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
 
-class FixtureDerivedFromBaseTranslationTransformation(TransformationTranslationTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
+class FixtureDerivedFromBaseTranslationTransformation(TransformationTranslationTransformation, FixtureDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
 
-class FixtureDerivedFromBaseUnmappableTransformation(TransformationUnmappableTransformation, FixtureDerivedFromBase, TransformationTrait, BaseModel):
+class FixtureDerivedFromBaseUnmappableTransformation(TransformationUnmappableTransformation, FixtureDerivedFromBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
 
-class FixtureDerivedFromBaseCatchAll(TransformationCatch, FixtureDerivedFromBase, BaseModel):
+class FixtureDerivedFromBaseCatchAll(TransformationCatch, FixtureDerivedFromBase, _DeferredModel):
     """Catch all class for FixtureDerivedFromBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class Fixture(MikroFetchable, BaseModel):
+class Fixture(MikroFetchable, _DeferredModel):
     """A piece of hardware around the sample -- a coverslip, a dish, a holder -- stored as one binary glTF. Ask its `store` for an `accessGrant` and load the file whole; its space's axes carry the units its vertices are in"""
     __identifier__: ClassVar[Literal['@mikro/fixture']] = '@mikro/fixture'
     typename: Literal['Fixture'] = Field(alias='__typename', default='Fixture', exclude=True)

@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteChartInput(BaseModel):
+class DeleteChartInput(_DeferredModel):
     """Input for deleting a chart by ID. Deletes its layers and nothing they drew: the data, and the chart's world, are untouched"""
     id: ID = Field(description='The ID of the chart to delete')
 
@@ -11,12 +11,12 @@ class DeleteChartInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteChartMutation(BaseModel):
+class DeleteChartMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_chart: ID = Field(alias='deleteChart')
     "Delete a chart and its layers. The data they drew and the chart's world are untouched"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteChartInput
 
     class Meta:

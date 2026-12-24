@@ -1,11 +1,11 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import EventCategory
 
-class ScheduleStepInput(BaseModel):
+class ScheduleStepInput(_DeferredModel):
     """One step of a schedule"""
     key: str = Field(description="What later steps' `after` names it by")
     category: Annotated[EventCategory | None, GraphQLDefault('PROCEDURE')] = None
@@ -24,7 +24,7 @@ class ScheduleStepInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ScheduleStepParticipantInput(BaseModel):
+class ScheduleStepParticipantInput(_DeferredModel):
     """Who or what a step involves: `subject` (the entity the schedule is applied to), or `kind` + `count` still to be made"""
     role: str
     subject: Annotated[bool | None, GraphQLDefault('False')] = None
@@ -37,4 +37,3 @@ class ScheduleStepParticipantInput(BaseModel):
     def __init__(self, *, role: 'str', subject: 'bool | None'=None, kind: 'IDCoercible | None'=None, count: 'int | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-ScheduleStepInput.model_rebuild()

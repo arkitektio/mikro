@@ -1,14 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from rath.scalars import ID
+from .base import _DeferredModel
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_SparseArray, _fragment_SparseAxisReference, _fragment_SparseDataset, _fragment_SparseStore
 from .sparse_dataset import SparseDataset
 
-class GetSparseDatasetQuery(BaseModel):
+class GetSparseDatasetQuery(_DeferredModel):
     """No documentation found for this operation."""
     sparse_dataset: SparseDataset = Field(alias='sparseDataset')
     'Get a single sparse dataset by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

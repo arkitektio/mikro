@@ -1,11 +1,12 @@
 from mikro.traits import NetworkCollectionTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .enums import ColorMap, ColorSourceKind, FrameRelation, GraphTarget, PlacementState, PlacementValidity, TransformInvariance
 from .layer_base import LayerBase
 
-class LayerNetworkLensWindows(BaseModel):
+class LayerNetworkLensWindows(_DeferredModel):
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -15,7 +16,7 @@ class LayerNetworkLensWindows(BaseModel):
     'The largest position kept, inclusive, or None for no upper bound'
     model_config = ConfigDict(frozen=True)
 
-class LayerNetworkLens(BaseModel):
+class LayerNetworkLens(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
     id: ID
@@ -25,19 +26,19 @@ class LayerNetworkLens(BaseModel):
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
 
-class LayerNetworkCollection(NetworkCollectionTrait, BaseModel):
+class LayerNetworkCollection(NetworkCollectionTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/networkcollection']] = '@mikro/networkcollection'
     typename: Literal['NetworkCollection'] = Field(alias='__typename', default='NetworkCollection', exclude=True)
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class LayerNetworkColorBysJoinPath(BaseModel):
+class LayerNetworkColorBysJoinPath(_DeferredModel):
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
     model_config = ConfigDict(frozen=True)
 
-class LayerNetworkColorBys(BaseModel):
+class LayerNetworkColorBys(_DeferredModel):
     """One entry of a network layer's colour picker. Three kinds where the other pickers have two: COLUMN and SPARSE colour whole objects exactly as a mesh's do, and GRAPH -- this layer kind's own -- colours per node, by a value the collection itself carries (Strahler order, degree, depth, component, a stored radius, a writer's own column). Computed once on the full level-0 graph and only ever subset, so the value is the same at every level a node survives to"""
     typename: Literal['NetworkColorBy'] = Field(alias='__typename', default='NetworkColorBy', exclude=True)
     kind: ColorSourceKind
@@ -53,13 +54,13 @@ class LayerNetworkColorBys(BaseModel):
     label: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class LayerNetworkFilterBysJoinPath(BaseModel):
+class LayerNetworkFilterBysJoinPath(_DeferredModel):
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
     model_config = ConfigDict(frozen=True)
 
-class LayerNetworkFilterBys(BaseModel):
+class LayerNetworkFilterBys(_DeferredModel):
     """One entry of a network layer's filter picker. A COLUMN or SPARSE rule keeps or drops whole objects, exactly as a mesh's does; a GRAPH rule -- always `min`/`max` bounds over a per-node value the collection carries -- hides individual nodes and segments, which is what 'trunk only' means on an arbor"""
     typename: Literal['NetworkFilterBy'] = Field(alias='__typename', default='NetworkFilterBy', exclude=True)
     kind: ColorSourceKind
@@ -76,7 +77,7 @@ class LayerNetworkFilterBys(BaseModel):
     label: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class LayerNetworkLayer(LayerBase, BaseModel):
+class LayerNetworkLayer(LayerBase, _DeferredModel):
     """A layer that renders a node/edge network -- a traced arbor, a vessel tree, a connectome -- placed and styled in a scene. Its segments are drawn as camera-facing quads rather than GL lines, which is what makes a width in scene units meaningful."""
     typename: Literal['NetworkLayer'] = Field(alias='__typename', default='NetworkLayer', exclude=True)
     network_lens: LayerNetworkLens = Field(alias='networkLens')

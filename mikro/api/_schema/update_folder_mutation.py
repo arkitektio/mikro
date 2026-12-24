@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Folder
 from .folder import Folder
 
-class ChangeFolderInput(BaseModel):
+class ChangeFolderInput(_DeferredModel):
     """Input for changing an existing folder's name or parent"""
     name: str = Field(description='The name of the folder')
     parent: ID | None = Field(default=None, description='The ID of the parent folder to nest this folder under')
@@ -15,12 +15,12 @@ class ChangeFolderInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateFolderMutation(BaseModel):
+class UpdateFolderMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_folder: Folder = Field(alias='updateFolder')
     'Update folder metadata'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: ChangeFolderInput
 
     class Meta:

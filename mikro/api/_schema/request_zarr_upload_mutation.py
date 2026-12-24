@@ -1,10 +1,10 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_ZarrUploadGrant
 from .zarr_upload_grant import ZarrUploadGrant
 
-class RequestZarrUploadInput(BaseModel):
+class RequestZarrUploadInput(_DeferredModel):
     """No documentation"""
     shape: tuple[int, ...] | None = None
     chunks: tuple[int, ...] | None = None
@@ -15,12 +15,12 @@ class RequestZarrUploadInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RequestZarrUploadMutation(BaseModel):
+class RequestZarrUploadMutation(_DeferredModel):
     """No documentation found for this operation."""
     request_zarr_upload: ZarrUploadGrant = Field(alias='requestZarrUpload')
     'Request an upload grant for a Zarr store'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: RequestZarrUploadInput
 
     class Meta:

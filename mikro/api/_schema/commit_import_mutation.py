@@ -1,14 +1,14 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_ImportReport
 from .enums import ImportOutcome
 
-class CommitImportInput(BaseModel):
+class CommitImportInput(_DeferredModel):
     """A signed bundle to take in, and the bytes uploaded for it"""
     envelope: Any = Field(description="The bundle's DSSE envelope (its `lineage.dsse.json`)")
     stores: Annotated[tuple['ImportStoreInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='The stores holding the bytes of the nodes to make. A node whose bytes are not supplied is skipped')
@@ -19,7 +19,7 @@ class CommitImportInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ImportStoreInput(BaseModel):
+class ImportStoreInput(_DeferredModel):
     """Bytes uploaded for a bundle: which store holds which payload"""
     payload: str = Field(description='A byte digest a node of the bundle names (`<algorithm>:<hex>`)')
     store: ID = Field(description='The store uploaded for it. Its own digest must be this one')
@@ -29,7 +29,7 @@ class ImportStoreInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ImportReportBundle(BaseModel):
+class ImportReportBundle(_DeferredModel):
     """One signed bundle taken in: the envelope as it came, and whose key signed it"""
     typename: Literal['LineageImport'] = Field(alias='__typename', default='LineageImport', exclude=True)
     id: ID
@@ -41,7 +41,7 @@ class ImportReportBundle(BaseModel):
     'When it was taken in'
     model_config = ConfigDict(frozen=True)
 
-class ImportReportEntries(BaseModel):
+class ImportReportEntries(_DeferredModel):
     """One node of a bundle, after an import"""
     typename: Literal['ImportedEntry'] = Field(alias='__typename', default='ImportedEntry', exclude=True)
     digest: str
@@ -56,7 +56,7 @@ class ImportReportEntries(BaseModel):
     '(SKIPPED) Why it was not made'
     model_config = ConfigDict(frozen=True)
 
-class ImportReport(MikroFetchable, BaseModel):
+class ImportReport(MikroFetchable, _DeferredModel):
     """What an import made of a bundle, node by node"""
     typename: Literal['ImportReport'] = Field(alias='__typename', default='ImportReport', exclude=True)
     bundle: ImportReportBundle
@@ -70,14 +70,13 @@ class ImportReport(MikroFetchable, BaseModel):
         name = 'ImportReport'
         type = 'ImportReport'
 
-class CommitImportMutation(BaseModel):
+class CommitImportMutation(_DeferredModel):
     """No documentation found for this operation."""
     commit_import: ImportReport = Field(alias='commitImport')
     'Take in a signed bundle: check it against the trusted hubs, then make each node this organization does not hold from the stores uploaded for it, attached to what it was made from. A node already held by its bytes is attached to, never made twice. A node made must come out with the digest that was signed, or nothing is imported. For now only single-level array datasets are made; the rest is reported as skipped'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CommitImportInput
 
     class Meta:
         document = '\n\n'.join((_fragment_ImportReport, 'mutation CommitImport($input: CommitImportInput!) {\n  commitImport(input: $input) {\n    ...ImportReport\n    __typename\n  }\n}'))
-CommitImportInput.model_rebuild()

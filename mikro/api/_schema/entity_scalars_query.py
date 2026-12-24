@@ -1,22 +1,23 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_ScalarDataset
 from .scalar_dataset import ScalarDataset
 
-class EntityScalarsQueryEntity(BaseModel):
+class EntityScalarsQueryEntity(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     scalars: tuple[ScalarDataset, ...]
     'Scalars about it: measuring it, or computed one hop from data that measures or marks it'
     model_config = ConfigDict(frozen=True)
 
-class EntityScalarsQuery(BaseModel):
+class EntityScalarsQuery(_DeferredModel):
     """ Scalars about an entity: its own, and those one hop below data that measures or marks it."""
     entity: EntityScalarsQueryEntity
     'Get an entity by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
         key: str | None = Field(default=None)
 

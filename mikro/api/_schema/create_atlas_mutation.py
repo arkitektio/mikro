@@ -1,10 +1,10 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .atlas import Atlas
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Atlas, _fragment_AtlasVolume, _fragment_Axis, _fragment_CoordinateSystem, _fragment_ParquetStore, _fragment_TableDataset, _fragment_Transformation, _fragment_TransformationPart
 
-class CreateAtlasInput(BaseModel):
+class CreateAtlasInput(_DeferredModel):
     """An atlas over a shared frame; its structures are the rows of its structure table. With a `reference`, returns the atlas already holding it"""
     name: str
     frame: ID = Field(description='The shared coordinate system its volumes are registered into')
@@ -21,12 +21,12 @@ class CreateAtlasInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateAtlasMutation(BaseModel):
+class CreateAtlasMutation(_DeferredModel):
     """ With `reference`, get-or-create: the same reference names the same atlas."""
     create_atlas: Atlas = Field(alias='createAtlas')
     'Create an atlas over a structure table; with a `reference`, return the one holding it'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateAtlasInput
 
     class Meta:

@@ -1,21 +1,21 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 
-class SearchSceneSnapshotsQueryOptions(BaseModel):
+class SearchSceneSnapshotsQueryOptions(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/scenesnapshot']] = '@mikro/scenesnapshot'
     typename: Literal['SceneSnapshot'] = Field(alias='__typename', default='SceneSnapshot', exclude=True)
     value: ID
     label: str
     model_config = ConfigDict(frozen=True)
 
-class SearchSceneSnapshotsQuery(BaseModel):
+class SearchSceneSnapshotsQuery(_DeferredModel):
     """No documentation found for this operation."""
     options: tuple[SearchSceneSnapshotsQueryOptions, ...]
     'List scene snapshots (pre-rendered pictures of a composition, for previewing it without compositing the layers)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         search: str | None = Field(default=None)
         values: list[ID] | None = Field(default=None)
         limit: int | None = Field(default=None)

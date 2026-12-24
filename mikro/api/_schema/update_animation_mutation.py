@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .animation import Animation
 from .animation_waypoint_input import AnimationWaypointInput
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Animation, _fragment_AnimationWaypoint, _fragment_Axis, _fragment_CameraState, _fragment_CoordinateSystem, _fragment_Scene
 
-class UpdateAnimationInput(BaseModel):
+class UpdateAnimationInput(_DeferredModel):
     """Input for re-authoring a camera tour. Passing `waypoints` replaces every stop -- which is also how a tour is reordered, since a stop's position in the tour is its position in this list"""
     id: ID = Field(description='The ID of the tour to update')
     name: str | None = Field(default=None, description='The name of the tour')
@@ -18,12 +18,12 @@ class UpdateAnimationInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateAnimationMutation(BaseModel):
+class UpdateAnimationMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_animation: Animation = Field(alias='updateAnimation')
     'Re-author a camera tour: rename it, or replace its stops'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateAnimationInput
 
     class Meta:

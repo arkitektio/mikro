@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 from kursiv import Descendants, DescendantsCoercible
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_Parameter, _fragment_Protocol
 from .parameter_input import ParameterInput
 from .protocol import Protocol
@@ -11,7 +11,7 @@ from .role_input import RoleInput
 from .setup_need_input import SetupNeedInput
 from .thing_slot_input import ThingSlotInput
 
-class UpdateProtocolInput(BaseModel):
+class UpdateProtocolInput(_DeferredModel):
     """Edit a protocol: the save is its next version; recorded events keep the version they followed"""
     id: ID
     name: str | None = None
@@ -33,12 +33,12 @@ class UpdateProtocolInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateProtocolMutation(BaseModel):
+class UpdateProtocolMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_protocol: Protocol = Field(alias='updateProtocol')
     'Edit a protocol; the save is its next version, and recorded events keep theirs'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateProtocolInput
 
     class Meta:

@@ -1,9 +1,9 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 
-class DeleteAnnotationInput(BaseModel):
+class DeleteAnnotationInput(_DeferredModel):
     """Input for deleting an annotation by ID"""
     id: ID
     cascade: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what')
@@ -14,12 +14,12 @@ class DeleteAnnotationInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteAnnotationMutation(BaseModel):
+class DeleteAnnotationMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_annotation: ID = Field(alias='deleteAnnotation')
     'Delete an existing annotation'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteAnnotationInput
 
     class Meta:

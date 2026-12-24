@@ -1,10 +1,11 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from rath.scalars import ID
+from .base import _DeferredModel
 from .enums import ColorMap, GridLayerKind, PlacementState
 from .grid_layer_as_affine import GridLayerAsAffine
 from .grid_layer_grid import GridLayerGrid
 
-class GridLayerBase(BaseModel):
+class GridLayerBase(_DeferredModel):
     """A layer drawn in a grid: a lens placed in the grid's world, covering its rows and columns, each cell coloured by a value. It carries view state only; where its data sits (`asAffine`, `placement`) is derived from the graph on read. The concrete kind says what it reads: HeatmapGridLayer an array or a sparse matrix, CellsGridLayer a table's rows"""
     id: ID
     kind: GridLayerKind

@@ -1,9 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .chart_layer_base import ChartLayerBase
 
-class ChartLayerAnnotationLensWindows(BaseModel):
+class ChartLayerAnnotationLensWindows(_DeferredModel):
     typename: Literal['Window'] = Field(alias='__typename', default='Window', exclude=True)
     axis: str
     "The name of the axis the window constrains, e.g. 't' for a table's time column"
@@ -13,7 +14,7 @@ class ChartLayerAnnotationLensWindows(BaseModel):
     'The largest position kept, inclusive, or None for no upper bound'
     model_config = ConfigDict(frozen=True)
 
-class ChartLayerAnnotationLens(BaseModel):
+class ChartLayerAnnotationLens(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
     id: ID
@@ -23,14 +24,14 @@ class ChartLayerAnnotationLens(BaseModel):
     'The windows, in the one normalized spelling: container axis order, floats, an open side as null. Empty for the whole lens'
     model_config = ConfigDict(frozen=True)
 
-class ChartLayerAnnotationCollection(BaseModel):
+class ChartLayerAnnotationCollection(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/annotationcollection']] = '@mikro/annotationcollection'
     typename: Literal['AnnotationCollection'] = Field(alias='__typename', default='AnnotationCollection', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class ChartLayerAnnotationChartLayer(ChartLayerBase, BaseModel):
+class ChartLayerAnnotationChartLayer(ChartLayerBase, _DeferredModel):
     """A layer that draws an annotation collection's marks in a chart. One layer per collection: per-mark styling lives on the annotations themselves"""
     typename: Literal['AnnotationChartLayer'] = Field(alias='__typename', default='AnnotationChartLayer', exclude=True)
     annotation_lens: ChartLayerAnnotationLens = Field(alias='annotationLens')

@@ -1,14 +1,15 @@
 from datetime import datetime
 from kanne.scalars import GenericQuantity
 from mikro.traits import DatasetTrait, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_AddedAxisValue, _fragment_AxisValue, _fragment_Claim, _fragment_ElementConfig, _fragment_KeptPositions, _fragment_LightPath, _fragment_Nominal, _fragment_NominalBasis, _fragment_Part, _fragment_PathPiece, _fragment_PieceAxisValue, _fragment_PlainAxisValue, _fragment_RawAxis, _fragment_RecordedBlock, _fragment_RecordedCt, _fragment_RecordedEm, _fragment_RecordedMr, _fragment_RecordedRig, _fragment_RecordedWith, _fragment_Recording, _fragment_StatedSettings
 from .enums import BlockKind, BlockOrder, ClaimKind, Combination, HoldRole, KnownBy, ReconstructedBy, SettingsKind
 from .recorded_with import RecordedWith
 
-class PlainAxisValueConstantValue(BaseModel):
+class PlainAxisValueConstantValue(_DeferredModel):
     typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
@@ -23,7 +24,7 @@ class PlainAxisValueConstantValue(BaseModel):
     flag: bool | None = Field(default=None)
     'Yes or no'
 
-class PlainAxisValueLinearValue(BaseModel):
+class PlainAxisValueLinearValue(_DeferredModel):
     typename: Literal['LinearValue'] = Field(alias='__typename', default='LinearValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
@@ -38,7 +39,7 @@ class PlainAxisValueLinearValue(BaseModel):
     step: GenericQuantity | None = Field(default=None)
     'From one position to the next; null when a `stop` was stated'
 
-class PlainAxisValueListValue(BaseModel):
+class PlainAxisValueListValue(_DeferredModel):
     typename: Literal['ListValue'] = Field(alias='__typename', default='ListValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
@@ -55,10 +56,10 @@ class PlainAxisValueListValue(BaseModel):
     flags: tuple[bool | None, ...] | None = Field(default=None)
     'Or the yeses and noes'
 
-class PlainAxisValuePiecesValue(BaseModel):
+class PlainAxisValuePiecesValue(_DeferredModel):
     typename: Literal['PiecesValue'] = Field(alias='__typename', default='PiecesValue', exclude=True)
 
-class PlainAxisValueLookupValue(BaseModel):
+class PlainAxisValueLookupValue(_DeferredModel):
     typename: Literal['LookupValue'] = Field(alias='__typename', default='LookupValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
@@ -75,12 +76,12 @@ class PlainAxisValueLookupValue(BaseModel):
     high: float
     'The highest number in it'
 
-class PlainAxisValueSumValue(BaseModel):
+class PlainAxisValueSumValue(_DeferredModel):
     typename: Literal['SumValue'] = Field(alias='__typename', default='SumValue', exclude=True)
 PlainAxisValue = PlainAxisValueConstantValue | PlainAxisValueLinearValue | PlainAxisValueListValue | PlainAxisValuePiecesValue | PlainAxisValueLookupValue | PlainAxisValueSumValue
 'What a setting was, over the axes'
 
-class KeptPositions(MikroFetchable, BaseModel):
+class KeptPositions(MikroFetchable, _DeferredModel):
     """A slice along a named axis, with optional start, stop and step"""
     typename: Literal['Slice'] = Field(alias='__typename', default='Slice', exclude=True)
     axis: str
@@ -98,7 +99,7 @@ class KeptPositions(MikroFetchable, BaseModel):
         name = 'KeptPositions'
         type = 'Slice'
 
-class RawAxis(MikroFetchable, BaseModel):
+class RawAxis(MikroFetchable, _DeferredModel):
     """An axis of what was read, of which the dataset only has what was calculated from it"""
     typename: Literal['RawAxis'] = Field(alias='__typename', default='RawAxis', exclude=True)
     name: str
@@ -128,7 +129,16 @@ class RawAxis(MikroFetchable, BaseModel):
         name = 'RawAxis'
         type = 'RawAxis'
 
-class AddedAxisValuePiecesWhere(BaseModel):
+class AddedAxisValueConstantValue(PlainAxisValueConstantValue, _DeferredModel):
+    typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
+
+class AddedAxisValueLinearValue(PlainAxisValueLinearValue, _DeferredModel):
+    typename: Literal['LinearValue'] = Field(alias='__typename', default='LinearValue', exclude=True)
+
+class AddedAxisValueListValue(PlainAxisValueListValue, _DeferredModel):
+    typename: Literal['ListValue'] = Field(alias='__typename', default='ListValue', exclude=True)
+
+class AddedAxisValuePiecesWhere(_DeferredModel):
     typename: Literal['Slice'] = Field(alias='__typename', default='Slice', exclude=True)
     axis: str
     "The name of the axis the slice acts on, e.g. 'x', 'y', 'z', 'c', or 't'"
@@ -138,7 +148,7 @@ class AddedAxisValuePiecesWhere(BaseModel):
     'The stopping index of the slice, or None to go to the end'
     model_config = ConfigDict(frozen=True)
 
-class AddedAxisValuePieces(BaseModel):
+class AddedAxisValuePieces(_DeferredModel):
     """One part of the dataset, and what a setting was there"""
     typename: Literal['Piece'] = Field(alias='__typename', default='Piece', exclude=True)
     where: tuple[AddedAxisValuePiecesWhere, ...]
@@ -147,16 +157,7 @@ class AddedAxisValuePieces(BaseModel):
     'What it was there, counted through the part'
     model_config = ConfigDict(frozen=True)
 
-class AddedAxisValueConstantValue(PlainAxisValueConstantValue, BaseModel):
-    typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
-
-class AddedAxisValueLinearValue(PlainAxisValueLinearValue, BaseModel):
-    typename: Literal['LinearValue'] = Field(alias='__typename', default='LinearValue', exclude=True)
-
-class AddedAxisValueListValue(PlainAxisValueListValue, BaseModel):
-    typename: Literal['ListValue'] = Field(alias='__typename', default='ListValue', exclude=True)
-
-class AddedAxisValuePiecesValue(PlainAxisValuePiecesValue, BaseModel):
+class AddedAxisValuePiecesValue(PlainAxisValuePiecesValue, _DeferredModel):
     typename: Literal['PiecesValue'] = Field(alias='__typename', default='PiecesValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
@@ -165,30 +166,30 @@ class AddedAxisValuePiecesValue(PlainAxisValuePiecesValue, BaseModel):
     pieces: tuple[AddedAxisValuePieces, ...]
     'The parts'
 
-class AddedAxisValueLookupValue(PlainAxisValueLookupValue, BaseModel):
+class AddedAxisValueLookupValue(PlainAxisValueLookupValue, _DeferredModel):
     typename: Literal['LookupValue'] = Field(alias='__typename', default='LookupValue', exclude=True)
 
-class AddedAxisValueSumValue(PlainAxisValueSumValue, BaseModel):
+class AddedAxisValueSumValue(PlainAxisValueSumValue, _DeferredModel):
     typename: Literal['SumValue'] = Field(alias='__typename', default='SumValue', exclude=True)
 AddedAxisValue = AddedAxisValueConstantValue | AddedAxisValueLinearValue | AddedAxisValueListValue | AddedAxisValuePiecesValue | AddedAxisValueLookupValue | AddedAxisValueSumValue
 'What a setting was, over the axes'
 
-class PieceAxisValueConstantValue(PlainAxisValueConstantValue, BaseModel):
+class PieceAxisValueConstantValue(PlainAxisValueConstantValue, _DeferredModel):
     typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
 
-class PieceAxisValueLinearValue(PlainAxisValueLinearValue, BaseModel):
+class PieceAxisValueLinearValue(PlainAxisValueLinearValue, _DeferredModel):
     typename: Literal['LinearValue'] = Field(alias='__typename', default='LinearValue', exclude=True)
 
-class PieceAxisValueListValue(PlainAxisValueListValue, BaseModel):
+class PieceAxisValueListValue(PlainAxisValueListValue, _DeferredModel):
     typename: Literal['ListValue'] = Field(alias='__typename', default='ListValue', exclude=True)
 
-class PieceAxisValuePiecesValue(PlainAxisValuePiecesValue, BaseModel):
+class PieceAxisValuePiecesValue(PlainAxisValuePiecesValue, _DeferredModel):
     typename: Literal['PiecesValue'] = Field(alias='__typename', default='PiecesValue', exclude=True)
 
-class PieceAxisValueLookupValue(PlainAxisValueLookupValue, BaseModel):
+class PieceAxisValueLookupValue(PlainAxisValueLookupValue, _DeferredModel):
     typename: Literal['LookupValue'] = Field(alias='__typename', default='LookupValue', exclude=True)
 
-class PieceAxisValueSumValue(PlainAxisValueSumValue, BaseModel):
+class PieceAxisValueSumValue(PlainAxisValueSumValue, _DeferredModel):
     typename: Literal['SumValue'] = Field(alias='__typename', default='SumValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
@@ -199,7 +200,16 @@ class PieceAxisValueSumValue(PlainAxisValueSumValue, BaseModel):
 PieceAxisValue = PieceAxisValueConstantValue | PieceAxisValueLinearValue | PieceAxisValueListValue | PieceAxisValuePiecesValue | PieceAxisValueLookupValue | PieceAxisValueSumValue
 'What a setting was, over the axes'
 
-class AxisValuePiecesWhere(BaseModel):
+class AxisValueConstantValue(PlainAxisValueConstantValue, _DeferredModel):
+    typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
+
+class AxisValueLinearValue(PlainAxisValueLinearValue, _DeferredModel):
+    typename: Literal['LinearValue'] = Field(alias='__typename', default='LinearValue', exclude=True)
+
+class AxisValueListValue(PlainAxisValueListValue, _DeferredModel):
+    typename: Literal['ListValue'] = Field(alias='__typename', default='ListValue', exclude=True)
+
+class AxisValuePiecesWhere(_DeferredModel):
     typename: Literal['Slice'] = Field(alias='__typename', default='Slice', exclude=True)
     axis: str
     "The name of the axis the slice acts on, e.g. 'x', 'y', 'z', 'c', or 't'"
@@ -209,7 +219,7 @@ class AxisValuePiecesWhere(BaseModel):
     'The stopping index of the slice, or None to go to the end'
     model_config = ConfigDict(frozen=True)
 
-class AxisValuePieces(BaseModel):
+class AxisValuePieces(_DeferredModel):
     typename: Literal['Piece'] = Field(alias='__typename', default='Piece', exclude=True)
     where: tuple[AxisValuePiecesWhere, ...]
     'Which part'
@@ -217,16 +227,7 @@ class AxisValuePieces(BaseModel):
     'What it was there, counted through the part'
     model_config = ConfigDict(frozen=True)
 
-class AxisValueConstantValue(PlainAxisValueConstantValue, BaseModel):
-    typename: Literal['ConstantValue'] = Field(alias='__typename', default='ConstantValue', exclude=True)
-
-class AxisValueLinearValue(PlainAxisValueLinearValue, BaseModel):
-    typename: Literal['LinearValue'] = Field(alias='__typename', default='LinearValue', exclude=True)
-
-class AxisValueListValue(PlainAxisValueListValue, BaseModel):
-    typename: Literal['ListValue'] = Field(alias='__typename', default='ListValue', exclude=True)
-
-class AxisValuePiecesValue(PlainAxisValuePiecesValue, BaseModel):
+class AxisValuePiecesValue(PlainAxisValuePiecesValue, _DeferredModel):
     typename: Literal['PiecesValue'] = Field(alias='__typename', default='PiecesValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
@@ -235,10 +236,10 @@ class AxisValuePiecesValue(PlainAxisValuePiecesValue, BaseModel):
     pieces: tuple[AxisValuePieces, ...]
     'The parts'
 
-class AxisValueLookupValue(PlainAxisValueLookupValue, BaseModel):
+class AxisValueLookupValue(PlainAxisValueLookupValue, _DeferredModel):
     typename: Literal['LookupValue'] = Field(alias='__typename', default='LookupValue', exclude=True)
 
-class AxisValueSumValue(PlainAxisValueSumValue, BaseModel):
+class AxisValueSumValue(PlainAxisValueSumValue, _DeferredModel):
     typename: Literal['SumValue'] = Field(alias='__typename', default='SumValue', exclude=True)
     known_by: KnownBy | None = Field(default=None, alias='knownBy')
     'How it is known, for every part that does not say so itself. Null: nobody said'
@@ -249,7 +250,7 @@ class AxisValueSumValue(PlainAxisValueSumValue, BaseModel):
 AxisValue = AxisValueConstantValue | AxisValueLinearValue | AxisValueListValue | AxisValuePiecesValue | AxisValueLookupValue | AxisValueSumValue
 'What a setting was, over the axes'
 
-class StatedSettingsSettings(BaseModel):
+class StatedSettingsSettings(_DeferredModel):
     """One setting of a part, as a block held it"""
     typename: Literal['StatedSetting'] = Field(alias='__typename', default='StatedSetting', exclude=True)
     name: str
@@ -258,7 +259,7 @@ class StatedSettingsSettings(BaseModel):
     'What it was'
     model_config = ConfigDict(frozen=True)
 
-class StatedSettings(MikroFetchable, BaseModel):
+class StatedSettings(MikroFetchable, _DeferredModel):
     """One part's settings, as a block held them"""
     typename: Literal['HeldSettings'] = Field(alias='__typename', default='HeldSettings', exclude=True)
     part: ID
@@ -274,7 +275,7 @@ class StatedSettings(MikroFetchable, BaseModel):
         name = 'StatedSettings'
         type = 'HeldSettings'
 
-class Claim(MikroFetchable, BaseModel):
+class Claim(MikroFetchable, _DeferredModel):
     """What the machine says its settings came to, and no part's setting: a flip angle, a magnification, a dose"""
     typename: Literal['Claim'] = Field(alias='__typename', default='Claim', exclude=True)
     kind: ClaimKind
@@ -294,7 +295,7 @@ class Claim(MikroFetchable, BaseModel):
         name = 'Claim'
         type = 'Claim'
 
-class RecordedBlockBase(BaseModel):
+class RecordedBlockBase(_DeferredModel):
     """One block of a recording. They are listed as they were said, each before what is in it. A client that does not know a block's type says that there is something it cannot show"""
     index: int
     'Its place in the list'
@@ -322,7 +323,7 @@ class RecordedBlockCatch(RecordedBlockBase):
     at: AxisValue | None = Field(default=None)
     "When it began, counted from the start of what is around it. Of an MR sequence's pulses and readouts, the middle. Null: nobody said"
 
-class RecordedBlockRecordedGroup(RecordedBlockBase, BaseModel):
+class RecordedBlockRecordedGroup(RecordedBlockBase, _DeferredModel):
     """Several blocks as one"""
     typename: Literal['RecordedGroup'] = Field(alias='__typename', default='RecordedGroup', exclude=True)
     how: BlockOrder
@@ -330,7 +331,7 @@ class RecordedBlockRecordedGroup(RecordedBlockBase, BaseModel):
     combined: Combination | None = Field(default=None)
     'How the reads in it that made the same data became one value. Null: nobody said, or none did'
 
-class RecordedBlockRecordedHold(RecordedBlockBase, BaseModel):
+class RecordedBlockRecordedHold(RecordedBlockBase, _DeferredModel):
     """Settings that were kept, for a `duration` or while everything in it ran"""
     typename: Literal['RecordedHold'] = Field(alias='__typename', default='RecordedHold', exclude=True)
     how: BlockOrder
@@ -346,7 +347,7 @@ class RecordedBlockRecordedHold(RecordedBlockBase, BaseModel):
     duration: AxisValue | None = Field(default=None)
     'For how long. Null: as long as what is in it'
 
-class RecordedBlockRecordedLoop(RecordedBlockBase, BaseModel):
+class RecordedBlockRecordedLoop(RecordedBlockBase, _DeferredModel):
     """Repeats what is in it"""
     typename: Literal['RecordedLoop'] = Field(alias='__typename', default='RecordedLoop', exclude=True)
     how: BlockOrder
@@ -368,7 +369,7 @@ class RecordedBlockRecordedLoop(RecordedBlockBase, BaseModel):
     starts: AxisValue | None = Field(default=None)
     "When each turn began, counted from the loop's start"
 
-class RecordedBlockRecordedRead(RecordedBlockBase, BaseModel):
+class RecordedBlockRecordedRead(RecordedBlockBase, _DeferredModel):
     """A detector making data"""
     typename: Literal['RecordedRead'] = Field(alias='__typename', default='RecordedRead', exclude=True)
     part: ID | None = Field(default=None)
@@ -386,7 +387,7 @@ class RecordedBlockRecordedRead(RecordedBlockBase, BaseModel):
     measured_at: AxisValue | None = Field(default=None, alias='measuredAt')
     "When each readout really began, counted from the recording's `startedAt`"
 
-class RecordedBlockRecordedReconstruction(RecordedBlockBase, BaseModel):
+class RecordedBlockRecordedReconstruction(RecordedBlockBase, _DeferredModel):
     """Around the reads that axes of the dataset were calculated from: the lines of an MR scan, the angles of a CT, the stripes of a SIM. The blocks in it name its raw `axes`, and not the ones that were calculated"""
     typename: Literal['RecordedReconstruction'] = Field(alias='__typename', default='RecordedReconstruction', exclude=True)
     how: BlockOrder
@@ -400,7 +401,7 @@ class RecordedBlockRecordedReconstruction(RecordedBlockBase, BaseModel):
     corrections: tuple[str, ...]
     'What it corrected on the way, as the machine names it'
 
-class RecordedBlockRecordedRoutine(RecordedBlockBase, BaseModel):
+class RecordedBlockRecordedRoutine(RecordedBlockBase, _DeferredModel):
     """Something that worked by itself: once, as an autofocus, or while everything in it ran, as a focus lock. What it did is only a description: nothing the server says of a position is worked out from it, or from its `steps`"""
     typename: Literal['RecordedRoutine'] = Field(alias='__typename', default='RecordedRoutine', exclude=True)
     how: BlockOrder
@@ -418,33 +419,32 @@ class RecordedBlockRecordedRoutine(RecordedBlockBase, BaseModel):
     duration: AxisValue | None = Field(default=None)
     'How long it took'
 
-class RecordingBlocksBase(BaseModel):
-    pass
+class RecordingBlocksBase(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
-class RecordingBlocksBaseRecordedGroup(RecordedBlockRecordedGroup, RecordingBlocksBase, BaseModel):
+class RecordingBlocksBaseRecordedGroup(RecordedBlockRecordedGroup, RecordingBlocksBase, _DeferredModel):
     typename: Literal['RecordedGroup'] = Field(alias='__typename', default='RecordedGroup', exclude=True)
 
-class RecordingBlocksBaseRecordedHold(RecordedBlockRecordedHold, RecordingBlocksBase, BaseModel):
+class RecordingBlocksBaseRecordedHold(RecordedBlockRecordedHold, RecordingBlocksBase, _DeferredModel):
     typename: Literal['RecordedHold'] = Field(alias='__typename', default='RecordedHold', exclude=True)
 
-class RecordingBlocksBaseRecordedLoop(RecordedBlockRecordedLoop, RecordingBlocksBase, BaseModel):
+class RecordingBlocksBaseRecordedLoop(RecordedBlockRecordedLoop, RecordingBlocksBase, _DeferredModel):
     typename: Literal['RecordedLoop'] = Field(alias='__typename', default='RecordedLoop', exclude=True)
 
-class RecordingBlocksBaseRecordedRead(RecordedBlockRecordedRead, RecordingBlocksBase, BaseModel):
+class RecordingBlocksBaseRecordedRead(RecordedBlockRecordedRead, RecordingBlocksBase, _DeferredModel):
     typename: Literal['RecordedRead'] = Field(alias='__typename', default='RecordedRead', exclude=True)
 
-class RecordingBlocksBaseRecordedReconstruction(RecordedBlockRecordedReconstruction, RecordingBlocksBase, BaseModel):
+class RecordingBlocksBaseRecordedReconstruction(RecordedBlockRecordedReconstruction, RecordingBlocksBase, _DeferredModel):
     typename: Literal['RecordedReconstruction'] = Field(alias='__typename', default='RecordedReconstruction', exclude=True)
 
-class RecordingBlocksBaseRecordedRoutine(RecordedBlockRecordedRoutine, RecordingBlocksBase, BaseModel):
+class RecordingBlocksBaseRecordedRoutine(RecordedBlockRecordedRoutine, RecordingBlocksBase, _DeferredModel):
     typename: Literal['RecordedRoutine'] = Field(alias='__typename', default='RecordedRoutine', exclude=True)
 
-class RecordingBlocksBaseCatchAll(RecordedBlockCatch, RecordingBlocksBase, BaseModel):
+class RecordingBlocksBaseCatchAll(RecordedBlockCatch, RecordingBlocksBase, _DeferredModel):
     """Catch all class for RecordingBlocksBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class Recording(MikroFetchable, BaseModel):
+class Recording(MikroFetchable, _DeferredModel):
     """How a dataset was recorded: what was held, repeated and read, and when. What nobody mentioned is not known; it was not necessarily off"""
     typename: Literal['Recording'] = Field(alias='__typename', default='Recording', exclude=True)
     id: ID
@@ -464,7 +464,7 @@ class Recording(MikroFetchable, BaseModel):
         name = 'Recording'
         type = 'Recording'
 
-class GetRecordingQueryArrayDataset(DatasetTrait, BaseModel):
+class GetRecordingQueryArrayDataset(DatasetTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/arraydataset']] = '@mikro/arraydataset'
     typename: Literal['ArrayDataset'] = Field(alias='__typename', default='ArrayDataset', exclude=True)
     id: ID
@@ -474,12 +474,12 @@ class GetRecordingQueryArrayDataset(DatasetTrait, BaseModel):
     'How it was recorded: what was held, repeated and read, and when. Null when nobody said'
     model_config = ConfigDict(frozen=True)
 
-class GetRecordingQuery(BaseModel):
+class GetRecordingQuery(_DeferredModel):
     """ What a dataset was recorded with, and how."""
     array_dataset: GetRecordingQueryArrayDataset = Field(alias='arrayDataset')
     'Get a single array dataset by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

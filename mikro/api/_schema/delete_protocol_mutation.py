@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteProtocolInput(BaseModel):
+class DeleteProtocolInput(_DeferredModel):
     """Delete a protocol no event cites"""
     id: ID
 
@@ -11,12 +11,12 @@ class DeleteProtocolInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteProtocolMutation(BaseModel):
+class DeleteProtocolMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_protocol: ID = Field(alias='deleteProtocol')
     'Delete a protocol no event cites'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteProtocolInput
 
     class Meta:

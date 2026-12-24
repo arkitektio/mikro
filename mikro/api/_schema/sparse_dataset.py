@@ -1,20 +1,21 @@
 from mikro.scalars import DerivationKey
 from mikro.traits import HasParquestStoreTrait, MikroFetchable, SparseDatasetTrait, TableDatasetLensTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_SparseArray, _fragment_SparseAxisReference, _fragment_SparseDataset, _fragment_SparseStore
 from .sparse_store import SparseStore
 
-class SparseAxisReferenceReferences(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
+class SparseAxisReferenceReferences(HasParquestStoreTrait, TableDatasetLensTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class SparseAxisReference(MikroFetchable, BaseModel):
+class SparseAxisReference(MikroFetchable, _DeferredModel):
     """An axis whose positions are rows of a table. The sparse counterpart of `Column.references` -- the same statement said of an axis, because a matrix has no columns to hang it on -- and what lets a FIELD edge land beside it: a mask supplies one id, so the other axis has to be accounted for by its own identification"""
     typename: Literal['SparseAxisReference'] = Field(alias='__typename', default='SparseAxisReference', exclude=True)
     id: ID
@@ -29,7 +30,7 @@ class SparseAxisReference(MikroFetchable, BaseModel):
         name = 'SparseAxisReference'
         type = 'SparseAxisReference'
 
-class SparseArray(MikroFetchable, BaseModel):
+class SparseArray(MikroFetchable, _DeferredModel):
     """One stored layout of a sparse matrix: a store, and which axis its `indptr` indexes. The `DataArray` of this world and deliberately thinner -- two layouts are the same space holding the same values in a different order, so unlike a pyramid level there is no coordinate system and no edge, because there is nothing spatial to state"""
     typename: Literal['SparseArray'] = Field(alias='__typename', default='SparseArray', exclude=True)
     id: ID
@@ -48,7 +49,7 @@ class SparseArray(MikroFetchable, BaseModel):
         name = 'SparseArray'
         type = 'SparseArray'
 
-class SparseDataset(SparseDatasetTrait, MikroFetchable, BaseModel):
+class SparseDataset(SparseDatasetTrait, MikroFetchable, _DeferredModel):
     """A sparse matrix over two enumerated axes -- objects on one, features on the other -- stored as anndata-spelled zarr groups. It exists because a colouring names one *column*, so a colourable measurement is a column of a table: right for a few hundred features and impossible for a transcriptome, where a feature stops being a schema fact and becomes a data one. **Each axis is identified exactly once**, by its own `identifiedBy` -- a source whose contents are the ids, or the table whose rows the positions are. Its stores, axes and coordinate system are fixed at creation; a recomputation is a new dataset"""
     __identifier__: ClassVar[Literal['@mikro/sparsedataset']] = '@mikro/sparsedataset'
     typename: Literal['SparseDataset'] = Field(alias='__typename', default='SparseDataset', exclude=True)

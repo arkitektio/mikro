@@ -1,14 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+from .base import _DeferredModel
 from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware, _fragment_NominalBasis
 from .instrument import Instrument
 from .instrument_input import InstrumentInput
 
-class EnsureInstrumentMutation(BaseModel):
+class EnsureInstrumentMutation(_DeferredModel):
     """ Idempotent: the same optics come back as the same instrument, with the same ref."""
     ensure_instrument: Instrument = Field(alias='ensureInstrument')
     "Store an instrument -- a microscope's optics, alternatives included -- by its content: the existing one when the same optics were stored before. Name it from an optikit state by its `ref`"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: InstrumentInput
 
     class Meta:

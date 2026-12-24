@@ -1,11 +1,11 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .layer_rgb_layer import LayerRgbLayer
 
-class CreateRgbLayerInput(BaseModel):
+class CreateRgbLayerInput(_DeferredModel):
     """Create a layer that composites three single-channel lenses, each a crop of `lens`, as the red, green and blue components of one picture"""
     lens: ID
     scene: ID
@@ -24,7 +24,7 @@ class CreateRgbLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateRgbLayerMutation(BaseModel):
+class CreateRgbLayerMutation(_DeferredModel):
     """ Three channels as the red, green and blue of one picture. Never inferred and always
  stated: a flat three-channel image is a three-marker fluorescence acquisition far more
  often than a photograph, and the two are indistinguishable as graphs. Note the server
@@ -33,7 +33,7 @@ class CreateRgbLayerMutation(BaseModel):
     create_rgb_layer: LayerRgbLayer = Field(alias='createRgbLayer')
     'Create an RGB layer: three channels of a lens as the red, green and blue components of one picture -- a photograph, a brightfield slide -- sharing one pair of contrast limits. Its own kind rather than a three-channel render graph, because as a graph it is indistinguishable from three fluorescence markers somebody tinted red, green and blue, which is the commoner reading. Never inferred from that shape: a bootstrapped scene reaches this kind only on evidence ingest recorded -- channels labelled red, green and blue, or arrays read out of a PNG -- so state it here for a photograph that arrived with neither'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateRgbLayerInput
 
     class Meta:

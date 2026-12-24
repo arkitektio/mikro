@@ -1,4 +1,5 @@
 import builtins
+from pydantic import BaseModel, ConfigDict
 from typing import TYPE_CHECKING, TypeVar
 
 class GraphQLDefault:
@@ -27,6 +28,9 @@ class UnsetType:
     def __bool__(self) -> bool:
         return False
 UNSET = UnsetType()
+
+class _DeferredModel(BaseModel):
+    model_config = ConfigDict(defer_build=True)
 
 def _given(values: dict[str, builtins.object]) -> dict[str, builtins.object]:
     return {key: value for key, value in values.items() if value is not UNSET}

@@ -1,8 +1,8 @@
 from mikro.traits import TransformationTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, ClassVar, Literal
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Transformation, _fragment_TransformationPart
 from .transformation_affine_transformation import TransformationAffineTransformation
 from .transformation_by_dimension_transformation import TransformationByDimensionTransformation
@@ -15,7 +15,7 @@ from .transformation_sequence_transformation import TransformationSequenceTransf
 from .transformation_translation_transformation import TransformationTranslationTransformation
 from .transformation_unmappable_transformation import TransformationUnmappableTransformation
 
-class ClaimAtlasStructureInput(BaseModel):
+class ClaimAtlasStructureInput(_DeferredModel):
     """State that a dataset lies within a structure, before any pixel alignment. Re-claiming replaces the dataset's claim in that atlas"""
     dataset: ID
     atlas: ID
@@ -27,56 +27,55 @@ class ClaimAtlasStructureInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ClaimAtlasStructureMutationClaimAtlasStructureBase(BaseModel):
-    pass
+class ClaimAtlasStructureMutationClaimAtlasStructureBase(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
-class ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation(TransformationAffineTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation(TransformationAffineTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['AffineTransformation'] = Field(alias='__typename', default='AffineTransformation', exclude=True)
 
-class ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation(TransformationByDimensionTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation(TransformationByDimensionTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ByDimensionTransformation'] = Field(alias='__typename', default='ByDimensionTransformation', exclude=True)
 
-class ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation(TransformationIdentityTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation(TransformationIdentityTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['IdentityTransformation'] = Field(alias='__typename', default='IdentityTransformation', exclude=True)
 
-class ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation(TransformationMapAxisTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation(TransformationMapAxisTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['MapAxisTransformation'] = Field(alias='__typename', default='MapAxisTransformation', exclude=True)
 
-class ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation(TransformationRotationTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation(TransformationRotationTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['RotationTransformation'] = Field(alias='__typename', default='RotationTransformation', exclude=True)
 
-class ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation(TransformationScaleTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation(TransformationScaleTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['ScaleTransformation'] = Field(alias='__typename', default='ScaleTransformation', exclude=True)
 
-class ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation(TransformationSequenceTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation(TransformationSequenceTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['SequenceTransformation'] = Field(alias='__typename', default='SequenceTransformation', exclude=True)
 
-class ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation(TransformationTranslationTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation(TransformationTranslationTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['TranslationTransformation'] = Field(alias='__typename', default='TranslationTransformation', exclude=True)
 
-class ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation(TransformationUnmappableTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, BaseModel):
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation(TransformationUnmappableTransformation, ClaimAtlasStructureMutationClaimAtlasStructureBase, TransformationTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/transformation']] = '@mikro/transformation'
     typename: Literal['UnmappableTransformation'] = Field(alias='__typename', default='UnmappableTransformation', exclude=True)
 
-class ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll(TransformationCatch, ClaimAtlasStructureMutationClaimAtlasStructureBase, BaseModel):
+class ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll(TransformationCatch, ClaimAtlasStructureMutationClaimAtlasStructureBase, _DeferredModel):
     """Catch all class for ClaimAtlasStructureMutationClaimAtlasStructureBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class ClaimAtlasStructureMutation(BaseModel):
+class ClaimAtlasStructureMutation(_DeferredModel):
     """ Region tier: a CONSTANT key from the dataset's space into the structure space."""
     claim_atlas_structure: Annotated[ClaimAtlasStructureMutationClaimAtlasStructureBaseAffineTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseByDimensionTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseIdentityTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseMapAxisTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseRotationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseScaleTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseSequenceTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseTranslationTransformation | ClaimAtlasStructureMutationClaimAtlasStructureBaseUnmappableTransformation, Field(discriminator='typename')] | ClaimAtlasStructureMutationClaimAtlasStructureBaseCatchAll = Field(alias='claimAtlasStructure')
     'Claim a dataset lies within an atlas structure (a row of its table): a CONSTANT key from its space into the structure space'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: ClaimAtlasStructureInput
 
     class Meta:

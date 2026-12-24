@@ -1,10 +1,11 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_Project
 
-class Project(MikroFetchable, BaseModel):
+class Project(MikroFetchable, _DeferredModel):
     """One piece of work, such as a study: the entities added to it, and everything they are made of"""
     __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
     typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)

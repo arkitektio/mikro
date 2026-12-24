@@ -1,11 +1,12 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_DeletePreflight
 from .enums import LineageNodeKind
 
-class DeletePreflightCasualties(BaseModel):
+class DeletePreflightCasualties(_DeferredModel):
     """One thing a delete would take along: something made from what is deleted, directly or further down"""
     typename: Literal['DeleteCasualty'] = Field(alias='__typename', default='DeleteCasualty', exclude=True)
     key: ID
@@ -22,7 +23,7 @@ class DeletePreflightCasualties(BaseModel):
     'The key of what it was made from on its nearest path'
     model_config = ConfigDict(frozen=True)
 
-class DeletePreflightBlockers(BaseModel):
+class DeletePreflightBlockers(_DeferredModel):
     """Why a delete cannot go ahead: one row it would delete that may not be deleted"""
     typename: Literal['DeleteBlocker'] = Field(alias='__typename', default='DeleteBlocker', exclude=True)
     key: ID
@@ -35,7 +36,7 @@ class DeletePreflightBlockers(BaseModel):
     'Why: not yours to delete, a guard (a layer draws through it, a picker names it) or a reference that must not be deleted with it'
     model_config = ConfigDict(frozen=True)
 
-class DeletePreflightCascadeCounts(BaseModel):
+class DeletePreflightCascadeCounts(_DeferredModel):
     """Rows of one kind that go with a delete without being lineage: layers, lenses, axes"""
     typename: Literal['CascadeCount'] = Field(alias='__typename', default='CascadeCount', exclude=True)
     label: str
@@ -44,7 +45,7 @@ class DeletePreflightCascadeCounts(BaseModel):
     'How many'
     model_config = ConfigDict(frozen=True)
 
-class DeletePreflight(MikroFetchable, BaseModel):
+class DeletePreflight(MikroFetchable, _DeferredModel):
     """What deleting one object would cost, without deleting it: everything made from it (which a plain delete refuses over, and `cascade: true` takes along), what would stop the delete, and what else cascades with it"""
     typename: Literal['DeletePreflight'] = Field(alias='__typename', default='DeletePreflight', exclude=True)
     target: ID

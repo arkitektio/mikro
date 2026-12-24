@@ -1,14 +1,14 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_PlannedEvent, _fragment_PlannedParticipant
 from .enums import EventCategory, PlanStatus
 from .offset_pagination_input import OffsetPaginationInput
 from .planned_event import PlannedEvent
 
-class PlannedEventFilter(BaseModel):
+class PlannedEventFilter(_DeferredModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     id: ID | None = None
@@ -34,15 +34,14 @@ class PlannedEventFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ListPlannedEventsQuery(BaseModel):
+class ListPlannedEventsQuery(_DeferredModel):
     """ The lab calendar, soonest first."""
     planned_events: tuple[PlannedEvent, ...] = Field(alias='plannedEvents')
     'The lab calendar: plans, soonest first unless ordered otherwise'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: PlannedEventFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_PlannedParticipant, _fragment_PlannedEvent, 'query ListPlannedEvents($filters: PlannedEventFilter, $pagination: OffsetPaginationInput) {\n  plannedEvents(filters: $filters, pagination: $pagination) {\n    ...PlannedEvent\n    __typename\n  }\n}'))
-PlannedEventFilter.model_rebuild()

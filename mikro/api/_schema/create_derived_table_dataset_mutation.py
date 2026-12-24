@@ -1,15 +1,15 @@
 from collections.abc import Iterable
 from mikro.scalars import DerivationKey, ParquetCoercible, ParquetLike
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .column_input import ColumnInput
 from .coordinate_anchor_input import CoordinateAnchorInput
 from .derived_from_input import DerivedFromInput
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_ParquetStore, _fragment_TableDataset, _fragment_Transformation, _fragment_TransformationPart
 from .table_dataset import TableDataset
 
-class CreateDerivedTableDatasetInput(BaseModel):
+class CreateDerivedTableDatasetInput(_DeferredModel):
     """Input for creating a table dataset computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateTableDatasetInput`"""
     derived_from: Annotated[tuple['DerivedFromInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('derived_from', 'derivedFrom'), serialization_alias='derivedFrom', default=None)
     'Default: []'
@@ -26,14 +26,13 @@ class CreateDerivedTableDatasetInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateDerivedTableDatasetMutation(BaseModel):
+class CreateDerivedTableDatasetMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_derived_table_dataset: TableDataset = Field(alias='createDerivedTableDataset')
     "Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge`"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateDerivedTableDatasetInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_TransformationPart, _fragment_CoordinateSystem, _fragment_ParquetStore, _fragment_Transformation, _fragment_TableDataset, 'mutation CreateDerivedTableDataset($input: CreateDerivedTableDatasetInput!) {\n  createDerivedTableDataset(input: $input) {\n    ...TableDataset\n    __typename\n  }\n}'))
-CreateDerivedTableDatasetInput.model_rebuild()

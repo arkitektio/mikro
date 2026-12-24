@@ -1,14 +1,14 @@
 from collections.abc import Iterable
 from mikro.scalars import NumberRange
 from mikro.traits import RangeInputTrait
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import Origin, ReadoutAggregate, ReadoutSource, ReadoutWithin
 from .readout_path_input import ReadoutPathInput
 
-class ReadoutMeasureInput(BaseModel):
+class ReadoutMeasureInput(_DeferredModel):
     """One measure of a readout: what it reads, on which feature, and how it makes one value"""
     key: str = Field(description='Its column: `ais_length`')
     label: str | None = None
@@ -33,13 +33,13 @@ class ReadoutMeasureInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ReadoutRangeInput(RangeInputTrait, BaseModel):
+class ReadoutRangeInput(RangeInputTrait, _DeferredModel):
     """A measure's plausible range: a value outside it is warned of, not dropped"""
     min: float | None = None
     max: float | None = None
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ReadoutScalarVariantInput(BaseModel):
+class ReadoutScalarVariantInput(_DeferredModel):
     """One scalar variant a SCALAR column accepts: its key, and optionally only one origin, person or app"""
     key: str = Field(description="The scalars' key: `ais_suite/n_clusters`, `org/cluster_count`")
     origin: Origin | None = Field(default=None, description='Only COMPUTED or only JUDGED scalars')
@@ -50,4 +50,3 @@ class ReadoutScalarVariantInput(BaseModel):
     def __init__(self, *, key: 'str', origin: 'Origin | None'=None, creator: 'IDCoercible | None'=None, app: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-ReadoutMeasureInput.model_rebuild()

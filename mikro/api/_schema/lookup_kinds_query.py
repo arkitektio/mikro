@@ -1,10 +1,10 @@
 from kanne.scalars import Length
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Annotated, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .enums import KindSource
 
-class LookupKindsQueryLookupKinds(BaseModel):
+class LookupKindsQueryLookupKinds(_DeferredModel):
     """An entry found in a public database: what a kind could be named by, and the facts it brings"""
     typename: Literal['KindCandidate'] = Field(alias='__typename', default='KindCandidate', exclude=True)
     source: KindSource
@@ -32,12 +32,12 @@ class LookupKindsQueryLookupKinds(BaseModel):
     'Antibody Registry: what it is conjugated to'
     model_config = ConfigDict(frozen=True)
 
-class LookupKindsQuery(BaseModel):
+class LookupKindsQuery(_DeferredModel):
     """ Search a public database for entries to name a kind by; nothing is stored."""
     lookup_kinds: tuple[LookupKindsQueryLookupKinds, ...] = Field(alias='lookupKinds')
     'Search a public database (PubChem, UniProt, FPbase, Antibody Registry) for entries to name a kind by, with the facts they bring: structure, peaks, host and target. Nothing is stored'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         database: KindSource
         search: str
         limit: Annotated[int | None, GraphQLDefault('8')] = Field(default=None)

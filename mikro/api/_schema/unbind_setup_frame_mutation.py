@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Setup
 from .setup import Setup
 
-class UnbindSetupFrameInput(BaseModel):
+class UnbindSetupFrameInput(_DeferredModel):
     """Make a space no longer a setup's frame"""
     frame: ID
 
@@ -13,12 +13,12 @@ class UnbindSetupFrameInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UnbindSetupFrameMutation(BaseModel):
+class UnbindSetupFrameMutation(_DeferredModel):
     """No documentation found for this operation."""
     unbind_setup_frame: Setup = Field(alias='unbindSetupFrame')
     "Make a space no longer a setup's frame"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UnbindSetupFrameInput
 
     class Meta:

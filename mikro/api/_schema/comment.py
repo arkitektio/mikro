@@ -1,12 +1,13 @@
 from datetime import datetime
 from kursiv import Descendants
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_Comment
 
-class Comment(MikroFetchable, BaseModel):
+class Comment(MikroFetchable, _DeferredModel):
     """A remark on an object; a thread is the comments on one object, replies under what they answer."""
     typename: Literal['Comment'] = Field(alias='__typename', default='Comment', exclude=True)
     id: ID

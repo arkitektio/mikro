@@ -1,13 +1,13 @@
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, Field
 from rath.scalars import ID
 from typing import Annotated
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .color_by_option import ColorByOption
 from .column_option_filter import ColumnOptionFilter
 from .documents import _fragment_ColorByOption, _fragment_ColumnOptionJoinStep
 from .offset_pagination_input import OffsetPaginationInput
 
-class NetworkColorByOptionsQuery(BaseModel):
+class NetworkColorByOptionsQuery(_DeferredModel):
     """ Rooted on a network collection -- what a network layer over it can be coloured by. The one
  options list with a third arm: `graphAttribute` names a per-node value the collection itself
  carries (strahler, degree, depth, component, a writer's own column, `radius` when the
@@ -17,7 +17,7 @@ class NetworkColorByOptionsQuery(BaseModel):
     network_color_by_options: tuple[ColorByOption, ...] = Field(alias='networkColorByOptions')
     "Everything a network layer over one collection can be coloured or filtered by. **The set this returns is exactly the set `createNetworkLayer(colorBys:)` and `filterBys` accept.** Two halves in one list: the GRAPH options first -- the per-node values the collection itself carries (Strahler order, degree, depth, component, a stored radius, a writer's own column), named by `graphAttribute` and always MEASURE -- then the COLUMN and SPARSE options from the shared reachability walk, rooted at depth zero so only tables keyed by this collection's **object** ids (via `createTableDataset(keyedBy: {kind: NETWORK_COLLECTION})`) are offered; the wider fact walk would offer the source image's mask-keyed tables, joins an object id cannot execute. Same arguments, same `joinPath` to pass back, same no-values rule as every other options query"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         network_collection: ID = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection')
         filters: ColumnOptionFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)

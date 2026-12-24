@@ -1,21 +1,21 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 
-class SearchAnnotationCollectionsQueryOptions(BaseModel):
+class SearchAnnotationCollectionsQueryOptions(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/annotationcollection']] = '@mikro/annotationcollection'
     typename: Literal['AnnotationCollection'] = Field(alias='__typename', default='AnnotationCollection', exclude=True)
     value: ID
     label: str
     model_config = ConfigDict(frozen=True)
 
-class SearchAnnotationCollectionsQuery(BaseModel):
+class SearchAnnotationCollectionsQuery(_DeferredModel):
     """No documentation found for this operation."""
     options: tuple[SearchAnnotationCollectionsQueryOptions, ...]
     'List annotation collections (named sets of human-drawn shapes, each owning the coordinate system they are drawn in)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         search: str | None = Field(default=None)
         values: list[ID] | None = Field(default=None)
         limit: int | None = Field(default=None)

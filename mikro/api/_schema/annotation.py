@@ -1,12 +1,13 @@
 from mikro.traits import AnnotationTrait, Lensable, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Any, ClassVar, Literal
+from .base import _DeferredModel
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_Annotation, _fragment_AnnotationCollectionRef, _fragment_Axis, _fragment_CoordinateSystem
 from .enums import AnnotationKind, Origin
 
-class AnnotationCollectionRef(MikroFetchable, BaseModel):
+class AnnotationCollectionRef(MikroFetchable, _DeferredModel):
     """A named set of human-drawn annotations, owning the coordinate system they are drawn in. The CRUD counterpart of a table dataset's machine-produced rows: shapes a person draws and edits, sharing one drawing space and one registration story"""
     __identifier__: ClassVar[Literal['@mikro/annotationcollection']] = '@mikro/annotationcollection'
     typename: Literal['AnnotationCollection'] = Field(alias='__typename', default='AnnotationCollection', exclude=True)
@@ -18,7 +19,7 @@ class AnnotationCollectionRef(MikroFetchable, BaseModel):
         name = 'AnnotationCollectionRef'
         type = 'AnnotationCollection'
 
-class AnnotationCoordinates(BaseModel):
+class AnnotationCoordinates(_DeferredModel):
     """A discrete coordinate an annotation is pinned to, e.g. a timepoint or a channel"""
     typename: Literal['Coordinate'] = Field(alias='__typename', default='Coordinate', exclude=True)
     name: str
@@ -27,7 +28,7 @@ class AnnotationCoordinates(BaseModel):
     'The value along that coordinate'
     model_config = ConfigDict(frozen=True)
 
-class AnnotationIntrinsicBbox(BaseModel):
+class AnnotationIntrinsicBbox(_DeferredModel):
     """An axis-aligned bounding box, as a min and a max corner"""
     typename: Literal['BoundingBox'] = Field(alias='__typename', default='BoundingBox', exclude=True)
     min: tuple[float, ...]
@@ -36,43 +37,43 @@ class AnnotationIntrinsicBbox(BaseModel):
     'The upper corner, in the coordinate order of the coordinate system'
     model_config = ConfigDict(frozen=True)
 
-class AnnotationJudgedOnBase(BaseModel):
+class AnnotationJudgedOnBase(_DeferredModel):
     id: ID
     model_config = ConfigDict(frozen=True)
 
-class AnnotationJudgedOnBaseAnnotationLens(AnnotationJudgedOnBase, BaseModel):
+class AnnotationJudgedOnBaseAnnotationLens(AnnotationJudgedOnBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
 
-class AnnotationJudgedOnBaseArrayLens(AnnotationJudgedOnBase, Lensable, BaseModel):
+class AnnotationJudgedOnBaseArrayLens(AnnotationJudgedOnBase, Lensable, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
 
-class AnnotationJudgedOnBaseFixtureLens(AnnotationJudgedOnBase, BaseModel):
+class AnnotationJudgedOnBaseFixtureLens(AnnotationJudgedOnBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
     typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)
 
-class AnnotationJudgedOnBaseMeshLens(AnnotationJudgedOnBase, BaseModel):
+class AnnotationJudgedOnBaseMeshLens(AnnotationJudgedOnBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
 
-class AnnotationJudgedOnBaseNetworkLens(AnnotationJudgedOnBase, BaseModel):
+class AnnotationJudgedOnBaseNetworkLens(AnnotationJudgedOnBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
 
-class AnnotationJudgedOnBaseSparseLens(AnnotationJudgedOnBase, BaseModel):
+class AnnotationJudgedOnBaseSparseLens(AnnotationJudgedOnBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/sparselens']] = '@mikro/sparselens'
     typename: Literal['SparseLens'] = Field(alias='__typename', default='SparseLens', exclude=True)
 
-class AnnotationJudgedOnBaseTableLens(AnnotationJudgedOnBase, BaseModel):
+class AnnotationJudgedOnBaseTableLens(AnnotationJudgedOnBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
 
-class AnnotationJudgedOnBaseCatchAll(AnnotationJudgedOnBase, BaseModel):
+class AnnotationJudgedOnBaseCatchAll(AnnotationJudgedOnBase, _DeferredModel):
     """Catch all class for AnnotationJudgedOnBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class Annotation(AnnotationTrait, MikroFetchable, BaseModel):
+class Annotation(AnnotationTrait, MikroFetchable, _DeferredModel):
     """A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives"""
     __identifier__: ClassVar[Literal['@mikro/annotation']] = '@mikro/annotation'
     typename: Literal['Annotation'] = Field(alias='__typename', default='Annotation', exclude=True)

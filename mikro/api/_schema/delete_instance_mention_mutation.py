@@ -1,13 +1,14 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from rath.scalars import ID
+from .base import _DeferredModel
 from .delete_mention_input import DeleteMentionInput
 
-class DeleteInstanceMentionMutation(BaseModel):
+class DeleteInstanceMentionMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_instance_mention: ID = Field(alias='deleteInstanceMention')
     'Delete an instance mention'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteMentionInput
 
     class Meta:

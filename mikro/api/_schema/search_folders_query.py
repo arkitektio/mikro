@@ -1,21 +1,21 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 
-class SearchFoldersQueryOptions(BaseModel):
+class SearchFoldersQueryOptions(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/folder']] = '@mikro/folder'
     typename: Literal['Folder'] = Field(alias='__typename', default='Folder', exclude=True)
     value: ID
     label: str
     model_config = ConfigDict(frozen=True)
 
-class SearchFoldersQuery(BaseModel):
+class SearchFoldersQuery(_DeferredModel):
     """No documentation found for this operation."""
     options: tuple[SearchFoldersQueryOptions, ...]
     'List folders (collections of images, files and tables)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         search: str | None = Field(default=None)
         values: list[ID] | None = Field(default=None)
         limit: int | None = Field(default=None)

@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from kanne.scalars import Angle, AngleCoercible, GenericQuantity, GenericQuantityCoercible, Length, LengthCoercible
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .device_component_group_input import DeviceComponentGroupInput
 from .device_connection_input import DeviceConnectionInput
 from .enums import DetectorMode, EmAberration, EmDetectorType, EmEmitterType, EmLensRole
 from .nominal_basis_input import NominalBasisInput
 from .setting_input import SettingInput
 
-class EmApertureInput(BaseModel):
+class EmApertureInput(_DeferredModel):
     """The fields APERTURE reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['APERTURE'] = Field(default='APERTURE')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -30,7 +30,7 @@ class EmApertureInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmCorrectorInput(BaseModel):
+class EmCorrectorInput(_DeferredModel):
     """The fields CORRECTOR reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['CORRECTOR'] = Field(default='CORRECTOR')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -50,7 +50,7 @@ class EmCorrectorInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmCustomComponentInput(BaseModel):
+class EmCustomComponentInput(_DeferredModel):
     """The fields CUSTOM reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -71,7 +71,7 @@ class EmCustomComponentInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmDetectorInput(BaseModel):
+class EmDetectorInput(_DeferredModel):
     """The fields DETECTOR reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['DETECTOR'] = Field(default='DETECTOR')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -92,7 +92,7 @@ class EmDetectorInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmEnergyFilterInput(BaseModel):
+class EmEnergyFilterInput(_DeferredModel):
     """The fields ENERGY_FILTER reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['ENERGY_FILTER'] = Field(default='ENERGY_FILTER')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -111,7 +111,7 @@ class EmEnergyFilterInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmIonColumnInput(BaseModel):
+class EmIonColumnInput(_DeferredModel):
     """The fields ION_COLUMN reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['ION_COLUMN'] = Field(default='ION_COLUMN')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -130,7 +130,7 @@ class EmIonColumnInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmLensInput(BaseModel):
+class EmLensInput(_DeferredModel):
     """The fields LENS reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['LENS'] = Field(default='LENS')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -152,7 +152,7 @@ class EmLensInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmMicroscopeInput(BaseModel):
+class EmMicroscopeInput(_DeferredModel):
     """The fields MICROSCOPE reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['MICROSCOPE'] = Field(default='MICROSCOPE')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -170,7 +170,7 @@ class EmMicroscopeInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmMonochromatorInput(BaseModel):
+class EmMonochromatorInput(_DeferredModel):
     """The fields MONOCHROMATOR reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['MONOCHROMATOR'] = Field(default='MONOCHROMATOR')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -189,7 +189,7 @@ class EmMonochromatorInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmPhasePlateInput(BaseModel):
+class EmPhasePlateInput(_DeferredModel):
     """The fields PHASE_PLATE reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['PHASE_PLATE'] = Field(default='PHASE_PLATE')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -207,7 +207,7 @@ class EmPhasePlateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmSourceInput(BaseModel):
+class EmSourceInput(_DeferredModel):
     """The fields SOURCE reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['SOURCE'] = Field(default='SOURCE')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -228,7 +228,7 @@ class EmSourceInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EmStageInput(BaseModel):
+class EmStageInput(_DeferredModel):
     """The fields STAGE reads. Published for codegen; the wire type is the flat EmComponentInput"""
     kind: Literal['STAGE'] = Field(default='STAGE')
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of what it is, is known. What it does not name, the part or its maker says')
@@ -249,7 +249,7 @@ class EmStageInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 EmComponentInput = Annotated[EmApertureInput | EmCorrectorInput | EmCustomComponentInput | EmDetectorInput | EmEnergyFilterInput | EmIonColumnInput | EmLensInput | EmMicroscopeInput | EmMonochromatorInput | EmPhasePlateInput | EmSourceInput | EmStageInput, Field(discriminator='kind')]
 
-class EmHardwareInput(BaseModel):
+class EmHardwareInput(_DeferredModel):
     """An electron microscope in typed parts: what makes the beam, shapes it, filters it and detects it. Stored once by its content. Keep to the hardware's identity -- voltage, defocus and the detector used belong in the state, or every session makes a new instrument"""
     components: tuple[EmComponentInput, ...]
     connections: Annotated[tuple[DeviceConnectionInput, ...] | None, GraphQLDefault('[]')] = None
@@ -261,15 +261,3 @@ class EmHardwareInput(BaseModel):
     def __init__(self, *, components: 'Iterable[EmComponentInput]', connections: 'Iterable[DeviceConnectionInput] | None'=None, groups: 'Iterable[DeviceComponentGroupInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-EmApertureInput.model_rebuild()
-EmCorrectorInput.model_rebuild()
-EmCustomComponentInput.model_rebuild()
-EmDetectorInput.model_rebuild()
-EmEnergyFilterInput.model_rebuild()
-EmIonColumnInput.model_rebuild()
-EmLensInput.model_rebuild()
-EmMicroscopeInput.model_rebuild()
-EmMonochromatorInput.model_rebuild()
-EmPhasePlateInput.model_rebuild()
-EmSourceInput.model_rebuild()
-EmStageInput.model_rebuild()

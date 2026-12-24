@@ -1,11 +1,11 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending, ColorMap
 from .layer_track_layer import LayerTrackLayer
 
-class UpdateTrackLayerInput(BaseModel):
+class UpdateTrackLayerInput(_DeferredModel):
     """Retune a track layer after creation -- its line width, its colouring column and the compositing it takes part in"""
     id: ID
     color_by_column: str | None = Field(validation_alias=AliasChoices('color_by_column', 'colorByColumn'), serialization_alias='colorByColumn', default=None)
@@ -22,12 +22,12 @@ class UpdateTrackLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateTrackLayerMutation(BaseModel):
+class UpdateTrackLayerMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_track_layer: LayerTrackLayer = Field(alias='updateTrackLayer')
     'Retune a track layer after creation -- its line width, its colouring column and the compositing it takes part in.'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateTrackLayerInput
 
     class Meta:

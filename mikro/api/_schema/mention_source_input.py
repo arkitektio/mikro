@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class MentionSourceInput(BaseModel):
+class MentionSourceInput(_DeferredModel):
     """What a mention points from: exactly one (`label` goes with `segmentation`)"""
     anchor: ID | None = Field(default=None, description='A coordinate anchor: a dataset, or a position in it')
     annotation: ID | None = Field(default=None, description='A shape')

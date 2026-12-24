@@ -1,14 +1,14 @@
-from pydantic import BaseModel
 from rath.scalars import ID
+from .base import _DeferredModel
 from .chart import Chart
 from .documents import _fragment_Axis, _fragment_Chart, _fragment_ChartLayer, _fragment_CoordinateSystem
 
-class GetChartQuery(BaseModel):
+class GetChartQuery(_DeferredModel):
     """No documentation found for this operation."""
     chart: Chart
     'Get a single chart by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

@@ -1,14 +1,14 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending
 from .layer_network_layer import LayerNetworkLayer
 from .network_color_by_input import NetworkColorByInput
 from .network_filter_by_input import NetworkFilterByInput
 
-class CreateNetworkLayerInput(BaseModel):
+class CreateNetworkLayerInput(_DeferredModel):
     """Input for drawing a network collection -- a traced arbor, a vessel tree, a connectome -- in a scene. Its segments are drawn as camera-facing quads rather than GL lines, which is what makes a width in scene units meaningful at all"""
     scene: ID
     lens: ID
@@ -33,7 +33,7 @@ class CreateNetworkLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateNetworkLayerMutation(BaseModel):
+class CreateNetworkLayerMutation(_DeferredModel):
     """ A node/edge network -- a traced arbor, a vessel tree, a connectome -- rather than a surface.
  Its own mutation and not a mesh layer with a flag, for the reason the two collections are two
  stores: konnektion holds a segment list and fabriks a triangle list, and nothing about either
@@ -41,9 +41,8 @@ class CreateNetworkLayerMutation(BaseModel):
     create_network_layer: LayerNetworkLayer = Field(alias='createNetworkLayer')
     'Create a layer that renders a node/edge network -- a traced arbor, a vessel tree, a connectome -- in a scene'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateNetworkLayerInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Layer, 'mutation CreateNetworkLayer($input: CreateNetworkLayerInput!) {\n  createNetworkLayer(input: $input) {\n    ...Layer\n    __typename\n  }\n}'))
-CreateNetworkLayerInput.model_rebuild()

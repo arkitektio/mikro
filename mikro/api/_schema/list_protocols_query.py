@@ -1,8 +1,8 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_Parameter, _fragment_Protocol
 from .enums import KindCategory
@@ -10,7 +10,7 @@ from .offset_pagination_input import OffsetPaginationInput
 from .protocol import Protocol
 from .str_filter_lookup import StrFilterLookup
 
-class ProtocolFilter(BaseModel):
+class ProtocolFilter(_DeferredModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
@@ -34,15 +34,14 @@ class ProtocolFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ListProtocolsQuery(BaseModel):
+class ListProtocolsQuery(_DeferredModel):
     """No documentation found for this operation."""
     protocols: tuple[Protocol, ...]
     'List protocols'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: ProtocolFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Parameter, _fragment_Protocol, 'query ListProtocols($filters: ProtocolFilter, $pagination: OffsetPaginationInput) {\n  protocols(filters: $filters, pagination: $pagination) {\n    ...Protocol\n    __typename\n  }\n}'))
-ProtocolFilter.model_rebuild()

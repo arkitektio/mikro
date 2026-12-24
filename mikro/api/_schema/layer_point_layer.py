@@ -1,18 +1,19 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .enums import ColorMap, ColorSourceKind
 from .layer_base import LayerBase
 from .layer_table_dataset import LayerTableDataset
 from .layer_table_lens import LayerTableLens
 
-class LayerPointColorBysJoinPath(BaseModel):
+class LayerPointColorBysJoinPath(_DeferredModel):
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
     model_config = ConfigDict(frozen=True)
 
-class LayerPointColorBys(BaseModel):
+class LayerPointColorBys(_DeferredModel):
     typename: Literal['LabelColorBy'] = Field(alias='__typename', default='LabelColorBy', exclude=True)
     kind: ColorSourceKind
     table: ID | None = Field(default=None)
@@ -25,13 +26,13 @@ class LayerPointColorBys(BaseModel):
     label: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class LayerPointFilterBysJoinPath(BaseModel):
+class LayerPointFilterBysJoinPath(_DeferredModel):
     typename: Literal['JoinStep'] = Field(alias='__typename', default='JoinStep', exclude=True)
     table: ID
     column: str
     model_config = ConfigDict(frozen=True)
 
-class LayerPointFilterBys(BaseModel):
+class LayerPointFilterBys(_DeferredModel):
     typename: Literal['LabelFilterBy'] = Field(alias='__typename', default='LabelFilterBy', exclude=True)
     table: ID | None = Field(default=None)
     column: str | None = Field(default=None)
@@ -43,7 +44,7 @@ class LayerPointFilterBys(BaseModel):
     label: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class LayerPointLayer(LayerBase, BaseModel):
+class LayerPointLayer(LayerBase, _DeferredModel):
     """A layer that renders a point cloud (e.g. SMLM localisations, centroids) from a table dataset."""
     typename: Literal['PointLayer'] = Field(alias='__typename', default='PointLayer', exclude=True)
     table_lens: LayerTableLens = Field(alias='tableLens')

@@ -1,58 +1,58 @@
 from mikro.traits import Lensable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
 from .annotation_lens import AnnotationLens
 from .array_lens import ArrayLens
+from .base import _DeferredModel
 from .documents import _fragment_AnnotationLens, _fragment_ArrayLens, _fragment_Axis, _fragment_CoordinateSystem, _fragment_MeshLens, _fragment_NetworkLens, _fragment_Slice, _fragment_SparseLens, _fragment_TableLens, _fragment_Window, _fragment_ZarrStore
 from .mesh_lens import MeshLens
 from .network_lens import NetworkLens
 from .sparse_lens import SparseLens
 from .table_lens import TableLens
 
-class GetLensQueryLensBase(BaseModel):
-    pass
+class GetLensQueryLensBase(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
-class GetLensQueryLensBaseAnnotationLens(AnnotationLens, GetLensQueryLensBase, BaseModel):
+class GetLensQueryLensBaseAnnotationLens(AnnotationLens, GetLensQueryLensBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/annotationlens']] = '@mikro/annotationlens'
     typename: Literal['AnnotationLens'] = Field(alias='__typename', default='AnnotationLens', exclude=True)
 
-class GetLensQueryLensBaseArrayLens(ArrayLens, GetLensQueryLensBase, Lensable, BaseModel):
+class GetLensQueryLensBaseArrayLens(ArrayLens, GetLensQueryLensBase, Lensable, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/arraylens']] = '@mikro/arraylens'
     typename: Literal['ArrayLens'] = Field(alias='__typename', default='ArrayLens', exclude=True)
 
-class GetLensQueryLensBaseFixtureLens(GetLensQueryLensBase, BaseModel):
+class GetLensQueryLensBaseFixtureLens(GetLensQueryLensBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/fixturelens']] = '@mikro/fixturelens'
     typename: Literal['FixtureLens'] = Field(alias='__typename', default='FixtureLens', exclude=True)
 
-class GetLensQueryLensBaseMeshLens(MeshLens, GetLensQueryLensBase, BaseModel):
+class GetLensQueryLensBaseMeshLens(MeshLens, GetLensQueryLensBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/meshlens']] = '@mikro/meshlens'
     typename: Literal['MeshLens'] = Field(alias='__typename', default='MeshLens', exclude=True)
 
-class GetLensQueryLensBaseNetworkLens(NetworkLens, GetLensQueryLensBase, BaseModel):
+class GetLensQueryLensBaseNetworkLens(NetworkLens, GetLensQueryLensBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/networklens']] = '@mikro/networklens'
     typename: Literal['NetworkLens'] = Field(alias='__typename', default='NetworkLens', exclude=True)
 
-class GetLensQueryLensBaseSparseLens(SparseLens, GetLensQueryLensBase, BaseModel):
+class GetLensQueryLensBaseSparseLens(SparseLens, GetLensQueryLensBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/sparselens']] = '@mikro/sparselens'
     typename: Literal['SparseLens'] = Field(alias='__typename', default='SparseLens', exclude=True)
 
-class GetLensQueryLensBaseTableLens(TableLens, GetLensQueryLensBase, BaseModel):
+class GetLensQueryLensBaseTableLens(TableLens, GetLensQueryLensBase, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tablelens']] = '@mikro/tablelens'
     typename: Literal['TableLens'] = Field(alias='__typename', default='TableLens', exclude=True)
 
-class GetLensQueryLensBaseCatchAll(GetLensQueryLensBase, BaseModel):
+class GetLensQueryLensBaseCatchAll(GetLensQueryLensBase, _DeferredModel):
     """Catch all class for GetLensQueryLensBase"""
     typename: str = Field(alias='__typename', exclude=True)
 
-class GetLensQuery(BaseModel):
+class GetLensQuery(_DeferredModel):
     """ `lens(id)` answers with whichever kind the id is. The array arm is the full fragment;
  the windowed kinds are theirs."""
     lens: Annotated[GetLensQueryLensBaseAnnotationLens | GetLensQueryLensBaseArrayLens | GetLensQueryLensBaseFixtureLens | GetLensQueryLensBaseMeshLens | GetLensQueryLensBaseNetworkLens | GetLensQueryLensBaseSparseLens | GetLensQueryLensBaseTableLens, Field(discriminator='typename')] | GetLensQueryLensBaseCatchAll
     'Get a single lens of any kind by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

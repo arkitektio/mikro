@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from mikro.traits import DataArrayTrait, MikroFetchable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Literal
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Scale, _fragment_ZarrStore
 from .enums import ScaleMethod
 from .offset_pagination_input import OffsetPaginationInput
 from .zarr_store import ZarrStore
 
-class DataArrayFilter(BaseModel):
+class DataArrayFilter(_DeferredModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     id: ID | None = None
@@ -26,7 +26,7 @@ class DataArrayFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class IntFilterLookup(BaseModel):
+class IntFilterLookup(_DeferredModel):
     """No documentation"""
     exact: int | None = None
     i_exact: int | None = Field(validation_alias=AliasChoices('i_exact', 'iExact'), serialization_alias='iExact', default=None)
@@ -51,7 +51,7 @@ class IntFilterLookup(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ScaleRelativeScale(BaseModel):
+class ScaleRelativeScale(_DeferredModel):
     """How much one step along an axis spans, measured against another grid's steps"""
     typename: Literal['AxisScaleFactor'] = Field(alias='__typename', default='AxisScaleFactor', exclude=True)
     axis: str
@@ -60,7 +60,7 @@ class ScaleRelativeScale(BaseModel):
     'How many steps of the other grid one step along this axis spans'
     model_config = ConfigDict(frozen=True)
 
-class Scale(DataArrayTrait, MikroFetchable, BaseModel):
+class Scale(DataArrayTrait, MikroFetchable, _DeferredModel):
     """One level of a dataset's resolution pyramid: a zarr-backed array, with its own voxel-index coordinate system and a stored edge into the dataset's intrinsic space"""
     typename: Literal['DataArray'] = Field(alias='__typename', default='DataArray', exclude=True)
     id: ID
@@ -81,15 +81,14 @@ class Scale(DataArrayTrait, MikroFetchable, BaseModel):
         name = 'Scale'
         type = 'DataArray'
 
-class ListScalesQuery(BaseModel):
+class ListScalesQuery(_DeferredModel):
     """No documentation found for this operation."""
     data_arrays: tuple[Scale, ...] = Field(alias='dataArrays')
     'List data arrays (the multiscale zarr arrays backing array datasets)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: DataArrayFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_ZarrStore, _fragment_Scale, 'query ListScales($filters: DataArrayFilter, $pagination: OffsetPaginationInput) {\n  dataArrays(\n    filters: $filters\n    ordering: [{ level: ASC }]\n    pagination: $pagination\n  ) {\n    ...Scale\n    __typename\n  }\n}'))
-DataArrayFilter.model_rebuild()

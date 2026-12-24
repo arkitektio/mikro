@@ -1,18 +1,18 @@
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import AliasChoices, Field
 from rath.scalars import ID
 from typing import Annotated
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 from .column_option_filter import ColumnOptionFilter
 from .documents import _fragment_ColumnOptionJoinStep, _fragment_FilterByOption
 from .filter_by_option import FilterByOption
 from .offset_pagination_input import OffsetPaginationInput
 
-class FilterByOptionsQuery(BaseModel):
+class FilterByOptionsQuery(_DeferredModel):
     """No documentation found for this operation."""
     filter_by_options: tuple[FilterByOption, ...] = Field(alias='filterByOptions')
     "Every column a mesh collection's objects can be filtered by -- **the same set `colorByOptions` returns**, under the name that reads right where a rule is being authored. One relation, one walk, two names: a colouring and a rule reach the same column through the same join and branch on the same measure-vs-categorical split, so two different sets would mean one of them was wrong. What differs is what a control *means*: MEASURE takes a `min`/`max` bound here and a colormap there. Same arguments, same `joinPath` to pass back, same invariant -- everything returned is something `createMeshLayer(filterBys:)` accepts"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         mesh_collection: ID = Field(validation_alias=AliasChoices('mesh_collection', 'meshCollection'), serialization_alias='meshCollection')
         filters: ColumnOptionFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)

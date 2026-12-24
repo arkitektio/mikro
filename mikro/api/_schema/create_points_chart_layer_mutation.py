@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .chart_layer_points_chart_layer import ChartLayerPointsChartLayer
 from .documents import _fragment_ChartLayer
 from .enums import ChartMark, ChartMarkerShape
 
-class CreatePointsChartLayerInput(BaseModel):
+class CreatePointsChartLayerInput(_DeferredModel):
     """Input for drawing a table's rows as points in a chart: each row at the values of `xColumn` and `yColumn` (and `zColumn` for depth) -- nuclei at their `area` and `volume`. The rows are placed in the chart's world (whose rows); the columns' units are its drawn axes, and a second layer's must convert to them. Writes no edge"""
     name: str | None = None
     visible: bool | None = None
@@ -30,13 +30,13 @@ class CreatePointsChartLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreatePointsChartLayerMutation(BaseModel):
+class CreatePointsChartLayerMutation(_DeferredModel):
     """ A value layer: a table lens' rows, placed in the chart's world, at
  the values of two or three columns -- a scatter."""
     create_points_chart_layer: ChartLayerPointsChartLayer = Field(alias='createPointsChartLayer')
     "Draw a table lens' rows as points in a chart: placed in its world (whose rows), each drawn at the values of two columns (a scatter), or three for depth"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreatePointsChartLayerInput
 
     class Meta:

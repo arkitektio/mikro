@@ -1,19 +1,20 @@
 from mikro.traits import MikroFetchable, SparseDatasetTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_SparseLens, _fragment_Window
 from .enums import LensKind, SparseDatasetSpec
 from .window import Window
 
-class SparseLensSparseDataset(SparseDatasetTrait, BaseModel):
+class SparseLensSparseDataset(SparseDatasetTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/sparsedataset']] = '@mikro/sparsedataset'
     typename: Literal['SparseDataset'] = Field(alias='__typename', default='SparseDataset', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class SparseLens(MikroFetchable, BaseModel):
+class SparseLens(MikroFetchable, _DeferredModel):
     """A selection over a sparse dataset by windows on its axes: the positions kept, never re-indexed. Lives in the dataset's own space"""
     __identifier__: ClassVar[Literal['@mikro/sparselens']] = '@mikro/sparselens'
     typename: Literal['SparseLens'] = Field(alias='__typename', default='SparseLens', exclude=True)

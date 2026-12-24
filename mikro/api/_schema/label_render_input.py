@@ -1,10 +1,10 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 from .label_color_by_input import LabelColorByInput
 from .label_filter_by_input import LabelFilterByInput
 
-class LabelRenderInput(BaseModel):
+class LabelRenderInput(_DeferredModel):
     """How a label layer's discrete object ids become color. OMITTED fields keep their current value on an update and take their default on a create; an explicit `null` CLEARS the ones whose null means something, which is what tells 'leave the colouring alone' apart from 'draw none of it'"""
     seed: int | None = Field(default=None, description='The seed of the hash mapping an id to its color. Changing it repaints every object, which is how two touching objects that happened to hash alike are separated (default 0)')
     background: int | None = Field(default=None, description="The id drawn fully transparent -- the 'not an object' value (default 0)")

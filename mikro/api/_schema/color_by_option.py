@@ -1,27 +1,28 @@
 from kanne.scalars import Unit
 from mikro.traits import HasParquestStoreTrait, MikroFetchable, SparseDatasetTrait, TableDatasetLensTrait
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .column_option_join_step import ColumnOptionJoinStep
 from .documents import _fragment_ColorByOption, _fragment_ColumnOptionJoinStep
 from .enums import ColumnControl, ColumnRole, GraphTarget
 
-class ColorByOptionTable(HasParquestStoreTrait, TableDatasetLensTrait, BaseModel):
+class ColorByOptionTable(HasParquestStoreTrait, TableDatasetLensTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/tabledataset']] = '@mikro/tabledataset'
     typename: Literal['TableDataset'] = Field(alias='__typename', default='TableDataset', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class ColorByOptionSparseDataset(SparseDatasetTrait, BaseModel):
+class ColorByOptionSparseDataset(SparseDatasetTrait, _DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/sparsedataset']] = '@mikro/sparsedataset'
     typename: Literal['SparseDataset'] = Field(alias='__typename', default='SparseDataset', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class ColorByOptionColumn(BaseModel):
+class ColorByOptionColumn(_DeferredModel):
     typename: Literal['Column'] = Field(alias='__typename', default='Column', exclude=True)
     id: ID
     name: str
@@ -32,7 +33,7 @@ class ColorByOptionColumn(BaseModel):
     description: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class ColorByOption(MikroFetchable, BaseModel):
+class ColorByOption(MikroFetchable, _DeferredModel):
     """One column a layer may be coloured or filtered by, and how it is reached. Both pickers read the same options: `colorBys` and `filterBys` turn on the same measure-vs-categorical split, so two lists would be two copies of one answer. Every option returned is one the mutation that publishes the picker accepts -- `createMeshLayer` over a collection, `createLabelLayer` over a lens -- and every column it omits is one that mutation refuses; that invariant is why this exists rather than a client filtering `attributePlans`, which walks a different set"""
     typename: Literal['ColorByOption'] = Field(alias='__typename', default='ColorByOption', exclude=True)
     table: ColorByOptionTable | None = Field(default=None)

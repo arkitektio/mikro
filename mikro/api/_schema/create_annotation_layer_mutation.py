@@ -1,13 +1,13 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Layer
 from .enums import Blending
 from .label_color_by_input import LabelColorByInput
 from .layer_annotation_layer import LayerAnnotationLayer
 
-class CreateAnnotationLayerInput(BaseModel):
+class CreateAnnotationLayerInput(_DeferredModel):
     """Create a layer that renders an annotation collection's drawn shapes in a scene. The collection's own coordinate system is the layer's space, so it must already have a path to the scene's world"""
     scene: ID
     lens: ID
@@ -23,14 +23,13 @@ class CreateAnnotationLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateAnnotationLayerMutation(BaseModel):
+class CreateAnnotationLayerMutation(_DeferredModel):
     """ An annotation collection in another scene, optionally coloured by a table it keys."""
     create_annotation_layer: LayerAnnotationLayer = Field(alias='createAnnotationLayer')
     "Create a layer that renders an annotation collection's drawn shapes in a scene. The explicit path for a second scene: the collection's system must already be registered into that scene's world"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateAnnotationLayerInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Layer, 'mutation CreateAnnotationLayer($input: CreateAnnotationLayerInput!) {\n  createAnnotationLayer(input: $input) {\n    ...Layer\n    __typename\n  }\n}'))
-CreateAnnotationLayerInput.model_rebuild()

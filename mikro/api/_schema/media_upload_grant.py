@@ -1,10 +1,11 @@
 from mikro.scalars import ByteCount
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_MediaUploadGrant
 
-class MediaUploadGrant(MikroFetchable, BaseModel):
+class MediaUploadGrant(MikroFetchable, _DeferredModel):
     """Temporary S3 credentials for uploading a media object."""
     typename: Literal['MediaUploadGrant'] = Field(alias='__typename', default='MediaUploadGrant', exclude=True)
     access_key: str = Field(alias='accessKey')

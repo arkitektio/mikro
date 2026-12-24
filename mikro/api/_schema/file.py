@@ -1,11 +1,12 @@
 from mikro.traits import FileTrait, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .big_file_store import BigFileStore
 from .documents import _fragment_BigFileStore, _fragment_File
 
-class File(FileTrait, MikroFetchable, BaseModel):
+class File(FileTrait, MikroFetchable, _DeferredModel):
     """A file in its original format (e.g. a microscopy vendor file), stored in a BigFileStore. Files are the raw bytes that array datasets, table datasets and mesh collections are converted from."""
     __identifier__: ClassVar[Literal['@mikro/file']] = '@mikro/file'
     typename: Literal['File'] = Field(alias='__typename', default='File', exclude=True)

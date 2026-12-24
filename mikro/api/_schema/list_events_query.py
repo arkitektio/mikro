@@ -1,15 +1,15 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_Event, _fragment_InstanceMention, _fragment_Participant
 from .enums import EventCategory
 from .event import Event
 from .offset_pagination_input import OffsetPaginationInput
 
-class EventFilter(BaseModel):
+class EventFilter(_DeferredModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     created_before: datetime | None = Field(validation_alias=AliasChoices('created_before', 'createdBefore'), serialization_alias='createdBefore', default=None, description='Filter for items created before this datetime')
@@ -38,15 +38,14 @@ class EventFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ListEventsQuery(BaseModel):
+class ListEventsQuery(_DeferredModel):
     """No documentation found for this operation."""
     events: tuple[Event, ...]
     'List events: procedures done, measurements taken, and what happened on its own'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: EventFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_InstanceMention, _fragment_Participant, _fragment_Event, 'query ListEvents($filters: EventFilter, $pagination: OffsetPaginationInput) {\n  events(filters: $filters, pagination: $pagination) {\n    ...Event\n    __typename\n  }\n}'))
-EventFilter.model_rebuild()

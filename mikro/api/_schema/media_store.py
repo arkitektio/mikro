@@ -1,10 +1,11 @@
 from mikro.traits import HasMediaDownloadAccessor, MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_MediaStore
 
-class MediaStore(HasMediaDownloadAccessor, MikroFetchable, BaseModel):
+class MediaStore(HasMediaDownloadAccessor, MikroFetchable, _DeferredModel):
     """No documentation"""
     __identifier__: ClassVar[Literal['@mikro/mediastore']] = '@mikro/mediastore'
     typename: Literal['MediaStore'] = Field(alias='__typename', default='MediaStore', exclude=True)

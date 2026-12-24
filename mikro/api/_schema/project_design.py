@@ -1,26 +1,27 @@
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_EventRule, _fragment_ProjectDesign
 from .enums import AllocationStatus, BlindHide, KindCategory
 
-class EventRuleWhere(BaseModel):
+class EventRuleWhere(_DeferredModel):
     """A parameter an event rule needs: this value, on the event or the participant"""
     typename: Literal['RuleCondition'] = Field(alias='__typename', default='RuleCondition', exclude=True)
     parameter: str
     equals: Any
     model_config = ConfigDict(frozen=True)
 
-class EventRuleHas(BaseModel):
+class EventRuleHas(_DeferredModel):
     """An attribute a rule's entities hold: this value"""
     typename: Literal['AttributeCondition'] = Field(alias='__typename', default='AttributeCondition', exclude=True)
     attribute: str
     equals: Any
     model_config = ConfigDict(frozen=True)
 
-class EventRuleWithKind(BaseModel):
+class EventRuleWithKind(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -28,7 +29,7 @@ class EventRuleWithKind(BaseModel):
     label: str
     model_config = ConfigDict(frozen=True)
 
-class EventRule(MikroFetchable, BaseModel):
+class EventRule(MikroFetchable, _DeferredModel):
     """Whom a rule picks: who took part in a protocol's events (in a role, with a value, alongside a kind or an entity, in a time window), and who holds `has`"""
     typename: Literal['EventRule'] = Field(alias='__typename', default='EventRule', exclude=True)
     protocol: ID | None = Field(default=None)
@@ -50,7 +51,7 @@ class EventRule(MikroFetchable, BaseModel):
         name = 'EventRule'
         type = 'EventRule'
 
-class ProjectDesignLayoutKinds(BaseModel):
+class ProjectDesignLayoutKinds(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
@@ -58,7 +59,7 @@ class ProjectDesignLayoutKinds(BaseModel):
     label: str
     model_config = ConfigDict(frozen=True)
 
-class ProjectDesignLayoutMembers(BaseModel):
+class ProjectDesignLayoutMembers(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -66,7 +67,7 @@ class ProjectDesignLayoutMembers(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
-class ProjectDesignLayout(BaseModel):
+class ProjectDesignLayout(_DeferredModel):
     """A slot of a project's layout: which kinds go in, how many, and whom a rule brings in"""
     typename: Literal['ProjectSlot'] = Field(alias='__typename', default='ProjectSlot', exclude=True)
     key: str
@@ -84,7 +85,7 @@ class ProjectDesignLayout(BaseModel):
     'Which of them joined by rule'
     model_config = ConfigDict(frozen=True)
 
-class ProjectDesignGroupsMembers(BaseModel):
+class ProjectDesignGroupsMembers(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -92,7 +93,7 @@ class ProjectDesignGroupsMembers(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
-class ProjectDesignGroups(BaseModel):
+class ProjectDesignGroups(_DeferredModel):
     """An experimental group: the subjects a recorded event sorted into it"""
     typename: Literal['ProjectGroup'] = Field(alias='__typename', default='ProjectGroup', exclude=True)
     key: str
@@ -103,7 +104,7 @@ class ProjectDesignGroups(BaseModel):
     members: tuple[ProjectDesignGroupsMembers, ...]
     model_config = ConfigDict(frozen=True)
 
-class ProjectDesignAllocationEntity(BaseModel):
+class ProjectDesignAllocationEntity(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
     id: ID
@@ -111,7 +112,7 @@ class ProjectDesignAllocationEntity(BaseModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
-class ProjectDesignAllocation(BaseModel):
+class ProjectDesignAllocation(_DeferredModel):
     """One subject of the groups and the groups it fell in"""
     typename: Literal['GroupAllocation'] = Field(alias='__typename', default='GroupAllocation', exclude=True)
     entity: ProjectDesignAllocationEntity
@@ -119,14 +120,14 @@ class ProjectDesignAllocation(BaseModel):
     status: AllocationStatus
     model_config = ConfigDict(frozen=True)
 
-class ProjectDesignBlindToProtocol(BaseModel):
+class ProjectDesignBlindToProtocol(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/protocol']] = '@mikro/protocol'
     typename: Literal['Protocol'] = Field(alias='__typename', default='Protocol', exclude=True)
     id: ID
     name: str
     model_config = ConfigDict(frozen=True)
 
-class ProjectDesignBlindTo(BaseModel):
+class ProjectDesignBlindTo(_DeferredModel):
     """A protocol blinded users are kept from: USED hides its values and what was applied (and `roles`), ALL its events"""
     typename: Literal['BlindTo'] = Field(alias='__typename', default='BlindTo', exclude=True)
     protocol: ProjectDesignBlindToProtocol
@@ -134,21 +135,21 @@ class ProjectDesignBlindTo(BaseModel):
     roles: tuple[str, ...]
     model_config = ConfigDict(frozen=True)
 
-class ProjectDesignBlindAttributesKind(BaseModel):
+class ProjectDesignBlindAttributesKind(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class ProjectDesignBlindAttributes(BaseModel):
+class ProjectDesignBlindAttributes(_DeferredModel):
     """Attributes of a kind blinded users are kept from, on the project's members and their parts"""
     typename: Literal['BlindAttributes'] = Field(alias='__typename', default='BlindAttributes', exclude=True)
     kind: ProjectDesignBlindAttributesKind
     attributes: tuple[str, ...]
     model_config = ConfigDict(frozen=True)
 
-class ProjectDesign(MikroFetchable, BaseModel):
+class ProjectDesign(MikroFetchable, _DeferredModel):
     """One piece of work, such as a study: the entities added to it, and everything they are made of"""
     __identifier__: ClassVar[Literal['@mikro/project']] = '@mikro/project'
     typename: Literal['Project'] = Field(alias='__typename', default='Project', exclude=True)

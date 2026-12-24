@@ -1,7 +1,7 @@
 from collections.abc import Iterable
 from kursiv import Descendants, DescendantsCoercible
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Parameter, _fragment_Protocol
 from .parameter_input import ParameterInput
 from .protocol import Protocol
@@ -9,7 +9,7 @@ from .role_input import RoleInput
 from .setup_need_input import SetupNeedInput
 from .thing_slot_input import ThingSlotInput
 
-class CreateProtocolInput(BaseModel):
+class CreateProtocolInput(_DeferredModel):
     """A procedure; change it later with `updateProtocol`"""
     name: str
     description: str | None = None
@@ -27,14 +27,13 @@ class CreateProtocolInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateProtocolMutation(BaseModel):
+class CreateProtocolMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_protocol: Protocol = Field(alias='createProtocol')
     'Create a protocol, or a new version of one'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateProtocolInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Parameter, _fragment_Protocol, 'mutation CreateProtocol($input: CreateProtocolInput!) {\n  createProtocol(input: $input) {\n    ...Protocol\n    __typename\n  }\n}'))
-CreateProtocolInput.model_rebuild()

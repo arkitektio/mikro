@@ -1,14 +1,14 @@
-from pydantic import BaseModel
 from rath.scalars import ID
+from .base import _DeferredModel
 from .documents import _fragment_Folder
 from .folder import Folder
 
-class GetFolderQuery(BaseModel):
+class GetFolderQuery(_DeferredModel):
     """No documentation found for this operation."""
     folder: Folder
     'Get a single folder by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

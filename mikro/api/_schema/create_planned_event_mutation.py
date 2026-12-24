@@ -1,15 +1,15 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_PlannedEvent, _fragment_PlannedParticipant
 from .enums import EventCategory
 from .planned_event import PlannedEvent
 from .planned_participant_input import PlannedParticipantInput
 
-class CreatePlannedEventInput(BaseModel):
+class CreatePlannedEventInput(_DeferredModel):
     """Plan an event: when (`start`, or `afterPlan` / `afterEvent` + `offsetDays`), what, on which setup, by whom. `everyDays` + `count` plans a repeat"""
     category: Annotated[EventCategory | None, GraphQLDefault('PROCEDURE')] = None
     'Default: PROCEDURE'
@@ -35,14 +35,13 @@ class CreatePlannedEventInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreatePlannedEventMutation(BaseModel):
+class CreatePlannedEventMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_planned_event: tuple[PlannedEvent, ...] = Field(alias='createPlannedEvent')
     'Plan an event on the lab calendar, or a repeat of them'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreatePlannedEventInput
 
     class Meta:
         document = '\n\n'.join((_fragment_PlannedParticipant, _fragment_PlannedEvent, 'mutation CreatePlannedEvent($input: CreatePlannedEventInput!) {\n  createPlannedEvent(input: $input) {\n    ...PlannedEvent\n    __typename\n  }\n}'))
-CreatePlannedEventInput.model_rebuild()

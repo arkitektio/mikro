@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteStockCheckInput(BaseModel):
+class DeleteStockCheckInput(_DeferredModel):
     """Delete a stock check: the estimate falls back"""
     id: ID
 
@@ -11,12 +11,12 @@ class DeleteStockCheckInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteStockCheckMutation(BaseModel):
+class DeleteStockCheckMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_stock_check: ID = Field(alias='deleteStockCheck')
     'Delete a stock check'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteStockCheckInput
 
     class Meta:

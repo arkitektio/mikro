@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
 from typing import Annotated
-from .base import GraphQLDefault
+from .base import GraphQLDefault, _DeferredModel
 
-class OffsetPaginationInput(BaseModel):
+class OffsetPaginationInput(_DeferredModel):
     """No documentation"""
     offset: Annotated[int | None, GraphQLDefault('0')] = None
     'Default: 0'

@@ -1,14 +1,14 @@
 from collections.abc import Iterable
 from mikro.scalars import AxisName
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .annotation_collection import AnnotationCollection
 from .axis_input import AxisInput
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Annotation, _fragment_AnnotationCollection, _fragment_AnnotationCollectionRef, _fragment_Axis, _fragment_CoordinateSystem
 from .source_file_input import SourceFileInput
 
-class CreateAnnotationCollectionInput(BaseModel):
+class CreateAnnotationCollectionInput(_DeferredModel):
     """Input for creating an annotation collection. The collection gets a coordinate system of its own, and an edge relates it to the space the shapes are drawn over"""
     name: str
     description: str | None = None
@@ -21,14 +21,13 @@ class CreateAnnotationCollectionInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateAnnotationCollectionMutation(BaseModel):
+class CreateAnnotationCollectionMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_annotation_collection: AnnotationCollection = Field(alias='createAnnotationCollection')
     "Create an annotation collection explicitly, in a coordinate system of its own, optionally derived from the system the shapes are drawn over. The common path -- drawing on a scene -- goes through createAnnotation instead, which mints the scene's collection on first use"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateAnnotationCollectionInput
 
     class Meta:
         document = '\n\n'.join((_fragment_AnnotationCollectionRef, _fragment_Axis, _fragment_Annotation, _fragment_CoordinateSystem, _fragment_AnnotationCollection, 'mutation CreateAnnotationCollection($input: CreateAnnotationCollectionInput!) {\n  createAnnotationCollection(input: $input) {\n    ...AnnotationCollection\n    __typename\n  }\n}'))
-CreateAnnotationCollectionInput.model_rebuild()

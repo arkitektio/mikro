@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_ScheduleTemplate
 from .schedule_step_input import ScheduleStepInput
 from .schedule_template import ScheduleTemplate
 
-class UpdateScheduleTemplateInput(BaseModel):
+class UpdateScheduleTemplateInput(_DeferredModel):
     """Edit a schedule; plans made from it stay as they are"""
     id: ID
     name: str | None = None
@@ -18,12 +18,12 @@ class UpdateScheduleTemplateInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateScheduleTemplateMutation(BaseModel):
+class UpdateScheduleTemplateMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_schedule_template: ScheduleTemplate = Field(alias='updateScheduleTemplate')
     'Edit a schedule; plans made from it stay'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateScheduleTemplateInput
 
     class Meta:

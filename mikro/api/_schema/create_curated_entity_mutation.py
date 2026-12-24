@@ -1,14 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+from .base import _DeferredModel
 from .create_entity_input import CreateEntityInput
 from .curated_entity import CuratedEntity
 from .documents import _fragment_CuratedEntity
 
-class CreateCuratedEntityMutation(BaseModel):
+class CreateCuratedEntityMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_entity: CuratedEntity = Field(alias='createEntity')
     'Create an entity; with a `reference`, return the one holding it'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateEntityInput
 
     class Meta:

@@ -2,16 +2,16 @@ from collections.abc import Iterable
 from datetime import datetime
 from mikro.scalars import Corners
 from mikro.traits import RangeInputTrait
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .coordinate_input import CoordinateInput
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .enums import AnnotationKindChoices, AnnotationLensRelation, Origin
 from .str_filter_lookup import StrFilterLookup
 
-class AnnotationFilter(BaseModel):
+class AnnotationFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
@@ -45,7 +45,7 @@ class AnnotationFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class AnnotationRelationInput(BaseModel):
+class AnnotationRelationInput(_DeferredModel):
     """The annotations related to a lens"""
     lens: ID | None = None
     dataset: ID | None = None
@@ -57,7 +57,7 @@ class AnnotationRelationInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BoundingBoxInput(RangeInputTrait, BaseModel):
+class BoundingBoxInput(RangeInputTrait, _DeferredModel):
     """An axis-aligned box as a min and a max corner, in the coordinate order of the frame it is asked in"""
     min: tuple[float, ...]
     max: tuple[float, ...]
@@ -67,7 +67,7 @@ class BoundingBoxInput(RangeInputTrait, BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class JudgedAsInput(BaseModel):
+class JudgedAsInput(_DeferredModel):
     """A role a lens played for a shape, and optionally which lens and whose word"""
     role: str = Field(description='The role, as the app spells it: `traced_on`')
     lens: ID | None = Field(default=None, description='Only where this lens played it')
@@ -77,4 +77,3 @@ class JudgedAsInput(BaseModel):
     def __init__(self, *, role: 'str', lens: 'IDCoercible | None'=None, app: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-AnnotationFilter.model_rebuild()

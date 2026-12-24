@@ -1,10 +1,10 @@
 from mikro.scalars import ByteCount, ByteCountCoercible
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
-from .base import _signature_only
+from pydantic import AliasChoices, ConfigDict, Field
+from .base import _DeferredModel, _signature_only
 from .big_file_upload_grant import BigFileUploadGrant
 from .documents import _fragment_BigFileUploadGrant
 
-class RequestBigFileUploadInput(BaseModel):
+class RequestBigFileUploadInput(_DeferredModel):
     """No documentation"""
     original_file_name: str = Field(validation_alias=AliasChoices('original_file_name', 'originalFileName'), serialization_alias='originalFileName')
     file_size: ByteCount = Field(validation_alias=AliasChoices('file_size', 'fileSize'), serialization_alias='fileSize')
@@ -15,12 +15,12 @@ class RequestBigFileUploadInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RequestBigfileUploadMutation(BaseModel):
+class RequestBigfileUploadMutation(_DeferredModel):
     """No documentation found for this operation."""
     request_bigfile_upload: BigFileUploadGrant = Field(alias='requestBigfileUpload')
     'Request an upload grant for a big file store'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: RequestBigFileUploadInput
 
     class Meta:

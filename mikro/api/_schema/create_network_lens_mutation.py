@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_NetworkLens, _fragment_Window
 from .network_lens import NetworkLens
 from .window_input import WindowInput
 
-class CreateNetworkLensInput(BaseModel):
+class CreateNetworkLensInput(_DeferredModel):
     """Input for the lens making a selection over a network collection, by windows in its own space"""
     network_collection: ID | None = Field(validation_alias=AliasChoices('network_collection', 'networkCollection'), serialization_alias='networkCollection', default=None, description='The network collection to select over. Exactly one of this and `lens`')
     lens: ID | None = Field(default=None, description="A lens over the network collection to select within, in place of the container: the windows then intersect with its own, and the result is the network collection's lens for what that keeps")
@@ -17,14 +17,13 @@ class CreateNetworkLensInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateNetworkLensMutation(BaseModel):
+class CreateNetworkLensMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_network_lens: NetworkLens = Field(alias='createNetworkLens')
     "The lens keeping these windows of a network collection's own space: the one that exists, or a new one"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateNetworkLensInput
 
     class Meta:
         document = '\n\n'.join((_fragment_Window, _fragment_NetworkLens, 'mutation CreateNetworkLens($input: CreateNetworkLensInput!) {\n  createNetworkLens(input: $input) {\n    ...NetworkLens\n    __typename\n  }\n}'))
-CreateNetworkLensInput.model_rebuild()

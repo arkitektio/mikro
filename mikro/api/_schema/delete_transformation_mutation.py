@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteTransformationInput(BaseModel):
+class DeleteTransformationInput(_DeferredModel):
     """Input for deleting a transformation by ID"""
     id: ID = Field(description='The ID of the transformation to delete')
 
@@ -11,12 +11,12 @@ class DeleteTransformationInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteTransformationMutation(BaseModel):
+class DeleteTransformationMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_transformation: ID = Field(alias='deleteTransformation')
     'Delete an existing transformation'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteTransformationInput
 
     class Meta:

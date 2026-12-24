@@ -1,13 +1,14 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+from .base import _DeferredModel
 from .documents import _fragment_LineageExport
 from .lineage_export import LineageExport
 
-class LineageExportsQuery(BaseModel):
+class LineageExportsQuery(_DeferredModel):
     """No documentation found for this operation."""
     lineage_exports: tuple[LineageExport, ...] = Field(alias='lineageExports')
     "The organization's signed lineage exports, newest first"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         pass
 
     class Meta:

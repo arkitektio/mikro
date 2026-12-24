@@ -1,10 +1,10 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .atlas import Atlas
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Atlas, _fragment_AtlasVolume, _fragment_Axis, _fragment_CoordinateSystem, _fragment_ParquetStore, _fragment_TableDataset, _fragment_Transformation, _fragment_TransformationPart
 
-class UpdateAtlasInput(BaseModel):
+class UpdateAtlasInput(_DeferredModel):
     """Rename or redescribe an atlas, or say which species it maps"""
     id: ID
     name: str | None = None
@@ -19,12 +19,12 @@ class UpdateAtlasInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateAtlasMutation(BaseModel):
+class UpdateAtlasMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_atlas: Atlas = Field(alias='updateAtlas')
     'Rename or redescribe an atlas'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateAtlasInput
 
     class Meta:

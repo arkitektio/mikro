@@ -1,9 +1,9 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict
+from pydantic import ConfigDict
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class ProjectBlindInput(BaseModel):
+class ProjectBlindInput(_DeferredModel):
     """Users to keep blind to a project's groups, or (unblinding, none named) everyone"""
     project: ID
     subs: tuple[ID, ...] | None = None

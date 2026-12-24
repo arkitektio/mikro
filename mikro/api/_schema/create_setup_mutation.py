@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .documents import _fragment_Setup
 from .setup import Setup
 
-class CreateSetupInput(BaseModel):
+class CreateSetupInput(_DeferredModel):
     """Input for a setup: a name, and the instruments that are its revisions"""
     name: str
     category: str | None = None
@@ -20,12 +20,12 @@ class CreateSetupInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateSetupMutation(BaseModel):
+class CreateSetupMutation(_DeferredModel):
     """No documentation found for this operation."""
     create_setup: Setup = Field(alias='createSetup')
     "Make a setup -- a physical setup whose instruments are revisions of each other, e.g. 'Prisma, room 0.12' -- and group instruments in it"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateSetupInput
 
     class Meta:

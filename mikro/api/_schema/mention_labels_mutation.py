@@ -1,19 +1,19 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .class_mention import ClassMention
 from .documents import _fragment_ClassMention, _fragment_InstanceMention
 from .instance_mention import InstanceMention
 
-class LabelClassInput(BaseModel):
+class LabelClassInput(_DeferredModel):
     """One mask value and the kind it classifies"""
     label: int
     kind_key: str = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class LabelInstanceInput(BaseModel):
+class LabelInstanceInput(_DeferredModel):
     """One mask value and the entity it marks"""
     label: int
     entity: ID
@@ -23,7 +23,7 @@ class LabelInstanceInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MentionLabelsInput(BaseModel):
+class MentionLabelsInput(_DeferredModel):
     """A whole mask's labels in one call"""
     segmentation: ID = Field(description="The anchor carrying the mask's Segmentation spoke")
     instances: tuple[LabelInstanceInput, ...] | None = None
@@ -36,19 +36,19 @@ class MentionLabelsInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MentionLabelsMutationMentionLabels(BaseModel):
+class MentionLabelsMutationMentionLabels(_DeferredModel):
     """The mentions a mask's labels made"""
     typename: Literal['LabelMentions'] = Field(alias='__typename', default='LabelMentions', exclude=True)
     instances: tuple[InstanceMention, ...]
     classes: tuple[ClassMention, ...]
     model_config = ConfigDict(frozen=True)
 
-class MentionLabelsMutation(BaseModel):
+class MentionLabelsMutation(_DeferredModel):
     """ A whole mask in one call: instance labels to entities, class labels to kinds."""
     mention_labels: MentionLabelsMutationMentionLabels = Field(alias='mentionLabels')
     "Mention a whole mask's labels: instance labels MARK entities, semantic ones CLASSIFY kinds"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: MentionLabelsInput
 
     class Meta:

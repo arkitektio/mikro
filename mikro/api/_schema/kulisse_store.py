@@ -1,11 +1,12 @@
 from mikro.scalars import ByteCount
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_KulisseStore
 
-class KulisseStore(MikroFetchable, BaseModel):
+class KulisseStore(MikroFetchable, _DeferredModel):
     """A kulisse model: a device or scene model stored as one self-contained binary glTF. Everything here is read from the file when its upload is finished, never declared by a caller."""
     __identifier__: ClassVar[Literal['@mikro/kulissestore']] = '@mikro/kulissestore'
     typename: Literal['KulisseStore'] = Field(alias='__typename', default='KulisseStore', exclude=True)

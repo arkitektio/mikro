@@ -1,8 +1,8 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 
-class DeleteEventInput(BaseModel):
+class DeleteEventInput(_DeferredModel):
     """Delete an event, its participations and the mentions filing data under it; its history keeps it"""
     id: ID
 
@@ -11,12 +11,12 @@ class DeleteEventInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteEventMutation(BaseModel):
+class DeleteEventMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_event: ID = Field(alias='deleteEvent')
     'Delete an event, its participations and the mentions filing data under it; its history keeps them'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteEventInput
 
     class Meta:

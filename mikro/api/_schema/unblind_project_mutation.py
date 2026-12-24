@@ -1,14 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
+from .base import _DeferredModel
 from .documents import _fragment_EventRule, _fragment_ProjectDesign
 from .project_blind_input import ProjectBlindInput
 from .project_design import ProjectDesign
 
-class UnblindProjectMutation(BaseModel):
+class UnblindProjectMutation(_DeferredModel):
     """No documentation found for this operation."""
     unblind_project: ProjectDesign = Field(alias='unblindProject')
     'Lift the blinding for some users, or for everyone; each lifting is recorded. Its owner only'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: ProjectBlindInput
 
     class Meta:

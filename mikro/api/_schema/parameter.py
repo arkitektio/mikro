@@ -1,10 +1,11 @@
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_Parameter
 from .enums import ParameterType
 
-class ParameterChoices(BaseModel):
+class ParameterChoices(_DeferredModel):
     """One choice of a CHOICE: its value is what is stored, its label what is shown"""
     typename: Literal['Choice'] = Field(alias='__typename', default='Choice', exclude=True)
     value: str
@@ -12,7 +13,7 @@ class ParameterChoices(BaseModel):
     description: str | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class Parameter(MikroFetchable, BaseModel):
+class Parameter(MikroFetchable, _DeferredModel):
     """A declared value: a protocol's or role's parameter, a kind's attribute"""
     typename: Literal['Parameter'] = Field(alias='__typename', default='Parameter', exclude=True)
     key: str

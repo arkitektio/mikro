@@ -1,16 +1,16 @@
 from collections.abc import Iterable
 from kanne.scalars import GenericQuantity, GenericQuantityCoercible, Length, LengthCoercible, MagneticFluxDensity, MagneticFluxDensityCoercible
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .device_component_group_input import DeviceComponentGroupInput
 from .device_connection_input import DeviceConnectionInput
 from .enums import MrCoilType, MrNucleus
 from .nominal_basis_input import NominalBasisInput
 from .setting_input import SettingInput
 
-class MrCoilInput(BaseModel):
+class MrCoilInput(_DeferredModel):
     """The fields a COIL part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['COIL'] = Field(default='COIL')
     basis: tuple['NominalBasisInput', ...] | None = None
@@ -34,7 +34,7 @@ class MrCoilInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrCustomComponentInput(BaseModel):
+class MrCustomComponentInput(_DeferredModel):
     """The fields a CUSTOM part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['CUSTOM'] = Field(default='CUSTOM')
     basis: tuple['NominalBasisInput', ...] | None = None
@@ -56,7 +56,7 @@ class MrCustomComponentInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrGradientInput(BaseModel):
+class MrGradientInput(_DeferredModel):
     """The fields a GRADIENT part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['GRADIENT'] = Field(default='GRADIENT')
     basis: tuple['NominalBasisInput', ...] | None = None
@@ -76,7 +76,7 @@ class MrGradientInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrMagnetInput(BaseModel):
+class MrMagnetInput(_DeferredModel):
     """The fields a MAGNET part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['MAGNET'] = Field(default='MAGNET')
     basis: tuple['NominalBasisInput', ...] | None = None
@@ -96,7 +96,7 @@ class MrMagnetInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrScannerInput(BaseModel):
+class MrScannerInput(_DeferredModel):
     """The fields a SCANNER part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['SCANNER'] = Field(default='SCANNER')
     basis: tuple['NominalBasisInput', ...] | None = None
@@ -114,7 +114,7 @@ class MrScannerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrShimInput(BaseModel):
+class MrShimInput(_DeferredModel):
     """The fields a SHIM part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['SHIM'] = Field(default='SHIM')
     basis: tuple['NominalBasisInput', ...] | None = None
@@ -132,7 +132,7 @@ class MrShimInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class MrTableInput(BaseModel):
+class MrTableInput(_DeferredModel):
     """The fields a TABLE part reads. Published for codegen; the wire type is the flat MrComponentInput"""
     kind: Literal['TABLE'] = Field(default='TABLE')
     basis: tuple['NominalBasisInput', ...] | None = None
@@ -151,7 +151,7 @@ class MrTableInput(BaseModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 MrComponentInput = Annotated[MrCoilInput | MrCustomComponentInput | MrGradientInput | MrMagnetInput | MrScannerInput | MrShimInput | MrTableInput, Field(discriminator='kind')]
 
-class MrHardwareInput(BaseModel):
+class MrHardwareInput(_DeferredModel):
     """An MR scanner in typed parts: what can act on the spins and what can hear them. Stored once by its content. Keep to the hardware's identity -- the coil used and the software version belong in the state, or every series makes a new instrument"""
     components: tuple[MrComponentInput, ...]
     connections: Annotated[tuple[DeviceConnectionInput, ...] | None, GraphQLDefault('[]')] = None
@@ -163,10 +163,3 @@ class MrHardwareInput(BaseModel):
     def __init__(self, *, components: 'Iterable[MrComponentInput]', connections: 'Iterable[DeviceConnectionInput] | None'=None, groups: 'Iterable[DeviceComponentGroupInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
-MrCoilInput.model_rebuild()
-MrCustomComponentInput.model_rebuild()
-MrGradientInput.model_rebuild()
-MrMagnetInput.model_rebuild()
-MrScannerInput.model_rebuild()
-MrShimInput.model_rebuild()
-MrTableInput.model_rebuild()

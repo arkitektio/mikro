@@ -1,18 +1,18 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import BlindHide, KindCategory
 
-class AttributeConditionInput(BaseModel):
+class AttributeConditionInput(_DeferredModel):
     """An attribute the picked entities hold: this value"""
     attribute: str
     equals: Any
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BlindAttributesInput(BaseModel):
+class BlindAttributesInput(_DeferredModel):
     """Attributes of a kind blinded users are kept from, on the members and their parts"""
     kind: ID = Field(description='The kind (its id)')
     attributes: tuple[str, ...]
@@ -22,7 +22,7 @@ class BlindAttributesInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class BlindToInput(BaseModel):
+class BlindToInput(_DeferredModel):
     """A protocol blinded users are kept from: USED hides its values and what was applied (and `roles`), ALL its events"""
     protocol: ID
     hide: Annotated[BlindHide | None, GraphQLDefault('USED')] = None
@@ -34,7 +34,7 @@ class BlindToInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DesignProjectInput(BaseModel):
+class DesignProjectInput(_DeferredModel):
     """A project's design: unset fields keep what it has; `id` unset makes a new project"""
     id: ID | None = None
     name: str | None = None
@@ -52,7 +52,7 @@ class DesignProjectInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class EventRuleInput(BaseModel):
+class EventRuleInput(_DeferredModel):
     """Whom: who took part in a protocol's events (in a role, with values, alongside a kind or an entity, in a time window), and who holds `has`; a protocol, `has`, or both"""
     protocol: ID | None = None
     role: str | None = None
@@ -68,7 +68,7 @@ class EventRuleInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ProjectGroupInput(BaseModel):
+class ProjectGroupInput(_DeferredModel):
     """A group: the subjects a recorded event sorts into it"""
     key: str
     label: str | None = None
@@ -76,7 +76,7 @@ class ProjectGroupInput(BaseModel):
     rule: EventRuleInput
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ProjectSlotInput(BaseModel):
+class ProjectSlotInput(_DeferredModel):
     """A slot: which kinds go in and how many; `include` brings in whom a rule picks"""
     key: str
     label: str | None = None
@@ -92,10 +92,8 @@ class ProjectSlotInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class RuleConditionInput(BaseModel):
+class RuleConditionInput(_DeferredModel):
     """A value an event rule needs, on the event or on the participant"""
     parameter: str
     equals: Any
     model_config = ConfigDict(frozen=True, extra='forbid')
-DesignProjectInput.model_rebuild()
-EventRuleInput.model_rebuild()

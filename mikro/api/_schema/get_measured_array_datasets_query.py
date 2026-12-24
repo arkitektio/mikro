@@ -1,11 +1,11 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.scalars import DerivationKey
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .array_dataset import ArrayDataset
 from .axis_constraint_input import AxisConstraintInput
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .channel_input import ChannelInput
 from .descendant_of_input import DescendantOfInput
 from .descriptor_constraint_input import DescriptorConstraintInput
@@ -16,7 +16,7 @@ from .fits_constraint_input import FitsConstraintInput
 from .offset_pagination_input import OffsetPaginationInput
 from .str_filter_lookup import StrFilterLookup
 
-class MeasuredArrayDatasetFilter(BaseModel):
+class MeasuredArrayDatasetFilter(_DeferredModel):
     """No documentation"""
     created_with_app: str | None = Field(validation_alias=AliasChoices('created_with_app', 'createdWithApp'), serialization_alias='createdWithApp', default=None, description="Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not")
     key: DerivationKey | None = Field(default=None, description='Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root`')
@@ -73,15 +73,14 @@ class MeasuredArrayDatasetFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class GetMeasuredArrayDatasetsQuery(BaseModel):
+class GetMeasuredArrayDatasetsQuery(_DeferredModel):
     """ Datasets by what they measure: `about` an entity, through a `channel`."""
     measured_array_datasets: tuple[ArrayDataset, ...] = Field(alias='measuredArrayDatasets')
     'List array datasets, filtered also by what they are about: `about` takes an entity filter (what underwent which protocol with what applied, where it is stored, ...)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: MeasuredArrayDatasetFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_ZarrStore, _fragment_ArrayDataset, 'query GetMeasuredArrayDatasets($filters: MeasuredArrayDatasetFilter, $pagination: OffsetPaginationInput) {\n  measuredArrayDatasets(filters: $filters, pagination: $pagination) {\n    ...ArrayDataset\n    __typename\n  }\n}'))
-MeasuredArrayDatasetFilter.model_rebuild()

@@ -1,33 +1,34 @@
 from kanne.scalars import Length
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Any, ClassVar, Literal
+from .base import _DeferredModel
 from .documents import _fragment_EntityKind, _fragment_Parameter
 from .enums import BehaviourType, KindCategory, KindSource
 from .parameter import Parameter
 
-class EntityKindBinds(BaseModel):
+class EntityKindBinds(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class EntityKindBears(BaseModel):
+class EntityKindBears(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class EntityKindSymbol(BaseModel):
+class EntityKindSymbol(_DeferredModel):
     typename: Literal['KindSymbol'] = Field(alias='__typename', default='KindSymbol', exclude=True)
     hash: str
     '`sha256:` of what it draws: keep a drawing under it'
     model_config = ConfigDict(frozen=True)
 
-class EntityKindIdentifiers(BaseModel):
+class EntityKindIdentifiers(_DeferredModel):
     """A kind's entry in a public database"""
     typename: Literal['KindIdentifier'] = Field(alias='__typename', default='KindIdentifier', exclude=True)
     source: KindSource
@@ -37,14 +38,14 @@ class EntityKindIdentifiers(BaseModel):
     "The entry's page"
     model_config = ConfigDict(frozen=True)
 
-class EntityKindBehavioursTarget(BaseModel):
+class EntityKindBehavioursTarget(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
     id: ID
     key: str
     model_config = ConfigDict(frozen=True)
 
-class EntityKindBehavioursOffer(BaseModel):
+class EntityKindBehavioursOffer(_DeferredModel):
     """A vendor's offer: who sells it, under which number, in which pack"""
     typename: Literal['Offer'] = Field(alias='__typename', default='Offer', exclude=True)
     vendor: str
@@ -56,7 +57,7 @@ class EntityKindBehavioursOffer(BaseModel):
     'Its shop page'
     model_config = ConfigDict(frozen=True)
 
-class EntityKindBehaviours(BaseModel):
+class EntityKindBehaviours(_DeferredModel):
     typename: Literal['KindBehaviour'] = Field(alias='__typename', default='KindBehaviour', exclude=True)
     id: ID
     type: BehaviourType
@@ -74,7 +75,7 @@ class EntityKindBehaviours(BaseModel):
     "ORDERABLE: the vendor's offer"
     model_config = ConfigDict(frozen=True)
 
-class EntityKind(MikroFetchable, BaseModel):
+class EntityKind(MikroFetchable, _DeferredModel):
     """A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents"""
     __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
     typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)

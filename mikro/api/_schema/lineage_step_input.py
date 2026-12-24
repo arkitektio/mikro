@@ -1,11 +1,11 @@
 from collections.abc import Iterable
 from mikro.scalars import DerivationKey
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 from .enums import LineageNodeKind, Origin
 
-class LineageStepInput(BaseModel):
+class LineageStepInput(_DeferredModel):
     """One step of a path down the lineage: what a node further down must be. Every field set must hold; none set matches anything"""
     app: str | None = Field(default=None, description="Made with this app (its identifier, e.g. 'openuc'): the app `lineage` names on a node, from its creation's provenance record")
     action: str | None = Field(default=None, description='Made under a task running this action, by its hash: what `lineage` names on the edge into it (`action.hash`). A node made without a task, or under a token from before rekuest named actions, never matches')

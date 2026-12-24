@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .chart_layer_distribution_chart_layer import ChartLayerDistributionChartLayer
 from .documents import _fragment_ChartLayer
 from .enums import ChartMark
 
-class CreateDistributionChartLayerInput(BaseModel):
+class CreateDistributionChartLayerInput(_DeferredModel):
     """Input for summarising the values of one column of a table's rows in a chart: a HISTOGRAM or a BOX, over every row or once per value of `groupColumn` -- the `area` of nuclei, one histogram per `condition`. The rows are placed in the chart's world (whose rows). Writes no edge"""
     name: str | None = None
     visible: bool | None = None
@@ -25,13 +25,13 @@ class CreateDistributionChartLayerInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class CreateDistributionChartLayerMutation(BaseModel):
+class CreateDistributionChartLayerMutation(_DeferredModel):
     """ A chart of values: the values of one column summarised as a histogram or a box, once per
  value of a grouping column."""
     create_distribution_chart_layer: ChartLayerDistributionChartLayer = Field(alias='createDistributionChartLayer')
     "Summarise the values of one column of a table lens' rows in a chart: a histogram or a box, over every row or once per value of a grouping column such as a condition"
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: CreateDistributionChartLayerInput
 
     class Meta:

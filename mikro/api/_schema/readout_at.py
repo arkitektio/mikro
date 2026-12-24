@@ -1,15 +1,16 @@
 from datetime import datetime
 from kanne.scalars import Duration, GenericQuantity
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_ElementConfig, _fragment_Imaging, _fragment_LightPath, _fragment_Nominal, _fragment_NominalBasis, _fragment_PathPiece, _fragment_ReadoutAt, _fragment_SettingAt
 from .enums import ClaimKind, HeldRelation, HoldRole, KnownBy, SettingsKind
 from .imaging import Imaging
 from .light_path import LightPath
 
-class SettingAtLookup(BaseModel):
+class SettingAtLookup(_DeferredModel):
     """A position in an array dataset"""
     typename: Literal['LookupPosition'] = Field(alias='__typename', default='LookupPosition', exclude=True)
     dataset: ID
@@ -20,7 +21,7 @@ class SettingAtLookup(BaseModel):
     'The position along each of them'
     model_config = ConfigDict(frozen=True)
 
-class SettingAt(MikroFetchable, BaseModel):
+class SettingAt(MikroFetchable, _DeferredModel):
     """What something was at one position. One of its values is filled, unless it `needs` another axis, is held in a `lookup`, or nobody knows"""
     typename: Literal['SettingAt'] = Field(alias='__typename', default='SettingAt', exclude=True)
     name: str
@@ -48,7 +49,7 @@ class SettingAt(MikroFetchable, BaseModel):
         name = 'SettingAt'
         type = 'SettingAt'
 
-class ReadoutAtHeld(BaseModel):
+class ReadoutAtHeld(_DeferredModel):
     """How one block held a part, seen from a read"""
     typename: Literal['HeldAt'] = Field(alias='__typename', default='HeldAt', exclude=True)
     block: int
@@ -69,7 +70,7 @@ class ReadoutAtHeld(BaseModel):
     'How it was set, less what a block closer to the read holds differently. Empty: only that it was used'
     model_config = ConfigDict(frozen=True)
 
-class ReadoutAtStated(BaseModel):
+class ReadoutAtStated(_DeferredModel):
     """What the machine said its settings came to, for a read"""
     typename: Literal['StatedAt'] = Field(alias='__typename', default='StatedAt', exclude=True)
     kind: ClaimKind
@@ -88,7 +89,7 @@ class ReadoutAtStated(BaseModel):
     'What it says it was, here'
     model_config = ConfigDict(frozen=True)
 
-class ReadoutAt(MikroFetchable, BaseModel):
+class ReadoutAt(MikroFetchable, _DeferredModel):
     """One read that made a position, and what was so meanwhile"""
     typename: Literal['ReadoutAt'] = Field(alias='__typename', default='ReadoutAt', exclude=True)
     block: int

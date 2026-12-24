@@ -1,20 +1,21 @@
 from kanne.scalars import Angle, Duration, ElectricPotential, Frequency, GenericQuantity, Length, Power, Temperature
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_ElementConfig, _fragment_LightPath, _fragment_Nominal, _fragment_NominalBasis, _fragment_PathPiece
 from .enums import DetectorMode, LightRole, PartScope, PathElementKind, PathElementSubkind, PathVia, StatedBasis, StatedKind, StatedTrust
 from .nominal_basis import NominalBasis
 
-class ElementConfigBand(BaseModel):
+class ElementConfigBand(_DeferredModel):
     """Spectral window"""
     typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
     min: Length
     max: Length
     model_config = ConfigDict(frozen=True)
 
-class ElementConfigGate(BaseModel):
+class ElementConfigGate(_DeferredModel):
     """When a detector counted, within each laser period"""
     typename: Literal['DetectorGate'] = Field(alias='__typename', default='DetectorGate', exclude=True)
     delay: Duration | None = Field(default=None)
@@ -23,7 +24,7 @@ class ElementConfigGate(BaseModel):
     'How long it stays open'
     model_config = ConfigDict(frozen=True)
 
-class ElementConfigPosition(BaseModel):
+class ElementConfigPosition(_DeferredModel):
     """Where the stage was, per axis, as physical lengths"""
     typename: Literal['StageState'] = Field(alias='__typename', default='StageState', exclude=True)
     x: Length | None = Field(default=None)
@@ -31,7 +32,7 @@ class ElementConfigPosition(BaseModel):
     z: Length | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class ElementConfigSettings(BaseModel):
+class ElementConfigSettings(_DeferredModel):
     typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
     name: str
     quantity: GenericQuantity | None = Field(default=None)
@@ -40,7 +41,7 @@ class ElementConfigSettings(BaseModel):
     flag: bool | None = Field(default=None)
     model_config = ConfigDict(frozen=True)
 
-class ElementConfig(MikroFetchable, BaseModel):
+class ElementConfig(MikroFetchable, _DeferredModel):
     """How an element was set; only the fields its kind has are ever filled"""
     typename: Literal['ElementConfig'] = Field(alias='__typename', default='ElementConfig', exclude=True)
     wavelength: Length | None = Field(default=None)
@@ -120,19 +121,19 @@ class ElementConfig(MikroFetchable, BaseModel):
         name = 'ElementConfig'
         type = 'ElementConfig'
 
-class NominalTunable(BaseModel):
+class NominalTunable(_DeferredModel):
     typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
     min: Length
     max: Length
     model_config = ConfigDict(frozen=True)
 
-class NominalBands(BaseModel):
+class NominalBands(_DeferredModel):
     typename: Literal['Spectrum'] = Field(alias='__typename', default='Spectrum', exclude=True)
     min: Length
     max: Length
     model_config = ConfigDict(frozen=True)
 
-class Nominal(MikroFetchable, BaseModel):
+class Nominal(MikroFetchable, _DeferredModel):
     """What a piece is sold as; only the fields its kind has are ever filled"""
     typename: Literal['Nominal'] = Field(alias='__typename', default='Nominal', exclude=True)
     wavelength: Length | None = Field(default=None)
@@ -190,7 +191,7 @@ class Nominal(MikroFetchable, BaseModel):
         name = 'Nominal'
         type = 'Nominal'
 
-class PathPieceIdentifiers(BaseModel):
+class PathPieceIdentifiers(_DeferredModel):
     """Names a part: `app` is held to `value` being unique within `scope`"""
     typename: Literal['PartIdentifier'] = Field(alias='__typename', default='PartIdentifier', exclude=True)
     app: str
@@ -201,7 +202,7 @@ class PathPieceIdentifiers(BaseModel):
     'The serial number, article number or design name'
     model_config = ConfigDict(frozen=True)
 
-class PathPiece(MikroFetchable, BaseModel):
+class PathPiece(MikroFetchable, _DeferredModel):
     """One thing the light met"""
     typename: Literal['LightPathElement'] = Field(alias='__typename', default='LightPathElement', exclude=True)
     id: ID
@@ -229,7 +230,7 @@ class PathPiece(MikroFetchable, BaseModel):
         name = 'PathPiece'
         type = 'LightPathElement'
 
-class LightPathIdentifiers(BaseModel):
+class LightPathIdentifiers(_DeferredModel):
     typename: Literal['PartIdentifier'] = Field(alias='__typename', default='PartIdentifier', exclude=True)
     app: str
     'The app whose name it is'
@@ -239,7 +240,7 @@ class LightPathIdentifiers(BaseModel):
     'The serial number, article number or design name'
     model_config = ConfigDict(frozen=True)
 
-class LightPathElementsSlots(BaseModel):
+class LightPathElementsSlots(_DeferredModel):
     """One slot of a turret, wheel or slider"""
     typename: Literal['ChangerSlot'] = Field(alias='__typename', default='ChangerSlot', exclude=True)
     name: str
@@ -248,7 +249,7 @@ class LightPathElementsSlots(BaseModel):
     'What is in it; null for an empty slot'
     model_config = ConfigDict(frozen=True)
 
-class LightPathElements(PathPiece, BaseModel):
+class LightPathElements(PathPiece, _DeferredModel):
     typename: Literal['LightPathElement'] = Field(alias='__typename', default='LightPathElement', exclude=True)
     slot: str | None = Field(default=None)
     '(CHANGER) The slot it was at'
@@ -262,7 +263,7 @@ class LightPathElements(PathPiece, BaseModel):
     '(STAGE) The sample on it'
     model_config = ConfigDict(frozen=True)
 
-class LightPathEdges(BaseModel):
+class LightPathEdges(_DeferredModel):
     """Light going from one element of the path to the next"""
     typename: Literal['LightPathEdge'] = Field(alias='__typename', default='LightPathEdge', exclude=True)
     source: ID
@@ -289,7 +290,7 @@ class LightPathEdges(BaseModel):
     'At what angle to the optical axis it arrived, in `medium`'
     model_config = ConfigDict(frozen=True)
 
-class LightPathStated(BaseModel):
+class LightPathStated(_DeferredModel):
     """A value the machine stated and the path can be calculated to"""
     typename: Literal['StatedValue'] = Field(alias='__typename', default='StatedValue', exclude=True)
     kind: StatedKind
@@ -312,7 +313,7 @@ class LightPathStated(BaseModel):
     'The wavelength those Airy units are for'
     model_config = ConfigDict(frozen=True)
 
-class LightPath(MikroFetchable, BaseModel):
+class LightPath(MikroFetchable, _DeferredModel):
     """What the light of an image went through, and how each piece was set"""
     typename: Literal['LightPath'] = Field(alias='__typename', default='LightPath', exclude=True)
     identifiers: tuple[LightPathIdentifiers, ...]

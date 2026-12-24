@@ -1,14 +1,15 @@
 from mikro.traits import MikroFetchable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_KulisseAccessGrant
 
-class RequestKulisseAccessInput(BaseModel):
+class RequestKulisseAccessInput(_DeferredModel):
     """No documentation"""
     store_id: str = Field(validation_alias=AliasChoices('store_id', 'storeId'), serialization_alias='storeId')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class KulisseAccessGrant(MikroFetchable, BaseModel):
+class KulisseAccessGrant(MikroFetchable, _DeferredModel):
     """Temporary S3 credentials for reading a kulisse model."""
     typename: Literal['KulisseAccessGrant'] = Field(alias='__typename', default='KulisseAccessGrant', exclude=True)
     access_key: str = Field(alias='accessKey')
@@ -27,12 +28,12 @@ class KulisseAccessGrant(MikroFetchable, BaseModel):
         name = 'KulisseAccessGrant'
         type = 'KulisseAccessGrant'
 
-class RequestKulisseAccessMutation(BaseModel):
+class RequestKulisseAccessMutation(_DeferredModel):
     """No documentation found for this operation."""
     request_kulisse_access: KulisseAccessGrant = Field(alias='requestKulisseAccess')
     'Request temporary S3 read credentials for a kulisse model'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: RequestKulisseAccessInput
 
     class Meta:

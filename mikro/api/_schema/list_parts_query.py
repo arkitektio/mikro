@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Part
 from .offset_pagination_input import OffsetPaginationInput
 from .part import Part
 
-class PartFilter(BaseModel):
+class PartFilter(_DeferredModel):
     """No documentation"""
     ids: tuple[ID, ...] | None = Field(default=None, description='Filter by list of IDs')
     and_: 'PartFilter | None' = Field(validation_alias=AliasChoices('and_', 'AND'), serialization_alias='AND', default=None)
@@ -23,15 +23,14 @@ class PartFilter(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class ListPartsQuery(BaseModel):
+class ListPartsQuery(_DeferredModel):
     """No documentation found for this operation."""
     parts: tuple[Part, ...]
     'List parts (pieces of hardware by the key their converter gave them: lens types, detectors, lasers, stands)'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         filters: PartFilter | None = Field(default=None)
         pagination: OffsetPaginationInput | None = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Part, 'query ListParts($filters: PartFilter, $pagination: OffsetPaginationInput) {\n  parts(filters: $filters, pagination: $pagination) {\n    ...Part\n    __typename\n  }\n}'))
-PartFilter.model_rebuild()

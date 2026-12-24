@@ -1,15 +1,15 @@
 from collections.abc import Iterable
 from mikro.scalars import ThreeDVector
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .annotation import Annotation
 from .annotation_source_input import AnnotationSourceInput
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .coordinate_input import CoordinateInput
 from .documents import _fragment_Annotation, _fragment_AnnotationCollectionRef, _fragment_Axis, _fragment_CoordinateSystem
 from .enums import AnnotationKind
 
-class UpdateAnnotationInput(BaseModel):
+class UpdateAnnotationInput(_DeferredModel):
     """Input for editing an annotation. Only the supplied fields change; new vectors re-derive the bounding box against the current transform chain"""
     kind: AnnotationKind | None = None
     vectors: tuple[ThreeDVector, ...] | None = None
@@ -29,12 +29,12 @@ class UpdateAnnotationInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateAnnotationMutation(BaseModel):
+class UpdateAnnotationMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_annotation: Annotation = Field(alias='updateAnnotation')
     'Edit an annotation: name, kind, vectors, pins or styling. New vectors re-derive the bounding box against the current transform chain'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateAnnotationInput
 
     class Meta:

@@ -1,10 +1,11 @@
 from mikro.scalars import ByteCount
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_SparseUploadGrant
 
-class SparseUploadGrant(MikroFetchable, BaseModel):
+class SparseUploadGrant(MikroFetchable, _DeferredModel):
     """Temporary S3 credentials for uploading a sparse store. Scoped to the prefix and permitted to read back and delete inside it, because the three arrays are written incrementally."""
     typename: Literal['SparseUploadGrant'] = Field(alias='__typename', default='SparseUploadGrant', exclude=True)
     access_key: str = Field(alias='accessKey')

@@ -1,11 +1,12 @@
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID
 from typing import Literal
+from .base import _DeferredModel
 from .documents import _fragment_Collaboration
 
-class Collaboration(MikroFetchable, BaseModel):
+class Collaboration(MikroFetchable, _DeferredModel):
     """What a guest granted it sees of the organization: the objects put in it, and what is part of them."""
     typename: Literal['Collaboration'] = Field(alias='__typename', default='Collaboration', exclude=True)
     id: ID

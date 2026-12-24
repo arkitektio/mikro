@@ -1,14 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from rath.scalars import ID
+from .base import _DeferredModel
 from .documents import _fragment_KindFeature, _fragment_KindShape
 from .kind_shape import KindShape
 
-class KindShapeQuery(BaseModel):
+class KindShapeQuery(_DeferredModel):
     """No documentation found for this operation."""
     entity_kind: KindShape = Field(alias='entityKind')
     'Get a kind by ID'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         id: ID
 
     class Meta:

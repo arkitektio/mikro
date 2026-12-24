@@ -1,10 +1,11 @@
-from pydantic import BaseModel, Field
+from pydantic import Field
 from typing import Literal
+from .base import _DeferredModel
 from .enums import ColorMap, ProjectionMode
 from .layer_base import LayerBase
 from .layer_lens import LayerLens
 
-class LayerIntensityLayer(LayerBase, BaseModel):
+class LayerIntensityLayer(LayerBase, _DeferredModel):
     """A single-channel lens through one colormap -- or one solid tint -- with contrast limits and gamma, optionally projected over z. Which channel is drawn is the lens' selection, not a field here. The fluorescence workhorse, and the layer a renderer can take straight to a single-channel texture and a LUT without walking a tree. Its settings are fields rather than a render graph because there is nothing here to composite: the graph form of this was a blend node with a single child, and additively blending one thing is that thing. Anything that *would* need the tree -- a second channel, an authored transfer curve, per-channel opacity -- is an ImageLayer. A tint is not among them: it names the hue one ramp ends at, which is what `colormap` does, so it is a field here rather than a reason to author a graph."""
     typename: Literal['IntensityLayer'] = Field(alias='__typename', default='IntensityLayer', exclude=True)
     lens: LayerLens

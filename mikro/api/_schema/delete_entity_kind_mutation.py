@@ -1,9 +1,9 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _signature_only
 
-class DeleteEntityKindInput(BaseModel):
+class DeleteEntityKindInput(_DeferredModel):
     """Trash a kind; `cascade` takes its things (with their parts) and the class mentions of it into the same trash"""
     id: ID
     cascade: Annotated[bool | None, GraphQLDefault('False')] = None
@@ -14,12 +14,12 @@ class DeleteEntityKindInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class DeleteEntityKindMutation(BaseModel):
+class DeleteEntityKindMutation(_DeferredModel):
     """No documentation found for this operation."""
     delete_entity_kind: ID = Field(alias='deleteEntityKind')
     'Trash a kind; refused while anything is of it or labelled as it unless `cascade`, which takes those along (see `preflightDeleteEntityKind`). Restorable until purged'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: DeleteEntityKindInput
 
     class Meta:

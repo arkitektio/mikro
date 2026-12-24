@@ -1,14 +1,14 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Any
-from .base import _signature_only
+from .base import _DeferredModel, _signature_only
 from .documents import _fragment_Event, _fragment_InstanceMention, _fragment_Participant
 from .event import Event
 from .participant_input import ParticipantInput
 
-class UpdateEventInput(BaseModel):
+class UpdateEventInput(_DeferredModel):
     """Edit an event: what it leaves out stays, null clears; `participants` replaces the list; a measurement's data stays filed under it"""
     id: ID
     revision: int | None = Field(default=None, description='The revision you read: refused if someone edited it since')
@@ -27,12 +27,12 @@ class UpdateEventInput(BaseModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
-class UpdateEventMutation(BaseModel):
+class UpdateEventMutation(_DeferredModel):
     """No documentation found for this operation."""
     update_event: Event = Field(alias='updateEvent')
     'Edit an event in place; its history keeps what it was'
 
-    class Arguments(BaseModel):
+    class Arguments(_DeferredModel):
         input: UpdateEventInput
 
     class Meta:
