@@ -430,11 +430,13 @@ it, when, what was held meanwhile, and what was stated of it.
 ```python
 here = stack.state_at(c=1, z=20)
 
-here["488 nm"]["power"]     # 18.5 mW, a quantity: .to("W").magnitude
-here["Camera"].get("mode")  # None: nobody said. ["mode"] is an error that lists what is known
-here.light_path             # what this light met, each part as it was set
-here.start, here.duration   # when, and for how long
-print(here)                 # all of it
+here["488 nm"]["power"]  # 18.5 mW, a quantity: .to("W").magnitude
+here["Camera"].get(
+    "mode"
+)  # None: nobody said. ["mode"] is an error that lists what is known
+here.light_path  # what this light met, each part as it was set
+here.start, here.duration  # when, and for how long
+print(here)  # all of it
 ```
 
 - A **part** goes by its label or its id, a **setting** or a **stated** result by its name. `.stated` on a
