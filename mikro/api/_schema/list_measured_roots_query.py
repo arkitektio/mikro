@@ -10,6 +10,7 @@ from .entity_filter import EntityFilter
 from .enums import ArrayDatasetSpec, LineageNodeKind
 from .lineage_step_input import LineageStepInput
 from .offset_pagination_input import OffsetPaginationInput
+from .read_filter_input import ReadFilterInput
 from .root_node import RootNode
 
 class MeasuredRootFilter(_DeferredModel):
@@ -25,11 +26,12 @@ class MeasuredRootFilter(_DeferredModel):
     derived: tuple[LineageStepInput, ...] | None = Field(default=None, description='Only roots something was made from along these steps, in order: what `derivedLineage` would find from the root, walked 8 hops deep. Each root is walked until its first match, so a selective path over many roots costs a walk per root')
     spec: tuple[ArrayDatasetSpec, ...] | None = Field(default=None, description='Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out')
     axes: tuple[AxisConstraintInput, ...] | None = Field(default=None, description='Only array data whose axes match every one of these, as `ArrayDatasetFilter.axes` reads them: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}]. A file is judged by the series converted out of it, as for `spec`; kinds that are not array data drop out')
+    read: 'ReadFilterInput | None' = Field(default=None, description='Only what was recorded like this, as `ArrayDatasetFilter.read` and `TableDatasetFilter.read` read it. A file is judged by the series converted out of it, as for `spec`. Array and table datasets answer; the other kinds drop out, and so does what nobody recorded')
     about: EntityFilter | None = Field(default=None, description="Only data measuring an entity matching this, as `measuredArrayDatasets`' `about` reads it. A file is judged by the series converted out of it, and matches only when one series meets this with `spec` and the acquisition window; kinds that are not array data drop out")
     channel: ChannelInput | None = Field(default=None, description="Only data with a channel known to show `shows` and/or detect `fluorophore`, as `measuredArrayDatasets`' `channel` reads it. A file is judged by the series converted out of it, like `about`")
 
     @_signature_only
-    def __init__(self, *, owner: 'IDCoercible | None'=None, collaboration: 'IDCoercible | None'=None, created_after: 'datetime | None'=None, created_before: 'datetime | None'=None, acquired_after: 'datetime | None'=None, acquired_before: 'datetime | None'=None, search: 'str | None'=None, app: 'str | None'=None, derived: 'Iterable[LineageStepInput] | None'=None, spec: 'Iterable[ArrayDatasetSpec] | None'=None, axes: 'Iterable[AxisConstraintInput] | None'=None, about: 'EntityFilter | None'=None, channel: 'ChannelInput | None'=None) -> None:
+    def __init__(self, *, owner: 'IDCoercible | None'=None, collaboration: 'IDCoercible | None'=None, created_after: 'datetime | None'=None, created_before: 'datetime | None'=None, acquired_after: 'datetime | None'=None, acquired_before: 'datetime | None'=None, search: 'str | None'=None, app: 'str | None'=None, derived: 'Iterable[LineageStepInput] | None'=None, spec: 'Iterable[ArrayDatasetSpec] | None'=None, axes: 'Iterable[AxisConstraintInput] | None'=None, read: 'ReadFilterInput | None'=None, about: 'EntityFilter | None'=None, channel: 'ChannelInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
