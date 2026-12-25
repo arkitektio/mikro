@@ -21,3 +21,13 @@ query SearchFiles(
     label: name
   }
 }
+
+# What a file says of itself, every part of it that was read.
+query GetFileMetadata($id: ID!) {
+  file(id: $id) {
+    id
+    metadata {
+      ...FileMetadata
+    }
+  }
+}

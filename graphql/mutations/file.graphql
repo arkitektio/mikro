@@ -4,3 +4,13 @@ mutation FromFileLike($input: FromFileLike!) {
   }
 }
 
+
+# Without the metadata itself: whoever sends a header has it.
+mutation SetFileMetadata($input: SetFileMetadataInput!) {
+  setFileMetadata(input: $input) {
+    id
+    seriesIdentifier
+    format
+    readAt
+  }
+}

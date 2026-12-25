@@ -273,6 +273,7 @@ from ._schema.get_entity_kind_query import GetEntityKindQuery as GetEntityKindQu
 from ._schema.get_entity_query import GetEntityQuery as GetEntityQuery
 from ._schema.get_event_query import GetEventQuery as GetEventQuery
 from ._schema.get_field_array_query import GetFieldArrayQuery as GetFieldArrayQuery, GetFieldArrayQueryCoordinateSystem as GetFieldArrayQueryCoordinateSystem, GetFieldArrayQueryCoordinateSystemAnnotationCollectionInlineFragment as GetFieldArrayQueryCoordinateSystemAnnotationCollectionInlineFragment, GetFieldArrayQueryCoordinateSystemAnnotationLensInlineFragment as GetFieldArrayQueryCoordinateSystemAnnotationLensInlineFragment, GetFieldArrayQueryCoordinateSystemArrayDatasetInlineFragment as GetFieldArrayQueryCoordinateSystemArrayDatasetInlineFragment, GetFieldArrayQueryCoordinateSystemArrayLensInlineFragment as GetFieldArrayQueryCoordinateSystemArrayLensInlineFragment, GetFieldArrayQueryCoordinateSystemDataArrayInlineFragment as GetFieldArrayQueryCoordinateSystemDataArrayInlineFragment, GetFieldArrayQueryCoordinateSystemFixtureInlineFragment as GetFieldArrayQueryCoordinateSystemFixtureInlineFragment, GetFieldArrayQueryCoordinateSystemFixtureLensInlineFragment as GetFieldArrayQueryCoordinateSystemFixtureLensInlineFragment, GetFieldArrayQueryCoordinateSystemMeshCollectionInlineFragment as GetFieldArrayQueryCoordinateSystemMeshCollectionInlineFragment, GetFieldArrayQueryCoordinateSystemMeshLensInlineFragment as GetFieldArrayQueryCoordinateSystemMeshLensInlineFragment, GetFieldArrayQueryCoordinateSystemNetworkCollectionInlineFragment as GetFieldArrayQueryCoordinateSystemNetworkCollectionInlineFragment, GetFieldArrayQueryCoordinateSystemNetworkLensInlineFragment as GetFieldArrayQueryCoordinateSystemNetworkLensInlineFragment, GetFieldArrayQueryCoordinateSystemScalarDatasetInlineFragment as GetFieldArrayQueryCoordinateSystemScalarDatasetInlineFragment, GetFieldArrayQueryCoordinateSystemSparseDatasetInlineFragment as GetFieldArrayQueryCoordinateSystemSparseDatasetInlineFragment, GetFieldArrayQueryCoordinateSystemSparseLensInlineFragment as GetFieldArrayQueryCoordinateSystemSparseLensInlineFragment, GetFieldArrayQueryCoordinateSystemTableDatasetInlineFragment as GetFieldArrayQueryCoordinateSystemTableDatasetInlineFragment, GetFieldArrayQueryCoordinateSystemTableLensInlineFragment as GetFieldArrayQueryCoordinateSystemTableLensInlineFragment
+from ._schema.get_file_metadata_query import FileMetadata as FileMetadata, GetFileMetadataQuery as GetFileMetadataQuery, GetFileMetadataQueryFile as GetFileMetadataQueryFile
 from ._schema.get_file_query import GetFileQuery as GetFileQuery
 from ._schema.get_fixture_query import GetFixtureQuery as GetFixtureQuery
 from ._schema.get_fixtures_query import FixtureFilter as FixtureFilter, GetFixturesQuery as GetFixturesQuery
@@ -543,6 +544,7 @@ from ._schema.search_sparse_datasets_query import SearchSparseDatasetsQuery as S
 from ._schema.search_sparse_lenses_query import SearchSparseLensesQuery as SearchSparseLensesQuery, SearchSparseLensesQueryOptionsBase as SearchSparseLensesQueryOptionsBase, SearchSparseLensesQueryOptionsBaseAnnotationLens as SearchSparseLensesQueryOptionsBaseAnnotationLens, SearchSparseLensesQueryOptionsBaseArrayLens as SearchSparseLensesQueryOptionsBaseArrayLens, SearchSparseLensesQueryOptionsBaseCatchAll as SearchSparseLensesQueryOptionsBaseCatchAll, SearchSparseLensesQueryOptionsBaseFixtureLens as SearchSparseLensesQueryOptionsBaseFixtureLens, SearchSparseLensesQueryOptionsBaseMeshLens as SearchSparseLensesQueryOptionsBaseMeshLens, SearchSparseLensesQueryOptionsBaseNetworkLens as SearchSparseLensesQueryOptionsBaseNetworkLens, SearchSparseLensesQueryOptionsBaseSparseLens as SearchSparseLensesQueryOptionsBaseSparseLens, SearchSparseLensesQueryOptionsBaseTableLens as SearchSparseLensesQueryOptionsBaseTableLens
 from ._schema.search_table_lenses_query import SearchTableLensesQuery as SearchTableLensesQuery, SearchTableLensesQueryOptionsBase as SearchTableLensesQueryOptionsBase, SearchTableLensesQueryOptionsBaseAnnotationLens as SearchTableLensesQueryOptionsBaseAnnotationLens, SearchTableLensesQueryOptionsBaseArrayLens as SearchTableLensesQueryOptionsBaseArrayLens, SearchTableLensesQueryOptionsBaseCatchAll as SearchTableLensesQueryOptionsBaseCatchAll, SearchTableLensesQueryOptionsBaseFixtureLens as SearchTableLensesQueryOptionsBaseFixtureLens, SearchTableLensesQueryOptionsBaseMeshLens as SearchTableLensesQueryOptionsBaseMeshLens, SearchTableLensesQueryOptionsBaseNetworkLens as SearchTableLensesQueryOptionsBaseNetworkLens, SearchTableLensesQueryOptionsBaseSparseLens as SearchTableLensesQueryOptionsBaseSparseLens, SearchTableLensesQueryOptionsBaseTableLens as SearchTableLensesQueryOptionsBaseTableLens
 from ._schema.set_default_display_mutation import SetDefaultDisplayInput as SetDefaultDisplayInput, SetDefaultDisplayMutation as SetDefaultDisplayMutation, SetDefaultDisplayMutationSetDefaultDisplay as SetDefaultDisplayMutationSetDefaultDisplay
+from ._schema.set_file_metadata_mutation import SetFileMetadataInput as SetFileMetadataInput, SetFileMetadataMutation as SetFileMetadataMutation, SetFileMetadataMutationSetFileMetadata as SetFileMetadataMutationSetFileMetadata
 from ._schema.set_kind_contains_mutation import SetKindContainsInput as SetKindContainsInput, SetKindContainsMutation as SetKindContainsMutation
 from ._schema.set_kind_features_mutation import FeatureConditionInput as FeatureConditionInput, FeatureLinkableInput as FeatureLinkableInput, FeatureWhenInput as FeatureWhenInput, KindFeatureInput as KindFeatureInput, SetKindFeaturesInput as SetKindFeaturesInput, SetKindFeaturesMutation as SetKindFeaturesMutation
 from ._schema.set_lens_default_scene_mutation import SetLensDefaultSceneInput as SetLensDefaultSceneInput, SetLensDefaultSceneMutation as SetLensDefaultSceneMutation, SetLensDefaultSceneMutationSetLensDefaultSceneBase as SetLensDefaultSceneMutationSetLensDefaultSceneBase, SetLensDefaultSceneMutationSetLensDefaultSceneBaseAnnotationLens as SetLensDefaultSceneMutationSetLensDefaultSceneBaseAnnotationLens, SetLensDefaultSceneMutationSetLensDefaultSceneBaseArrayLens as SetLensDefaultSceneMutationSetLensDefaultSceneBaseArrayLens, SetLensDefaultSceneMutationSetLensDefaultSceneBaseCatchAll as SetLensDefaultSceneMutationSetLensDefaultSceneBaseCatchAll, SetLensDefaultSceneMutationSetLensDefaultSceneBaseFixtureLens as SetLensDefaultSceneMutationSetLensDefaultSceneBaseFixtureLens, SetLensDefaultSceneMutationSetLensDefaultSceneBaseMeshLens as SetLensDefaultSceneMutationSetLensDefaultSceneBaseMeshLens, SetLensDefaultSceneMutationSetLensDefaultSceneBaseNetworkLens as SetLensDefaultSceneMutationSetLensDefaultSceneBaseNetworkLens, SetLensDefaultSceneMutationSetLensDefaultSceneBaseSparseLens as SetLensDefaultSceneMutationSetLensDefaultSceneBaseSparseLens, SetLensDefaultSceneMutationSetLensDefaultSceneBaseTableLens as SetLensDefaultSceneMutationSetLensDefaultSceneBaseTableLens, SetLensDefaultSceneMutationSetLensDefaultSceneDefaultScene as SetLensDefaultSceneMutationSetLensDefaultSceneDefaultScene
@@ -5684,6 +5686,34 @@ Returns:
 """
         variables: dict[str, builtins.object] = _given({'search': search, 'values': values, 'requires': requires, 'limit': limit, 'offset': offset})
         return self.execute(SearchFilesQuery, variables, task=task).options
+
+    async def aget_file_metadata(self, id: IDCoercible, task: TaskLike | None=None) -> GetFileMetadataQueryFile:
+        """GetFileMetadata 
+ What a file says of itself, every part of it that was read.
+
+Args:
+    id (ID): The unique identifier of an object
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetFileMetadataQueryFile
+"""
+        variables: dict[str, builtins.object] = {'id': id}
+        return (await self.aexecute(GetFileMetadataQuery, variables, task=task)).file
+
+    def get_file_metadata(self, id: IDCoercible, task: TaskLike | None=None) -> GetFileMetadataQueryFile:
+        """GetFileMetadata 
+ What a file says of itself, every part of it that was read.
+
+Args:
+    id (ID): The unique identifier of an object
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    GetFileMetadataQueryFile
+"""
+        variables: dict[str, builtins.object] = {'id': id}
+        return self.execute(GetFileMetadataQuery, variables, task=task).file
 
     async def aget_fixture(self, id: IDCoercible, task: TaskLike | None=None) -> Fixture:
         """GetFixture 
@@ -11348,6 +11378,40 @@ Returns:
 """
         variables: dict[str, builtins.object] = {'input': _given({'file': file, 'fileName': file_name, 'folder': folder, 'exportOf': export_of})}
         return self.execute(FromFileLikeMutation, variables, task=task).from_file_like
+
+    async def aset_file_metadata(self, file: IDCoercible, metadata_string: str, series_identifier: str | None | UnsetType=UNSET, format: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetFileMetadataMutationSetFileMetadata:
+        """SetFileMetadata 
+ Without the metadata itself: whoever sends a header has it.
+
+Args:
+    file: The ID of the file that says it
+    metadata_string: What it says, as a JSON string. Must be a JSON object. Replaces what was read of this part before
+    series_identifier: The part of the file it is of: the `seriesIdentifier` its datasets name in `sourceFiles`. Omit for the whole file
+    format: The format it was read from, e.g. 'leica-lif', 'nikon-nd2', 'dicom'
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    SetFileMetadataMutationSetFileMetadata
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'file': file, 'metadataString': metadata_string, 'seriesIdentifier': series_identifier, 'format': format})}
+        return (await self.aexecute(SetFileMetadataMutation, variables, task=task)).set_file_metadata
+
+    def set_file_metadata(self, file: IDCoercible, metadata_string: str, series_identifier: str | None | UnsetType=UNSET, format: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> SetFileMetadataMutationSetFileMetadata:
+        """SetFileMetadata 
+ Without the metadata itself: whoever sends a header has it.
+
+Args:
+    file: The ID of the file that says it
+    metadata_string: What it says, as a JSON string. Must be a JSON object. Replaces what was read of this part before
+    series_identifier: The part of the file it is of: the `seriesIdentifier` its datasets name in `sourceFiles`. Omit for the whole file
+    format: The format it was read from, e.g. 'leica-lif', 'nikon-nd2', 'dicom'
+    task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
+
+Returns:
+    SetFileMetadataMutationSetFileMetadata
+"""
+        variables: dict[str, builtins.object] = {'input': _given({'file': file, 'metadataString': metadata_string, 'seriesIdentifier': series_identifier, 'format': format})}
+        return self.execute(SetFileMetadataMutation, variables, task=task).set_file_metadata
 
     async def acreate_fixture(self, store: KulisseCoercible, axes: Iterable[PhysicalAxisInput], name: str | None | UnsetType=UNSET, folder: IDCoercible | None | UnsetType=UNSET, provenance_metadata: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Fixture:
         """CreateFixture 

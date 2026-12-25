@@ -6,3 +6,12 @@ fragment File on File {
     ...BigFileStore
   }
 }
+
+# What a file, or one image in it, says of itself. Not on `File`: a header can be large.
+fragment FileMetadata on FileMetadata {
+  id
+  seriesIdentifier
+  format
+  readAt
+  metadata
+}
