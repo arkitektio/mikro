@@ -6,6 +6,7 @@ fragment ArrayDataset on ArrayDataset {
   axisNames
   shape
   multiscale
+  sourceCompression
   acquisitionStart
   acquisitionEnd
   intrinsicSystem {

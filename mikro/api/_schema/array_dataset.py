@@ -7,6 +7,7 @@ from typing import Any, ClassVar, Literal
 from .base import _DeferredModel
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_ArrayDataset, _fragment_Axis, _fragment_CoordinateSystem, _fragment_ZarrStore
+from .enums import SourceCompression
 from .zarr_store import ZarrStore
 
 class ArrayDatasetDataArrays(DataArrayTrait, _DeferredModel):
@@ -34,6 +35,8 @@ class ArrayDataset(DatasetTrait, MikroFetchable, _DeferredModel):
     "The dataset's shape: that of its level-0 array"
     multiscale: bool
     'Whether this dataset carries a resolution pyramid. Derived: true when it has more than one level'
+    source_compression: SourceCompression | None = Field(default=None, alias='sourceCompression')
+    'What compression had done to its values before they came here: LOSSY for a JPEG photograph or most slide scans, whatever they are stored as now. Null when nobody said, and on data computed from other data: ask what it was computed from'
     acquisition_start: datetime | None = Field(default=None, alias='acquisitionStart')
     'Derived from the coordinate anchors by core.logic.acquisition.start: The earliest moment its recording or anchors say it was acquired at. Null when no anchor states it, or when they disagree'
     acquisition_end: datetime | None = Field(default=None, alias='acquisitionEnd')
