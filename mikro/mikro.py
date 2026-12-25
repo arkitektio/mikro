@@ -48,7 +48,7 @@ _mikro_client = client(
     turms=_API / "project.json",
     # The server this release is written against: what a hub made for an app's
     # tests runs. Moves with the server's major, not with this package's.
-    image="jhnnsrs/mikro:17",
+    image="jhnnsrs/mikro:18",
 )
 
 
