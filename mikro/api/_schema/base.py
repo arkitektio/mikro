@@ -1,4 +1,8 @@
 import builtins
+import pydantic
+import pydantic_core
+import threading
+from collections.abc import Mapping
 from pydantic import BaseModel, ConfigDict
 from typing import TYPE_CHECKING, TypeVar
 
@@ -28,9 +32,27 @@ class UnsetType:
     def __bool__(self) -> bool:
         return False
 UNSET = UnsetType()
+_build_lock = threading.RLock()
+_building: set[type] = set()
 
 class _DeferredModel(BaseModel):
+    """Is built on its first use, after the models it nests: they are shared then."""
     model_config = ConfigDict(defer_build=True)
+
+    @classmethod
+    def model_rebuild(cls, *, force: bool=False, raise_errors: bool=True, _parent_namespace_depth: int=2, _types_namespace: Mapping[str, object] | None=None) -> bool | None:
+        with _build_lock:
+            _building.add(cls)
+            try:
+                return super().model_rebuild(force=force, raise_errors=raise_errors, _parent_namespace_depth=_parent_namespace_depth + 1, _types_namespace=_types_namespace)
+            finally:
+                _building.discard(cls)
+
+    @classmethod
+    def __get_pydantic_core_schema__(cls, source: type[BaseModel], handler: pydantic.GetCoreSchemaHandler, /) -> pydantic_core.CoreSchema:
+        if not cls.__pydantic_complete__ and cls not in _building and (len(_building) <= 4):
+            cls.model_rebuild(raise_errors=False, _types_namespace={})
+        return handler(source)
 
 def _given(values: dict[str, builtins.object]) -> dict[str, builtins.object]:
     return {key: value for key, value in values.items() if value is not UNSET}
