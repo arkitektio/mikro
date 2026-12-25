@@ -267,7 +267,7 @@ wheels = [
 
 [[package]]
 name = "arkitekt-spec"
-version = "14.12.0"
+version = "14.13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
@@ -277,9 +277,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c1/f1/cd2f593da2c58dbc2a8ba3f2e4d2849070f5f9317df9eb3f82859c7c4762/arkitekt_spec-14.12.0.tar.gz", hash = "sha256:2043c0784addf47816829bb5223c77fe25b2732ae27ab22586fd1634faa6a020", size = 445165, upload-time = "2026-12-21T18:13:40.871Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c2/be/a048768bd27d86edd614d0c1462cf408ed9bed897562adf196a1c1e5e6de/arkitekt_spec-14.13.0.tar.gz", hash = "sha256:411bae466dd8d95a1fbb9071dbc43043fe8147ae022f43375c679e77ba191d0b", size = 446820, upload-time = "2026-12-25T12:34:23.789Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/32/58/1370324768b3e83ee1f988c5efc6b14bd03442f21849a5be426e23bc39f3/arkitekt_spec-14.12.0-py3-none-any.whl", hash = "sha256:5222ce806ff158750b51aa09785f53a6bf8c06a1d1dbfc98c2522315b20e4c3b", size = 508440, upload-time = "2026-12-21T18:13:39.487Z" },
+    { url = "https://files.pythonhosted.org/packages/96/69/d9557e003836338fee7457e904c28124a6531a64374595ed87d3b4b6617e/arkitekt_spec-14.13.0-py3-none-any.whl", hash = "sha256:f3a4cc8c938fef2c8aa24e566283873db4c6ef9760ca3a1845813fcf4215ddb0", size = 510272, upload-time = "2026-12-25T12:34:22.544Z" },
 ]
 
 [package.optional-dependencies]
@@ -1203,15 +1203,15 @@ wheels = [
 
 [[package]]
 name = "kanne"
-version = "2.7.0"
+version = "2.7.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pint" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d4/1d/5888e68485f5c5396886bd001518fb19c04c42de9e35ee1b33fdef28791a/kanne-2.7.0.tar.gz", hash = "sha256:157ed5ef2d21ff6a4fe378dc7cfb097caa2c59afea81ecb069b53daaca7f16da", size = 18857, upload-time = "2026-12-07T08:27:40.818Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/05/e8/0b6181aabbe6dc799736c123af56b386b9270dabdd4017e64912d1316cdc/kanne-2.7.1.tar.gz", hash = "sha256:481dd08444bfed5a8827c2ae79fb5fe8b4b3599ec893a7e7c77deffff115586d", size = 19410, upload-time = "2026-12-25T12:33:22.647Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/95/63/635c6b45ec79db879d736cc9c38672d4b861b484bac0ff3381d6bd13c7ff/kanne-2.7.0-py3-none-any.whl", hash = "sha256:2643f7a11123ab4f08793778fb1aaded440dee130395d391606802a5408029e8", size = 19985, upload-time = "2026-12-07T08:27:39.797Z" },
+    { url = "https://files.pythonhosted.org/packages/0f/95/ec3c2e26fd84aa359aa0a20c087f0569fdbb1da7f3b75deb1ca10fd3af61/kanne-2.7.1-py3-none-any.whl", hash = "sha256:0bc2fea300dc53568c14420866559067d0fd0af833ba6f0d60706d294988e3ce", size = 20962, upload-time = "2026-12-25T12:33:21.905Z" },
 ]
 
 [[package]]
@@ -1466,7 +1466,7 @@ requires-dist = [
     { name = "fabriks", marker = "extra == 'mesh'", specifier = ">=1.3" },
     { name = "fabriks", extras = ["meshopt"], marker = "extra == 'meshopt'", specifier = ">=3" },
     { name = "fakts", specifier = ">=6.1" },
-    { name = "kanne", specifier = ">=2.7.0" },
+    { name = "kanne", specifier = ">=2.7.1" },
     { name = "konnektion", marker = "extra == 'complete'", specifier = ">=1.2" },
     { name = "konnektion", marker = "extra == 'network'", specifier = ">=1.2" },
     { name = "kursiv", specifier = ">=1" },
