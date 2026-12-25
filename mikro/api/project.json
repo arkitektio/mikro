@@ -58,6 +58,7 @@
                 "DerivationKey": "mikro.scalars.DerivationKey",
                 "KursivLike": "kursiv.Descendants",
                 "RowCount": "int",
+                "QuantityOrNumber": "mikro.scalars.QuantityOrNumber",
                 "Date": "datetime.date",
                 "PersonalName": "str",
                 "PersonalAddress": "str",
@@ -88,13 +89,15 @@
                 "ElectricalResistance": "kanne.scalars.ElectricalResistanceCoercible",
                 "Capacitance": "kanne.scalars.CapacitanceCoercible",
                 "MagneticFluxDensity": "kanne.scalars.MagneticFluxDensityCoercible",
-                "Angle": "kanne.scalars.AngleCoercible"
+                "Angle": "kanne.scalars.AngleCoercible",
+                "QuantityOrNumber": "mikro.scalars.PlainValue"
             },
             "coercible_inputs": {
                 "AxisInput": "mikro.scalars.AxisName",
                 "AxisValueInput": "mikro.scalars.PlainValue",
                 "SpectrumInput": "mikro.scalars.LengthRange",
                 "ReadoutRangeInput": "mikro.scalars.NumberRange",
+                "RangeInput": "mikro.scalars.ValueRange",
                 "BoundingBoxInput": "mikro.scalars.Corners",
                 "LabelInput": "str",
                 "LightPathEdgeInput": "mikro.scalars.Beam",
@@ -162,6 +165,9 @@
                     "mikro.traits.RangeInputTrait"
                 ],
                 "ReadoutRangeInput": [
+                    "mikro.traits.RangeInputTrait"
+                ],
+                "RangeInput": [
                     "mikro.traits.RangeInputTrait"
                 ],
                 "BoundingBoxInput": [

@@ -452,6 +452,41 @@ print(here)  # all of it
 It is one request per position. To correct a whole stack for its laser power, read the recording once
 (`mikro.get_recording(stack)`) instead.
 
+#### Finding datasets by how they were recorded
+
+`read` finds the datasets with a read of which all of it is true: a 561 nm laser through a high aperture,
+with nothing said of a depletion beam, and at most 100 ms per readout:
+
+```python
+from mikro.api.schema import (
+    ArrayDatasetFilter,
+    LaserFilterInput,
+    ObjectiveFilterInput,
+    RangeInput,
+    ReadFilterInput,
+)
+
+mikro.get_array_datasets(
+    filters=ArrayDatasetFilter(
+        read=ReadFilterInput(
+            parts=[
+                LaserFilterInput(wavelength=("556 nm", "566 nm")),
+                ObjectiveFilterInput(numerical_aperture=(1.3, None)),
+            ],
+            without=[LaserFilterInput(role=["DEPLETION"])],
+            duration=RangeInput(max="100 ms"),
+        )
+    )
+)
+```
+
+- A **range** is a pair, with `None` for an open side, or a `RangeInput`. A value with a unit is text (or a
+  pint quantity), one without is a number.
+- Laser and objective are of the **same read**: a laser of one channel and an objective of another do not match.
+  To ask for two channels, join two filters with `and_`.
+- `stated` asks for what the machine claimed: `ClaimFilterInput(kind=ClaimKind.B_VALUE, number=("1000 s/mm**2", None))`.
+- What nobody recorded is **not found**. The same `read` finds tables.
+
 A table that an instrument recorded, a row per event, takes the same `recorded_with`, `recording`,
 `started_at`, `ended_at` and `stated` in `create_table_dataset`, or later in `state_table_recording`, and has
 the same `state_at`. The events of an event camera, with the columns `t`, `y`, `x` and `brighter`:

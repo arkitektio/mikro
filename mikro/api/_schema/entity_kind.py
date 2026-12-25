@@ -45,6 +45,20 @@ class EntityKindBehavioursTarget(_DeferredModel):
     key: str
     model_config = ConfigDict(frozen=True)
 
+class EntityKindBehavioursPromoter(_DeferredModel):
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
+class EntityKindBehavioursNeeds(_DeferredModel):
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    model_config = ConfigDict(frozen=True)
+
 class EntityKindBehavioursOffer(_DeferredModel):
     """A vendor's offer: who sells it, under which number, in which pack"""
     typename: Literal['Offer'] = Field(alias='__typename', default='Offer', exclude=True)
@@ -62,7 +76,11 @@ class EntityKindBehaviours(_DeferredModel):
     id: ID
     type: BehaviourType
     target: EntityKindBehavioursTarget | None = Field(default=None)
-    'BINDS, BEARS: the kind it binds or bears'
+    'BINDS, BEARS, ENCODES: the kind it binds, bears or encodes'
+    promoter: EntityKindBehavioursPromoter | None = Field(default=None)
+    'ENCODES: the promoter built in front of it; null, not known or that of the gene it was put into'
+    needs: tuple[EntityKindBehavioursNeeds, ...]
+    'ENCODES: the kinds it was built to need, all of them, before anything is made (Cre, tamoxifen)'
     excitation: Length | None = Field(default=None)
     'FLUORESCES: its excitation peak'
     emission: Length | None = Field(default=None)

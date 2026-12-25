@@ -46,6 +46,15 @@ fragment EntityKind on EntityKind {
       id
       key
     }
+    # ENCODES: the kind of promoter in front, and what has to be there first.
+    promoter {
+      id
+      key
+    }
+    needs {
+      id
+      key
+    }
     excitation
     emission
     absorbance

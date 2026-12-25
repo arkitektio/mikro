@@ -113,11 +113,13 @@ projects:
           Capacitance: kanne.scalars.CapacitanceCoercible
           MagneticFluxDensity: kanne.scalars.MagneticFluxDensityCoercible
           Angle: kanne.scalars.AngleCoercible
+          QuantityOrNumber: mikro.scalars.PlainValue
         coercible_inputs:
           AxisInput: mikro.scalars.AxisName
           AxisValueInput: mikro.scalars.PlainValue
           SpectrumInput: mikro.scalars.LengthRange
           ReadoutRangeInput: mikro.scalars.NumberRange
+          RangeInput: mikro.scalars.ValueRange
           BoundingBoxInput: mikro.scalars.Corners
           LabelInput: str
           LightPathEdgeInput: mikro.scalars.Beam
@@ -156,6 +158,8 @@ projects:
           KursivLike: kursiv.Descendants
           # A count that may pass 2^31: a plain int (Python's is unbounded).
           RowCount: int
+          # What a filter looks for: '556 nm', or 1.3 for what has no unit.
+          QuantityOrNumber: mikro.scalars.QuantityOrNumber
           # A calendar day (an entity's expiry): ISO `YYYY-MM-DD`.
           Date: datetime.date
           # Who a patient is (IDENTIFIABLE kinds): plain text, never logged or sent elsewhere.
@@ -190,6 +194,8 @@ projects:
           SpectrumInput:
             - mikro.traits.RangeInputTrait
           ReadoutRangeInput:
+            - mikro.traits.RangeInputTrait
+          RangeInput:
             - mikro.traits.RangeInputTrait
           BoundingBoxInput:
             - mikro.traits.RangeInputTrait

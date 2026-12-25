@@ -4,6 +4,7 @@ from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .base import _DeferredModel, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
+from .encoded_input import EncodedInput
 from .entity_filter import EntityFilter
 from .enums import KindCategory
 from .kind_identifier_input import KindIdentifierInput
@@ -28,6 +29,7 @@ class EntityKindFilter(_DeferredModel):
     search: str | None = Field(default=None, description='Search key and label (case-insensitive substring)')
     category: tuple[KindCategory, ...] | None = Field(default=None, description='Only kinds of these categories')
     carries: ID | None = Field(default=None, description='Only kinds carrying this kind (its id): it, or bearing it through any chain of BEARS -- every conjugate with Alexa 488 on it')
+    encodes: EncodedInput | None = Field(default=None, description='Only kinds that are, or bear, DNA or RNA encoding this: every Cre line, all that CamKII drives')
     tags: tuple[str, ...] | None = Field(default=None, description='Only kinds carrying one of these tags')
     fluorophore: bool | None = Field(default=None, description='Only kinds that fluoresce (or, false, that do not): what a channel can detect')
     stain: bool | None = Field(default=None, description='Only kinds that stain (or, false, that do not): what transmitted light shows')
@@ -35,6 +37,6 @@ class EntityKindFilter(_DeferredModel):
     identifier: 'KindIdentifierInput | None' = Field(default=None, description='Only kinds naming this database entry (PubChem CID, UniProt accession, ...)')
 
     @_signature_only
-    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, pinned: 'bool | None'=None, id: 'IDCoercible | None'=None, key: 'StrFilterLookup | None'=None, and_: 'EntityKindFilter | None'=None, or_: 'EntityKindFilter | None'=None, not_: 'EntityKindFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, having: 'EntityFilter | None'=None, measured: 'bool | None'=None, search: 'str | None'=None, category: 'Iterable[KindCategory] | None'=None, carries: 'IDCoercible | None'=None, tags: 'Iterable[str] | None'=None, fluorophore: 'bool | None'=None, stain: 'bool | None'=None, orderable: 'bool | None'=None, identifier: 'KindIdentifierInput | None'=None) -> None:
+    def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, pinned: 'bool | None'=None, id: 'IDCoercible | None'=None, key: 'StrFilterLookup | None'=None, and_: 'EntityKindFilter | None'=None, or_: 'EntityKindFilter | None'=None, not_: 'EntityKindFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, having: 'EntityFilter | None'=None, measured: 'bool | None'=None, search: 'str | None'=None, category: 'Iterable[KindCategory] | None'=None, carries: 'IDCoercible | None'=None, encodes: 'EncodedInput | None'=None, tags: 'Iterable[str] | None'=None, fluorophore: 'bool | None'=None, stain: 'bool | None'=None, orderable: 'bool | None'=None, identifier: 'KindIdentifierInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')

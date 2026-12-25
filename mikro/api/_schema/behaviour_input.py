@@ -29,8 +29,13 @@ class BehaviourInputBinds(_DeferredModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BehaviourInputBears(_DeferredModel):
-    """A kind it bears covalently: a conjugate's dye, the IgG of the species an antibody was raised in"""
-    bears: ID = Field(description="A kind it bears covalently: a conjugate's dye, the IgG of the species an antibody was raised in")
+    """A kind it bears covalently: a conjugate's dye, the IgG of the species an antibody was raised in; also the DNA a mouse line, a virus or a plasmid has in it"""
+    bears: ID = Field(description="A kind it bears covalently: a conjugate's dye, the IgG of the species an antibody was raised in; also the DNA a mouse line, a virus or a plasmid has in it")
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class BehaviourInputEncodes(_DeferredModel):
+    """It is a stretch of DNA or RNA, and this is made from it (say it again for a second product)"""
+    encodes: 'EncodesInput' = Field(description='It is a stretch of DNA or RNA, and this is made from it (say it again for a second product)')
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BehaviourInputExpires(_DeferredModel):
@@ -67,7 +72,7 @@ class BehaviourInputBarcoded(_DeferredModel):
     """Each one carries a code on its label: a new one gets its own, unless made with a `reference`"""
     barcoded: BarcodedInput = Field(description='Each one carries a code on its label: a new one gets its own, unless made with a `reference`')
     model_config = ConfigDict(frozen=True, extra='forbid')
-BehaviourInput = BehaviourInputFluoresces | BehaviourInputStains | BehaviourInputBinds | BehaviourInputBears | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputStorable | BehaviourInputOrderable | BehaviourInputEach | BehaviourInputIdentifiable | BehaviourInputBarcoded
+BehaviourInput = BehaviourInputFluoresces | BehaviourInputStains | BehaviourInputBinds | BehaviourInputBears | BehaviourInputEncodes | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputStorable | BehaviourInputOrderable | BehaviourInputEach | BehaviourInputIdentifiable | BehaviourInputBarcoded
 
 class EachOwnInput(_DeferredModel):
     """Something each of a kind's entities does differently: the column holding each one's own value; RELATES: each one's relations of a type"""
@@ -78,6 +83,17 @@ class EachOwnInput(_DeferredModel):
 
     @_signature_only
     def __init__(self, *, type: 'BehaviourType', attribute: 'str | None'=None, unit: 'str | None'=None, relation: 'IDCoercible | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class EncodesInput(_DeferredModel):
+    """What is made from a stretch of DNA or RNA, as it was built. Where it is then made is an observation, and not said here"""
+    product: ID = Field(description='The kind made from it: GCaMP6f, Cre, a guide RNA; for a fusion protein a kind that BEARS both of its parts')
+    promoter: ID | None = Field(default=None, description='The kind of promoter in front of it: hSyn, CAG. Left out: not known, or that of the gene it was put into')
+    needs: tuple[ID, ...] | None = Field(default=None, description='The kinds it was built to need, all of them, before anything is made: Cre for a floxed one, tamoxifen')
+
+    @_signature_only
+    def __init__(self, *, product: 'IDCoercible', promoter: 'IDCoercible | None'=None, needs: 'Iterable[IDCoercible] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

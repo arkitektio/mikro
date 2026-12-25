@@ -96,7 +96,7 @@ class KindShapeMeasures(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
 class KindShapeBehaviours(_DeferredModel):
-    """One thing a kind does: FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS or BEARS a `target` kind, EXPIRES (on a day), STORABLE (how kept), ORDERABLE (an `offer`); the same for every one of its entities, or different for each, when `attribute` names the column holding each one's own"""
+    """One thing a kind does: FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS, BEARS or ENCODES a `target` kind, EXPIRES (on a day), STORABLE (how kept), ORDERABLE (an `offer`); the same for every one of its entities, or different for each, when `attribute` names the column holding each one's own"""
     typename: Literal['KindBehaviour'] = Field(alias='__typename', default='KindBehaviour', exclude=True)
     id: ID
     type: BehaviourType

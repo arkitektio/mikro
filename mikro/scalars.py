@@ -92,6 +92,14 @@ PlainValue: TypeAlias = "GenericQuantityCoercible | float"
 ``ConstantValueInput``."""
 
 
+QuantityOrNumber: TypeAlias = GenericQuantity | float
+"""A value to look for: with its unit, ``"556 nm"``, or a bare ``1.3`` for what has none."""
+
+ValueRange: TypeAlias = "tuple[PlainValue | None, PlainValue | None]"
+"""The lowest and the highest to look for, ``("556 nm", "566 nm")`` or ``(1.3, None)``, in place
+of a range; None leaves a side open."""
+
+
 def _is_quantity(text: str) -> bool:
     """Whether it is a number with a unit. A filter called "525/50" has none."""
     if not re.match(r"\s*[+-]?\.?\d", text):
