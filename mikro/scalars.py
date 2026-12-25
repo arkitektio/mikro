@@ -1018,3 +1018,11 @@ class FileLike:
     def __repr__(self) -> str:
         """Return a string representation of the FileLike scalar."""
         return f"FileLike({self.value})"
+
+
+def micro_sign(spelled: str) -> str:
+    """A unit with the micro sign (``\u00b5``), as the server writes it.
+
+    Pint writes a Greek mu since 0.26: what is compared must not depend on its version.
+    """
+    return spelled.replace("\u03bc", "\u00b5")

@@ -19,6 +19,7 @@ import numpy as np
 
 from mikro.client import reader_of
 from mikro.io.scheduling import compute_numpy
+from mikro.scalars import micro_sign
 
 if TYPE_CHECKING:
     import xarray as xr
@@ -402,7 +403,7 @@ def _column(values: list[Any]) -> tuple[np.ndarray, dict[str, str]]:
         return np.array(
             [np.nan if v is None else v.quantity.to(unit).magnitude for v in values],
             dtype=float,
-        ), {"units": f"{unit:~}"}
+        ), {"units": micro_sign(f"{unit:~}")}
     if isinstance(first, (int, float)) and not isinstance(first, bool):
         return np.array(
             [np.nan if v is None else float(v) for v in values], dtype=float

@@ -16,6 +16,8 @@ from typing import TYPE_CHECKING, TypeAlias
 from kanne.scalars import Duration, GenericQuantity, PintQuantity
 from rath.turms.utils import get_attributes_or_error
 
+from mikro.scalars import micro_sign
+
 if TYPE_CHECKING:
     from mikro.api.schema import (
         CoordinateInput,
@@ -68,7 +70,9 @@ def _listed(names: Iterable[str]) -> str:
 
 
 def _spelled(value: object) -> str:
-    return f"{value.quantity:~P}" if isinstance(value, PintQuantity) else str(value)
+    if isinstance(value, PintQuantity):
+        return micro_sign(f"{value.quantity:~P}")
+    return str(value)
 
 
 def _known(setting: SettingAt) -> StateValue | None:
