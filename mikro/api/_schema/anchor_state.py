@@ -452,7 +452,7 @@ class AnchorStatePositionLabel(_DeferredModel):
     model_config = ConfigDict(frozen=True)
 
 class AnchorState(MikroFetchable, _DeferredModel):
-    """The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set"""
+    """Describes the values at specific coordinates of an array, table or sparse dataset: what they are called, what they are of, whether they are a segmentation, how they are distributed. How they came to be is said by the dataset's `recording`; the microscope and scanner states and the metadata of older data still hang here. Exactly one of `dataset`, `table` and `sparse` is set"""
     __identifier__: ClassVar[Literal['@mikro/coordinateanchor']] = '@mikro/coordinateanchor'
     typename: Literal['CoordinateAnchor'] = Field(alias='__typename', default='CoordinateAnchor', exclude=True)
     id: ID

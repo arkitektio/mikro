@@ -649,7 +649,7 @@ class ColumnSummaryInput(_DeferredModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class CoordinateAnchorInput(CoordinateAnchorInputTrait, _DeferredModel):
-    """Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to"""
+    """Describes the values at some coordinates: what they are called, what they are of, whether they are a segmentation, how they are distributed. How they came to be is no anchor's: what happened is the dataset's `recording`, what they were computed from its `derivedFrom`"""
     axis_anchors: tuple[AxisAnchorInput, ...] = Field(validation_alias=AliasChoices('axis_anchors', 'axisAnchors'), serialization_alias='axisAnchors')
     microscope: 'OptikitStateInput | None' = None
     rig: 'RigStateInput | None' = None

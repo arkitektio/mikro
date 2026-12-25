@@ -459,12 +459,13 @@ class LaserSettingsInput(_DeferredModel):
     wavelength: 'AxisValueInput | None' = Field(default=None, description='(LASER, LAMP) The wavelength it was tuned to')
     power: 'AxisValueInput | None' = Field(default=None, description='(LASER, LAMP) Its power. At zero it gave no light')
     intensity: 'AxisValueInput | None' = Field(default=None, description='(LASER, LAMP) Its share of full power, 0-1. At zero it gave no light')
+    repetition_rate: 'AxisValueInput | None' = Field(validation_alias=AliasChoices('repetition_rate', 'repetitionRate'), serialization_alias='repetitionRate', default=None, description="(LASER) How often it pulsed, e.g. '80 MHz': the clock a fluorescence lifetime is read against")
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LASER']"='LASER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, wavelength: 'AxisValueInput | PlainValue | None'=None, power: 'AxisValueInput | PlainValue | None'=None, intensity: 'AxisValueInput | PlainValue | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LASER']"='LASER', part: 'IDCoercible', named: 'Iterable[NamedSettingInput] | None'=None, in_beam: 'AxisValueInput | PlainValue | None'=None, wavelength: 'AxisValueInput | PlainValue | None'=None, power: 'AxisValueInput | PlainValue | None'=None, intensity: 'AxisValueInput | PlainValue | None'=None, repetition_rate: 'AxisValueInput | PlainValue | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

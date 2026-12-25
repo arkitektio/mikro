@@ -5788,7 +5788,7 @@ type Coordinate {
 }
 
 """
-The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set
+Describes the values at specific coordinates of an array, table or sparse dataset: what they are called, what they are of, whether they are a segmentation, how they are distributed. How they came to be is said by the dataset's `recording`; the microscope and scanner states and the metadata of older data still hang here. Exactly one of `dataset`, `table` and `sparse` is set
 """
 type CoordinateAnchor @key(fields: "id", resolvable: true) @identified(by: "@mikro/coordinateanchor") {
   id: ID!
@@ -5897,7 +5897,7 @@ input CoordinateAnchorFilter {
 }
 
 """
-Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to
+Describes the values at some coordinates: what they are called, what they are of, whether they are a segmentation, how they are distributed. How they came to be is no anchor's: what happened is the dataset's `recording`, what they were computed from its `derivedFrom`
 """
 input CoordinateAnchorInput {
   axisAnchors: [AxisAnchorInput!]!
@@ -17383,7 +17383,7 @@ input LampFilterInput @unionElementOf(union: "RecordedPartFilterInput", discrimi
   pulseWidth: RangeInput = null
 
   """
-  (LASER, LAMP) How often a laser pulses that knows only one rate, e.g. '80 MHz'
+  (LASER, LAMP) How often it pulsed, e.g. '80 MHz': the clock a fluorescence lifetime is read against
   """
   repetitionRate: RangeInput = null
 
@@ -17564,7 +17564,7 @@ input LaserFilterInput @unionElementOf(union: "RecordedPartFilterInput", discrim
   pulseWidth: RangeInput = null
 
   """
-  (LASER, LAMP) How often a laser pulses that knows only one rate, e.g. '80 MHz'
+  (LASER, LAMP) How often it pulsed, e.g. '80 MHz': the clock a fluorescence lifetime is read against
   """
   repetitionRate: RangeInput = null
 
@@ -17653,6 +17653,11 @@ input LaserSettingsInput @unionElementOf(union: "SettingsInput", discriminator: 
 
   """(LASER, LAMP) Its share of full power, 0-1. At zero it gave no light"""
   intensity: AxisValueInput = null
+
+  """
+  (LASER) How often it pulsed, e.g. '80 MHz': the clock a fluorescence lifetime is read against
+  """
+  repetitionRate: AxisValueInput = null
 }
 
 """
@@ -26409,7 +26414,7 @@ enum PhasorColorMode {
 }
 
 """
-Everything needed to reduce one axis of a lens to a phasor, at one harmonic. Derived from the dataset's physical space, its lightpath and its phasor spokes; nothing here is stored on the lens. A phasor render node states *which* axis and harmonic to reduce, and reads the rest from here -- the instrument is an acquisition fact, so two layers over one dataset cannot disagree about it
+Everything needed to reduce one axis of a lens to a phasor, at one harmonic. Derived from the dataset's physical space, its recording and its phasor spokes; nothing here is stored on the lens. A phasor render node states *which* axis and harmonic to reduce, and reads the rest from here -- the instrument is an acquisition fact, so two layers over one dataset cannot disagree about it
 """
 type PhasorContext {
   """The axis the phasor is taken over"""
@@ -26441,7 +26446,7 @@ type PhasorContext {
   window: GenericQuantity
 
   """
-  The repetition rate of the pulsed source, read from the lightpath graph anchored to this data: the clock a FLIM phasor runs on, and what makes a phase an absolute lifetime. Prefer it over `window` for a lifetime, and note the two diverge on a lens that crops its microtime axis. Null for a spectrum axis, or when no lightpath states a rate
+  How often the laser pulsed, as the recording says: the clock a FLIM phasor runs on, and what makes a phase an absolute lifetime. Prefer it over `window` for a lifetime, and note the two diverge on a lens that crops its microtime axis. Null when nobody said, or when lasers that were on pulsed differently
   """
   laserFrequency: Frequency
 
@@ -30016,7 +30021,7 @@ input RecordedPartFilterInput {
   pulseWidth: RangeInput = null
 
   """
-  (LASER, LAMP) How often a laser pulses that knows only one rate, e.g. '80 MHz'
+  (LASER, LAMP) How often it pulsed, e.g. '80 MHz': the clock a fluorescence lifetime is read against
   """
   repetitionRate: RangeInput = null
 
@@ -33027,6 +33032,11 @@ input SettingsInput {
 
   """(LASER, LAMP) Its share of full power, 0-1. At zero it gave no light"""
   intensity: AxisValueInput = null
+
+  """
+  (LASER) How often it pulsed, e.g. '80 MHz': the clock a fluorescence lifetime is read against
+  """
+  repetitionRate: AxisValueInput = null
 
   """
   (OBJECTIVE) The focus drive, when the objective moves and not the stage
@@ -37768,6 +37778,11 @@ enum ValueQuantity {
   How much of the X-rays was taken away: a CT's values, in Hounsfield units.
   """
   ATTENUATION
+
+  """
+  How far each point is from something: a distance map. The label says from what.
+  """
+  DISTANCE
 }
 
 """

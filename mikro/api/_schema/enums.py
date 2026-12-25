@@ -1588,6 +1588,8 @@ class ValueQuantity(str, Enum):
     'How fast something moved.'
     ATTENUATION = 'ATTENUATION'
     "How much of the X-rays was taken away: a CT's values, in Hounsfield units."
+    DISTANCE = 'DISTANCE'
+    'How far each point is from something: a distance map. The label says from what.'
     __str__ = str.__str__
 
 class ValueRelation(str, Enum):
