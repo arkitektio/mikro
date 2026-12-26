@@ -15,14 +15,6 @@ class AllocationStatus(str, Enum):
 
 class AnchorSpoke(str, Enum):
     """A kind of fact pinned to a coordinate anchor: what `CoordinateAnchorFilter.spokes` asks for"""
-    MICROSCOPE = 'MICROSCOPE'
-    RIG = 'RIG'
-    MR = 'MR'
-    CT = 'CT'
-    EM = 'EM'
-    ACQUISITION_WINDOW = 'ACQUISITION_WINDOW'
-    ACQUISITION_METADATA = 'ACQUISITION_METADATA'
-    OME_METADATA = 'OME_METADATA'
     VALUE_HISTOGRAM = 'VALUE_HISTOGRAM'
     CHANNEL_LABEL = 'CHANNEL_LABEL'
     POSITION_LABEL = 'POSITION_LABEL'
@@ -245,10 +237,9 @@ class BoundSide(str, Enum):
     __str__ = str.__str__
 
 class ChannelEvidence(str, Enum):
-    """Where a channel fact comes from: ASSERTED (a stored mention), NAME (its label), SPECTRUM (its wavelengths against the sample's fluorophores), TRANSMITTED (a transmitted-light channel: the stains on the sample), DERIVED (the reagents that carried its fluorophore)"""
+    """Where a channel fact comes from: ASSERTED (a stored mention), NAME (its label), TRANSMITTED (a transmitted-light channel: the stains on the sample), DERIVED (the reagents that carried its fluorophore)"""
     ASSERTED = 'ASSERTED'
     NAME = 'NAME'
-    SPECTRUM = 'SPECTRUM'
     TRANSMITTED = 'TRANSMITTED'
     DERIVED = 'DERIVED'
     __str__ = str.__str__
@@ -345,13 +336,6 @@ class ClaimKind(str, Enum):
     SEQUENCE = 'SEQUENCE'
     ACQUISITION_MODE = 'ACQUISITION_MODE'
     OTHER = 'OTHER'
-    __str__ = str.__str__
-
-class ClampMode(str, Enum):
-    """Which quantity the amplifier controlled: the potential (voltage clamp), the current (current clamp), or nothing at all (I=0)"""
-    VOLTAGE_CLAMP = 'VOLTAGE_CLAMP'
-    CURRENT_CLAMP = 'CURRENT_CLAMP'
-    ZERO_CURRENT = 'ZERO_CURRENT'
     __str__ = str.__str__
 
 class ClassVerb(str, Enum):
@@ -500,15 +484,6 @@ class CreatableTransformKind(str, Enum):
     'Parts side by side over named axes. Takes `parts`, each naming its `inputAxes` and `outputAxes` and mapping them by one `PartKind`; the axes no part names it says nothing about.'
     UNMAPPABLE = 'UNMAPPABLE'
     'A declared NON-correspondence: no point of either space maps to a point of the other. Takes only an optional `reason`.'
-    __str__ = str.__str__
-
-class CtAcquisitionKind(str, Enum):
-    """How the gantry and table moved during the scan, as DICOM `AcquisitionType` (0018,9302) names it"""
-    SEQUENCED = 'SEQUENCED'
-    SPIRAL = 'SPIRAL'
-    CONSTANT_ANGLE = 'CONSTANT_ANGLE'
-    STATIONARY = 'STATIONARY'
-    FREE = 'FREE'
     __str__ = str.__str__
 
 class DerivationSourceKind(str, Enum):
@@ -668,35 +643,6 @@ class EmLensRole(str, Enum):
     CONDENSER = 'CONDENSER'
     OBJECTIVE = 'OBJECTIVE'
     PROJECTOR = 'PROJECTOR'
-    __str__ = str.__str__
-
-class EmMode(str, Enum):
-    """How the beam meets the specimen: TEM floods it, STEM scans a probe and reads what passes through, SEM scans a probe and reads what comes back"""
-    TEM = 'TEM'
-    STEM = 'STEM'
-    SEM = 'SEM'
-    __str__ = str.__str__
-
-class EmRemovalMethod(str, Enum):
-    """How a volume's sections were taken: milled or cut off the block face that is imaged, or cut first and imaged as sections"""
-    ION_BEAM = 'ION_BEAM'
-    BLOCK_FACE = 'BLOCK_FACE'
-    SERIAL_SECTIONS = 'SERIAL_SECTIONS'
-    __str__ = str.__str__
-
-class EmSignal(str, Enum):
-    """What a detector heard. The angles a STEM image was collected between tell bright field from dark field"""
-    TRANSMITTED = 'TRANSMITTED'
-    BRIGHT_FIELD = 'BRIGHT_FIELD'
-    DARK_FIELD = 'DARK_FIELD'
-    HIGH_ANGLE_DARK_FIELD = 'HIGH_ANGLE_DARK_FIELD'
-    DIFFRACTION = 'DIFFRACTION'
-    ENERGY_LOSS = 'ENERGY_LOSS'
-    SECONDARY = 'SECONDARY'
-    BACKSCATTERED = 'BACKSCATTERED'
-    XRAY = 'XRAY'
-    CATHODOLUMINESCENCE = 'CATHODOLUMINESCENCE'
-    SPECIMEN_CURRENT = 'SPECIMEN_CURRENT'
     __str__ = str.__str__
 
 class EmitterType(str, Enum):
@@ -1083,12 +1029,6 @@ class MeshShading(str, Enum):
     'No lighting at all: every fragment takes the material colour or the colour-by value. The right choice when the colour *is* the measurement and shading would be read as one.'
     __str__ = str.__str__
 
-class MrAcquisitionKind(str, Enum):
-    """Whether the data was encoded slice by slice (TWO_D) or as a volume (THREE_D)"""
-    TWO_D = 'TWO_D'
-    THREE_D = 'THREE_D'
-    __str__ = str.__str__
-
 class MrCoilType(str, Enum):
     """How a coil is built, as DICOM's Receive (0018,9043) and Transmit Coil Type (0018,9051) name it"""
     BODY = 'BODY'
@@ -1119,60 +1059,6 @@ class MrNucleus(str, Enum):
     NA23 = 'NA23'
     P31 = 'P31'
     XE129 = 'XE129'
-    __str__ = str.__str__
-
-class MrPreparation(str, Enum):
-    """How the magnetization was prepared before the excitation, as DICOM's MR Pulse Sequence and MR Modifier modules tell them apart"""
-    INVERSION = 'INVERSION'
-    SATURATION_RECOVERY = 'SATURATION_RECOVERY'
-    T2_PREPARATION = 'T2_PREPARATION'
-    FAT_SUPPRESSION = 'FAT_SUPPRESSION'
-    WATER_SUPPRESSION = 'WATER_SUPPRESSION'
-    MAGNETIZATION_TRANSFER = 'MAGNETIZATION_TRANSFER'
-    SPATIAL_SATURATION = 'SPATIAL_SATURATION'
-    TAGGING = 'TAGGING'
-    LABELLING = 'LABELLING'
-    __str__ = str.__str__
-
-class MrScanningSequence(str, Enum):
-    """The MR sequence family, as DICOM (0018,0020) and BIDS `ScanningSequence` name it"""
-    SPIN_ECHO = 'SPIN_ECHO'
-    INVERSION_RECOVERY = 'INVERSION_RECOVERY'
-    GRADIENT_RECALLED = 'GRADIENT_RECALLED'
-    ECHO_PLANAR = 'ECHO_PLANAR'
-    RESEARCH = 'RESEARCH'
-    __str__ = str.__str__
-
-class MrSpoiling(str, Enum):
-    """How left-over transverse magnetization was destroyed, as DICOM (0018,9016) names it"""
-    RF = 'RF'
-    GRADIENT = 'GRADIENT'
-    RF_AND_GRADIENT = 'RF_AND_GRADIENT'
-    __str__ = str.__str__
-
-class MrSteadyState(str, Enum):
-    """Which magnetization a rapid sequence held in a steady state, as DICOM (0018,9017) names it"""
-    FREE_PRECESSION = 'FREE_PRECESSION'
-    TRANSVERSE = 'TRANSVERSE'
-    TIME_REVERSED = 'TIME_REVERSED'
-    LONGITUDINAL = 'LONGITUDINAL'
-    __str__ = str.__str__
-
-class MrStepKind(str, Enum):
-    """What a step of the pulse train does to the spins"""
-    PREPARE = 'PREPARE'
-    EXCITE = 'EXCITE'
-    REFOCUS = 'REFOCUS'
-    DIFFUSE = 'DIFFUSE'
-    READ = 'READ'
-    SPOIL = 'SPOIL'
-    __str__ = str.__str__
-
-class MrTrajectory(str, Enum):
-    """The path the readout took through k-space, as DICOM (0018,9032) names it"""
-    RECTILINEAR = 'RECTILINEAR'
-    RADIAL = 'RADIAL'
-    SPIRAL = 'SPIRAL'
     __str__ = str.__str__
 
 class ObjectiveImmersion(str, Enum):

@@ -34,6 +34,7 @@ class MrHardwareComponentsBaseMrCoil(MrHardwareComponentsBase, _DeferredModel):
     nuclei: tuple[MrNucleus, ...]
 
 class MrHardwareComponentsSettings(_DeferredModel):
+    """One named device setting, exactly one value slot filled"""
     typename: Literal['Setting'] = Field(alias='__typename', default='Setting', exclude=True)
     name: str
     quantity: GenericQuantity | None = Field(default=None)

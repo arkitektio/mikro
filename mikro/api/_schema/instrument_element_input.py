@@ -1,24 +1,16 @@
 from collections.abc import Iterable
-from kanne.scalars import Angle, AngleCoercible, ElectricalResistance, ElectricalResistanceCoercible, GenericQuantity, GenericQuantityCoercible, Length, LengthCoercible, MagneticFluxDensity, MagneticFluxDensityCoercible
+from kanne.scalars import Angle, AngleCoercible, Duration, DurationCoercible, ElectricalResistance, ElectricalResistanceCoercible, Frequency, FrequencyCoercible, GenericQuantity, GenericQuantityCoercible, Length, LengthCoercible, MagneticFluxDensity, MagneticFluxDensityCoercible
+from mikro.scalars import LengthRange
 from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
 from .base import GraphQLDefault, _DeferredModel, _signature_only
-from .camera_nominal_input import CameraNominalInput
-from .detector_nominal_input import DetectorNominalInput
-from .disperser_nominal_input import DisperserNominalInput
-from .enums import Aberration, CoilType, ColumnPosition, ElectrodeType, EmitterType, MrNucleus, PathElementSubkind
-from .filter_nominal_input import FilterNominalInput
-from .lens_nominal_input import LensNominalInput
+from .enums import Aberration, CoilType, ColumnPosition, DetectorMode, DetectorType, ElectrodeType, EmitterType, MrNucleus, PathElementSubkind
 from .nominal_basis_input import NominalBasisInput
-from .objective_nominal_input import ObjectiveNominalInput
 from .part_identifier_input import PartIdentifierInput
-from .phase_plate_nominal_input import PhasePlateNominalInput
 from .pose3_d_input import Pose3DInput
 from .setting_input import SettingInput
-from .source_nominal_input import SourceNominalInput
-from .splitter_nominal_input import SplitterNominalInput
-from .waveplate_nominal_input import WaveplateNominalInput
+from .spectrum_input import SpectrumInput
 
 class AmplifierInput(_DeferredModel):
     """The fields AMPLIFIER reads. Published for codegen; the wire type is the flat InstrumentElementInput"""
@@ -906,6 +898,20 @@ class ApertureNominalInput(_DeferredModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class CameraNominalInput(_DeferredModel):
+    """What CAMERA is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
+    pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None, description="A camera's or detector's physical pixel, unbinned")
+    width: int | None = Field(default=None, description='Pixels across')
+    height: int | None = Field(default=None, description='Pixels down')
+    modes: tuple[DetectorMode, ...] | None = Field(default=None, description='The modes a detector or camera can work in. One: it can only ever work in that')
+    detector_type: DetectorType | None = Field(validation_alias=AliasChoices('detector_type', 'detectorType'), serialization_alias='detectorType', default=None, description='How a detector or camera turns what hits it into a signal')
+
+    @_signature_only
+    def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, pixel_size: 'LengthCoercible | None'=None, width: 'int | None'=None, height: 'int | None'=None, modes: 'Iterable[DetectorMode] | None'=None, detector_type: 'DetectorType | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class CoilNominalInput(_DeferredModel):
     """What COIL is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
@@ -941,6 +947,20 @@ class CustomNominalInput(_DeferredModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class DetectorNominalInput(_DeferredModel):
+    """What DETECTOR is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
+    elements: int | None = Field(default=None, description='How many detectors are read as this one: 32 for an Airyscan')
+    modes: tuple[DetectorMode, ...] | None = Field(default=None, description='The modes a detector or camera can work in. One: it can only ever work in that')
+    detector_type: DetectorType | None = Field(validation_alias=AliasChoices('detector_type', 'detectorType'), serialization_alias='detectorType', default=None, description='How a detector or camera turns what hits it into a signal')
+    pixel_size: Length | None = Field(validation_alias=AliasChoices('pixel_size', 'pixelSize'), serialization_alias='pixelSize', default=None, description="A camera's or detector's physical pixel, unbinned")
+    rows: int | None = Field(default=None, description="How many rows of pixels a CT scanner's detector has")
+
+    @_signature_only
+    def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, elements: 'int | None'=None, modes: 'Iterable[DetectorMode] | None'=None, detector_type: 'DetectorType | None'=None, pixel_size: 'LengthCoercible | None'=None, rows: 'int | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class DigitizerNominalInput(_DeferredModel):
     """What DIGITIZER is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
@@ -948,6 +968,17 @@ class DigitizerNominalInput(_DeferredModel):
 
     @_signature_only
     def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, bits: 'int | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class DisperserNominalInput(_DeferredModel):
+    """What DISPERSER is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
+    line_spacing: Length | None = Field(validation_alias=AliasChoices('line_spacing', 'lineSpacing'), serialization_alias='lineSpacing', default=None, description='From one line of a grating to the next')
+    free_spectral_range: Frequency | None = Field(validation_alias=AliasChoices('free_spectral_range', 'freeSpectralRange'), serialization_alias='freeSpectralRange', default=None, description="After how much an etalon's spectrum repeats")
+
+    @_signature_only
+    def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, line_spacing: 'LengthCoercible | None'=None, free_spectral_range: 'FrequencyCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -999,6 +1030,18 @@ class EnergyFilterNominalInput(_DeferredModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class FilterNominalInput(_DeferredModel):
+    """What FILTER is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
+    bands: tuple['SpectrumInput', ...] | None = Field(default=None, description='What a filter lets through')
+    material: str | None = Field(default=None, description="What an electron source's tip, an X-ray tube's anode or a filter's sheet is of, e.g. 'W'")
+    thickness: Length | None = Field(default=None, description="How thick a filter's sheet is")
+
+    @_signature_only
+    def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, bands: 'Iterable[SpectrumInput | LengthRange] | None'=None, material: 'str | None'=None, thickness: 'LengthCoercible | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class GantryNominalInput(_DeferredModel):
     """What GANTRY is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
@@ -1041,6 +1084,18 @@ class IonColumnNominalInput(_DeferredModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class LensNominalInput(_DeferredModel):
+    """What LENS is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
+    focal_length: Length | None = Field(validation_alias=AliasChoices('focal_length', 'focalLength'), serialization_alias='focalLength', default=None, description="A lens' focal length, of glass or an electron lens")
+    numerical_aperture: float | None = Field(validation_alias=AliasChoices('numerical_aperture', 'numericalAperture'), serialization_alias='numericalAperture', default=None, description='Numerical aperture')
+    magnification: float | None = Field(default=None, description="An objective's engraved magnification, or a camera adapter's")
+
+    @_signature_only
+    def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, focal_length: 'LengthCoercible | None'=None, numerical_aperture: 'float | None'=None, magnification: 'float | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class MagnetNominalInput(_DeferredModel):
     """What MAGNET is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple['NominalBasisInput', ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
@@ -1062,6 +1117,56 @@ class MonochromatorNominalInput(_DeferredModel):
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
+class ObjectiveNominalInput(_DeferredModel):
+    """What OBJECTIVE is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    basis: tuple[NominalBasisInput, ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
+    magnification: float | None = Field(default=None, description="An objective's engraved magnification, or a camera adapter's")
+    design_tube_length: Length | None = Field(validation_alias=AliasChoices('design_tube_length', 'designTubeLength'), serialization_alias='designTubeLength', default=None, description="The tube lens an objective's magnification is engraved for, e.g. '200 mm'")
+    numerical_aperture: float | None = Field(validation_alias=AliasChoices('numerical_aperture', 'numericalAperture'), serialization_alias='numericalAperture', default=None, description='Numerical aperture')
+    immersion: str | None = Field(default=None, description='The medium an objective is made for')
+    working_distance: Length | None = Field(validation_alias=AliasChoices('working_distance', 'workingDistance'), serialization_alias='workingDistance', default=None, description='Working distance')
+
+    @_signature_only
+    def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, magnification: 'float | None'=None, design_tube_length: 'LengthCoercible | None'=None, numerical_aperture: 'float | None'=None, immersion: 'str | None'=None, working_distance: 'LengthCoercible | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class PhasePlateNominalInput(_DeferredModel):
+    """What PHASE_PLATE is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    basis: tuple[NominalBasisInput, ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
+    retardance: float | None = Field(default=None, description="Retardance in waves: a waveplate's, or a phase ring's")
+    vortex_charge: int | None = Field(validation_alias=AliasChoices('vortex_charge', 'vortexCharge'), serialization_alias='vortexCharge', default=None, description='Turns of phase a vortex plate adds around the axis: 1 makes a doughnut beam')
+
+    @_signature_only
+    def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, retardance: 'float | None'=None, vortex_charge: 'int | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class SourceNominalInput(_DeferredModel):
+    """What LASER or LAMP is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    basis: tuple[NominalBasisInput, ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
+    wavelength: Length | None = Field(default=None, description="A source's line, e.g. '488 nm'")
+    bandwidth: Length | None = Field(default=None, description='How broad a source is: the full width at half maximum')
+    pulse_width: Duration | None = Field(validation_alias=AliasChoices('pulse_width', 'pulseWidth'), serialization_alias='pulseWidth', default=None, description="How long a pulse is, of a laser that knows only one length, e.g. '650 ps'")
+    repetition_rate: Frequency | None = Field(validation_alias=AliasChoices('repetition_rate', 'repetitionRate'), serialization_alias='repetitionRate', default=None, description="How often a laser pulses that knows only one rate, e.g. '80 MHz'")
+    tunable: 'SpectrumInput | None' = Field(default=None, description='The range a source can be tuned over')
+    lamp_type: str | None = Field(validation_alias=AliasChoices('lamp_type', 'lampType'), serialization_alias='lampType', default=None, description="e.g. 'halogen', 'led'")
+
+    @_signature_only
+    def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, wavelength: 'LengthCoercible | None'=None, bandwidth: 'LengthCoercible | None'=None, pulse_width: 'DurationCoercible | None'=None, repetition_rate: 'FrequencyCoercible | None'=None, tunable: 'SpectrumInput | LengthRange | None'=None, lamp_type: 'str | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class SplitterNominalInput(_DeferredModel):
+    """What BEAM_SPLITTER is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    basis: tuple[NominalBasisInput, ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
+    reflects: float | None = Field(default=None, description='The fraction a splitter reflects, 0-1')
+
+    @_signature_only
+    def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, reflects: 'float | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class StageNominalInput(_DeferredModel):
     """What STAGE is sold as. Published for codegen; the wire type is the flat NominalInput"""
     basis: tuple[NominalBasisInput, ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
@@ -1070,6 +1175,16 @@ class StageNominalInput(_DeferredModel):
 
     @_signature_only
     def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, max_tilt: 'AngleCoercible | None'=None, cryo: 'bool | None'=None) -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
+class WaveplateNominalInput(_DeferredModel):
+    """What WAVEPLATE is sold as. Published for codegen; the wire type is the flat NominalInput"""
+    basis: tuple[NominalBasisInput, ...] | None = Field(default=None, description='How some of these are known. Those it does not name, the part or its maker says')
+    retardance: float | None = Field(default=None, description="Retardance in waves: a waveplate's, or a phase ring's")
+
+    @_signature_only
+    def __init__(self, *, basis: 'Iterable[NominalBasisInput] | None'=None, retardance: 'float | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

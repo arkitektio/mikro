@@ -38,9 +38,9 @@ class ArrayDataset(DatasetTrait, MikroFetchable, _DeferredModel):
     source_compression: SourceCompression | None = Field(default=None, alias='sourceCompression')
     'What compression had done to its values before they came here: LOSSY for a JPEG photograph or most slide scans, whatever they are stored as now. Null when nobody said, and on data computed from other data: ask what it was computed from'
     acquisition_start: datetime | None = Field(default=None, alias='acquisitionStart')
-    'Derived from the coordinate anchors by core.logic.acquisition.start: The earliest moment its recording or anchors say it was acquired at. Null when no anchor states it, or when they disagree'
+    'Derived from the recording by core.logic.acquisition.start: When its recording says it started. Null when nobody said'
     acquisition_end: datetime | None = Field(default=None, alias='acquisitionEnd')
-    'Derived from the coordinate anchors by core.logic.acquisition.end: The latest moment its recording or anchors say it was acquired at. Null when no anchor states it, or when they disagree'
+    'Derived from the recording by core.logic.acquisition.end: When its recording says it was over. Null when nobody said'
     intrinsic_system: CoordinateSystem | None = Field(default=None, alias='intrinsicSystem')
     "The dataset's INTRINSIC coordinate system: its level-0 pixel grid, the space every pyramid level and lens maps into and the space ROIs resolve against. Structural and unit-independent"
     data_arrays: tuple[ArrayDatasetDataArrays, ...] = Field(alias='dataArrays')

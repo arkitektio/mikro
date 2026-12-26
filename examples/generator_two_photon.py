@@ -24,21 +24,27 @@ from light_paths import (
     counted,
     filaments,
     objective,
+    passes,
     stage,
 )
 from scipy.ndimage import gaussian_filter
 
 from mikro.api.schema import (
+    BlockOrder,
     ColorMap,
+    DetectorInput,
+    FilterInput,
+    HoldInput,
+    LaserInput,
+    LaserSettingsInput,
+    LensInput,
     LensNominalInput,
-    LightPathEdgeInput,
-    LightPathElementInput,
-    LightPathInput,
-    PathDetectorInput,
-    PathLaserInput,
-    PathLensInput,
-    PathScannerInput,
-    SourceConfigInput,
+    LightEdgeInput,
+    LoopInput,
+    ReadInput,
+    RecordedWithInput,
+    ScannerInput,
+    SliceInput,
     SourceNominalInput,
 )
 
@@ -57,45 +63,52 @@ def tissue() -> tuple[np.ndarray, np.ndarray]:
     return gaussian_filter(cells, (0.8, 5, 5)), gaussian_filter(fibres, (0.5, 1, 1))
 
 
-def path(harmonic: bool) -> LightPathInput:
-    """How the light went for the dye, or for the second harmonic."""
-    elements: list[LightPathElementInput] = [
-        PathLaserInput(
+MICROSCOPE = RecordedWithInput(
+    elements=[
+        LaserInput(
             id="laser",
-            nominal=SourceNominalInput(tunable=("680 nm", "1300 nm")),
-            config=SourceConfigInput(
-                wavelength="920 nm",
-                power="30 mW",
-                repetition_rate="80 MHz",
-                pulse_width="120 fs",
+            nominal=SourceNominalInput(
+                tunable=("680 nm", "1300 nm"), pulse_width="120 fs"
             ),
         ),
-        PathScannerInput(id="scanner"),
+        ScannerInput(id="scanner"),
         objective(20, 1.0, "water"),
-        stage(),
-    ]
-    if harmonic:
-        elements += [
-            PathLensInput(
-                id="condenser", nominal=LensNominalInput(numerical_aperture=0.9)
-            ),
-            bandpass("450 nm", "470 nm"),
-            PathDetectorInput(id="pmt-forward"),
-        ]
-        after = ["stage", "condenser", "filter", "pmt-forward"]
-    else:
-        elements += [bandpass("500 nm", "550 nm"), PathDetectorInput(id="pmt")]
-        after = ["stage", "objective", "filter", "pmt"]
-    return LightPathInput(
-        elements=elements,
-        edges=[
-            ("laser", "scanner", "objective", EXCITATION),
-            LightPathEdgeInput(
-                source="objective", target="stage", roles=EXCITATION, photons=2
-            ),
-            (*after, EMISSION),
-        ],
-    )
+        *stage(),
+        bandpass("500 nm", "550 nm"),
+        DetectorInput(id="pmt"),
+        LensInput(id="condenser", nominal=LensNominalInput(numerical_aperture=0.9)),
+        FilterInput(id="forward-filter", nominal=passes("450 nm", "470 nm")),
+        DetectorInput(id="forward-pmt"),
+    ],
+    edges=[
+        ("laser", "scanner", "objective", EXCITATION),
+        LightEdgeInput(
+            source="objective", target="sample", roles=EXCITATION, photons=2
+        ),
+        ("sample", "objective", "filter", "pmt", EMISSION),
+        ("sample", "condenser", "forward-filter", "forward-pmt", EMISSION),
+    ],
+)
+# One scan, and both detectors listen: the dye's light comes back, the harmonic goes on.
+RECORDING = HoldInput(
+    settings=[
+        LaserSettingsInput(
+            part="laser", wavelength="920 nm", power="30 mW", repetition_rate="80 MHz"
+        )
+    ],
+    do=[
+        LoopInput(
+            over=[SliceInput(axis="z"), SliceInput(axis="y"), SliceInput(axis="x")],
+            how=BlockOrder.TOGETHER,
+            do=[
+                ReadInput(part="pmt", into=[SliceInput(axis="c", start=0, stop=1)]),
+                ReadInput(
+                    part="forward-pmt", into=[SliceInput(axis="c", start=1, stop=2)]
+                ),
+            ],
+        )
+    ],
+)
 
 
 if __name__ == "__main__":
@@ -116,7 +129,8 @@ if __name__ == "__main__":
         study = Study(mikro, "Two-photon · synthetic", dict.fromkeys("zyx", MICROMETER))
         dataset = study.acquired(
             recorded,
-            [path(harmonic=False), path(harmonic=True)],
+            MICROSCOPE,
+            RECORDING,
             scale=dict(zip("zyx", VOXEL_UM, strict=True)),
             labels=("dye", "second harmonic"),
         )

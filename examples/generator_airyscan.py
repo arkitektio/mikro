@@ -30,10 +30,13 @@ from scipy.ndimage import fourier_gaussian, fourier_shift
 from mikro.api.schema import (
     AxisType,
     ColorMap,
+    DetectorInput,
     DetectorNominalInput,
-    LightPathInput,
-    PathDetectorInput,
-    PathScannerInput,
+    LoopInput,
+    ReadInput,
+    RecordedWithInput,
+    ScannerInput,
+    SliceInput,
     ValueRelation,
 )
 
@@ -90,21 +93,26 @@ def width(image: np.ndarray) -> float:
     return float(np.sqrt((line * (x - centre) ** 2).sum() / line.sum())) * PIXEL_NM
 
 
-PATH = LightPathInput(
+MICROSCOPE = RecordedWithInput(
     elements=[
         laser("488 nm"),
-        PathScannerInput(id="scanner"),
+        ScannerInput(id="scanner"),
         objective(63, 1.4, "oil"),
-        stage(),
+        *stage(),
         bandpass("500 nm", "550 nm"),
-        PathDetectorInput(
+        DetectorInput(
             id="array", nominal=DetectorNominalInput(elements=len(elements()))
         ),
     ],
     edges=[
-        ("laser", "scanner", "objective", "stage", EXCITATION),
-        ("stage", "objective", "scanner", "filter", "array", EMISSION),
+        ("laser", "scanner", "objective", "sample", EXCITATION),
+        ("sample", "objective", "scanner", "filter", "array", EMISSION),
     ],
+)
+# At each position all the elements are read at once.
+RECORDING = LoopInput(
+    over=[SliceInput(axis="y"), SliceInput(axis="x")],
+    do=[ReadInput(part="array", gives=["element"])],
 )
 
 
@@ -132,7 +140,10 @@ if __name__ == "__main__":
             mikro, "Airyscan · synthetic", types={"element": AxisType.CHANNEL}
         )
         raw = study.acquired(
-            recorded, PATH, scale={"y": PIXEL_NM / 1000, "x": PIXEL_NM / 1000}
+            recorded,
+            MICROSCOPE,
+            RECORDING,
+            scale={"y": PIXEL_NM / 1000, "x": PIXEL_NM / 1000},
         )
         image = study.computed(
             "reassigned",

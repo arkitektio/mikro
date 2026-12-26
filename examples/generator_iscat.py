@@ -32,8 +32,11 @@ from scipy.ndimage import gaussian_filter
 from mikro import Unit
 from mikro.api.schema import (
     AxisType,
-    LightPathInput,
-    PathBeamSplitterInput,
+    BeamSplitterInput,
+    LoopInput,
+    ReadInput,
+    RecordedWithInput,
+    SliceInput,
     SplitterNominalInput,
     ValueRelation,
 )
@@ -47,21 +50,24 @@ LANDS = FRAMES // 2  # every particle lands in this frame
 DIAMETERS_NM = (20, 26, 32, 40)
 DIP_AT_40_NM = 0.06
 
-PATH = LightPathInput(
+MICROSCOPE = RecordedWithInput(
     elements=[
         laser("525 nm"),
-        PathBeamSplitterInput(
-            id="splitter", nominal=SplitterNominalInput(reflects=0.5)
-        ),
+        BeamSplitterInput(id="splitter", nominal=SplitterNominalInput(reflects=0.5)),
         objective(100, 1.3, "oil"),
-        stage(),
+        *stage(),
         tube_lens(),
         camera(),
     ],
     edges=[
-        ("laser", "splitter", "objective", "stage", ILLUMINATION),
-        ("stage", "objective", "splitter", "tube-lens", "camera", SCATTER, REFERENCE),
+        ("laser", "splitter", "objective", "sample", ILLUMINATION),
+        ("sample", "objective", "splitter", "tube-lens", "camera", SCATTER, REFERENCE),
     ],
+)
+RECORDING = LoopInput(
+    over=[SliceInput(axis="t")],
+    every=f"{FRAME_S} s",
+    do=[ReadInput(part="camera", gives=["y", "x"])],
 )
 
 
@@ -94,7 +100,10 @@ if __name__ == "__main__":
             {"t": AxisType.TIME},
         )
         movie = study.acquired(
-            recorded, PATH, scale={"t": FRAME_S, "y": PIXEL_UM, "x": PIXEL_UM}
+            recorded,
+            MICROSCOPE,
+            RECORDING,
+            scale={"t": FRAME_S, "y": PIXEL_UM, "x": PIXEL_UM},
         )
         landing = study.computed(
             "contrast",

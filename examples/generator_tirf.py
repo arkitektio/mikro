@@ -1,8 +1,8 @@
 """TIRF beside epi-fluorescence: light that reaches only 100 nm into the sample.
 
 Past the critical angle the laser is reflected at the cover glass, and only its fading edge
-lights the sample. The two images differ in one number of the light path: the `incidence`
-of the excitation at the sample. With the refractive indices it gives the depth.
+lights the sample. The two images differ in one number: the angle the laser met the sample
+at, which the recording states. With the refractive indices it gives the depth.
 
 Run:  python generator_tirf.py [--dry-run]
 """
@@ -27,7 +27,17 @@ from light_paths import (
 )
 from scipy.ndimage import gaussian_filter
 
-from mikro.api.schema import ColorMap, LightPathEdgeInput, LightPathInput
+from mikro.api.schema import (
+    ClaimInput,
+    ClaimKind,
+    ColorMap,
+    LightEdgeInput,
+    ListValueInput,
+    LoopInput,
+    ReadInput,
+    RecordedWithInput,
+    SliceInput,
+)
 
 RNG = np.random.default_rng(17)
 SPACING = 18  # pixels between vesicles
@@ -44,29 +54,38 @@ def reach_nm(angle: float) -> float:
     return float(488 / (4 * np.pi * np.sqrt(past))) if past > 0 else np.inf
 
 
-def path(angle: float) -> LightPathInput:
-    """The same microscope, the laser arriving at another angle."""
-    return LightPathInput(
-        elements=[
-            laser("488 nm"),
-            objective(60, 1.49, "oil"),
-            stage(),
-            bandpass("500 nm", "550 nm"),
-            tube_lens(),
-            camera(),
-        ],
-        edges=[
-            ("laser", "objective", EXCITATION),
-            LightPathEdgeInput(
-                source="objective",
-                target="stage",
-                roles=EXCITATION,
-                incidence=f"{angle} deg",
-                medium="glass",
-            ),
-            ("stage", "objective", "filter", "tube-lens", "camera", EMISSION),
-        ],
-    )
+MICROSCOPE = RecordedWithInput(
+    elements=[
+        laser("488 nm"),
+        objective(60, 1.49, "oil"),
+        *stage(),
+        bandpass("500 nm", "550 nm"),
+        tube_lens(),
+        camera(),
+    ],
+    edges=[
+        ("laser", "objective", EXCITATION),
+        LightEdgeInput(
+            source="objective", target="sample", roles=EXCITATION, medium="glass"
+        ),
+        ("sample", "objective", "filter", "tube-lens", "camera", EMISSION),
+    ],
+)
+RECORDING = LoopInput(
+    over=[SliceInput(axis="c")],
+    do=[
+        ReadInput(
+            part="camera",
+            gives=["y", "x"],
+            stated=[
+                ClaimInput(
+                    kind=ClaimKind.INCIDENCE_ANGLE,
+                    value=ListValueInput(axes=["c"], numbers=ANGLES, unit="deg"),
+                )
+            ],
+        )
+    ],
+)
 
 
 if __name__ == "__main__":
@@ -96,7 +115,8 @@ if __name__ == "__main__":
         study = Study(mikro, "TIRF · synthetic")
         dataset = study.acquired(
             recorded,
-            [path(angle) for angle in ANGLES],
+            MICROSCOPE,
+            RECORDING,
             scale={"y": PIXEL_UM, "x": PIXEL_UM},
             labels=("epi", "TIRF"),
         )

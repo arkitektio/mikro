@@ -624,9 +624,9 @@ class DataArrayTrait:
         """This level as an ``xarray.DataArray``, axes named.
 
         ``with_coords`` places it in the first physical space the server routes its grid to,
-        by composing that route here (FIELD parts included). ``anchors`` adds measured values
-        as coordinates, each named by its path (``"microscope.elements[laser-405].power"``,
-        ``"acquisition_window.start"``, ``"labelling.fluorophore"``) or given as
+        by composing that route here (FIELD parts included). ``anchors`` adds what the values
+        are as coordinates, each named by its path (``"channel_label.label"``,
+        ``"meaning.quantity"``, ``"labelling.fluorophore"``) or given as
         ``{name: path or extractor}``.
         Needs ``mikro[xarray]``.
         """
@@ -1833,17 +1833,6 @@ class AxisAnchorsInputTrait(BaseModel):
         return _with(value, "axis_anchors", _axis_positions, "axisAnchors")
 
 
-class OptikitStateInputTrait(BaseModel):
-    """Lets a microscope be given as its light path, where nothing else is known."""
-
-    @model_validator(mode="before")
-    @classmethod
-    def _coerce_path(cls, value: object) -> object:
-        from mikro.api.schema import LightPathInput
-
-        return {"light_path": value} if isinstance(value, LightPathInput) else value
-
-
 class LightEdgeInputTrait(BaseModel):
     """Lets the light's one role be given alone: ``roles=LightRole.EXCITATION``."""
 
@@ -1864,7 +1853,12 @@ def _edges_along(beam: Sequence[object]) -> list[object]:
     if len(stops) < 2:
         raise ValueError(f"a beam passes at least two elements, got {beam!r}")
     return [
-        {"source": source, "target": target, **({"roles": roles} if roles else {})}
+        {
+            "kind": "LIGHT",
+            "source": source,
+            "target": target,
+            **({"roles": roles} if roles else {}),
+        }
         for source, target in pairwise(stops)
     ]
 
@@ -1878,11 +1872,11 @@ def _edges(value: object) -> object:
     return edges
 
 
-class LightPathInputTrait(BaseModel):
+class RecordedWithInputTrait(BaseModel):
     """Lets edges be given as beams: the elements a light passed, and what it was for.
 
-    A beam of n elements is n - 1 edges. Anything only one step has (two photons at the
-    sample, a sheet's thickness) takes a ``LightPathEdgeInput``; both go in one list::
+    A beam of n elements is n - 1 light edges. Anything only one step has (two photons at the
+    sample, the way it left a splitter) takes a ``LightEdgeInput``; both go in one list::
 
         edges=[
             ("laser", "objective", "stage", LightRole.EXCITATION),
@@ -2313,7 +2307,7 @@ class Lensable(HasNamedAxes):
         within: Sequence[WindowInput] | None = None,
         mikro: MikroReader | None = None,
     ) -> tuple[AnchorState, ...]:
-        """The anchors inside this lens with their instrument state (microscope, rig, MR, CT).
+        """The anchors inside this lens: what the values at a position are.
 
         A fact stated on `{}` is not repeated on a pinned anchor: overlay them by `coordinates`.
         """

@@ -30,12 +30,18 @@ from light_paths import (
 from scipy.ndimage import gaussian_filter
 
 from mikro.api.schema import (
+    ClaimInput,
+    ClaimKind,
     ColorMap,
+    HoldInput,
+    LaserSettingsInput,
+    LensInput,
     LensNominalInput,
-    LightPathEdgeInput,
-    LightPathInput,
-    PathLensInput,
-    SourceConfigInput,
+    LightEdgeInput,
+    LoopInput,
+    ReadInput,
+    RecordedWithInput,
+    SliceInput,
 )
 
 RNG = np.random.default_rng(12)
@@ -74,20 +80,17 @@ def imaged(volume: np.ndarray, sheet_um: float | None) -> np.ndarray:
     return seen
 
 
-PATH = LightPathInput(
+MICROSCOPE = RecordedWithInput(
     elements=[
-        laser(
-            "488 nm",
-            config=SourceConfigInput(power="2 mW"),
-        ),
-        PathLensInput(
+        laser("488 nm"),
+        LensInput(
             id="cylinder",
             label="Cylindrical lens",
             behaviour="example/cylindrical-lens",
             nominal=LensNominalInput(focal_length="50 mm"),
         ),
         objective(10, 0.3, name="illumination-objective"),
-        stage(),
+        *stage(),
         objective(20, 0.5, immersion="water", name="detection-objective"),
         bandpass("500 nm", "550 nm"),
         tube_lens(),
@@ -95,16 +98,28 @@ PATH = LightPathInput(
     ],
     edges=[
         ("laser", "cylinder", "illumination-objective", EXCITATION),
-        LightPathEdgeInput(
+        LightEdgeInput(
             source="illumination-objective",
-            target="stage",
+            target="sample",
             roles=EXCITATION,
-            incidence="90 deg",
-            thickness=f"{SHEET_UM} um",
-            field="400 um",
             medium="water",
         ),
-        ("stage", "detection-objective", "filter", "tube-lens", "camera", EMISSION),
+        ("sample", "detection-objective", "filter", "tube-lens", "camera", EMISSION),
+    ],
+)
+# Plane by plane, the laser on throughout. What the sheet came to is what the machine states.
+RECORDING = HoldInput(
+    settings=[LaserSettingsInput(part="laser", power="2 mW")],
+    stated=[
+        ClaimInput(kind=ClaimKind.INCIDENCE_ANGLE, value="90 deg"),
+        ClaimInput(kind=ClaimKind.SHEET_THICKNESS, value=f"{SHEET_UM} um"),
+        ClaimInput(kind=ClaimKind.FIELD_WIDTH, value="400 um"),
+    ],
+    do=[
+        LoopInput(
+            over=[SliceInput(axis="z")],
+            do=[ReadInput(part="camera", gives=["y", "x"])],
+        )
     ],
 )
 
@@ -129,6 +144,9 @@ if __name__ == "__main__":
             mikro, "Light sheet · synthetic", dict.fromkeys("zyx", MICROMETER)
         )
         dataset = study.acquired(
-            recorded, PATH, scale=dict(zip("zyx", VOXEL_UM, strict=True))
+            recorded,
+            MICROSCOPE,
+            RECORDING,
+            scale=dict(zip("zyx", VOXEL_UM, strict=True)),
         )
         study.show(dataset, recorded, ColorMap.GREEN, projected=True)

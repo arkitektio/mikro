@@ -2,10 +2,10 @@
 
 Stripes mix with the sample's detail and shift what is too fine for the objective into what
 it passes. Three phases at three angles are enough to separate the shifted parts and put
-them back. Each raw frame has its own light path, the same but for the stripes' `angle` and
-`phase`, so the reconstruction can be repeated from the image alone::
+them back. The recording says the stripes' `angle` and `phase` for every raw frame, so the
+reconstruction can be repeated from the dataset alone::
 
-    dataset.to_xarray(anchors={"phase": "microscope.light_path.elements[slm].config.phase"})
+    dataset.state_at(frame=4)["Stripe pattern"]["phase"]
 
 Run:  python generator_sim.py [--dry-run]
 """
@@ -33,13 +33,20 @@ from light_paths import (
 
 from mikro.api.schema import (
     AxisType,
+    ClaimInput,
+    ClaimKind,
     ColorMap,
     DimensionPartInput,
-    LightPathInput,
-    ModulatorConfigInput,
+    HoldInput,
+    ListValueInput,
+    LoopInput,
+    ModulatorInput,
+    ModulatorSettingsInput,
     PartKind,
     PathElementSubkind,
-    PathModulatorInput,
+    ReadInput,
+    RecordedWithInput,
+    SliceInput,
     TransformKind,
     ValueRelation,
 )
@@ -125,32 +132,47 @@ def reconstruct(frames: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return sharp, np.fft.ifft2(wide).real
 
 
-def path(angle: float, phase: float) -> LightPathInput:
-    """How the light went for one raw frame."""
-    return LightPathInput(
-        elements=[
-            laser("488 nm"),
-            PathModulatorInput(
-                id="slm",
-                subkind=PathElementSubkind.SLM,
-                label="Stripe pattern",
-                config=ModulatorConfigInput(
-                    period=f"{PERIOD_UM * 1000:.0f} nm",
-                    angle=f"{angle} deg",
-                    phase=f"{phase} deg",
-                ),
-            ),
-            objective(100, 1.49, immersion="oil"),
-            stage(),
-            bandpass("500 nm", "550 nm"),
-            tube_lens(),
-            camera(),
-        ],
-        edges=[
-            ("laser", "slm", "objective", "stage", EXCITATION),
-            ("stage", "objective", "filter", "tube-lens", "camera", EMISSION),
-        ],
-    )
+MICROSCOPE = RecordedWithInput(
+    elements=[
+        laser("488 nm"),
+        ModulatorInput(
+            id="slm", subkind=PathElementSubkind.SLM, label="Stripe pattern"
+        ),
+        objective(100, 1.49, immersion="oil"),
+        *stage(),
+        bandpass("500 nm", "550 nm"),
+        tube_lens(),
+        camera(),
+    ],
+    edges=[
+        ("laser", "slm", "objective", "sample", EXCITATION),
+        ("sample", "objective", "filter", "tube-lens", "camera", EMISSION),
+    ],
+)
+RECORDING = LoopInput(
+    over=[SliceInput(axis="frame")],
+    do=[
+        HoldInput(
+            settings=[
+                ModulatorSettingsInput(
+                    part="slm",
+                    angle=ListValueInput(
+                        axes=["frame"], numbers=[a for a, _ in FRAMES], unit="deg"
+                    ),
+                    phase=ListValueInput(
+                        axes=["frame"], numbers=[p for _, p in FRAMES], unit="deg"
+                    ),
+                )
+            ],
+            stated=[
+                ClaimInput(
+                    kind=ClaimKind.STRIPE_PERIOD, value=f"{PERIOD_UM * 1000:.0f} nm"
+                )
+            ],
+            do=[ReadInput(part="camera", gives=["y", "x"])],
+        )
+    ],
+)
 
 
 def agreement(image: np.ndarray, sample: np.ndarray) -> float:
@@ -176,7 +198,8 @@ if __name__ == "__main__":
         study = Study(mikro, "SIM · synthetic", types={"frame": AxisType.CHANNEL})
         raw = study.acquired(
             recorded,
-            [path(*frame) for frame in FRAMES],
+            MICROSCOPE,
+            RECORDING,
             scale={"y": PIXEL_UM, "x": PIXEL_UM},
         )
         finer = DimensionPartInput(

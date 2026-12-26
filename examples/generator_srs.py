@@ -31,18 +31,24 @@ from scipy.ndimage import gaussian_filter
 from mikro import Unit
 from mikro.api.schema import (
     AxisType,
+    BeamSplitterInput,
     ColorMap,
+    DetectorInput,
+    HoldInput,
+    LaserInput,
+    LaserSettingsInput,
+    LensInput,
     LensNominalInput,
-    LightPathInput,
-    ModulatorConfigInput,
-    PathBeamSplitterInput,
-    PathDetectorInput,
+    ListValueInput,
+    LoopInput,
+    ModulatorInput,
+    ModulatorSettingsInput,
+    NamedSettingInput,
     PathElementSubkind,
-    PathLaserInput,
-    PathLensInput,
-    PathModulatorInput,
-    PathScannerInput,
-    SourceConfigInput,
+    ReadInput,
+    RecordedWithInput,
+    ScannerInput,
+    SliceInput,
     SourceNominalInput,
 )
 
@@ -67,43 +73,53 @@ def spectra() -> np.ndarray:
     )
 
 
-def path(shift: float) -> LightPathInput:
-    """How the light went at one Raman shift."""
-    return LightPathInput(
-        elements=[
-            PathLaserInput(
-                id="pump",
-                nominal=SourceNominalInput(tunable=("700 nm", "990 nm")),
-                config=SourceConfigInput(
-                    wavelength=f"{pump_nm(shift):.2f} nm", pulse_width=PULSE
-                ),
+MICROSCOPE = RecordedWithInput(
+    elements=[
+        LaserInput(
+            id="pump",
+            nominal=SourceNominalInput(tunable=("700 nm", "990 nm"), pulse_width=PULSE),
+        ),
+        laser(f"{STOKES_NM} nm", "stokes", pulse_width=PULSE),
+        ModulatorInput(
+            id="eom", subkind=PathElementSubkind.EOM, label="Stokes modulation"
+        ),
+        BeamSplitterInput(id="combiner"),
+        ScannerInput(id="scanner"),
+        objective(25, 1.05, "water"),
+        *stage(),
+        LensInput(id="condenser", nominal=LensNominalInput(numerical_aperture=1.4)),
+        bandpass("700 nm", "990 nm"),  # the pump passes, the Stokes beam does not
+        DetectorInput(id="photodiode", label="Photodiode and lock-in"),
+    ],
+    edges=[
+        ("pump", "combiner", EXCITATION),
+        ("stokes", "eom", "combiner", EXCITATION),
+        ("combiner", "scanner", "objective", "sample", EXCITATION),
+        ("sample", "condenser", "filter", "photodiode", ILLUMINATION),
+    ],
+)
+# One image per Raman shift, the pump tuned to it.
+RECORDING = HoldInput(
+    settings=[
+        LaserSettingsInput(
+            part="pump",
+            wavelength=ListValueInput(
+                axes=["shift"],
+                numbers=[round(pump_nm(shift), 2) for shift in SHIFTS],
+                unit="nm",
             ),
-            laser(
-                f"{STOKES_NM} nm", "stokes", config=SourceConfigInput(pulse_width=PULSE)
-            ),
-            PathModulatorInput(
-                id="eom",
-                subkind=PathElementSubkind.EOM,
-                label="Stokes modulation",
-                config=ModulatorConfigInput(frequency="20 MHz"),
-            ),
-            PathBeamSplitterInput(id="combiner"),
-            PathScannerInput(id="scanner"),
-            objective(25, 1.05, "water"),
-            stage(),
-            PathLensInput(
-                id="condenser", nominal=LensNominalInput(numerical_aperture=1.4)
-            ),
-            bandpass("700 nm", "990 nm"),  # the pump passes, the Stokes beam does not
-            PathDetectorInput(id="photodiode", label="Photodiode and lock-in"),
-        ],
-        edges=[
-            ("pump", "combiner", EXCITATION),
-            ("stokes", "eom", "combiner", EXCITATION),
-            ("combiner", "scanner", "objective", "stage", EXCITATION),
-            ("stage", "condenser", "filter", "photodiode", ILLUMINATION),
-        ],
-    )
+        ),
+        ModulatorSettingsInput(
+            part="eom", named=[NamedSettingInput(name="frequency", value="20 MHz")]
+        ),
+    ],
+    do=[
+        LoopInput(
+            over=[SliceInput(axis=axis) for axis in ("shift", "y", "x")],
+            do=[ReadInput(part="photodiode")],
+        )
+    ],
+)
 
 
 if __name__ == "__main__":
@@ -131,7 +147,8 @@ if __name__ == "__main__":
         )
         dataset = study.acquired(
             recorded,
-            [path(shift) for shift in SHIFTS],
+            MICROSCOPE,
+            RECORDING,
             scale={"shift": STEP, "y": PIXEL_UM, "x": PIXEL_UM},
             shift=FIRST,
         )

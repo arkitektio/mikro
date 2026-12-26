@@ -29,21 +29,24 @@ from light_paths import (
 from scipy.signal import fftconvolve
 
 from mikro.api.schema import (
-    ApertureConfigInput,
+    BlockOrder,
     ColorMap,
-    DetectorConfigInput,
-    DetectorGateInput,
-    LightPathElementInput,
-    LightPathInput,
-    PathDetectorInput,
-    PathPhasePlateInput,
-    PathPinholeInput,
-    PathScannerInput,
+    DetectorInput,
+    DetectorSettingsInput,
+    HoldInput,
+    HoldRole,
+    LaserSettingsInput,
+    LoopInput,
+    NamedSettingInput,
+    PhasePlateInput,
     PhasePlateNominalInput,
-    ScannerConfigInput,
-    SourceConfigInput,
+    PinholeInput,
+    PinholeSettingsInput,
+    ReadInput,
+    RecordedWithInput,
+    ScannerInput,
+    SliceInput,
 )
-from mikro.scalars import Beam
 
 RNG = np.random.default_rng(14)
 SHAPE = (240, 300)
@@ -71,60 +74,83 @@ def width_nm(profile: np.ndarray) -> float:
     return float((fine > line.max() / 2).sum() * 0.01 * PIXEL_NM)
 
 
-def path(depleted: bool) -> LightPathInput:
-    """Confocal, or the same with the depletion beam on."""
-    elements: list[LightPathElementInput] = [
-        laser(
-            "640 nm",
-            "excitation-laser",
-            config=SourceConfigInput(
-                power="5 uW",
-                repetition_rate="40 MHz",
-                pulse_width="100 ps",
-            ),
-        ),
-        PathScannerInput(id="scanner", config=ScannerConfigInput(dwell_time="10 us")),
+MICROSCOPE = RecordedWithInput(
+    elements=[
+        laser("640 nm", "excitation-laser", pulse_width="100 ps"),
+        laser("775 nm", "depletion-laser", pulse_width="600 ps"),
+        PhasePlateInput(id="vortex", nominal=PhasePlateNominalInput(vortex_charge=1)),
+        ScannerInput(id="scanner"),
         objective(100, NA, immersion="oil"),
-        stage(),
-        PathPinholeInput(id="pinhole", config=ApertureConfigInput(diameter="50 um")),
+        *stage(),
+        PinholeInput(id="pinhole"),
         bandpass("650 nm", "720 nm"),
-        PathDetectorInput(
-            id="apd",
-            config=DetectorConfigInput(
-                gate=DetectorGateInput(delay="750 ps", width="8 ns")
-            )
-            if depleted
-            else None,
-        ),
-    ]
-    edges: list[Beam] = [
+        DetectorInput(id="apd"),
+    ],
+    edges=[
         ("excitation-laser", "scanner", EXCITATION),
-        (
-            "scanner",
-            "objective",
-            "stage",
-            *((EXCITATION, DEPLETION) if depleted else (EXCITATION,)),
+        ("depletion-laser", "vortex", "scanner", DEPLETION),
+        ("scanner", "objective", "sample", EXCITATION, DEPLETION),
+        ("sample", "objective", "scanner", "pinhole", "filter", "apd", EMISSION),
+    ],
+)
+# Confocal, then the same with the depletion beam on and the detector gated.
+RECORDING = HoldInput(
+    settings=[
+        LaserSettingsInput(
+            part="excitation-laser", power="5 uW", repetition_rate="40 MHz"
         ),
-        ("stage", "objective", "scanner", "pinhole", "filter", "apd", EMISSION),
-    ]
-    if depleted:
-        elements += [
-            laser(
-                "775 nm",
-                "depletion-laser",
-                config=SourceConfigInput(
+        PinholeSettingsInput(part="pinhole", diameter="50 um"),
+    ],
+    how=BlockOrder.IN_TURN,
+    do=[
+        LoopInput(
+            over=[SliceInput(axis="y"), SliceInput(axis="x")],
+            do=[
+                ReadInput(
+                    part="apd",
+                    into=[SliceInput(axis="c", start=0, stop=1)],
+                    duration="10 us",
+                )
+            ],
+        ),
+        HoldInput(
+            role=HoldRole.DEPLETION,
+            settings=[
+                LaserSettingsInput(
+                    part="depletion-laser",
                     power="150 mW",
                     repetition_rate="40 MHz",
-                    pulse_width="600 ps",
-                    pulse_delay="150 ps",
-                ),
-            ),
-            PathPhasePlateInput(
-                id="vortex", nominal=PhasePlateNominalInput(vortex_charge=1)
-            ),
-        ]
-        edges.append(("depletion-laser", "vortex", "scanner", DEPLETION))
-    return LightPathInput(elements=elements, edges=edges)
+                    named=[NamedSettingInput(name="pulse delay", value="150 ps")],
+                )
+            ],
+            do=[
+                LoopInput(
+                    over=[SliceInput(axis="y"), SliceInput(axis="x")],
+                    do=[
+                        ReadInput(
+                            part="apd",
+                            into=[SliceInput(axis="c", start=1, stop=2)],
+                            duration="10 us",
+                            settings=[
+                                DetectorSettingsInput(
+                                    part="apd",
+                                    named=[
+                                        NamedSettingInput(
+                                            name="gate delay", value="750 ps"
+                                        ),
+                                        NamedSettingInput(
+                                            name="gate width", value="8 ns"
+                                        ),
+                                    ],
+                                )
+                            ],
+                        )
+                    ],
+                )
+            ],
+        ),
+    ],
+)
 
 
 if __name__ == "__main__":
@@ -144,7 +170,8 @@ if __name__ == "__main__":
         study = Study(mikro, "STED · synthetic")
         dataset = study.acquired(
             recorded,
-            [path(depleted=False), path(depleted=True)],
+            MICROSCOPE,
+            RECORDING,
             scale={"y": PIXEL_NM / 1000, "x": PIXEL_NM / 1000},
             labels=("confocal", "STED"),
         )

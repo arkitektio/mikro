@@ -2,14 +2,13 @@
 
 Coordinates are built here, from the route the server picks to the first physical space a
 grid reaches (`CoordinateSystem.voxelSizes`, the `canonical` one): its affine parts and its
-FIELD parts (a times array), which the server never reads. Anchors add measured values as
-extra coordinates.
+FIELD parts (a times array), which the server never reads. Anchors add what the values are
+as extra coordinates.
 """
 
 from __future__ import annotations
 
 import datetime
-import fnmatch
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -30,7 +29,7 @@ if TYPE_CHECKING:
 
 #: Reads one value off an anchor; None (or an attribute of a missing spoke) is "nothing here".
 AnchorExtractor = Callable[["AnchorState"], Any]
-#: Paths (`"microscope.stage.z"`), `{name: path or extractor}`, or a sequence mixing both.
+#: Paths (`"channel_label.label"`), `{name: path or extractor}`, or a sequence mixing both.
 AnchorSpec = (
     str
     | Mapping[str, str | AnchorExtractor]
@@ -38,84 +37,29 @@ AnchorSpec = (
 )
 
 _DATASET = "_mikro_dataset"  # set on a scale by `Scales`; not a field
-#: Spokes that hold a state: a path skips the `.state` in between, except to a field of the
-#: spoke itself (`microscope.light_path`, `em.wavelength`).
-_STATED = {"microscope", "rig", "mr", "ct", "em"}
-#: What `[selector]` matches a list item by, first one the item has.
-_KEYS = ("element", "edge", "label", "name", "id", "axis")
 #: Not a spoke: what `channelLabelling` computes per channel.
 LABELLING = {"fluorophore", "shows"}
-_SEGMENT = re.compile(r"^(?P<name>[A-Za-z_][\w-]*)(?:\[(?P<select>[^\]]+)\])?$")
 
 
 def _snake(name: str) -> str:
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
 
-def _setting_value(setting: Any) -> Any:  # noqa: ANN401
-    for slot in ("quantity", "number", "text", "flag"):
-        value = getattr(setting, slot, None)
-        if value is not None:
-            return value
-    return None
-
-
-def _step(value: Any, name: str, path: str) -> Any:  # noqa: ANN401
-    """One segment: a field, a key of a dict, or a named setting of whatever carries `settings`."""
-    if isinstance(value, Mapping):
-        return value.get(name)
-    fields = getattr(type(value), "model_fields", None)
-    attr = _snake(name)
-    if fields is None or attr in fields:
-        return getattr(value, attr, None)
-    settings = getattr(value, "settings", None)
-    if settings is not None:
-        return next((_setting_value(s) for s in settings if s.name == name), None)
-    raise ValueError(
-        f"{path!r}: {type(value).__name__} has no {name!r}; it has {sorted(fields)}"
-    )
-
-
-def _select(items: Any, pattern: str, path: str) -> Any:  # noqa: ANN401
-    """The one item of a list whose id-ish field matches `pattern` (a glob); None if none does."""
-    matched = [
-        item
-        for item in items
-        if any(
-            fnmatch.fnmatchcase(str(getattr(item, key)), pattern)
-            for key in _KEYS
-            if getattr(item, key, None) is not None
-        )
-    ]
-    if len(matched) > 1:
-        raise ValueError(f"{path!r}: [{pattern}] matches several items; name one")
-    return matched[0] if matched else None
-
-
 def path_extractor(path: str) -> AnchorExtractor:
-    """Reads `path` off an anchor: `spoke.field[selector].field...`, e.g. `microscope.elements[laser-405].power`."""
-    segments = []
-    for raw in path.split("."):
-        match = _SEGMENT.match(raw)
-        if match is None:
-            raise ValueError(f"{path!r}: cannot read segment {raw!r}")
-        segments.append((match["name"], match["select"]))
+    """Reads `path` off an anchor: `spoke.field`, e.g. `channel_label.label`."""
 
     def extract(anchor: Any) -> Any:  # noqa: ANN401
         value = anchor
-        for index, (name, select) in enumerate(segments):
-            value = _step(value, name, path)
-            if value is not None and index == 0 and _snake(name) in _STATED:
-                own = getattr(type(value), "model_fields", {})
-                if len(segments) == 1 or _snake(segments[1][0]) not in own:
-                    value = value.state
-            if value is not None and select is not None:
-                value = _select(value, select, path)
+        for name in path.split("."):
+            fields = getattr(type(value), "model_fields", {})
+            if _snake(name) not in fields:
+                raise ValueError(
+                    f"{path!r}: {type(value).__name__} has no {name!r}; it has {sorted(fields)}"
+                )
+            value = getattr(value, _snake(name))
             if value is None:
                 return None
-        if getattr(type(value), "model_fields", None) is not None or isinstance(
-            value, (list, tuple)
-        ):
+        if getattr(type(value), "model_fields", None) is not None:
             raise ValueError(
                 f"{path!r} ends at a {type(value).__name__}; name one of its fields"
             )

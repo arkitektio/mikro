@@ -21,28 +21,28 @@ upload nothing). Together they exercise every layer kind the API offers.
 
 ### How the image was made
 
-These fifteen are about the light path: what the light went through, what it was for, and
-how each piece was set. They are short, and share `light_paths.py`, which has the common parts, uploads, and reads
-the path back. The light's way is written as beams, the elements it passed and what it was
-for: `edges=[("stage", "objective", "filter", "camera", LightRole.EMISSION)]`.
+These fifteen are about the recording: the microscope in `recorded_with`, and in `recording`
+what it did and how each part was set. They are short, and share `light_paths.py`, which has the
+common parts, uploads, and reads it back. The light's way is written as beams, the parts it
+passed and what it was for: `edges=[("sample", "objective", "filter", "camera", LightRole.EMISSION)]`.
 
-| Script | Modality | What its light path says |
+| Script | Modality | What it records |
 |---|---|---|
-| `generator_transmitted_light.py` | Bright field, dark field, phase contrast | one path per channel: a ring stop (`innerDiameter`), a phase ring (PHASE_PLATE `retardance`), and SCATTER instead of ILLUMINATION after the sample in dark field |
-| `generator_light_sheet.py` | Light sheet | an illumination objective of its own; the sheet's `incidence`, `thickness` and `field` on the edge to the sample |
-| `generator_sim.py` | Structured illumination | one path per raw frame, with the stripes' `period`, `angle` and `phase`; the reconstruction is **derived** at half the pixel |
-| `generator_sted.py` | STED beside confocal | a DEPLETION beam through a vortex plate (`vortexCharge`), pulse timing, a detector `gate` |
-| `generator_flim.py` | Fluorescence lifetime | **MICROTIME axis**, `repetitionRate`, `timeResolution`, `deadTime`; a lifetime **PhasorLayer** |
-| `generator_two_photon.py` | Two-photon and second harmonic | `photons=2`, a tunable laser, one detector behind the objective and one behind the condenser |
-| `generator_tirf.py` | TIRF beside epi-fluorescence | the same path twice, but for the `incidence` of the laser |
+| `generator_transmitted_light.py` | Bright field, dark field, phase contrast | a value per channel: the stop's `inner_diameter`, and the phase ring `in_beam` for phase contrast only |
+| `generator_light_sheet.py` | Light sheet | an illumination objective of its own; the sheet's angle, thickness and width as `stated` results |
+| `generator_sim.py` | Structured illumination | the stripes' `angle` and `phase` as a list over the raw frames; the reconstruction is **derived** at half the pixel |
+| `generator_sted.py` | STED beside confocal | two scans, one inside a hold of the DEPLETION laser, whose beam goes through a vortex plate (`vortex_charge`) |
+| `generator_flim.py` | Fluorescence lifetime | **MICROTIME axis**, `repetition_rate`, `time_resolution`, `dead_time`; a lifetime **PhasorLayer** |
+| `generator_two_photon.py` | Two-photon and second harmonic | `photons=2`, a tunable laser, and two detectors that read TOGETHER: one behind the objective, one behind the condenser |
+| `generator_tirf.py` | TIRF beside epi-fluorescence | the same microscope twice, but for the INCIDENCE_ANGLE of the laser |
 | `generator_holography.py` | Quantitative phase | a REFERENCE arm that never touches the sample; the phase is **derived** |
 | `generator_iscat.py` | Interferometric scattering | light with two roles at once, SCATTER and REFERENCE |
-| `generator_srs.py` | Stimulated Raman | **SPECTRUM axis in 1/cm**, one path per position with the pump's wavelength, a MODULATOR's `subkind` EOM and `frequency` |
-| `generator_brillouin.py` | Brillouin | **SPECTRUM axis in GHz**, a DISPERSER with its `freeSpectralRange`; the shift map is **derived** |
-| `generator_oct.py` | Optical coherence tomography | a source's `bandwidth`, a REFERENCE mirror, a grating (DISPERSER) before a line camera |
-| `generator_airyscan.py` | Image scanning | one DETECTOR of 32 `elements`, one raw frame each; the sharper image is **derived** |
-| `generator_minflux.py` | MINFLUX | no image: the light path hangs on the localization **table** |
-| `generator_cryo_em.py` | Cryo-EM | no light: an electron microscope's state (emkit) with voltage, defocus and dose |
+| `generator_srs.py` | Stimulated Raman | **SPECTRUM axis in 1/cm**, the pump's wavelength as a list over it, a MODULATOR of `subkind` EOM |
+| `generator_brillouin.py` | Brillouin | **SPECTRUM axis in GHz**, a DISPERSER with its `free_spectral_range`; the shift map is **derived** |
+| `generator_oct.py` | Optical coherence tomography | a source's `bandwidth`, a REFERENCE mirror, a grating (DISPERSER) before a line camera; the depths as a `ReconstructionInput` of what it read |
+| `generator_airyscan.py` | Image scanning | one DETECTOR of 32 `elements` that one read `gives` at once; the sharper image is **derived** |
+| `generator_minflux.py` | MINFLUX | no image: the localization **table** says how it was recorded |
+| `generator_cryo_em.py` | Cryo-EM | electrons in place of light: voltage and temperature as settings, defocus and dose as `stated`, forty frames SUMmed |
 
 ## Conventions the scripts share
 

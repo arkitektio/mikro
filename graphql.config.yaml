@@ -36,7 +36,6 @@ projects:
               CoordinateAnchorInput.axisAnchors: mikro.scalars.AxisPositions
               CreatePhasorHistogramInput.axisAnchors: mikro.scalars.AxisPositions
               CreatePhasorCalibrationInput.axisAnchors: mikro.scalars.AxisPositions
-              LightPathEdgeInput.roles: mikro.scalars.RoleCoercible
               LightEdgeInput.roles: mikro.scalars.RoleCoercible
             # A value that stayed the same is given as it is: power="5 mW".
             union_coercions:
@@ -107,10 +106,7 @@ projects:
           Temperature: kanne.scalars.TemperatureCoercible
           Duration: kanne.scalars.DurationCoercible
           ElectricPotential: kanne.scalars.ElectricPotentialCoercible
-          ElectricCurrent: kanne.scalars.ElectricCurrentCoercible
-          ElectricCharge: kanne.scalars.ElectricChargeCoercible
           ElectricalResistance: kanne.scalars.ElectricalResistanceCoercible
-          Capacitance: kanne.scalars.CapacitanceCoercible
           MagneticFluxDensity: kanne.scalars.MagneticFluxDensityCoercible
           Angle: kanne.scalars.AngleCoercible
           QuantityOrNumber: mikro.scalars.PlainValue
@@ -122,8 +118,7 @@ projects:
           RangeInput: mikro.scalars.ValueRange
           BoundingBoxInput: mikro.scalars.Corners
           LabelInput: str
-          LightPathEdgeInput: mikro.scalars.Beam
-          OptikitStateInput: mikro.scalars.LightPathCoercible
+          InstrumentEdgeInput: mikro.scalars.Beam
         scalar_definitions:
           Any: typing.Any
           JSON: typing.Any
@@ -146,10 +141,7 @@ projects:
           Temperature: kanne.scalars.Temperature
           Duration: kanne.scalars.Duration
           ElectricPotential: kanne.scalars.ElectricPotential
-          ElectricCurrent: kanne.scalars.ElectricCurrent
-          ElectricCharge: kanne.scalars.ElectricCharge
           ElectricalResistance: kanne.scalars.ElectricalResistance
-          Capacitance: kanne.scalars.Capacitance
           MagneticFluxDensity: kanne.scalars.MagneticFluxDensity
           Angle: kanne.scalars.Angle
           ID: rath.scalars.ID
@@ -207,14 +199,10 @@ projects:
             - mikro.traits.NamedValueSettingsInputTrait
           BathSettingsInput:
             - mikro.traits.NamedValueSettingsInputTrait
-          LightPathInput:
-            - mikro.traits.LightPathInputTrait
-          LightPathEdgeInput:
-            - mikro.traits.LightEdgeInputTrait
+          RecordedWithInput:
+            - mikro.traits.RecordedWithInputTrait
           LightEdgeInput:
             - mikro.traits.LightEdgeInputTrait
-          OptikitStateInput:
-            - mikro.traits.OptikitStateInputTrait
           CreateTableDatasetInput:
             - mikro.traits.CreateTableDatasetTrait
           CreateSparseDatasetInput:

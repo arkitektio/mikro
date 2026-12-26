@@ -13,7 +13,7 @@ class CreateInstanceMentionInput(_DeferredModel):
     source: 'MentionSourceInput'
     entity: ID | None = Field(default=None, description='The thing; or `newEntity`')
     new_entity: 'NewEntityInput | None' = Field(validation_alias=AliasChoices('new_entity', 'newEntity'), serialization_alias='newEntity', default=None, description='A new thing, made with this mention; or `entity`')
-    measurement: ID | None = Field(default=None, description="(MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window)")
+    measurement: ID | None = Field(default=None, description="(MEASURES) The measurement that acquired the data (default: its other data's, else a new one over the time it was recorded in)")
     feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)')
     'Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)\nDefault: general'
     place: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='(MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays')

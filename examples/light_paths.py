@@ -1,7 +1,7 @@
-"""What the light path examples share. Not an example itself.
+"""What the examples of how an image was made share. Not an example itself.
 
 Parts every example has: the lenses of a 200 mm microscope, and a stage called ``stage``
-that holds the sample.
+that holds the ``sample``.
 """
 
 from __future__ import annotations
@@ -16,29 +16,31 @@ import xarray as xr
 
 from mikro import Mikro, Unit, create_space, dataset_arrays
 from mikro.api.schema import (
-    AnchorState,
     ArrayDataset,
     AxisInput,
     AxisType,
+    CameraInput,
     CameraNominalInput,
     ColorMap,
     CoordinateAnchorInput,
+    CoordinateInput,
     DerivedFromInput,
+    FilterInput,
     FilterNominalInput,
+    Imaging,
+    LaserInput,
+    LensInput,
     LensNominalInput,
-    LightPathInput,
     LightRole,
+    ObjectiveInput,
     ObjectiveNominalInput,
-    PathCameraInput,
-    PathFilterInput,
-    PathLaserInput,
-    PathLensInput,
-    PathObjectiveInput,
-    PathSampleInput,
-    PathStageInput,
     PhysicalAxisInput,
-    SourceConfigInput,
+    RecordedInstrument,
+    RecordedWithInput,
+    RecordingBlockInput,
+    SampleInput,
     SourceNominalInput,
+    StageInput,
 )
 from mikro.scalars import DerivationKey
 
@@ -53,11 +55,11 @@ MICROMETER = Unit("micrometer")
 
 
 # --------------------------------------------------------------------------- #
-# Writing a path
+# The parts
 # --------------------------------------------------------------------------- #
-def stage() -> PathStageInput:
-    """The stage, with the sample on it."""
-    return PathStageInput(id="stage", holds=PathSampleInput(id="sample"))
+def stage() -> tuple[StageInput, SampleInput]:
+    """The stage, and the sample on it."""
+    return StageInput(id="stage", holds=["sample"]), SampleInput(id="sample")
 
 
 def objective(
@@ -65,9 +67,9 @@ def objective(
     numerical_aperture: float,
     immersion: str = "air",
     name: str = "objective",
-) -> PathObjectiveInput:
+) -> ObjectiveInput:
     """An objective engraved for a 200 mm tube lens."""
-    return PathObjectiveInput(
+    return ObjectiveInput(
         id=name,
         nominal=ObjectiveNominalInput(
             magnification=magnification,
@@ -79,33 +81,28 @@ def objective(
 
 
 def laser(
-    wavelength: str,
-    name: str = "laser",
-    config: SourceConfigInput | None = None,
-) -> PathLaserInput:
+    wavelength: str, name: str = "laser", pulse_width: str | None = None
+) -> LaserInput:
     """A laser of one line."""
-    return PathLaserInput(
+    return LaserInput(
         id=name,
-        nominal=SourceNominalInput(wavelength=wavelength),
-        config=config,
+        nominal=SourceNominalInput(wavelength=wavelength, pulse_width=pulse_width),
     )
 
 
-def tube_lens() -> PathLensInput:
+def tube_lens() -> LensInput:
     """The 200 mm lens that makes the camera's image."""
-    return PathLensInput(
-        id="tube-lens", nominal=LensNominalInput(focal_length="200 mm")
-    )
+    return LensInput(id="tube-lens", nominal=LensNominalInput(focal_length="200 mm"))
 
 
-def camera(pixel: str = "6.5 um") -> PathCameraInput:
+def camera(pixel: str = "6.5 um") -> CameraInput:
     """A camera with pixels of this size."""
-    return PathCameraInput(id="camera", nominal=CameraNominalInput(pixel_size=pixel))
+    return CameraInput(id="camera", nominal=CameraNominalInput(pixel_size=pixel))
 
 
-def bandpass(shortest: str, longest: str) -> PathFilterInput:
+def bandpass(shortest: str, longest: str) -> FilterInput:
     """The filter in front of the detector."""
-    return PathFilterInput(id="filter", nominal=passes(shortest, longest))
+    return FilterInput(id="filter", nominal=passes(shortest, longest))
 
 
 def passes(shortest: str, longest: str) -> FilterNominalInput:
@@ -192,25 +189,17 @@ class Study:
     def acquired(
         self,
         image: xr.DataArray,
-        path: LightPathInput | Sequence[LightPathInput],
+        recorded_with: RecordedWithInput,
+        recording: RecordingBlockInput,
         scale: Mapping[str, float],
         labels: Sequence[str] = (),
         **offsets: Any,  # noqa: ANN401
     ) -> ArrayDataset:
-        """Upload what the microscope recorded, with its light path.
+        """Upload what the microscope recorded, with what it is made of and what it did.
 
-        One path holds for the whole image; several are one per position of the first axis.
+        `labels` name the positions of the first axis.
         """
         first = str(image.dims[0])
-        paths = [path] if isinstance(path, LightPathInput) else list(path)
-        anchors = [
-            CoordinateAnchorInput(
-                axis_anchors={} if isinstance(path, LightPathInput) else {first: index},
-                microscope=one,
-                label=labels[index] if labels else None,
-            )
-            for index, one in enumerate(paths)
-        ]
         levels = 3 if min(image.shape[-2:]) >= 128 else 1
         data, scales = dataset_arrays(
             image, levels=levels, method="mean", types=self._type_names()
@@ -220,10 +209,18 @@ class Study:
             scales=scales,
             name=self.name,
             axes=self._axes(image),
-            anchors=[CoordinateAnchorInput.histogram_anchor(image), *anchors],
+            recorded_with=recorded_with,
+            recording=recording,
+            anchors=[
+                CoordinateAnchorInput.histogram_anchor(image),
+                *(
+                    CoordinateAnchorInput(axis_anchors={first: index}, label=label)
+                    for index, label in enumerate(labels)
+                ),
+            ],
         )
         self.world.register(dataset, scale=scale, **offsets)
-        self._read_back(dataset, paths)
+        self._read_back(dataset, recorded_with, [str(d) for d in image.dims])
         return dataset
 
     def computed(
@@ -277,34 +274,32 @@ class Study:
     def _type_names(self) -> dict[str, Any]:
         return {name: kind.value for name, kind in self.types.items()}
 
-    def _read_back(self, dataset: ArrayDataset, paths: list[LightPathInput]) -> None:
-        states = [a for a in dataset.anchor_states(self.mikro) if a.microscope]
-        check(len(states) == len(paths), f"{len(paths)} light path(s) read back")
-        states.sort(key=_position)
-        for state, sent in zip(states, paths, strict=True):
-            same_path(state, sent)
-        report(states[0])
+    def _read_back(
+        self, dataset: ArrayDataset, sent: RecordedWithInput, axes: Sequence[str]
+    ) -> None:
+        read = self.mikro.get_recording(dataset)
+        same_parts(read.recorded_with, sent)
+        check(read.recording is not None, "the recording is read back")
+        first = [CoordinateInput(name=axis, value=0) for axis in axes]
+        for readout in self.mikro.get_recording_at(dataset, at=first).recording_at:
+            report(readout.imaging)
 
 
-def _position(anchor: AnchorState) -> int:
-    return next(iter(dict(anchor.coordinates or {}).values()), 0)
-
-
-def same_path(state: AnchorState, sent: LightPathInput) -> None:
-    """End the script unless the anchor holds the path that was sent."""
-    read = state.microscope.light_path if state.microscope else None
+def same_parts(read: RecordedInstrument | None, sent: RecordedWithInput) -> None:
+    """End the script unless the instrument has the parts and the edges that were sent."""
     if read is None:
-        raise SystemExit("the anchor came back without a light path")
-    if [e.id for e in read.elements] != [e.id for e in sent.elements]:
-        raise SystemExit("the light path came back with other elements")
-    got = [(e.source, e.target, tuple(e.roles)) for e in read.edges]
-    if got != [(e.source, e.target, tuple(e.roles or ())) for e in sent.edges or ()]:
-        raise SystemExit("the light path came back with other edges")
+        raise SystemExit("the dataset came back without an instrument")
+    if {e.id for e in read.elements} != {e.id for e in sent.elements or ()}:
+        raise SystemExit("the instrument came back with other parts")
+    if {(e.source, e.target) for e in read.edges} != {
+        (e.source, e.target) for e in sent.edges or ()
+    }:
+        raise SystemExit("the instrument came back with other edges")
 
 
-def report(state: AnchorState) -> None:
-    """Print what the server works out from the path."""
-    for seen in state.microscope.imaging if state.microscope else ():
+def report(imaging: Sequence[Imaging]) -> None:
+    """Print what the server works out from the way the light went."""
+    for seen in imaging:
         if seen.contradicts:
             raise SystemExit(f"{seen.detector}: the path contradicts the image's scale")
         for name, answers in (

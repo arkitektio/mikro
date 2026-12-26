@@ -32,14 +32,17 @@ from mikro import Unit
 from mikro.api.schema import (
     AxisType,
     ColorMap,
-    DetectorConfigInput,
-    LightPathInput,
-    PathDetectorInput,
-    PathScannerInput,
+    DetectorInput,
+    DetectorSettingsInput,
+    HoldInput,
+    LaserSettingsInput,
+    LoopInput,
     PhasorColorMode,
     PhasorTransferInput,
-    ScannerConfigInput,
-    SourceConfigInput,
+    ReadInput,
+    RecordedWithInput,
+    ScannerInput,
+    SliceInput,
     TransferFunctionInput,
 )
 
@@ -66,27 +69,41 @@ def phase_lifetime(histogram: np.ndarray) -> np.ndarray:
     return np.tan(np.angle(phasor)) / omega
 
 
-PATH = LightPathInput(
+MICROSCOPE = RecordedWithInput(
     elements=[
-        laser(
-            "485 nm",
-            config=SourceConfigInput(repetition_rate="80 MHz", pulse_width="90 ps"),
-        ),
-        PathScannerInput(id="scanner", config=ScannerConfigInput(dwell_time="20 us")),
+        laser("485 nm", pulse_width="90 ps"),
+        ScannerInput(id="scanner"),
         objective(60, 1.2, "water"),
-        stage(),
+        *stage(),
         bandpass("500 nm", "550 nm"),
-        PathDetectorInput(
-            id="spad",
-            config=DetectorConfigInput(
-                time_resolution=f"{BIN_NS * 1000:.4f} ps",
-                dead_time="80 ns",
-            ),
-        ),
+        DetectorInput(id="spad"),
     ],
     edges=[
-        ("laser", "scanner", "objective", "stage", EXCITATION),
-        ("stage", "objective", "scanner", "filter", "spad", EMISSION),
+        ("laser", "scanner", "objective", "sample", EXCITATION),
+        ("sample", "objective", "scanner", "filter", "spad", EMISSION),
+    ],
+)
+# The laser's repetition rate is the clock the photons' arrival is read against.
+RECORDING = HoldInput(
+    settings=[LaserSettingsInput(part="laser", repetition_rate="80 MHz")],
+    do=[
+        LoopInput(
+            over=[SliceInput(axis="y"), SliceInput(axis="x")],
+            do=[
+                ReadInput(
+                    part="spad",
+                    gives=["microtime"],
+                    duration="20 us",
+                    settings=[
+                        DetectorSettingsInput(
+                            part="spad",
+                            time_resolution=f"{BIN_NS * 1000:.4f} ps",
+                            dead_time="80 ns",
+                        )
+                    ],
+                )
+            ],
+        )
     ],
 )
 
@@ -117,7 +134,10 @@ if __name__ == "__main__":
             {"microtime": AxisType.MICROTIME},
         )
         dataset = study.acquired(
-            recorded, PATH, scale={"microtime": BIN_NS, "y": PIXEL_UM, "x": PIXEL_UM}
+            recorded,
+            MICROSCOPE,
+            RECORDING,
+            scale={"microtime": BIN_NS, "y": PIXEL_UM, "x": PIXEL_UM},
         )
         mikro.create_phasor_layer(
             lens=dataset.lens(),

@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from konnektion import NetworkCollection
     from rath.scalars import IDCoercible
 
-    from mikro.api.schema import LightPathInput, LightRole
+    from mikro.api.schema import LightRole
     from mikro.io.chunking import ChunkLayout
     from mikro.sourced import SourcedArray
 
@@ -72,9 +72,6 @@ Corners: TypeAlias = tuple[Sequence[float], Sequence[float]]
 
 Beam: TypeAlias = "tuple[IDCoercible | LightRole, ...]"
 """The elements a light passed, in order, and what it was for, in place of its edges."""
-
-LightPathCoercible: TypeAlias = "LightPathInput"
-"""A light path, in place of a microscope of which nothing else is known."""
 
 RoleCoercible: TypeAlias = "LightRole"
 """One role, in place of a tuple of it."""

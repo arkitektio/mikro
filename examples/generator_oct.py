@@ -28,16 +28,22 @@ from light_paths import (
 from scipy.ndimage import gaussian_filter
 
 from mikro.api.schema import (
+    BeamSplitterInput,
+    CameraInput,
+    DisperserInput,
     DisperserNominalInput,
-    LightPathEdgeInput,
-    LightPathInput,
-    PathBeamSplitterInput,
-    PathCameraInput,
-    PathDisperserInput,
-    PathLampInput,
-    PathMirrorInput,
-    PathScannerInput,
+    LampInput,
+    LightEdgeInput,
+    LoopInput,
+    MirrorInput,
     PathVia,
+    RawAxisInput,
+    ReadInput,
+    ReconstructedBy,
+    ReconstructionInput,
+    RecordedWithInput,
+    ScannerInput,
+    SliceInput,
     SourceNominalInput,
     SplitterNominalInput,
 )
@@ -74,9 +80,9 @@ def skin() -> np.ndarray:
     return 20 * np.log10(seen / seen.max() + 1e-5).transpose(0, 2, 1)
 
 
-PATH = LightPathInput(
+MICROSCOPE = RecordedWithInput(
     elements=[
-        PathLampInput(
+        LampInput(
             id="source",
             nominal=SourceNominalInput(
                 wavelength="840 nm",
@@ -84,37 +90,49 @@ PATH = LightPathInput(
                 lamp_type="superluminescent diode",
             ),
         ),
-        PathBeamSplitterInput(
-            id="splitter", nominal=SplitterNominalInput(reflects=0.5)
-        ),
-        PathMirrorInput(id="reference-mirror"),
-        PathScannerInput(id="scanner"),
+        BeamSplitterInput(id="splitter", nominal=SplitterNominalInput(reflects=0.5)),
+        MirrorInput(id="reference-mirror"),
+        ScannerInput(id="scanner"),
         objective(5, 0.055),
-        stage(),
-        PathDisperserInput(
+        *stage(),
+        DisperserInput(
             id="grating",
             nominal=DisperserNominalInput(line_spacing="0.833 um"),
         ),
-        PathCameraInput(id="line-camera"),
+        CameraInput(id="line-camera"),
     ],
     edges=[
         ("source", "splitter", ILLUMINATION, REFERENCE),
-        LightPathEdgeInput(
+        LightEdgeInput(
             source="splitter",
             target="scanner",
             roles=ILLUMINATION,
             via=PathVia.TRANSMITTED,
         ),
-        ("scanner", "objective", "stage", ILLUMINATION),
-        LightPathEdgeInput(
+        ("scanner", "objective", "sample", ILLUMINATION),
+        LightEdgeInput(
             source="splitter",
             target="reference-mirror",
             roles=REFERENCE,
             via=PathVia.REFLECTED,
         ),
         ("reference-mirror", "splitter", REFERENCE),
-        ("stage", "objective", "scanner", "splitter", SCATTER),
+        ("sample", "objective", "scanner", "splitter", SCATTER),
         ("splitter", "grating", "line-camera", SCATTER, REFERENCE),
+    ],
+)
+# The camera reads a spectrum per position; the depths were calculated from it.
+RECORDING = LoopInput(
+    over=[SliceInput(axis="y"), SliceInput(axis="x")],
+    do=[
+        ReconstructionInput(
+            axes=[
+                RawAxisInput(
+                    name="wavenumber", becomes=["z"], by=ReconstructedBy.FOURIER
+                )
+            ],
+            do=[ReadInput(part="line-camera", gives=["wavenumber"])],
+        )
     ],
 )
 
@@ -132,6 +150,9 @@ if __name__ == "__main__":
     with connected() as mikro:
         study = Study(mikro, "OCT · synthetic", dict.fromkeys("yzx", MICROMETER))
         dataset = study.acquired(
-            recorded, PATH, scale={"y": STEP_UM, "z": DEPTH_UM, "x": STEP_UM}
+            recorded,
+            MICROSCOPE,
+            RECORDING,
+            scale={"y": STEP_UM, "z": DEPTH_UM, "x": STEP_UM},
         )
         study.show(dataset, recorded, projected=True)

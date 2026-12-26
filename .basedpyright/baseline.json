@@ -2588,22 +2588,6 @@
         ],
         "./tests/test_coordinate_systems.py": [
             {
-                "code": "reportCallIssue",
-                "range": {
-                    "startColumn": 11,
-                    "endColumn": 5,
-                    "lineCount": 15
-                }
-            },
-            {
-                "code": "reportCallIssue",
-                "range": {
-                    "startColumn": 8,
-                    "endColumn": 22,
-                    "lineCount": 1
-                }
-            },
-            {
                 "code": "reportArgumentType",
                 "range": {
                     "startColumn": 67,
@@ -2617,14 +2601,6 @@
                     "startColumn": 12,
                     "endColumn": 13,
                     "lineCount": 4
-                }
-            },
-            {
-                "code": "reportCallIssue",
-                "range": {
-                    "startColumn": 16,
-                    "endColumn": 27,
-                    "lineCount": 1
                 }
             },
             {

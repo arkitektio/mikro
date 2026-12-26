@@ -10,6 +10,7 @@ from .measured_from_input import MeasuredFromInput
 from .offset_pagination_input import OffsetPaginationInput
 from .scalar_dataset import ScalarDataset
 from .str_filter_lookup import StrFilterLookup
+from .task_call_filter import TaskCallFilter
 
 class ScalarDatasetFilter(_DeferredModel):
     """No documentation"""
@@ -21,6 +22,7 @@ class ScalarDatasetFilter(_DeferredModel):
     owner: ID | None = Field(default=None, description="Filter by the creator's subject ID")
     created_through_task: str | None = Field(validation_alias=AliasChoices('created_through_task', 'createdThroughTask'), serialization_alias='createdThroughTask', default=None, description='Filter by the rekuest task id the item was created through')
     created_through: ID | None = Field(validation_alias=AliasChoices('created_through', 'createdThrough'), serialization_alias='createdThrough', default=None, description='Filter by the database ID of the task the item was created through (the `createdThrough { id }` field)')
+    made_by: 'TaskCallFilter | None' = Field(validation_alias=AliasChoices('made_by', 'madeBy'), serialization_alias='madeBy', default=None, description='Filter by what was called to make the item: the action, and the args it ran with')
     assigned_by: ID | None = Field(validation_alias=AliasChoices('assigned_by', 'assignedBy'), serialization_alias='assignedBy', default=None, description='Filter by the sub of the user that assigned the creating task')
     created_through_by: ID | None = Field(validation_alias=AliasChoices('created_through_by', 'createdThroughBy'), serialization_alias='createdThroughBy', default=None, description='Filter by the database ID of the user that assigned the creating task (the `createdThroughBy { id }` field)')
     in_collaboration: ID | None = Field(validation_alias=AliasChoices('in_collaboration', 'inCollaboration'), serialization_alias='inCollaboration', default=None, description='Only what is in this collaboration (its key): put in, or part of what was')
@@ -39,7 +41,7 @@ class ScalarDatasetFilter(_DeferredModel):
     measured_from: MeasuredFromInput | None = Field(validation_alias=AliasChoices('measured_from', 'measuredFrom'), serialization_alias='measuredFrom', default=None, description='The scalars measured from this data (its MEASURED derivation edges), and by default from what was made from it')
 
     @_signature_only
-    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, key: 'StrFilterLookup | None'=None, code: 'StrFilterLookup | None'=None, and_: 'ScalarDatasetFilter | None'=None, or_: 'ScalarDatasetFilter | None'=None, not_: 'ScalarDatasetFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, current: 'bool | None'=None, origin: 'Origin | None'=None, derived_from: 'ScalarSourceInput | None'=None, measured_from: 'MeasuredFromInput | None'=None) -> None:
+    def __init__(self, *, created_with_app: 'str | None'=None, ids: 'Iterable[IDCoercible] | None'=None, search: 'str | None'=None, created_before: 'datetime | None'=None, created_after: 'datetime | None'=None, owner: 'IDCoercible | None'=None, created_through_task: 'str | None'=None, created_through: 'IDCoercible | None'=None, made_by: 'TaskCallFilter | None'=None, assigned_by: 'IDCoercible | None'=None, created_through_by: 'IDCoercible | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, key: 'StrFilterLookup | None'=None, code: 'StrFilterLookup | None'=None, and_: 'ScalarDatasetFilter | None'=None, or_: 'ScalarDatasetFilter | None'=None, not_: 'ScalarDatasetFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, current: 'bool | None'=None, origin: 'Origin | None'=None, derived_from: 'ScalarSourceInput | None'=None, measured_from: 'MeasuredFromInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

@@ -28,7 +28,7 @@ class RecordEventInput(_DeferredModel):
     'PROCEDURE (default), MEASUREMENT or OCCURRENCE\nDefault: PROCEDURE'
     protocol: ID | None = Field(default=None, description='The recipe it followed: required for a procedure, refused for an occurrence; `parameters` are checked against it')
     name: str | None = Field(default=None, description="What it was: Head CT, Death (required for an occurrence; else its protocol's name)")
-    start: datetime | None = Field(default=None, description="When it began; left out, a measurement spans its data's acquisition windows, anything else is unknown")
+    start: datetime | None = Field(default=None, description='When it began; left out, a measurement spans when its data was recorded, anything else is unknown')
     end: datetime | None = None
     parameters: Any | None = None
     participants: tuple[ParticipantInput, ...] | None = Field(default=None, description="Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else THROUGH; what it brought out is made from what went through it unless `madeFrom` says otherwise")

@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from mikro.scalars import Beam
 from pydantic import ConfigDict, Field
 from typing import Annotated
 from .base import GraphQLDefault, _DeferredModel, _signature_only
@@ -18,7 +19,7 @@ class CreateInstrumentInput(_DeferredModel):
     name: str | None = None
 
     @_signature_only
-    def __init__(self, *, identifiers: 'Iterable[PartIdentifierInput] | None'=None, elements: 'Iterable[InstrumentElementInput]', edges: 'Iterable[InstrumentEdgeInput] | None'=None, name: 'str | None'=None) -> None:
+    def __init__(self, *, identifiers: 'Iterable[PartIdentifierInput] | None'=None, elements: 'Iterable[InstrumentElementInput]', edges: 'Iterable[InstrumentEdgeInput | Beam] | None'=None, name: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

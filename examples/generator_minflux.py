@@ -2,8 +2,8 @@
 
 A doughnut beam probes four places around a molecule. The closer its dark centre is, the
 fewer photons come back, so a few hundred photons locate it to about a nanometre. There is no
-image: the data is a table of localizations, and the light path hangs on the table. It
-differs from STED's in one word, since the doughnut (`vortexCharge`) is the EXCITATION here.
+image: the data is a table of localizations, and the table says how it was recorded. The
+microscope differs from STED's in one word, since the doughnut (`vortexCharge`) is the EXCITATION here.
 
 Run:  python generator_minflux.py [--dry-run]
 """
@@ -22,28 +22,29 @@ from light_paths import (
     connected,
     laser,
     objective,
-    same_path,
+    same_parts,
     stage,
 )
 
 from mikro.api.schema import (
-    ApertureConfigInput,
     AxisType,
     ColorMap,
     ColumnColorByInput,
     ColumnInput,
     ColumnRole,
-    CoordinateAnchorFilter,
-    CoordinateAnchorInput,
-    IDFilterLookup,
-    LightPathInput,
-    OptikitStateInput,
-    PathDetectorInput,
-    PathPhasePlateInput,
-    PathPinholeInput,
-    PathScannerInput,
+    DetectorInput,
+    HoldInput,
+    LoopInput,
+    PhasePlateInput,
     PhasePlateNominalInput,
-    ScannerConfigInput,
+    PinholeInput,
+    PinholeSettingsInput,
+    RawAxisInput,
+    ReadInput,
+    ReconstructionInput,
+    RecordedWithInput,
+    ScannerInput,
+    SliceInput,
 )
 
 RNG = np.random.default_rng(24)
@@ -79,22 +80,35 @@ def located(molecules: np.ndarray) -> np.ndarray:
     return guess
 
 
-PATH = LightPathInput(
+MICROSCOPE = RecordedWithInput(
     elements=[
         laser("640 nm"),
-        PathPhasePlateInput(
-            id="vortex", nominal=PhasePlateNominalInput(vortex_charge=1)
-        ),
-        PathScannerInput(id="scanner", config=ScannerConfigInput(dwell_time="100 us")),
+        PhasePlateInput(id="vortex", nominal=PhasePlateNominalInput(vortex_charge=1)),
+        ScannerInput(id="scanner"),
         objective(100, 1.4, "oil"),
-        stage(),
-        PathPinholeInput(id="pinhole", config=ApertureConfigInput(diameter="50 um")),
+        *stage(),
+        PinholeInput(id="pinhole"),
         bandpass("650 nm", "720 nm"),
-        PathDetectorInput(id="apd"),
+        DetectorInput(id="apd"),
     ],
     edges=[
-        ("laser", "vortex", "scanner", "objective", "stage", EXCITATION),
-        ("stage", "objective", "scanner", "pinhole", "filter", "apd", EMISSION),
+        ("laser", "vortex", "scanner", "objective", "sample", EXCITATION),
+        ("sample", "objective", "scanner", "pinhole", "filter", "apd", EMISSION),
+    ],
+)
+# A localization is calculated from what came back at each place that was probed.
+RECORDING = HoldInput(
+    settings=[PinholeSettingsInput(part="pinhole", diameter="50 um")],
+    do=[
+        ReconstructionInput(
+            axes=[RawAxisInput(name="place", becomes=["y", "x"], size=4)],
+            do=[
+                LoopInput(
+                    over=[SliceInput(axis="place")],
+                    do=[ReadInput(part="apd", duration="100 us")],
+                )
+            ],
+        )
     ],
 )
 
@@ -122,17 +136,11 @@ if __name__ == "__main__":
                 ColumnInput(name="x", axis_type=AxisType.SPACE, unit=MICROMETER),
                 ColumnInput(name="molecule", role=ColumnRole.GROUP_ID),
             ],
-            anchors=[
-                CoordinateAnchorInput(
-                    axis_anchors=(), microscope=OptikitStateInput(light_path=PATH)
-                )
-            ],
+            recorded_with=MICROSCOPE,
+            recording=RECORDING,
         )
         study.world.register(table)
-        anchors = mikro.get_anchor_states(
-            CoordinateAnchorFilter(table=IDFilterLookup(exact=table.id))
-        )
-        same_path(next(a for a in anchors if a.microscope), PATH)
+        same_parts(mikro.get_table_recording(table).recorded_with, MICROSCOPE)
         mikro.create_point_layer(
             scene=study.scene,
             lens=table.lens().id,

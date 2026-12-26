@@ -28,12 +28,13 @@ from light_paths import (
 )
 
 from mikro.api.schema import (
+    BeamSplitterInput,
     ColorMap,
-    LightPathEdgeInput,
-    LightPathInput,
-    PathBeamSplitterInput,
-    PathMirrorInput,
+    LightEdgeInput,
+    MirrorInput,
     PathVia,
+    ReadInput,
+    RecordedWithInput,
     SplitterNominalInput,
     ValueRelation,
 )
@@ -68,31 +69,27 @@ def passed(wave: np.ndarray) -> np.ndarray:
     return np.fft.ifft2(spectrum)
 
 
-PATH = LightPathInput(
+MICROSCOPE = RecordedWithInput(
     elements=[
         laser("532 nm"),
-        PathBeamSplitterInput(
-            id="splitter", nominal=SplitterNominalInput(reflects=0.5)
-        ),
-        stage(),
+        BeamSplitterInput(id="splitter", nominal=SplitterNominalInput(reflects=0.5)),
+        *stage(),
         objective(40, 0.65),
         tube_lens(),
-        PathMirrorInput(id="reference-mirror"),
-        PathBeamSplitterInput(
-            id="combiner", nominal=SplitterNominalInput(reflects=0.5)
-        ),
+        MirrorInput(id="reference-mirror"),
+        BeamSplitterInput(id="combiner", nominal=SplitterNominalInput(reflects=0.5)),
         camera("5 um"),
     ],
     edges=[
         ("laser", "splitter", ILLUMINATION, REFERENCE),
-        LightPathEdgeInput(
+        LightEdgeInput(
             source="splitter",
-            target="stage",
+            target="sample",
             roles=ILLUMINATION,
             via=PathVia.TRANSMITTED,
         ),
-        ("stage", "objective", "tube-lens", "combiner", ILLUMINATION),
-        LightPathEdgeInput(
+        ("sample", "objective", "tube-lens", "combiner", ILLUMINATION),
+        LightEdgeInput(
             source="splitter",
             target="reference-mirror",
             roles=REFERENCE,
@@ -119,7 +116,12 @@ if __name__ == "__main__":
 
     with connected() as mikro:
         study = Study(mikro, "Holography · synthetic")
-        hologram = study.acquired(recorded, PATH, scale={"y": PIXEL_UM, "x": PIXEL_UM})
+        hologram = study.acquired(
+            recorded,
+            MICROSCOPE,
+            ReadInput(part="camera", gives=["y", "x"]),
+            scale={"y": PIXEL_UM, "x": PIXEL_UM},
+        )
         phase = study.computed(
             "phase", delay, hologram.lens().derive_identity(ValueRelation.MEASURED)
         )

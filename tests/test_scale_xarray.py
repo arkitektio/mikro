@@ -5,19 +5,18 @@ from typing import Any
 
 import dask.array as da
 import numpy as np
-from kanne.scalars import Angle, Length, Unit
+import pytest
+from kanne.scalars import Unit
 
 from mikro.api.schema import (
     AnchorState,
     AnchorStateChannelLabel,
-    AnchorStateMicroscope,
+    AnchorStateMeaning,
     ArrayDataset,
     Axis,
     AxisType,
     CoordinateSystem,
     GetFieldArrayQuery,
-    MicroscopeState,
-    MicroscopeStateStage,
     PartKind,
     PlacementValidity,
     Scale,
@@ -28,6 +27,7 @@ from mikro.api.schema import (
     TransformationPartField,
     TransformationPartFieldField,
     TransformKind,
+    ValueQuantity,
     ZarrStore,
 )
 from mikro.io.xarray import (
@@ -147,19 +147,11 @@ def test_a_level_reads_its_times_array_and_lands_between_level_0_pixels() -> Non
     assert coords["x"][2]["units"] == "micrometer"
 
 
-def at_stage_z(id: str, coordinates: dict[str, int], z: str) -> AnchorState:
+def meant(id: str, coordinates: dict[str, int], quantity: ValueQuantity) -> AnchorState:
     return AnchorState(
         id=id,
         coordinates=coordinates,
-        microscope=AnchorStateMicroscope(
-            state=MicroscopeState(
-                elements=(),
-                beams=(),
-                devices=(),
-                stage=MicroscopeStateStage(z=Length.validate(z)),
-            ),
-            imaging=(),
-        ),
+        meaning=AnchorStateMeaning(quantity=quantity, unit=None),
     )
 
 
@@ -173,12 +165,12 @@ def labelled(id: str, coordinates: dict[str, int], label: str) -> AnchorState:
 
 def test_anchors_become_coordinates_by_spoke_name_and_extractor() -> None:
     anchors = [
-        at_stage_z("a1", {}, "1 um"),
-        at_stage_z("a2", {"t": 2}, "2000 nm"),
+        meant("a1", {}, ValueQuantity.MAGNITUDE),
+        meant("a2", {"t": 2}, ValueQuantity.PHASE),
         labelled("a3", {"c": 0}, "DAPI"),
         labelled("a4", {"c": 1}, "MAP2"),
     ]
-    wanted = extractors(["channel_label.label", {"z": "microscope.stage.z"}])
+    wanted = extractors(["channel_label.label", {"what": "meaning.quantity"}])
 
     coords, attrs = anchor_coords(
         anchors, wanted, ["t", "c"], [3, 2], {"t": 1.0, "c": 1.0}
@@ -187,40 +179,20 @@ def test_anchors_become_coordinates_by_spoke_name_and_extractor() -> None:
     assert coords["channel_label.label"][0] == ("c",) and list(
         coords["channel_label.label"][1]
     ) == ["DAPI", "MAP2"]
-    # The {} anchor holds wherever a pinned one does not; units follow the first value.
-    assert coords["z"][0] == ("t",) and np.allclose(coords["z"][1], [1.0, 1.0, 2.0])
-    assert coords["z"][2] == {"units": "µm"}
+    # The {} anchor holds wherever a pinned one does not.
+    assert coords["what"][0] == ("t",)
+    assert list(coords["what"][1]) == ["MAGNITUDE", "MAGNITUDE", "PHASE"]
     assert attrs == {}
 
 
-def test_a_light_path_is_read_beside_the_state() -> None:
-    anchor = AnchorState.model_validate(
-        {
-            "id": "a1",
-            "coordinates": {"p": 1},
-            "microscope": {
-                "state": {"elements": [], "beams": [], "devices": []},
-                "lightPath": {
-                    "identifiers": [],
-                    "elements": [
-                        {
-                            "id": "grating",
-                            "kind": "MODULATOR",
-                            "identifiers": [],
-                            "empty": False,
-                            "config": {"phase": "72 deg"},
-                        }
-                    ],
-                    "edges": [],
-                    "stated": [],
-                },
-                "imaging": [],
-            },
-        }
-    )
-    read = path_extractor("microscope.light_path.elements[grating].config.phase")
-    assert read(anchor) == Angle.validate("72 deg")
-    assert path_extractor("microscope.temperature")(anchor) is None
+def test_a_path_names_a_field_of_an_anchor() -> None:
+    anchor = labelled("a1", {"c": 0}, "DAPI")
+    assert path_extractor("channelLabel.label")(anchor) == "DAPI"
+    assert path_extractor("meaning.quantity")(anchor) is None
+    with pytest.raises(ValueError, match="has no 'microscope'"):
+        path_extractor("microscope.stage.z")(anchor)
+    with pytest.raises(ValueError, match="name one of its fields"):
+        path_extractor("channel_label")(anchor)
 
 
 def test_a_field_is_read_off_the_array_among_its_systems_residents() -> None:

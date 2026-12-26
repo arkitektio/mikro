@@ -15,7 +15,6 @@ stored numbers directly; composing a path across such an edge by axis name
 ``test_coordinate_traits.py``.
 """
 
-import json
 from typing import Any, NamedTuple, cast
 
 import numpy as np
@@ -33,7 +32,6 @@ from mikro.api.schema import (
     CoordinateSystem,
     GetCoordinateGraphQueryCoordinateGraph,
     LayerFilter,
-    OmeMetadataInput,
     ScenePolicyInput,
     TransformKind,
     ValueRelation,
@@ -61,25 +59,6 @@ def _volume(seed: int, channels: int = 1) -> xr.DataArray:
         xr.DataArray(
             rng.random((channels, 4, 32, 32)).astype("float32"),
             dims=["c", "z", "y", "x"],
-        )
-    )
-
-
-def _ome(name: str) -> OmeMetadataInput:
-    """Minimal OME metadata for one plane, as the JSON string the input takes."""
-    return OmeMetadataInput(
-        metadataString=json.dumps(
-            {
-                "@type": "http://www.openmicroscopy.org/Schemas/OME/2016-06#Image",
-                "Name": name,
-                "Pixels": {
-                    "SizeX": 32,
-                    "SizeY": 32,
-                    "SizeZ": 4,
-                    "SizeC": 1,
-                    "SizeT": 1,
-                },
-            }
         )
     )
 
@@ -190,7 +169,7 @@ def derived_dataset(
         anchors=[
             CoordinateAnchorInput(
                 axisAnchors=(AxisAnchorInput(axis="c", value=0),),
-                omeMetadata=_ome("thresholded"),
+                label="thresholded",
             )
         ],
     )

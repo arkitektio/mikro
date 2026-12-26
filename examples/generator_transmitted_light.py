@@ -31,15 +31,20 @@ from light_paths import (
 from scipy.ndimage import gaussian_filter
 
 from mikro.api.schema import (
-    ApertureConfigInput,
+    ApertureInput,
+    ApertureSettingsInput,
+    HoldInput,
+    LampInput,
+    LensInput,
     LensNominalInput,
-    LightPathElementInput,
-    LightPathInput,
-    PathApertureInput,
-    PathLampInput,
-    PathLensInput,
-    PathPhasePlateInput,
+    ListValueInput,
+    LoopInput,
+    PhasePlateInput,
     PhasePlateNominalInput,
+    PhasePlateSettingsInput,
+    ReadInput,
+    RecordedWithInput,
+    SliceInput,
     SourceNominalInput,
 )
 
@@ -77,49 +82,51 @@ def images(delay: np.ndarray) -> np.ndarray:
     )
 
 
-def path(method: str) -> LightPathInput:
-    """How the light went for one of `METHODS`."""
-    outer, inner = {
-        "bright field": ("8 mm", None),
-        "dark field": ("30 mm", "24 mm"),
-        "phase contrast": ("9.2 mm", "7.6 mm"),
-    }[method]
-    after: list[LightPathElementInput] = [objective(20, NA)]
-    if method == "phase contrast":
-        after.append(
-            PathPhasePlateInput(
-                id="phase-ring", nominal=PhasePlateNominalInput(retardance=0.25)
-            )
-        )
-    after += [
+MICROSCOPE = RecordedWithInput(
+    elements=[
+        LampInput(id="lamp", nominal=SourceNominalInput(lamp_type="halogen")),
+        ApertureInput(id="stop"),
+        LensInput(id="condenser", nominal=LensNominalInput(numerical_aperture=0.9)),
+        *stage(),
+        objective(20, NA),
+        PhasePlateInput(
+            id="phase-ring", nominal=PhasePlateNominalInput(retardance=0.25)
+        ),
         tube_lens(),
         camera(),
-    ]
-    return LightPathInput(
-        elements=[
-            PathLampInput(id="lamp", nominal=SourceNominalInput(lamp_type="halogen")),
-            PathApertureInput(
-                id="stop",
-                config=ApertureConfigInput(
-                    diameter=outer,
-                    inner_diameter=inner if inner else None,
+    ],
+    edges=[
+        ("lamp", "stop", "condenser", "sample", ILLUMINATION),
+        (
+            *("sample", "objective", "phase-ring", "tube-lens", "camera"),
+            *(ILLUMINATION, SCATTER),
+        ),
+    ],
+)
+# One turn per method: the stop was changed, and the ring was only in for phase contrast.
+RECORDING = LoopInput(
+    over=[SliceInput(axis="c")],
+    do=[
+        HoldInput(
+            settings=[
+                ApertureSettingsInput(
+                    part="stop",
+                    diameter=ListValueInput(
+                        axes=["c"], numbers=[8, 30, 9.2], unit="mm"
+                    ),
+                    inner_diameter=ListValueInput(
+                        axes=["c"], numbers=[0, 24, 7.6], unit="mm"
+                    ),
                 ),
-            ),
-            PathLensInput(
-                id="condenser", nominal=LensNominalInput(numerical_aperture=0.9)
-            ),
-            stage(),
-            *after,
-        ],
-        edges=[
-            ("lamp", "stop", "condenser", "stage", ILLUMINATION),
-            (
-                "stage",
-                *(element.id for element in after),
-                SCATTER if method == "dark field" else ILLUMINATION,
-            ),
-        ],
-    )
+                PhasePlateSettingsInput(
+                    part="phase-ring",
+                    in_beam=ListValueInput(axes=["c"], flags=[False, False, True]),
+                ),
+            ],
+            do=[ReadInput(part="camera", gives=["y", "x"])],
+        )
+    ],
+)
 
 
 if __name__ == "__main__":
@@ -136,7 +143,8 @@ if __name__ == "__main__":
         study = Study(mikro, "Transmitted light · synthetic")
         dataset = study.acquired(
             recorded,
-            [path(method) for method in METHODS],
+            MICROSCOPE,
+            RECORDING,
             scale={"y": PIXEL_UM, "x": PIXEL_UM},
             labels=METHODS,
         )

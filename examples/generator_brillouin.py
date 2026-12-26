@@ -27,17 +27,22 @@ from light_paths import (
 
 from mikro import Unit
 from mikro.api.schema import (
-    ApertureConfigInput,
     AxisType,
+    BeamSplitterInput,
+    CameraInput,
+    ClaimInput,
+    ClaimKind,
     ColorMap,
+    DisperserInput,
     DisperserNominalInput,
-    LightPathEdgeInput,
-    LightPathInput,
-    PathBeamSplitterInput,
-    PathCameraInput,
-    PathDisperserInput,
-    PathPinholeInput,
-    PathScannerInput,
+    HoldInput,
+    LoopInput,
+    PinholeInput,
+    PinholeSettingsInput,
+    ReadInput,
+    RecordedWithInput,
+    ScannerInput,
+    SliceInput,
     SplitterNominalInput,
     ValueRelation,
 )
@@ -83,32 +88,24 @@ def fitted(spectra: np.ndarray) -> np.ndarray:
     return FIRST + STEP * (top - slope / (2 * bend))
 
 
-PATH = LightPathInput(
+MICROSCOPE = RecordedWithInput(
     elements=[
         laser("660 nm"),
-        PathBeamSplitterInput(
-            id="splitter", nominal=SplitterNominalInput(reflects=0.5)
-        ),
-        PathScannerInput(id="scanner"),
+        BeamSplitterInput(id="splitter", nominal=SplitterNominalInput(reflects=0.5)),
+        ScannerInput(id="scanner"),
         objective(40, 0.95),
-        stage(),
-        PathPinholeInput(id="pinhole", config=ApertureConfigInput(diameter="50 um")),
-        PathDisperserInput(
+        *stage(),
+        PinholeInput(id="pinhole"),
+        DisperserInput(
             id="vipa",
             nominal=DisperserNominalInput(free_spectral_range="30 GHz"),
         ),
-        PathCameraInput(id="spectrometer-camera"),
+        CameraInput(id="spectrometer-camera"),
     ],
     edges=[
-        ("laser", "splitter", "scanner", "objective", ILLUMINATION),
-        LightPathEdgeInput(
-            source="objective",
-            target="stage",
-            roles=ILLUMINATION,
-            incidence="0 deg",
-        ),
+        ("laser", "splitter", "scanner", "objective", "sample", ILLUMINATION),
         (
-            "stage",
+            "sample",
             "objective",
             "scanner",
             "splitter",
@@ -117,6 +114,17 @@ PATH = LightPathInput(
             "spectrometer-camera",
             SCATTER,
         ),
+    ],
+)
+# A whole spectrum per position. The angle decides which vibrations are seen.
+RECORDING = HoldInput(
+    settings=[PinholeSettingsInput(part="pinhole", diameter="50 um")],
+    stated=[ClaimInput(kind=ClaimKind.INCIDENCE_ANGLE, value="0 deg")],
+    do=[
+        LoopInput(
+            over=[SliceInput(axis="y"), SliceInput(axis="x")],
+            do=[ReadInput(part="spectrometer-camera", gives=["shift"])],
+        )
     ],
 )
 
@@ -139,7 +147,8 @@ if __name__ == "__main__":
         )
         spectra = study.acquired(
             recorded,
-            PATH,
+            MICROSCOPE,
+            RECORDING,
             scale={"shift": STEP, "y": PIXEL_UM, "x": PIXEL_UM},
             shift=FIRST,
         )

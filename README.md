@@ -383,6 +383,9 @@ mikro.state_recording(
 )
 ```
 
+Edges of light can be written as beams, the parts it passed and what it was for:
+`edges=[("blue", "objective", "sample", LightRole.EXCITATION)]`.
+
 A value says how it is **known**, if you know that: `SET`, `MEASURED`, `INFERRED` (worked out from other
 values in the file) or `ASSUMED` (taken from elsewhere). The last two need a `reason`:
 
