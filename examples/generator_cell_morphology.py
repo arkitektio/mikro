@@ -40,6 +40,7 @@ from mikro import Mikro, Unit, create_space, dataset_arrays
 from mikro.api.schema import (
     AxisType,
     Blending,
+    ChartLayersBaseDistributionChartLayer,
     ChartLayout,
     ChartMark,
     ColorMap,
@@ -577,8 +578,12 @@ def upload(
                 f"layer '{layer.name}' is {layer.placement} in the measurements' world: the derivation did not place the PCA rows"
             )
     boxed = mikro.get_chart(per_phenotype.id).layers[0]
+    if not isinstance(boxed, ChartLayersBaseDistributionChartLayer):
+        raise SystemExit(f"the distribution reads back as a {boxed.typename}")
     if boxed.distribution_mark != ChartMark.BOX:
-        raise SystemExit(f"the distribution reads back as {boxed.distribution_mark}, not BOX")
+        raise SystemExit(
+            f"the distribution reads back as {boxed.distribution_mark}, not BOX"
+        )
     for chart in (scatter, shared, per_phenotype, large):
         if chart.axis is not None or any(
             layer.typename not in ("PointsChartLayer", "DistributionChartLayer")
