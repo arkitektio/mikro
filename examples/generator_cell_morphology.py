@@ -577,8 +577,8 @@ def upload(
                 f"layer '{layer.name}' is {layer.placement} in the measurements' world: the derivation did not place the PCA rows"
             )
     boxed = mikro.get_chart(per_phenotype.id).layers[0]
-    if boxed.mark != ChartMark.BOX:
-        raise SystemExit(f"the distribution reads back as {boxed.mark}, not BOX")
+    if boxed.distribution_mark != ChartMark.BOX:
+        raise SystemExit(f"the distribution reads back as {boxed.distribution_mark}, not BOX")
     for chart in (scatter, shared, per_phenotype, large):
         if chart.axis is not None or any(
             layer.typename not in ("PointsChartLayer", "DistributionChartLayer")
