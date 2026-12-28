@@ -1460,7 +1460,9 @@ class TransformKindChoices(str, Enum):
     __str__ = str.__str__
 
 class ValueQuantity(str, Enum):
-    """What the values are of, where they are not simply how much signal there was"""
+    """What the values are of. Left out, they are how much signal there was, in no known unit"""
+    SIGNAL = 'SIGNAL'
+    "How much signal there was, said to tell its unit: photons, electrons, or adu, the steps of a camera's converter."
     MAGNITUDE = 'MAGNITUDE'
     "How long the signal's vector was, whatever way it pointed: an ordinary MR image."
     PHASE = 'PHASE'

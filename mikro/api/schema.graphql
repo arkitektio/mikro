@@ -5676,6 +5676,61 @@ input ConstantValueInput @unionElementOf(union: "AxisValueInput", discriminator:
 }
 
 """
+What a CT or MR image was weighted by, and the settings that made it so. For MR it is calculated, with how soft tissue relaxes at 1.5 T and 3 T
+"""
+type Contrast {
+  """
+  What sets one tissue apart from another. Null: not clear, see `undecided`
+  """
+  weighting: ContrastWeighting
+
+  """Why `weighting` is not clear, for a person to read"""
+  undecided: String
+
+  """(MR) What was left no signal of. T2 with FLUID suppressed is a FLAIR"""
+  suppressed: [Suppressed!]!
+
+  """(MR) From the excitation to the echo: TE"""
+  echoTime: Duration
+
+  """(MR) From one excitation to the next: TR"""
+  repetitionTime: Duration
+
+  """(MR) From the inversion to the excitation: TI"""
+  inversionTime: Duration
+
+  """(MR) How far the excitation tipped the magnetization"""
+  flipAngle: Angle
+
+  """(MR) How strongly diffusion was weighted, e.g. '1000 s/mm**2'"""
+  bValue: GenericQuantity
+
+  """(CT) The X-ray tube's voltage"""
+  tubeVoltage: ElectricPotential
+}
+
+"""What sets one tissue apart from another in a CT or MR image"""
+enum ContrastWeighting {
+  """How fast the magnetization came back"""
+  T1
+
+  """How fast it faded, after a spin echo"""
+  T2
+
+  """How fast it faded, after a gradient echo"""
+  T2_STAR
+
+  """How much hydrogen there is; T1 and T2 matter little"""
+  PROTON_DENSITY
+
+  """How freely water moved"""
+  DIFFUSION
+
+  """How much X-ray it absorbed (CT)"""
+  ATTENUATION
+}
+
+"""
 A discrete coordinate an annotation is pinned to, e.g. a timepoint or a channel
 """
 type Coordinate {
@@ -5706,7 +5761,7 @@ type CoordinateAnchor @key(fields: "id", resolvable: true) @identified(by: "@mik
   channelLabel: ChannelLabel
 
   """
-  What the values at this coordinate are of. Null: nobody said, or simply how much signal there was
+  What the values at this coordinate are of. Null: how much signal there was, in no known unit
   """
   meaning: ValueMeaning
 
@@ -5731,6 +5786,11 @@ type CoordinateAnchor @key(fields: "id", resolvable: true) @identified(by: "@mik
   (table) What clients computed over the table's columns at this coordinate: one summary per column summarised
   """
   columnSummaries: [ColumnSummary!]!
+
+  """
+  What a CT or MR image was weighted by here, worked out from how it was recorded, never from a name. Null: neither, or nobody said how it was recorded
+  """
+  contrast: Contrast
 
   """
   The coordinates this anchor is pinned to, e.g. {'c': 0, 't': 5}. For an array dataset these are level-0 pixel indices, i.e. coordinates of its INTRINSIC system; for a table dataset they are values of its coordinate columns, keyed by column name; for a sparse dataset they are positions along its enumerated axes. An anchor that omits an axis is global along it
@@ -33176,6 +33236,15 @@ input SumValueInput @unionElementOf(union: "AxisValueInput", discriminator: "kin
   values: [AxisValueInput!]!
 }
 
+"""
+What an MR scan left no signal of: by an inversion timed for it, or by a pulse for that
+"""
+enum Suppressed {
+  FLUID
+  FAT
+  WATER
+}
+
 """Two stored entities trade places, in one transaction"""
 input SwapPlacementsInput {
   a: ID!
@@ -35685,7 +35754,7 @@ type ValueMeaning @key(fields: "id", resolvable: true) {
 }
 
 """
-What the values at the anchor's coordinates are of, where they are not simply how much signal there was
+What the values at the anchor's coordinates are of. Left out, they are how much signal there was, in no known unit
 """
 input ValueMeaningInput {
   quantity: ValueQuantity!
@@ -35693,9 +35762,14 @@ input ValueMeaningInput {
 }
 
 """
-What the values are of, where they are not simply how much signal there was
+What the values are of. Left out, they are how much signal there was, in no known unit
 """
 enum ValueQuantity {
+  """
+  How much signal there was, said to tell its unit: photons, electrons, or adu, the steps of a camera's converter.
+  """
+  SIGNAL
+
   """
   How long the signal's vector was, whatever way it pointed: an ordinary MR image.
   """

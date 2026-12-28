@@ -108,7 +108,7 @@ class ValueHistogramInput(ValueHistogramInputTrait, _DeferredModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class ValueMeaningInput(_DeferredModel):
-    """What the values at the anchor's coordinates are of, where they are not simply how much signal there was"""
+    """What the values at the anchor's coordinates are of. Left out, they are how much signal there was, in no known unit"""
     quantity: ValueQuantity
     unit: Unit | None = None
 

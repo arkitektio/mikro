@@ -39,7 +39,7 @@ class AnchorState(MikroFetchable, _DeferredModel):
     channel_label: AnchorStateChannelLabel | None = Field(default=None, alias='channelLabel')
     'The channel label ingest recorded at this coordinate'
     meaning: AnchorStateMeaning | None = Field(default=None)
-    'What the values at this coordinate are of. Null: nobody said, or simply how much signal there was'
+    'What the values at this coordinate are of. Null: how much signal there was, in no known unit'
     position_label: AnchorStatePositionLabel | None = Field(default=None, alias='positionLabel')
     'What a person calls the data at this coordinate (`setPositionLabel`): read before `channelLabel` when a lens is named'
     model_config = ConfigDict(frozen=True)
