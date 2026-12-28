@@ -7,6 +7,7 @@ from .documents import _fragment_EntityKind, _fragment_Parameter
 from .entity_kind import EntityKind
 from .enums import KindCategory
 from .kind_identifier_input import KindIdentifierInput
+from .kind_state_input import KindStateInput
 from .parameter_input import ParameterInput
 
 class UpdateEntityKindInput(_DeferredModel):
@@ -20,10 +21,11 @@ class UpdateEntityKindInput(_DeferredModel):
     identifiers: tuple[KindIdentifierInput, ...] | None = Field(default=None, description='Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); replaces the list, null clears')
     attributes: tuple[ParameterInput, ...] | None = Field(default=None, description="What its entities record; replaces the list. A column left out is archived, its values kept; one declared again is restored. A held value keeps its key's type, unit and choice")
     tags: tuple[str, ...] | None = Field(default=None, description='Words it is filed under (`antibody`, `virus`); replaces the list')
+    states: tuple[KindStateInput, ...] | None = Field(default=None, description='The states its molecules can be in; replaces the list. One a behaviour holds in stays')
     symbol: str | None = Field(default=None, description='What it is drawn as: a LOGO blok in BSX (`<Blok kind="agent" context="logo">`); null clears')
 
     @_signature_only
-    def __init__(self, *, id: 'IDCoercible', label: 'str | None'=None, description: 'str | None'=None, category: 'KindCategory | None'=None, behaviours: 'Iterable[BehaviourInput] | None'=None, smiles: 'str | None'=None, identifiers: 'Iterable[KindIdentifierInput] | None'=None, attributes: 'Iterable[ParameterInput] | None'=None, tags: 'Iterable[str] | None'=None, symbol: 'str | None'=None) -> None:
+    def __init__(self, *, id: 'IDCoercible', label: 'str | None'=None, description: 'str | None'=None, category: 'KindCategory | None'=None, behaviours: 'Iterable[BehaviourInput] | None'=None, smiles: 'str | None'=None, identifiers: 'Iterable[KindIdentifierInput] | None'=None, attributes: 'Iterable[ParameterInput] | None'=None, tags: 'Iterable[str] | None'=None, states: 'Iterable[KindStateInput] | None'=None, symbol: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

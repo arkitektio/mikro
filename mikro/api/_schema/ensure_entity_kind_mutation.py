@@ -6,6 +6,7 @@ from .documents import _fragment_EntityKind, _fragment_Parameter
 from .entity_kind import EntityKind
 from .enums import KindCategory
 from .kind_identifier_input import KindIdentifierInput
+from .kind_state_input import KindStateInput
 from .parameter_input import ParameterInput
 
 class EnsureEntityKindInput(_DeferredModel):
@@ -19,9 +20,10 @@ class EnsureEntityKindInput(_DeferredModel):
     identifiers: tuple['KindIdentifierInput', ...] | None = Field(default=None, description='Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has')
     attributes: tuple['ParameterInput', ...] | None = Field(default=None, description='What its entities record (genotype, sex); set if it declares none yet')
     tags: tuple[str, ...] | None = Field(default=None, description='Words it is filed under (`antibody`); added to what it has')
+    states: tuple['KindStateInput', ...] | None = Field(default=None, description='The states its molecules can be in; added to what it has. Not of a specimen')
 
     @_signature_only
-    def __init__(self, *, key: 'str', label: 'str | None'=None, description: 'str | None'=None, category: 'KindCategory', behaviours: 'Iterable[BehaviourInput] | None'=None, smiles: 'str | None'=None, identifiers: 'Iterable[KindIdentifierInput] | None'=None, attributes: 'Iterable[ParameterInput] | None'=None, tags: 'Iterable[str] | None'=None) -> None:
+    def __init__(self, *, key: 'str', label: 'str | None'=None, description: 'str | None'=None, category: 'KindCategory', behaviours: 'Iterable[BehaviourInput] | None'=None, smiles: 'str | None'=None, identifiers: 'Iterable[KindIdentifierInput] | None'=None, attributes: 'Iterable[ParameterInput] | None'=None, tags: 'Iterable[str] | None'=None, states: 'Iterable[KindStateInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

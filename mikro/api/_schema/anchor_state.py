@@ -1,3 +1,4 @@
+from kanne.scalars import Unit
 from mikro.traits import MikroFetchable
 from pydantic import ConfigDict, Field
 from rath.scalars import ID
@@ -17,8 +18,8 @@ class AnchorStateMeaning(_DeferredModel):
     typename: Literal['ValueMeaning'] = Field(alias='__typename', default='ValueMeaning', exclude=True)
     quantity: ValueQuantity
     'What they are of'
-    unit: str | None = Field(default=None)
-    "Their unit, as the source spells it, e.g. 'cm/s' or 'HU'. Null: they have none, or nobody said"
+    unit: Unit | None = Field(default=None)
+    "Their unit, e.g. 'cm/s' or 'HU'. Null: they have none, or nobody said"
     model_config = ConfigDict(frozen=True)
 
 class AnchorStatePositionLabel(_DeferredModel):

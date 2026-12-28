@@ -117,9 +117,10 @@ class FluorescesInput(_DeferredModel):
     emission: Length = Field(description="Its emission peak, e.g. '519 nm'")
     excitation_curve: tuple[CurvePointInput, ...] | None = Field(validation_alias=AliasChoices('excitation_curve', 'excitationCurve'), serialization_alias='excitationCurve', default=None, description='How well each wavelength excites it, every point that was measured; stored with its best as 1. Left out, the one it has stays; empty, it has none')
     emission_curve: tuple[CurvePointInput, ...] | None = Field(validation_alias=AliasChoices('emission_curve', 'emissionCurve'), serialization_alias='emissionCurve', default=None, description='How much it gives off at each wavelength, likewise')
+    state: str | None = Field(default=None, description="The kind's state it does so in, by key. Left out, the one it has at these peaks stays; null, always")
 
     @_signature_only
-    def __init__(self, *, excitation: 'LengthCoercible | None'=None, emission: 'LengthCoercible', excitation_curve: 'Iterable[CurvePointInput] | None'=None, emission_curve: 'Iterable[CurvePointInput] | None'=None) -> None:
+    def __init__(self, *, excitation: 'LengthCoercible | None'=None, emission: 'LengthCoercible', excitation_curve: 'Iterable[CurvePointInput] | None'=None, emission_curve: 'Iterable[CurvePointInput] | None'=None, state: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

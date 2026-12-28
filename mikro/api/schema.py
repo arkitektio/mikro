@@ -328,6 +328,7 @@ from ._schema.kind_identifier_input import KindIdentifierInput as KindIdentifier
 from ._schema.kind_shape import KindFeature as KindFeature, KindFeatureLinkables as KindFeatureLinkables, KindFeatureLinkablesRequires as KindFeatureLinkablesRequires, KindFeatureSymbol as KindFeatureSymbol, KindFeatureWhen as KindFeatureWhen, KindFeatureWhenConditions as KindFeatureWhenConditions, KindFeatureWhenConditionsAppliedKinds as KindFeatureWhenConditionsAppliedKinds, KindFeatureWhenConditionsProtocol as KindFeatureWhenConditionsProtocol, KindShape as KindShape, KindShapeBehaviours as KindShapeBehaviours, KindShapeContains as KindShapeContains, KindShapeMeasures as KindShapeMeasures, KindShapeSymbol as KindShapeSymbol
 from ._schema.kind_shape_query import KindShapeQuery as KindShapeQuery
 from ._schema.kind_shapes_query import KindShapesQuery as KindShapesQuery
+from ._schema.kind_state_input import KindStateInput as KindStateInput
 from ._schema.konnektion_store import KonnektionStore as KonnektionStore
 from ._schema.konnektion_upload_grant import KonnektionUploadGrant as KonnektionUploadGrant
 from ._schema.kulisse_store import KulisseStore as KulisseStore
@@ -10378,7 +10379,7 @@ Returns:
         variables: dict[str, builtins.object] = {'input': {'storeId': store_id}}
         return self.execute(RefreshZarrUploadMutation, variables, task=task).refresh_zarr_upload
 
-    async def aensure_entity_kind(self, key: str, category: KindCategory, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    async def aensure_entity_kind(self, key: str, category: KindCategory, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
@@ -10392,15 +10393,16 @@ Args:
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has
     attributes: What its entities record (genotype, sex); set if it declares none yet
     tags: Words it is filed under (`antibody`); added to what it has
+    states: The states its molecules can be in; added to what it has. Not of a specimen
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
     EntityKind
 """
-        variables: dict[str, builtins.object] = {'input': _given({'key': key, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags})}
+        variables: dict[str, builtins.object] = {'input': _given({'key': key, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states})}
         return (await self.aexecute(EnsureEntityKindMutation, variables, task=task)).ensure_entity_kind
 
-    def ensure_entity_kind(self, key: str, category: KindCategory, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    def ensure_entity_kind(self, key: str, category: KindCategory, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
@@ -10414,12 +10416,13 @@ Args:
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has
     attributes: What its entities record (genotype, sex); set if it declares none yet
     tags: Words it is filed under (`antibody`); added to what it has
+    states: The states its molecules can be in; added to what it has. Not of a specimen
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
     EntityKind
 """
-        variables: dict[str, builtins.object] = {'input': _given({'key': key, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags})}
+        variables: dict[str, builtins.object] = {'input': _given({'key': key, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states})}
         return self.execute(EnsureEntityKindMutation, variables, task=task).ensure_entity_kind
 
     async def acreate_entity(self, name: str | None | UnsetType=UNSET, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
@@ -10894,7 +10897,7 @@ Returns:
         variables: dict[str, builtins.object] = {'input': {'project': project, 'entities': entities}}
         return self.execute(RemoveFromProjectMutation, variables, task=task).remove_from_project
 
-    async def aupdate_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    async def aupdate_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """UpdateEntityKind 
 
 Relabel, redescribe or recategorize a kind
@@ -10909,16 +10912,17 @@ Args:
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); replaces the list, null clears
     attributes: What its entities record; replaces the list. A column left out is archived, its values kept; one declared again is restored. A held value keeps its key's type, unit and choice
     tags: Words it is filed under (`antibody`, `virus`); replaces the list
+    states: The states its molecules can be in; replaces the list. One a behaviour holds in stays
     symbol: What it is drawn as: a LOGO blok in BSX (`<Blok kind="agent" context="logo">`); null clears
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
     EntityKind
 """
-        variables: dict[str, builtins.object] = {'input': _given({'id': id, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'symbol': symbol})}
+        variables: dict[str, builtins.object] = {'input': _given({'id': id, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states, 'symbol': symbol})}
         return (await self.aexecute(UpdateEntityKindMutation, variables, task=task)).update_entity_kind
 
-    def update_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    def update_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """UpdateEntityKind 
 
 Relabel, redescribe or recategorize a kind
@@ -10933,13 +10937,14 @@ Args:
     identifiers: Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); replaces the list, null clears
     attributes: What its entities record; replaces the list. A column left out is archived, its values kept; one declared again is restored. A held value keeps its key's type, unit and choice
     tags: Words it is filed under (`antibody`, `virus`); replaces the list
+    states: The states its molecules can be in; replaces the list. One a behaviour holds in stays
     symbol: What it is drawn as: a LOGO blok in BSX (`<Blok kind="agent" context="logo">`); null clears
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
 
 Returns:
     EntityKind
 """
-        variables: dict[str, builtins.object] = {'input': _given({'id': id, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'symbol': symbol})}
+        variables: dict[str, builtins.object] = {'input': _given({'id': id, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states, 'symbol': symbol})}
         return self.execute(UpdateEntityKindMutation, variables, task=task).update_entity_kind
 
     async def aupdate_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, setup_need: SetupNeedInput | None | UnsetType=UNSET, needs_no_setup: bool | UnsetType=UNSET, duration_minutes: float | None | UnsetType=UNSET, thing_slots: Iterable[ThingSlotInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:

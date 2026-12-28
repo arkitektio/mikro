@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from kanne.scalars import Unit, UnitCoercible
 from mikro.scalars import AxisPositions
 from mikro.traits import CoordinateAnchorInputTrait, LabelInputTrait, ValueHistogramInputTrait
 from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
@@ -109,5 +110,9 @@ class ValueHistogramInput(ValueHistogramInputTrait, _DeferredModel):
 class ValueMeaningInput(_DeferredModel):
     """What the values at the anchor's coordinates are of, where they are not simply how much signal there was"""
     quantity: ValueQuantity
-    unit: str | None = None
+    unit: Unit | None = None
+
+    @_signature_only
+    def __init__(self, *, quantity: 'ValueQuantity', unit: 'UnitCoercible | None'=None) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')

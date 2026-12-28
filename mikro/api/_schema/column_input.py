@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from kanne.scalars import Unit
+from kanne.scalars import Unit, UnitCoercible
 from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from typing import Annotated
 from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
@@ -27,6 +27,6 @@ class ColumnInput(_DeferredModel):
     bounds: ColumnBoundsInput | None = None
 
     @_signature_only
-    def __init__(self, *, name: 'str', dtype: 'str | None'=None, role: 'ColumnRole | None'=None, axis_type: 'AxisType | None'=None, unit: 'Unit | None'=None, long_name: 'str | None'=None, description: 'str | None'=None, identified_by: 'Iterable[IdentificationInput]'=..., varies_over: 'Iterable[str] | None'=None, bounds: 'ColumnBoundsInput | None'=None) -> None:
+    def __init__(self, *, name: 'str', dtype: 'str | None'=None, role: 'ColumnRole | None'=None, axis_type: 'AxisType | None'=None, unit: 'UnitCoercible | None'=None, long_name: 'str | None'=None, description: 'str | None'=None, identified_by: 'Iterable[IdentificationInput]'=..., varies_over: 'Iterable[str] | None'=None, bounds: 'ColumnBoundsInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')

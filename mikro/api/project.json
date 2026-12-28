@@ -75,6 +75,7 @@
                 "KursivLike": "kursiv.DescendantsCoercible",
                 "ID": "rath.scalars.IDCoercible",
                 "GenericQuantity": "kanne.scalars.GenericQuantityCoercible",
+                "Unit": "kanne.scalars.UnitCoercible",
                 "Length": "kanne.scalars.LengthCoercible",
                 "Power": "kanne.scalars.PowerCoercible",
                 "Frequency": "kanne.scalars.FrequencyCoercible",
