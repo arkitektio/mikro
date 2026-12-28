@@ -22,7 +22,7 @@ class CoordinateAnchorFilter(_DeferredModel):
     not_: 'CoordinateAnchorFilter | None' = Field(validation_alias=AliasChoices('not_', 'NOT'), serialization_alias='NOT', default=None)
     distinct: bool | None = Field(validation_alias=AliasChoices('distinct', 'DISTINCT'), serialization_alias='DISTINCT', default=None)
     requires: tuple['DescriptorConstraintInput', ...] | None = Field(default=None, description='Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored')
-    spokes: tuple[AnchorSpoke, ...] | None = Field(default=None, description='Only anchors carrying at least one of these spokes, e.g. those that say how the data was acquired')
+    spokes: tuple[AnchorSpoke, ...] | None = Field(default=None, description='Only anchors carrying at least one of these spokes, e.g. those that say what the values mean')
 
     @_signature_only
     def __init__(self, *, ids: 'Iterable[IDCoercible] | None'=None, in_collaboration: 'IDCoercible | None'=None, created_under: 'IDCoercible | None'=None, id: 'IDCoercible | None'=None, dataset: 'IDFilterLookup | None'=None, table: 'IDFilterLookup | None'=None, sparse: 'IDFilterLookup | None'=None, and_: 'CoordinateAnchorFilter | None'=None, or_: 'CoordinateAnchorFilter | None'=None, not_: 'CoordinateAnchorFilter | None'=None, distinct: 'bool | None'=None, requires: 'Iterable[DescriptorConstraintInput] | None'=None, spokes: 'Iterable[AnchorSpoke] | None'=None) -> None:

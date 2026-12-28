@@ -18,8 +18,10 @@ class RoleInput(_DeferredModel):
     max: int | None = None
     parameters: tuple[ParameterInput, ...] | None = None
     made_from: tuple[str, ...] | None = Field(validation_alias=AliasChoices('made_from', 'madeFrom'), serialization_alias='madeFrom', default=None)
+    allow_unknown: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = Field(validation_alias=AliasChoices('allow_unknown', 'allowUnknown'), serialization_alias='allowUnknown', default=None)
+    'Default: False'
 
     @_signature_only
-    def __init__(self, *, key: 'str', direction: 'RoleDirection | None'=None, kinds: 'Iterable[IDCoercible] | None'=None, categories: 'Iterable[KindCategory] | None'=None, tags: 'Iterable[str] | None'=None, min: 'int'=..., max: 'int | None'=None, parameters: 'Iterable[ParameterInput] | None'=None, made_from: 'Iterable[str] | None'=None) -> None:
+    def __init__(self, *, key: 'str', direction: 'RoleDirection | None'=None, kinds: 'Iterable[IDCoercible] | None'=None, categories: 'Iterable[KindCategory] | None'=None, tags: 'Iterable[str] | None'=None, min: 'int'=..., max: 'int | None'=None, parameters: 'Iterable[ParameterInput] | None'=None, made_from: 'Iterable[str] | None'=None, allow_unknown: 'bool'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')

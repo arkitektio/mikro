@@ -27,7 +27,7 @@ class EventFilter(_DeferredModel):
     search: str | None = Field(default=None, description="Search its name and its protocol's (case-insensitive substring)")
     after: datetime | None = Field(default=None, description='Only events that started at or after this')
     before: datetime | None = Field(default=None, description='Only events that started at or before this')
-    kind: ID | None = Field(default=None, description="Only events an entity of this kind took part in, in any role (a kind's recent uses: with `ordering: [{start: DESC}]`)")
+    kind: ID | None = Field(default=None, description="Only events an entity of this kind took part in, known or not, in any role (a kind's recent uses: with `ordering: [{start: DESC}]`)")
     protocol: ID | None = Field(default=None, description='Only events of this protocol, whichever version they followed')
     protocol_version: ID | None = Field(validation_alias=AliasChoices('protocol_version', 'protocolVersion'), serialization_alias='protocolVersion', default=None, description='Only events that followed this version (a `ProtocolVersion` id)')
     entity: ID | None = Field(default=None, description='Only events this entity took part in, and measurements of it or anything it is made of')

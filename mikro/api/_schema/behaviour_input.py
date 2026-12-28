@@ -78,6 +78,16 @@ class BehaviourInputBarcoded(_DeferredModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 BehaviourInput = BehaviourInputFluoresces | BehaviourInputStains | BehaviourInputBinds | BehaviourInputBears | BehaviourInputEncodes | BehaviourInputExpires | BehaviourInputRelates | BehaviourInputStorable | BehaviourInputOrderable | BehaviourInputEach | BehaviourInputIdentifiable | BehaviourInputBarcoded
 
+class CurvePointInput(_DeferredModel):
+    """One point of a measured curve"""
+    wavelength: Length = Field(description='Where')
+    value: float = Field(description='How much, usually 0-1')
+
+    @_signature_only
+    def __init__(self, *, wavelength: 'LengthCoercible', value: 'float') -> None:
+        ...
+    model_config = ConfigDict(frozen=True, extra='forbid')
+
 class EachOwnInput(_DeferredModel):
     """Something each of a kind's entities does differently: the column holding each one's own value; RELATES: each one's relations of a type"""
     type: BehaviourType
@@ -102,12 +112,14 @@ class EncodesInput(_DeferredModel):
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FluorescesInput(_DeferredModel):
-    """Its peaks: a channel whose wavelengths agree detects it"""
+    """Its peaks, and its whole spectrum where that was measured: a channel whose light excites it and lets its glow through detects it"""
     excitation: Length | None = Field(default=None, description="Its excitation peak, e.g. '495 nm'")
     emission: Length = Field(description="Its emission peak, e.g. '519 nm'")
+    excitation_curve: tuple[CurvePointInput, ...] | None = Field(validation_alias=AliasChoices('excitation_curve', 'excitationCurve'), serialization_alias='excitationCurve', default=None, description='How well each wavelength excites it, every point that was measured; stored with its best as 1. Left out, the one it has stays; empty, it has none')
+    emission_curve: tuple[CurvePointInput, ...] | None = Field(validation_alias=AliasChoices('emission_curve', 'emissionCurve'), serialization_alias='emissionCurve', default=None, description='How much it gives off at each wavelength, likewise')
 
     @_signature_only
-    def __init__(self, *, excitation: 'LengthCoercible | None'=None, emission: 'LengthCoercible') -> None:
+    def __init__(self, *, excitation: 'LengthCoercible | None'=None, emission: 'LengthCoercible', excitation_curve: 'Iterable[CurvePointInput] | None'=None, emission_curve: 'Iterable[CurvePointInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

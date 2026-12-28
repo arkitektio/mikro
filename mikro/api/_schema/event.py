@@ -16,6 +16,14 @@ class ParticipantEntity(_DeferredModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
+class ParticipantKind(_DeferredModel):
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    label: str
+    model_config = ConfigDict(frozen=True)
+
 class ParticipantMadeFromEntity(_DeferredModel):
     __identifier__: ClassVar[Literal['@mikro/entity']] = '@mikro/entity'
     typename: Literal['Entity'] = Field(alias='__typename', default='Entity', exclude=True)
@@ -24,11 +32,22 @@ class ParticipantMadeFromEntity(_DeferredModel):
     'Its name; its code (S-07) for a user blind to a project it is in'
     model_config = ConfigDict(frozen=True)
 
+class ParticipantMadeFromKind(_DeferredModel):
+    __identifier__: ClassVar[Literal['@mikro/entitykind']] = '@mikro/entitykind'
+    typename: Literal['EntityKind'] = Field(alias='__typename', default='EntityKind', exclude=True)
+    id: ID
+    key: str
+    label: str
+    model_config = ConfigDict(frozen=True)
+
 class ParticipantMadeFrom(_DeferredModel):
     typename: Literal['Participant'] = Field(alias='__typename', default='Participant', exclude=True)
     id: ID
     role: str
-    entity: ParticipantMadeFromEntity
+    entity: ParticipantMadeFromEntity | None = Field(default=None)
+    'Null when no one knows which it was: its `kind` says what'
+    kind: ParticipantMadeFromKind
+    "What it was: its entity's kind, or an unknown one's"
     model_config = ConfigDict(frozen=True)
 
 class Participant(MikroFetchable, _DeferredModel):
@@ -42,7 +61,10 @@ class Participant(MikroFetchable, _DeferredModel):
     "Its own parameter values (a reagent's volume); empty for a user blind to what was used"
     amount: float | None = Field(default=None)
     "(a QUANTIFIED kind) how much it used, in its kind's unit; null, not counted"
-    entity: ParticipantEntity
+    entity: ParticipantEntity | None = Field(default=None)
+    'Null when no one knows which it was: its `kind` says what'
+    kind: ParticipantKind
+    "What it was: its entity's kind, or an unknown one's"
     made_from: tuple[ParticipantMadeFrom, ...] = Field(alias='madeFrom')
     "(OUT, THROUGH) the participants of its event it was made from: a slice's brain, a pup's parents"
     model_config = ConfigDict(frozen=True)

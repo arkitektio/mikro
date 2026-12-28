@@ -31,6 +31,8 @@ class ChannelLabellingQueryChannelLabellingChannelsFluorophores(_DeferredModel):
     typename: Literal['DetectedFluorophore'] = Field(alias='__typename', default='DetectedFluorophore', exclude=True)
     kind: ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind
     source: ChannelEvidence
+    reason: str | None = Field(default=None)
+    "(SPECTRUM) How well the channel's light excites it, and how much of its glow is let through"
     model_config = ConfigDict(frozen=True)
 
 class ChannelLabellingQueryChannelLabellingChannelsCandidates(_DeferredModel):
@@ -86,7 +88,7 @@ class ChannelLabellingQueryChannelLabellingChannels(_DeferredModel):
     fluorophores: tuple[ChannelLabellingQueryChannelLabellingChannelsFluorophores, ...]
     'What it detects: fluorophores; on a transmitted-light channel, stains'
     candidates: tuple[ChannelLabellingQueryChannelLabellingChannelsCandidates, ...]
-    'Undecided: the fluorophores that could be it. Settle with a DETECTS mention'
+    'Undecided: the fluorophores on the sample its light could show, the best first. Settle with a DETECTS mention'
     shows: tuple[ChannelLabellingQueryChannelLabellingChannelsShows, ...]
     conflict: str | None = Field(default=None)
     'A stored LABELS the records contradict'
@@ -105,10 +107,10 @@ class ChannelLabellingQueryChannelLabelling(_DeferredModel):
 class ChannelLabellingQuery(_DeferredModel):
     """ What each channel shows, computed from stains: nothing stored."""
     channel_labelling: ChannelLabellingQueryChannelLabelling = Field(alias='channelLabelling')
-    "What each channel of a dataset shows, computed from its stains: its fluorophore (asserted, named or matched by spectrum) and where the reagents' bonds lead from it. Nothing is stored; a contradicting LABELS is reported"
+    "What each channel of a dataset shows, computed from its stains: its fluorophore (asserted, or the one on the sample its recorded light excites and lets through) and where the reagents' bonds lead from it. Nothing is stored; a contradicting LABELS is reported"
 
     class Arguments(_DeferredModel):
         dataset: ID
 
     class Meta:
-        document = 'query ChannelLabelling($dataset: ID!) {\n  channelLabelling(dataset: $dataset) {\n    acquiredAt\n    entities {\n      id\n      name\n      __typename\n    }\n    channels {\n      index\n      name\n      anchor {\n        id\n        __typename\n      }\n      fluorophores {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        __typename\n      }\n      candidates {\n        id\n        key\n        __typename\n      }\n      shows {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        via {\n          id\n          key\n          __typename\n        }\n        path {\n          id\n          key\n          __typename\n        }\n        asserted\n        __typename\n      }\n      conflict\n      __typename\n    }\n    __typename\n  }\n}'
+        document = 'query ChannelLabelling($dataset: ID!) {\n  channelLabelling(dataset: $dataset) {\n    acquiredAt\n    entities {\n      id\n      name\n      __typename\n    }\n    channels {\n      index\n      name\n      anchor {\n        id\n        __typename\n      }\n      fluorophores {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        reason\n        __typename\n      }\n      candidates {\n        id\n        key\n        __typename\n      }\n      shows {\n        kind {\n          id\n          key\n          __typename\n        }\n        source\n        via {\n          id\n          key\n          __typename\n        }\n        path {\n          id\n          key\n          __typename\n        }\n        asserted\n        __typename\n      }\n      conflict\n      __typename\n    }\n    __typename\n  }\n}'

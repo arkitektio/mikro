@@ -237,8 +237,9 @@ class BoundSide(str, Enum):
     __str__ = str.__str__
 
 class ChannelEvidence(str, Enum):
-    """Where a channel fact comes from: ASSERTED (a stored mention), NAME (its label), TRANSMITTED (a transmitted-light channel: the stains on the sample), DERIVED (the reagents that carried its fluorophore)"""
+    """Where a channel fact comes from: ASSERTED (a stored mention), SPECTRUM (its recorded light, and the fluorophores on the sample), NAME (a transmitted-light channel named after a stain), TRANSMITTED (a transmitted-light channel: the stains on the sample), DERIVED (the reagents that carried its fluorophore)"""
     ASSERTED = 'ASSERTED'
+    SPECTRUM = 'SPECTRUM'
     NAME = 'NAME'
     TRANSMITTED = 'TRANSMITTED'
     DERIVED = 'DERIVED'

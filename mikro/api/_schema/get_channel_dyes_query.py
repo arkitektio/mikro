@@ -46,7 +46,7 @@ class GetChannelDyesQueryChannelLabelling(_DeferredModel):
 class GetChannelDyesQuery(_DeferredModel):
     """ Each channel's dye and what it shows, as the server computes them (nothing stored)."""
     channel_labelling: GetChannelDyesQueryChannelLabelling = Field(alias='channelLabelling')
-    "What each channel of a dataset shows, computed from its stains: its fluorophore (asserted, named or matched by spectrum) and where the reagents' bonds lead from it. Nothing is stored; a contradicting LABELS is reported"
+    "What each channel of a dataset shows, computed from its stains: its fluorophore (asserted, or the one on the sample its recorded light excites and lets through) and where the reagents' bonds lead from it. Nothing is stored; a contradicting LABELS is reported"
 
     class Arguments(_DeferredModel):
         dataset: ID

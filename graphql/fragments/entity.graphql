@@ -181,6 +181,7 @@ fragment Protocol on Protocol {
     key
     direction
     madeFrom
+    allowUnknown
     kinds {
       id
       key
@@ -208,9 +209,15 @@ fragment Participant on Participant {
   direction
   parameters
   amount
+  # Null when no one knows which it was: `kind` says what.
   entity {
     id
     name
+  }
+  kind {
+    id
+    key
+    label
   }
   madeFrom {
     id
@@ -218,6 +225,11 @@ fragment Participant on Participant {
     entity {
       id
       name
+    }
+    kind {
+      id
+      key
+      label
     }
   }
 }

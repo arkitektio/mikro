@@ -31,6 +31,8 @@ class ProtocolRoles(_DeferredModel):
     direction: RoleDirection
     made_from: tuple[str, ...] = Field(alias='madeFrom')
     '(OUT, THROUGH) the roles it is made from, by key'
+    allow_unknown: bool = Field(alias='allowUnknown')
+    'Whether a participant may be only a kind, no one knowing which it was'
     kinds: tuple[ProtocolRolesKinds, ...]
     'The kinds it admits; with `categories` empty, any'
     categories: tuple[KindCategory, ...]
