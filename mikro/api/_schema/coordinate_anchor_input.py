@@ -1,24 +1,24 @@
 from collections.abc import Iterable
 from mikro.scalars import AxisPositions
 from mikro.traits import CoordinateAnchorInputTrait, LabelInputTrait, ValueHistogramInputTrait
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from typing import Annotated, Any
 from .axis_anchor_input import AxisAnchorInput
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .enums import ColorMap, SegmentationKind, ValueQuantity
 
 class ColumnSummaryInput(_DeferredModel):
     """What a client computed over one column of a table, pinned to an anchor of it so every later reader finds it: a histogram, the distinct values. The server never scans a table's rows; whoever holds an access grant computes this once"""
     column: str = Field(description='The name of the column summarised')
-    histogram: Annotated[tuple[float, ...] | None, GraphQLDefault('[]')] = Field(default=None, description='The counts per bin (y values)')
+    histogram: Annotated[tuple[float, ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='The counts per bin (y values)')
     'The counts per bin (y values)\nDefault: []'
-    bins: Annotated[tuple[float, ...] | None, GraphQLDefault('[]')] = Field(default=None, description='The bins (x values): their edges, one more than the counts, or their centres, as many')
+    bins: Annotated[tuple[float, ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='The bins (x values): their edges, one more than the counts, or their centres, as many')
     'The bins (x values): their edges, one more than the counts, or their centres, as many\nDefault: []'
     distinct_values: Any | None = Field(validation_alias=AliasChoices('distinct_values', 'distinctValues'), serialization_alias='distinctValues', default=None, description='The distinct values, most frequent first')
     distinct_count: int | None = Field(validation_alias=AliasChoices('distinct_count', 'distinctCount'), serialization_alias='distinctCount', default=None, description='How many distinct values the column holds')
 
     @_signature_only
-    def __init__(self, *, column: 'str', histogram: 'Iterable[float] | None'=None, bins: 'Iterable[float] | None'=None, distinct_values: 'Any | None'=None, distinct_count: 'int | None'=None) -> None:
+    def __init__(self, *, column: 'str', histogram: 'Iterable[float]'=..., bins: 'Iterable[float]'=..., distinct_values: 'Any | None'=None, distinct_count: 'int | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

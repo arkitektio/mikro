@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 from kanne.scalars import Angle, AngleCoercible, GenericQuantity, GenericQuantityCoercible, Length, LengthCoercible
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .device_component_group_input import DeviceComponentGroupInput
 from .device_connection_input import DeviceConnectionInput
 from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware
@@ -240,13 +240,13 @@ EmComponentInput = Annotated[EmApertureInput | EmCorrectorInput | EmCustomCompon
 class EmHardwareInput(_DeferredModel):
     """An electron microscope in typed parts: what makes the beam, shapes it, filters it and detects it. Stored once by its content. Keep to the hardware's identity -- voltage, defocus and the detector used belong in the state, or every session makes a new instrument"""
     components: tuple[EmComponentInput, ...]
-    connections: Annotated[tuple[DeviceConnectionInput, ...] | None, GraphQLDefault('[]')] = None
+    connections: Annotated[tuple[DeviceConnectionInput, ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
-    groups: Annotated[tuple[DeviceComponentGroupInput, ...] | None, GraphQLDefault('[]')] = None
+    groups: Annotated[tuple[DeviceComponentGroupInput, ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
 
     @_signature_only
-    def __init__(self, *, components: 'Iterable[EmComponentInput]', connections: 'Iterable[DeviceConnectionInput] | None'=None, groups: 'Iterable[DeviceComponentGroupInput] | None'=None) -> None:
+    def __init__(self, *, components: 'Iterable[EmComponentInput]', connections: 'Iterable[DeviceConnectionInput]'=..., groups: 'Iterable[DeviceComponentGroupInput]'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

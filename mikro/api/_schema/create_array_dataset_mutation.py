@@ -2,12 +2,12 @@ from collections.abc import Iterable
 from datetime import datetime
 from mikro.scalars import ArrayCoercible, ArrayLike, AxisName
 from mikro.traits import CreateADatasetTrait
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
 from .array_dataset import ArrayDataset
 from .axis_input import AxisInput
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .block_input import RecordingBlockInput
 from .claim_input import ClaimInput
 from .coordinate_anchor_input import CoordinateAnchorInput
@@ -25,7 +25,7 @@ class CreateArrayDatasetInput(CreateADatasetTrait, _DeferredModel):
     ended_at: datetime | None = Field(validation_alias=AliasChoices('ended_at', 'endedAt'), serialization_alias='endedAt', default=None)
     stated: tuple[ClaimInput, ...] | None = None
     data: ArrayLike
-    scales: Annotated[tuple['ScaleInput', ...] | None, GraphQLDefault('[]')] = None
+    scales: Annotated[tuple['ScaleInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
     name: str
     axes: tuple[AxisInput, ...]
@@ -35,7 +35,7 @@ class CreateArrayDatasetInput(CreateADatasetTrait, _DeferredModel):
     source_compression: SourceCompression | None = Field(validation_alias=AliasChoices('source_compression', 'sourceCompression'), serialization_alias='sourceCompression', default=None)
 
     @_signature_only
-    def __init__(self, *, recorded_with: 'RecordedWithInput | None'=None, recording: 'RecordingBlockInput | None'=None, started_at: 'datetime | None'=None, ended_at: 'datetime | None'=None, stated: 'Iterable[ClaimInput] | None'=None, data: 'ArrayCoercible', scales: 'Iterable[ScaleInput] | None'=None, name: 'str', axes: 'Iterable[AxisInput | AxisName]', folder: 'IDCoercible | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None, source_compression: 'SourceCompression | None'=None) -> None:
+    def __init__(self, *, recorded_with: 'RecordedWithInput | None'=None, recording: 'RecordingBlockInput | None'=None, started_at: 'datetime | None'=None, ended_at: 'datetime | None'=None, stated: 'Iterable[ClaimInput] | None'=None, data: 'ArrayCoercible', scales: 'Iterable[ScaleInput]'=..., name: 'str', axes: 'Iterable[AxisInput | AxisName]', folder: 'IDCoercible | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None, source_compression: 'SourceCompression | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

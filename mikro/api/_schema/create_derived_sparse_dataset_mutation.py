@@ -1,8 +1,8 @@
 from collections.abc import Iterable
 from mikro.scalars import DerivationKey, SporadikCoercible, SporadikLike
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .coordinate_anchor_input import CoordinateAnchorInput
 from .derived_from_input import DerivedFromInput
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_SparseArray, _fragment_SparseAxisReference, _fragment_SparseDataset, _fragment_SparseStore
@@ -16,13 +16,13 @@ class CreateDerivedSparseDatasetInput(_DeferredModel):
     judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
     store: SporadikLike
-    axes: Annotated[tuple['SparseAxisInput', ...] | None, GraphQLDefault('[]')] = None
+    axes: Annotated[tuple['SparseAxisInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
     description: str | None = None
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
 
     @_signature_only
-    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, key: 'DerivationKey', store: 'SporadikCoercible', axes: 'Iterable[SparseAxisInput] | None'=None, description: 'str | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
+    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, key: 'DerivationKey', store: 'SporadikCoercible', axes: 'Iterable[SparseAxisInput]'=..., description: 'str | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

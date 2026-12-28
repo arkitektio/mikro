@@ -1,16 +1,20 @@
 from collections.abc import Iterable
 from datetime import date
 from kanne.scalars import Length, LengthCoercible
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .enums import BarcodeSymbology, BehaviourType
 
 class BarcodedInput(_DeferredModel):
     """How the code on each one's label is drawn"""
-    symbology: Annotated[BarcodeSymbology | None, GraphQLDefault('DATA_MATRIX')] = Field(default=None, description='DATA_MATRIX (the smallest: tubes) or QR')
+    symbology: Annotated[BarcodeSymbology | None, GraphQLDefault('DATA_MATRIX'), BeforeValidator(_not_null)] = Field(default=None, description='DATA_MATRIX (the smallest: tubes) or QR')
     'DATA_MATRIX (the smallest: tubes) or QR\nDefault: DATA_MATRIX'
+
+    @_signature_only
+    def __init__(self, *, symbology: 'BarcodeSymbology'=...) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class BehaviourInputFluoresces(_DeferredModel):

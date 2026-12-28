@@ -1,8 +1,8 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_ReadoutMeasure, _fragment_ReadoutPath
 from .readout_measure import ReadoutMeasure
 from .readout_measure_input import ReadoutMeasureInput
@@ -14,11 +14,11 @@ class SetProjectReadoutInput(_DeferredModel):
     slot: str | None = Field(default=None, description="The slot whose members are its rows; the first slot's (or every member) when none")
     measures: tuple[ReadoutMeasureInput, ...]
     path: ReadoutPathInput | None = Field(default=None, description="Its rows as a path down each member's measured data, to the table its TABLE columns read")
-    computed_only: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('computed_only', 'computedOnly'), serialization_alias='computedOnly', default=None, description='Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were')
+    computed_only: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = Field(validation_alias=AliasChoices('computed_only', 'computedOnly'), serialization_alias='computedOnly', default=None, description='Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were')
     'Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were\nDefault: False'
 
     @_signature_only
-    def __init__(self, *, project: 'IDCoercible', slot: 'str | None'=None, measures: 'Iterable[ReadoutMeasureInput]', path: 'ReadoutPathInput | None'=None, computed_only: 'bool | None'=None) -> None:
+    def __init__(self, *, project: 'IDCoercible', slot: 'str | None'=None, measures: 'Iterable[ReadoutMeasureInput]', path: 'ReadoutPathInput | None'=None, computed_only: 'bool'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

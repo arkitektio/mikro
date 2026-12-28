@@ -56,6 +56,12 @@ class _DeferredModel(BaseModel):
 
 def _given(values: dict[str, builtins.object]) -> dict[str, builtins.object]:
     return {key: value for key, value in values.items() if value is not UNSET}
+
+def _not_null(value: object) -> object:
+    """Refuses None for what is not nullable: only what is left out gets the default of the server."""
+    if value is None:
+        raise ValueError('is not nullable: leave it out to get the default of the server')
+    return value
 if TYPE_CHECKING:
     _Init = TypeVar('_Init')
 

@@ -1,6 +1,6 @@
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, BeforeValidator, Field
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel
+from .base import GraphQLDefault, _DeferredModel, _not_null
 from .documents import _fragment_MeasuredNode
 from .lineage_root_input import LineageRootInput
 from .measured_node import MeasuredNode
@@ -12,7 +12,7 @@ class MeasuredFromQuery(_DeferredModel):
 
     class Arguments(_DeferredModel):
         starts: list[LineageRootInput]
-        via_derived: Annotated[bool | None, GraphQLDefault('True')] = Field(validation_alias=AliasChoices('via_derived', 'viaDerived'), serialization_alias='viaDerived', default=None)
+        via_derived: Annotated[bool | None, GraphQLDefault('True'), BeforeValidator(_not_null)] = Field(validation_alias=AliasChoices('via_derived', 'viaDerived'), serialization_alias='viaDerived', default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_MeasuredNode, 'query MeasuredFrom($starts: [LineageRootInput!]!, $viaDerived: Boolean! = true) {\n  measured(starts: $starts, viaDerived: $viaDerived) {\n    ...MeasuredNode\n    __typename\n  }\n}'))

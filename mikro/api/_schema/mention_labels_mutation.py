@@ -1,8 +1,8 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .class_mention import ClassMention
 from .documents import _fragment_ClassMention, _fragment_InstanceMention
 from .instance_mention import InstanceMention
@@ -28,11 +28,11 @@ class MentionLabelsInput(_DeferredModel):
     segmentation: ID = Field(description="The anchor carrying the mask's Segmentation spoke")
     instances: tuple[LabelInstanceInput, ...] | None = None
     classes: tuple[LabelClassInput, ...] | None = None
-    feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='The feature every label is (`general`, `soma`): stated once for the whole mask')
+    feature: Annotated[str | None, GraphQLDefault('general'), BeforeValidator(_not_null)] = Field(default=None, description='The feature every label is (`general`, `soma`): stated once for the whole mask')
     'The feature every label is (`general`, `soma`): stated once for the whole mask\nDefault: general'
 
     @_signature_only
-    def __init__(self, *, segmentation: 'IDCoercible', instances: 'Iterable[LabelInstanceInput] | None'=None, classes: 'Iterable[LabelClassInput] | None'=None, feature: 'str | None'=None) -> None:
+    def __init__(self, *, segmentation: 'IDCoercible', instances: 'Iterable[LabelInstanceInput] | None'=None, classes: 'Iterable[LabelClassInput] | None'=None, feature: 'str'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

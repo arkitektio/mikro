@@ -1,6 +1,6 @@
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel
+from .base import GraphQLDefault, _DeferredModel, _not_null
 from .documents import _fragment_Lineage
 from .lineage import Lineage
 from .lineage_root_input import LineageRootInput
@@ -12,8 +12,8 @@ class GetLineageQuery(_DeferredModel):
 
     class Arguments(_DeferredModel):
         start: LineageRootInput
-        up: Annotated[int | None, GraphQLDefault('1')] = Field(default=None)
-        down: Annotated[int | None, GraphQLDefault('3')] = Field(default=None)
+        up: Annotated[int | None, GraphQLDefault('1'), BeforeValidator(_not_null)] = Field(default=None)
+        down: Annotated[int | None, GraphQLDefault('3'), BeforeValidator(_not_null)] = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Lineage, 'query GetLineage($start: LineageRootInput!, $up: Int! = 1, $down: Int! = 3) {\n  lineage(start: $start, up: $up, down: $down) {\n    ...Lineage\n    __typename\n  }\n}'))

@@ -1,7 +1,7 @@
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .chart import Chart
 from .documents import _fragment_Axis, _fragment_Chart, _fragment_ChartLayer, _fragment_CoordinateSystem
 from .enums import ChartLayout
@@ -13,11 +13,11 @@ class CreateChartInput(_DeferredModel):
     description: str | None = None
     coordinate_system: ID | None = Field(validation_alias=AliasChoices('coordinate_system', 'coordinateSystem'), serialization_alias='coordinateSystem', default=None)
     axis: 'PhysicalAxisInput | None' = None
-    layout: Annotated[ChartLayout | None, GraphQLDefault('SHARED')] = None
+    layout: Annotated[ChartLayout | None, GraphQLDefault('SHARED'), BeforeValidator(_not_null)] = None
     'Default: SHARED'
 
     @_signature_only
-    def __init__(self, *, name: 'str', description: 'str | None'=None, coordinate_system: 'IDCoercible | None'=None, axis: 'PhysicalAxisInput | None'=None, layout: 'ChartLayout | None'=None) -> None:
+    def __init__(self, *, name: 'str', description: 'str | None'=None, coordinate_system: 'IDCoercible | None'=None, axis: 'PhysicalAxisInput | None'=None, layout: 'ChartLayout'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

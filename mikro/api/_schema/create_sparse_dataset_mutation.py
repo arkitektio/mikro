@@ -1,10 +1,10 @@
 from collections.abc import Iterable
 from mikro.scalars import SporadikCoercible, SporadikLike
 from mikro.traits import CreateSparseDatasetTrait
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .coordinate_anchor_input import CoordinateAnchorInput
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_SparseArray, _fragment_SparseAxisReference, _fragment_SparseDataset, _fragment_SparseStore
 from .source_file_input import SourceFileInput
@@ -15,7 +15,7 @@ class CreateSparseDatasetInput(CreateSparseDatasetTrait, _DeferredModel):
     """Create a sparse dataset from one uploaded sparse store, which holds the matrix in one or more layouts. A sparse matrix is a grid of numbers with no row labels and no column labels, so **every axis says what its positions are** through its own `identifiedBy` -- a source whose contents are the ids, or the table whose rows they are. Carried on the axis, identified-exactly-once is a property of this input rather than a rule the server enforces. Nothing about the matrix itself is declared: the spec, shape, each layout's encoding and its chunking were read from the store when its upload was finished, and are checked against these axes rather than taken from them"""
     name: str
     store: SporadikLike
-    axes: Annotated[tuple['SparseAxisInput', ...] | None, GraphQLDefault('[]')] = None
+    axes: Annotated[tuple['SparseAxisInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
     description: str | None = None
     folder: ID | None = None
@@ -23,7 +23,7 @@ class CreateSparseDatasetInput(CreateSparseDatasetTrait, _DeferredModel):
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
 
     @_signature_only
-    def __init__(self, *, name: 'str', store: 'SporadikCoercible', axes: 'Iterable[SparseAxisInput] | None'=None, description: 'str | None'=None, folder: 'IDCoercible | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
+    def __init__(self, *, name: 'str', store: 'SporadikCoercible', axes: 'Iterable[SparseAxisInput]'=..., description: 'str | None'=None, folder: 'IDCoercible | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

@@ -1,8 +1,8 @@
 from mikro.traits import MikroFetchable
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _DeferredModel
+from .base import GraphQLDefault, _DeferredModel, _not_null
 from .documents import _fragment_MarkingOption
 from .enums import AnnotationKind
 from .lineage_root_input import LineageRootInput
@@ -41,7 +41,7 @@ class MarkingOptionsQuery(_DeferredModel):
         within: ID | None = Field(default=None)
         annotation_kind: AnnotationKind | None = Field(validation_alias=AliasChoices('annotation_kind', 'annotationKind'), serialization_alias='annotationKind', default=None)
         search: str | None = Field(default=None)
-        limit: Annotated[int | None, GraphQLDefault('30')] = Field(default=None)
+        limit: Annotated[int | None, GraphQLDefault('30'), BeforeValidator(_not_null)] = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_MarkingOption, 'query MarkingOptions($start: LineageRootInput!, $within: ID, $annotationKind: AnnotationKind, $search: String, $limit: Int! = 30) {\n  markingOptions(\n    start: $start\n    within: $within\n    annotationKind: $annotationKind\n    search: $search\n    limit: $limit\n  ) {\n    ...MarkingOption\n    __typename\n  }\n}'))

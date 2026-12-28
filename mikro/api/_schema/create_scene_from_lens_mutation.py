@@ -1,7 +1,7 @@
-from pydantic import ConfigDict, Field
+from pydantic import BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_Axis, _fragment_CoordinateSystem, _fragment_Scene
 from .enums import BootstrapLayerKind
 from .scene import Scene
@@ -12,11 +12,11 @@ class CreateSceneFromLensInput(_DeferredModel):
     name: str | None = None
     kind: BootstrapLayerKind | None = None
     world: ID | None = None
-    nominate: Annotated[bool | None, GraphQLDefault('True')] = None
+    nominate: Annotated[bool | None, GraphQLDefault('True'), BeforeValidator(_not_null)] = None
     'Default: True'
 
     @_signature_only
-    def __init__(self, *, lens: 'IDCoercible', name: 'str | None'=None, kind: 'BootstrapLayerKind | None'=None, world: 'IDCoercible | None'=None, nominate: 'bool | None'=None) -> None:
+    def __init__(self, *, lens: 'IDCoercible', name: 'str | None'=None, kind: 'BootstrapLayerKind | None'=None, world: 'IDCoercible | None'=None, nominate: 'bool'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

@@ -1,6 +1,6 @@
-from pydantic import Field
+from pydantic import BeforeValidator, Field
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel
+from .base import GraphQLDefault, _DeferredModel, _not_null
 from .documents import _fragment_Lineage
 from .lineage import Lineage
 from .lineage_root_input import LineageRootInput
@@ -14,7 +14,7 @@ class DerivedLineageQuery(_DeferredModel):
     class Arguments(_DeferredModel):
         start: LineageRootInput
         steps: list[LineageStepInput] | None = Field(default=None)
-        depth: Annotated[int | None, GraphQLDefault('8')] = Field(default=None)
+        depth: Annotated[int | None, GraphQLDefault('8'), BeforeValidator(_not_null)] = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Lineage, 'query DerivedLineage($start: LineageRootInput!, $steps: [LineageStepInput!], $depth: Int! = 8) {\n  derivedLineage(start: $start, steps: $steps, depth: $depth) {\n    ...Lineage\n    __typename\n  }\n}'))

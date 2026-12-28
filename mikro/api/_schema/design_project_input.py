@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .enums import BlindHide, KindCategory
 
 class AttributeConditionInput(_DeferredModel):
@@ -25,12 +25,12 @@ class BlindAttributesInput(_DeferredModel):
 class BlindToInput(_DeferredModel):
     """A protocol blinded users are kept from: USED hides its values and what was applied (and `roles`), ALL its events"""
     protocol: ID
-    hide: Annotated[BlindHide | None, GraphQLDefault('USED')] = None
+    hide: Annotated[BlindHide | None, GraphQLDefault('USED'), BeforeValidator(_not_null)] = None
     'Default: USED'
     roles: tuple[str, ...] | None = Field(default=None, description='Roles withheld besides the IN ones (USED)')
 
     @_signature_only
-    def __init__(self, *, protocol: 'IDCoercible', hide: 'BlindHide | None'=None, roles: 'Iterable[str] | None'=None) -> None:
+    def __init__(self, *, protocol: 'IDCoercible', hide: 'BlindHide'=..., roles: 'Iterable[str] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -82,13 +82,13 @@ class ProjectSlotInput(_DeferredModel):
     label: str | None = None
     kinds: tuple[ID, ...] | None = Field(default=None, description='The kinds (their ids) that go in; with `categories` empty, any')
     categories: tuple[KindCategory, ...] | None = None
-    min: Annotated[int | None, GraphQLDefault('0')] = None
+    min: Annotated[int | None, GraphQLDefault('0'), BeforeValidator(_not_null)] = None
     'Default: 0'
     max: int | None = None
     include: EventRuleInput | None = None
 
     @_signature_only
-    def __init__(self, *, key: 'str', label: 'str | None'=None, kinds: 'Iterable[IDCoercible] | None'=None, categories: 'Iterable[KindCategory] | None'=None, min: 'int | None'=None, max: 'int | None'=None, include: 'EventRuleInput | None'=None) -> None:
+    def __init__(self, *, key: 'str', label: 'str | None'=None, kinds: 'Iterable[IDCoercible] | None'=None, categories: 'Iterable[KindCategory] | None'=None, min: 'int'=..., max: 'int | None'=None, include: 'EventRuleInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

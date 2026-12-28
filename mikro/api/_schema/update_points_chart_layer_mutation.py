@@ -1,8 +1,8 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .chart_layer_points_chart_layer import ChartLayerPointsChartLayer
 from .documents import _fragment_ChartLayer
 from .enums import ChartMark, ChartMarkerShape
@@ -26,11 +26,11 @@ class UpdatePointsChartLayerInput(_DeferredModel):
     x_column: str | None = Field(validation_alias=AliasChoices('x_column', 'xColumn'), serialization_alias='xColumn', default=None)
     y_column: str | None = Field(validation_alias=AliasChoices('y_column', 'yColumn'), serialization_alias='yColumn', default=None)
     z_column: str | None = Field(validation_alias=AliasChoices('z_column', 'zColumn'), serialization_alias='zColumn', default=None)
-    clear_z_column: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('clear_z_column', 'clearZColumn'), serialization_alias='clearZColumn', default=None)
+    clear_z_column: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = Field(validation_alias=AliasChoices('clear_z_column', 'clearZColumn'), serialization_alias='clearZColumn', default=None)
     'Default: False'
 
     @_signature_only
-    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, color: 'Iterable[float] | None'=None, mark: 'ChartMark | None'=None, line_width: 'float | None'=None, marker_size: 'float | None'=None, marker_shape: 'ChartMarkerShape | None'=None, value_min: 'float | None'=None, value_max: 'float | None'=None, autoscale: 'bool | None'=None, id: 'IDCoercible', lens: 'IDCoercible | None'=None, x_column: 'str | None'=None, y_column: 'str | None'=None, z_column: 'str | None'=None, clear_z_column: 'bool | None'=None) -> None:
+    def __init__(self, *, name: 'str | None'=None, visible: 'bool | None'=None, order: 'int | None'=None, opacity: 'float | None'=None, color: 'Iterable[float] | None'=None, mark: 'ChartMark | None'=None, line_width: 'float | None'=None, marker_size: 'float | None'=None, marker_shape: 'ChartMarkerShape | None'=None, value_min: 'float | None'=None, value_max: 'float | None'=None, autoscale: 'bool | None'=None, id: 'IDCoercible', lens: 'IDCoercible | None'=None, x_column: 'str | None'=None, y_column: 'str | None'=None, z_column: 'str | None'=None, clear_z_column: 'bool'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

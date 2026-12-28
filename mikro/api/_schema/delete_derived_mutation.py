@@ -1,7 +1,7 @@
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, BeforeValidator, Field
 from rath.scalars import ID
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel
+from .base import GraphQLDefault, _DeferredModel, _not_null
 from .enums import LineageNodeKind
 
 class DeleteDerivedMutation(_DeferredModel):
@@ -12,7 +12,7 @@ class DeleteDerivedMutation(_DeferredModel):
     class Arguments(_DeferredModel):
         kind: LineageNodeKind
         id: ID
-        own_only: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('own_only', 'ownOnly'), serialization_alias='ownOnly', default=None)
+        own_only: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = Field(validation_alias=AliasChoices('own_only', 'ownOnly'), serialization_alias='ownOnly', default=None)
 
     class Meta:
         document = 'mutation DeleteDerived($kind: LineageNodeKind!, $id: ID!, $ownOnly: Boolean! = false) {\n  deleteDerived(input: { kind: $kind, id: $id, ownOnly: $ownOnly })\n}'

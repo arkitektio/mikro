@@ -1,10 +1,10 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_ReadoutCandidate, _fragment_ReadoutCellPlan, _fragment_ReadoutMeasure, _fragment_ReadoutPage, _fragment_ReadoutPath, _fragment_ReadoutRowPlan
 from .enums import LineageNodeKind, ReadoutAggregate
 from .readout_measure import ReadoutMeasure
@@ -17,11 +17,11 @@ class ReadoutDraftInput(_DeferredModel):
     slot: str | None = None
     measures: tuple['ReadoutMeasureInput', ...]
     path: 'ReadoutPathInput | None' = None
-    computed_only: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('computed_only', 'computedOnly'), serialization_alias='computedOnly', default=None, description='Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were')
+    computed_only: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = Field(validation_alias=AliasChoices('computed_only', 'computedOnly'), serialization_alias='computedOnly', default=None, description='Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were')
     'Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were\nDefault: False'
 
     @_signature_only
-    def __init__(self, *, slot: 'str | None'=None, measures: 'Iterable[ReadoutMeasureInput]', path: 'ReadoutPathInput | None'=None, computed_only: 'bool | None'=None) -> None:
+    def __init__(self, *, slot: 'str | None'=None, measures: 'Iterable[ReadoutMeasureInput]', path: 'ReadoutPathInput | None'=None, computed_only: 'bool'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

@@ -1,10 +1,10 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.traits import Lensable
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .enums import AnnotationLensRelation, ArrayDatasetSpec, LayerKind, LensKind, SparseDatasetSpec, TableDatasetSpec
 from .fits_constraint_input import FitsConstraintInput
@@ -71,11 +71,11 @@ class LensPlaceableFilter(_DeferredModel):
 class LensRelationInput(_DeferredModel):
     """The lenses related to an annotation"""
     annotation: ID | None = None
-    relation: Annotated[AnnotationLensRelation | None, GraphQLDefault('OVERLAPS')] = None
+    relation: Annotated[AnnotationLensRelation | None, GraphQLDefault('OVERLAPS'), BeforeValidator(_not_null)] = None
     'Default: OVERLAPS'
 
     @_signature_only
-    def __init__(self, *, annotation: 'IDCoercible | None'=None, relation: 'AnnotationLensRelation | None'=None) -> None:
+    def __init__(self, *, annotation: 'IDCoercible | None'=None, relation: 'AnnotationLensRelation'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 from datetime import date, datetime
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .encoded_input import EncodedInput
 from .enums import KindCategory
@@ -97,22 +97,22 @@ class InGroupInput(_DeferredModel):
 class InProjectInput(_DeferredModel):
     """The entities of a project"""
     project: ID
-    inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description="Count what its members are made of: a mouse's slices and cells")
+    inherited: Annotated[bool | None, GraphQLDefault('True'), BeforeValidator(_not_null)] = Field(default=None, description="Count what its members are made of: a mouse's slices and cells")
     "Count what its members are made of: a mouse's slices and cells\nDefault: True"
 
     @_signature_only
-    def __init__(self, *, project: 'IDCoercible', inherited: 'bool | None'=None) -> None:
+    def __init__(self, *, project: 'IDCoercible', inherited: 'bool'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class PartOfInput(_DeferredModel):
     """An entity and how deep below it"""
     entity: ID
-    depth: Annotated[int | None, GraphQLDefault('16')] = None
+    depth: Annotated[int | None, GraphQLDefault('16'), BeforeValidator(_not_null)] = None
     'Default: 16'
 
     @_signature_only
-    def __init__(self, *, entity: 'IDCoercible', depth: 'int | None'=None) -> None:
+    def __init__(self, *, entity: 'IDCoercible', depth: 'int'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -125,13 +125,13 @@ class PersonIdentifierInput(_DeferredModel):
 class StoredInInput(_DeferredModel):
     """A storage, and whether what is in the storages below it counts"""
     storage: ID
-    deep: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Through its racks and boxes: everything in Freezer −80 #2')
+    deep: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = Field(default=None, description='Through its racks and boxes: everything in Freezer −80 #2')
     'Through its racks and boxes: everything in Freezer −80 #2\nDefault: False'
-    inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description='Where it is, is where the nearest of it and what it is part of that is placed is: a cell is where its slide is')
+    inherited: Annotated[bool | None, GraphQLDefault('True'), BeforeValidator(_not_null)] = Field(default=None, description='Where it is, is where the nearest of it and what it is part of that is placed is: a cell is where its slide is')
     'Where it is, is where the nearest of it and what it is part of that is placed is: a cell is where its slide is\nDefault: True'
 
     @_signature_only
-    def __init__(self, *, storage: 'IDCoercible', deep: 'bool | None'=None, inherited: 'bool | None'=None) -> None:
+    def __init__(self, *, storage: 'IDCoercible', deep: 'bool'=..., inherited: 'bool'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -142,10 +142,10 @@ class UnderwentInput(_DeferredModel):
     after: datetime | None = Field(default=None, description='Only events that started at or after this')
     before: datetime | None = Field(default=None, description='Only events that started before this (strictly)')
     applied: EntityFilter | None = Field(default=None, description='Only events that took in (an IN role) an entity matching this: a lot of a kind carrying Alexa 488')
-    inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None, description='Count what an entity is part of: a cell was injected because its mouse was')
+    inherited: Annotated[bool | None, GraphQLDefault('True'), BeforeValidator(_not_null)] = Field(default=None, description='Count what an entity is part of: a cell was injected because its mouse was')
     'Count what an entity is part of: a cell was injected because its mouse was\nDefault: True'
 
     @_signature_only
-    def __init__(self, *, protocol: 'IDCoercible | None'=None, role: 'str | None'=None, after: 'datetime | None'=None, before: 'datetime | None'=None, applied: 'EntityFilter | None'=None, inherited: 'bool | None'=None) -> None:
+    def __init__(self, *, protocol: 'IDCoercible | None'=None, role: 'str | None'=None, after: 'datetime | None'=None, before: 'datetime | None'=None, applied: 'EntityFilter | None'=None, inherited: 'bool'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')

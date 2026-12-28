@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 from datetime import datetime
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .coordinate_system import CoordinateSystem
 from .documents import _fragment_Axis, _fragment_CoordinateSystem
 from .enums import PlacementValidity
@@ -16,11 +16,11 @@ class CreateCoordinateSystemInput(_DeferredModel):
     axes: tuple['PhysicalAxisInput', ...]
     epoch: datetime | None = None
     reference: str | None = None
-    registrations: Annotated[tuple['RegistrationPathInput', ...] | None, GraphQLDefault('[]')] = None
+    registrations: Annotated[tuple['RegistrationPathInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
 
     @_signature_only
-    def __init__(self, *, name: 'str', axes: 'Iterable[PhysicalAxisInput]', epoch: 'datetime | None'=None, reference: 'str | None'=None, registrations: 'Iterable[RegistrationPathInput] | None'=None) -> None:
+    def __init__(self, *, name: 'str', axes: 'Iterable[PhysicalAxisInput]', epoch: 'datetime | None'=None, reference: 'str | None'=None, registrations: 'Iterable[RegistrationPathInput]'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

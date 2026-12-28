@@ -1,7 +1,7 @@
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_InstanceMention
 from .enums import InstanceVerb
 from .instance_mention import InstanceMention
@@ -14,13 +14,13 @@ class CreateInstanceMentionInput(_DeferredModel):
     entity: ID | None = Field(default=None, description='The thing; or `newEntity`')
     new_entity: 'NewEntityInput | None' = Field(validation_alias=AliasChoices('new_entity', 'newEntity'), serialization_alias='newEntity', default=None, description='A new thing, made with this mention; or `entity`')
     measurement: ID | None = Field(default=None, description="(MEASURES) The measurement that acquired the data (default: its other data's, else a new one over the time it was recorded in)")
-    feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)')
+    feature: Annotated[str | None, GraphQLDefault('general'), BeforeValidator(_not_null)] = Field(default=None, description='Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)')
     'Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)\nDefault: general'
-    place: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='(MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays')
+    place: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = Field(default=None, description='(MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays')
     '(MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays\nDefault: False'
 
     @_signature_only
-    def __init__(self, *, verb: 'InstanceVerb', source: 'MentionSourceInput', entity: 'IDCoercible | None'=None, new_entity: 'NewEntityInput | None'=None, measurement: 'IDCoercible | None'=None, feature: 'str | None'=None, place: 'bool | None'=None) -> None:
+    def __init__(self, *, verb: 'InstanceVerb', source: 'MentionSourceInput', entity: 'IDCoercible | None'=None, new_entity: 'NewEntityInput | None'=None, measurement: 'IDCoercible | None'=None, feature: 'str'=..., place: 'bool'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

@@ -1,10 +1,10 @@
 from collections.abc import Iterable
 from kanne.scalars import Angle, AngleCoercible, Duration, DurationCoercible, ElectricalResistance, ElectricalResistanceCoercible, Frequency, FrequencyCoercible, GenericQuantity, GenericQuantityCoercible, Length, LengthCoercible, MagneticFluxDensity, MagneticFluxDensityCoercible
 from mikro.scalars import LengthRange
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .enums import Aberration, CoilType, ColumnPosition, DetectorMode, DetectorType, ElectrodeType, EmitterType, MrNucleus, PathElementSubkind
 from .nominal_basis_input import NominalBasisInput
 from .part_identifier_input import PartIdentifierInput
@@ -18,7 +18,7 @@ class AmplifierInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -29,7 +29,7 @@ class AmplifierInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['AMPLIFIER']"='AMPLIFIER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['AMPLIFIER']"='AMPLIFIER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -39,7 +39,7 @@ class ApertureInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -51,7 +51,7 @@ class ApertureInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['APERTURE']"='APERTURE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ApertureNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['APERTURE']"='APERTURE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ApertureNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -61,7 +61,7 @@ class BathInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -73,7 +73,7 @@ class BathInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['BATH']"='BATH', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, holds: 'Iterable[IDCoercible] | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['BATH']"='BATH', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, holds: 'Iterable[IDCoercible] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -83,7 +83,7 @@ class BeamSplitterInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -95,7 +95,7 @@ class BeamSplitterInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['BEAM_SPLITTER']"='BEAM_SPLITTER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'SplitterNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['BEAM_SPLITTER']"='BEAM_SPLITTER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'SplitterNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -105,7 +105,7 @@ class CameraInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -117,7 +117,7 @@ class CameraInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CAMERA']"='CAMERA', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'CameraNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CAMERA']"='CAMERA', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'CameraNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -127,7 +127,7 @@ class ChangerInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -139,7 +139,7 @@ class ChangerInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CHANGER']"='CHANGER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, slots: 'Iterable[InstrumentSlotInput] | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CHANGER']"='CHANGER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, slots: 'Iterable[InstrumentSlotInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -149,7 +149,7 @@ class CoilInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -161,7 +161,7 @@ class CoilInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['COIL']"='COIL', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'CoilNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['COIL']"='COIL', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'CoilNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -171,7 +171,7 @@ class ConsoleInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -182,7 +182,7 @@ class ConsoleInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CONSOLE']"='CONSOLE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CONSOLE']"='CONSOLE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -192,7 +192,7 @@ class CorrectorInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -204,7 +204,7 @@ class CorrectorInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CORRECTOR']"='CORRECTOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'CorrectorNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CORRECTOR']"='CORRECTOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'CorrectorNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -214,7 +214,7 @@ class CustomInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -229,7 +229,7 @@ class CustomInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, holds: 'Iterable[IDCoercible] | None'=None, custom_kind: 'str', description: 'str | None'=None, nominal: 'CustomNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, holds: 'Iterable[IDCoercible] | None'=None, custom_kind: 'str', description: 'str | None'=None, nominal: 'CustomNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -239,7 +239,7 @@ class DetectorInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -251,7 +251,7 @@ class DetectorInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'DetectorNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['DETECTOR']"='DETECTOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'DetectorNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -261,7 +261,7 @@ class DigitizerInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -273,7 +273,7 @@ class DigitizerInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['DIGITIZER']"='DIGITIZER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'DigitizerNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['DIGITIZER']"='DIGITIZER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'DigitizerNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -283,7 +283,7 @@ class DisperserInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -295,7 +295,7 @@ class DisperserInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['DISPERSER']"='DISPERSER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'DisperserNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['DISPERSER']"='DISPERSER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'DisperserNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -305,7 +305,7 @@ class ElectrodeInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -317,7 +317,7 @@ class ElectrodeInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['ELECTRODE']"='ELECTRODE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ElectrodeNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['ELECTRODE']"='ELECTRODE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ElectrodeNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -327,7 +327,7 @@ class ElectronLensInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -339,7 +339,7 @@ class ElectronLensInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['ELECTRON_LENS']"='ELECTRON_LENS', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ElectronLensNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['ELECTRON_LENS']"='ELECTRON_LENS', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ElectronLensNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -349,7 +349,7 @@ class ElectronSourceInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -361,7 +361,7 @@ class ElectronSourceInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['ELECTRON_SOURCE']"='ELECTRON_SOURCE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ElectronSourceNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['ELECTRON_SOURCE']"='ELECTRON_SOURCE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ElectronSourceNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -371,7 +371,7 @@ class EnergyFilterInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -383,7 +383,7 @@ class EnergyFilterInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['ENERGY_FILTER']"='ENERGY_FILTER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'EnergyFilterNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['ENERGY_FILTER']"='ENERGY_FILTER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'EnergyFilterNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -393,7 +393,7 @@ class FilterInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -405,7 +405,7 @@ class FilterInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['FILTER']"='FILTER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'FilterNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['FILTER']"='FILTER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'FilterNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -415,7 +415,7 @@ class GantryInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -428,7 +428,7 @@ class GantryInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['GANTRY']"='GANTRY', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, holds: 'Iterable[IDCoercible] | None'=None, nominal: 'GantryNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['GANTRY']"='GANTRY', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, holds: 'Iterable[IDCoercible] | None'=None, nominal: 'GantryNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -438,7 +438,7 @@ class GradientInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -450,7 +450,7 @@ class GradientInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['GRADIENT']"='GRADIENT', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'GradientNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['GRADIENT']"='GRADIENT', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'GradientNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -460,7 +460,7 @@ class HeadstageInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -471,7 +471,7 @@ class HeadstageInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['HEADSTAGE']"='HEADSTAGE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['HEADSTAGE']"='HEADSTAGE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -481,7 +481,7 @@ class IonColumnInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -493,7 +493,7 @@ class IonColumnInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['ION_COLUMN']"='ION_COLUMN', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'IonColumnNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['ION_COLUMN']"='ION_COLUMN', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'IonColumnNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -503,7 +503,7 @@ class LampInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -515,7 +515,7 @@ class LampInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LAMP']"='LAMP', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'SourceNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LAMP']"='LAMP', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'SourceNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -525,7 +525,7 @@ class LaserInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -537,7 +537,7 @@ class LaserInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LASER']"='LASER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'SourceNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LASER']"='LASER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'SourceNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -547,7 +547,7 @@ class LensInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -559,7 +559,7 @@ class LensInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['LENS']"='LENS', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'LensNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['LENS']"='LENS', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'LensNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -569,7 +569,7 @@ class MagnetInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -581,7 +581,7 @@ class MagnetInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MAGNET']"='MAGNET', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'MagnetNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MAGNET']"='MAGNET', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'MagnetNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -591,7 +591,7 @@ class MirrorInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -602,7 +602,7 @@ class MirrorInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MIRROR']"='MIRROR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MIRROR']"='MIRROR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -612,7 +612,7 @@ class ModulatorInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -624,7 +624,7 @@ class ModulatorInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MODULATOR']"='MODULATOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, subkind: 'PathElementSubkind | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MODULATOR']"='MODULATOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, subkind: 'PathElementSubkind | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -634,7 +634,7 @@ class MonochromatorInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -646,7 +646,7 @@ class MonochromatorInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['MONOCHROMATOR']"='MONOCHROMATOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'MonochromatorNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['MONOCHROMATOR']"='MONOCHROMATOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'MonochromatorNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -656,7 +656,7 @@ class ObjectiveInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -668,7 +668,7 @@ class ObjectiveInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['OBJECTIVE']"='OBJECTIVE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ObjectiveNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['OBJECTIVE']"='OBJECTIVE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'ObjectiveNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -678,7 +678,7 @@ class PhasePlateInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -690,7 +690,7 @@ class PhasePlateInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['PHASE_PLATE']"='PHASE_PLATE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'PhasePlateNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['PHASE_PLATE']"='PHASE_PLATE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'PhasePlateNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -700,7 +700,7 @@ class PinholeInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -711,7 +711,7 @@ class PinholeInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['PINHOLE']"='PINHOLE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['PINHOLE']"='PINHOLE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -721,7 +721,7 @@ class PolarizerInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -732,7 +732,7 @@ class PolarizerInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['POLARIZER']"='POLARIZER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['POLARIZER']"='POLARIZER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -742,7 +742,7 @@ class SampleInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -753,7 +753,7 @@ class SampleInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['SAMPLE']"='SAMPLE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['SAMPLE']"='SAMPLE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -763,7 +763,7 @@ class ScannerInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -774,7 +774,7 @@ class ScannerInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['SCANNER']"='SCANNER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['SCANNER']"='SCANNER', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -784,7 +784,7 @@ class ShimInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -795,7 +795,7 @@ class ShimInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['SHIM']"='SHIM', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['SHIM']"='SHIM', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -805,7 +805,7 @@ class StageInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -818,7 +818,7 @@ class StageInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['STAGE']"='STAGE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, holds: 'Iterable[IDCoercible] | None'=None, nominal: 'StageNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['STAGE']"='STAGE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, holds: 'Iterable[IDCoercible] | None'=None, nominal: 'StageNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -828,7 +828,7 @@ class StimulatorInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -839,7 +839,7 @@ class StimulatorInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['STIMULATOR']"='STIMULATOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['STIMULATOR']"='STIMULATOR', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -849,7 +849,7 @@ class WaveplateInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -861,7 +861,7 @@ class WaveplateInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['WAVEPLATE']"='WAVEPLATE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'WaveplateNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['WAVEPLATE']"='WAVEPLATE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'WaveplateNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -871,7 +871,7 @@ class XrayTubeInput(_DeferredModel):
     id: ID = Field(description="Its id in the instrument, e.g. 'objective' or 'head-coil'. Edges and the `recording` name it by this")
     label: str | None = Field(default=None, description='Its display name')
     behaviour: str | None = Field(default=None, description="The vendor's own kind, prefixed: 'nikon/filter-turret'")
-    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
+    identifiers: Annotated[tuple['PartIdentifierInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='Which part it is, as far as the file says. The same part in another instrument is found by them')
     'Which part it is, as far as the file says. The same part in another instrument is found by them\nDefault: []'
     manufacturer: str | None = Field(default=None, description='Its maker')
     model: str | None = Field(default=None, description="The maker's model name")
@@ -883,7 +883,7 @@ class XrayTubeInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['XRAY_TUBE']"='XRAY_TUBE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput] | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'XrayTubeNominalInput | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['XRAY_TUBE']"='XRAY_TUBE', id: 'IDCoercible', label: 'str | None'=None, behaviour: 'str | None'=None, identifiers: 'Iterable[PartIdentifierInput]'=..., manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, pose: 'Pose3DInput | None'=None, nominal: 'XrayTubeNominalInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

@@ -1,8 +1,8 @@
 from mikro.traits import MikroFetchable
-from pydantic import ConfigDict, Field
+from pydantic import BeforeValidator, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _DeferredModel
+from .base import GraphQLDefault, _DeferredModel, _not_null
 from .documents import _fragment_InstanceMention, _fragment_Subject
 from .enums import LineageNodeKind
 from .instance_mention import InstanceMention
@@ -43,7 +43,7 @@ class SubjectsQuery(_DeferredModel):
 
     class Arguments(_DeferredModel):
         start: LineageRootInput
-        up: Annotated[int | None, GraphQLDefault('4')] = Field(default=None)
+        up: Annotated[int | None, GraphQLDefault('4'), BeforeValidator(_not_null)] = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_InstanceMention, _fragment_Subject, 'query Subjects($start: LineageRootInput!, $up: Int! = 4) {\n  subjects(start: $start, up: $up) {\n    ...Subject\n    __typename\n  }\n}'))

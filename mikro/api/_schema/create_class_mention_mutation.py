@@ -1,7 +1,7 @@
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .class_mention import ClassMention
 from .documents import _fragment_ClassMention
 from .enums import ClassVerb
@@ -13,11 +13,11 @@ class CreateClassMentionInput(_DeferredModel):
     source: 'MentionSourceInput'
     kind: ID | None = None
     kind_key: str | None = Field(validation_alias=AliasChoices('kind_key', 'kindKey'), serialization_alias='kindKey', default=None)
-    feature: Annotated[str | None, GraphQLDefault('general')] = Field(default=None, description='Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)')
+    feature: Annotated[str | None, GraphQLDefault('general'), BeforeValidator(_not_null)] = Field(default=None, description='Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)')
     'Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)\nDefault: general'
 
     @_signature_only
-    def __init__(self, *, verb: 'ClassVerb', source: 'MentionSourceInput', kind: 'IDCoercible | None'=None, kind_key: 'str | None'=None, feature: 'str | None'=None) -> None:
+    def __init__(self, *, verb: 'ClassVerb', source: 'MentionSourceInput', kind: 'IDCoercible | None'=None, kind_key: 'str | None'=None, feature: 'str'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

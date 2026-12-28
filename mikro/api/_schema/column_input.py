@@ -1,8 +1,8 @@
 from collections.abc import Iterable
 from kanne.scalars import Unit
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .enums import AxisType, BoundSide, ColumnRole
 from .identification_input import IdentificationInput
 
@@ -21,12 +21,12 @@ class ColumnInput(_DeferredModel):
     unit: Unit | None = None
     long_name: str | None = Field(validation_alias=AliasChoices('long_name', 'longName'), serialization_alias='longName', default=None)
     description: str | None = None
-    identified_by: Annotated[tuple['IdentificationInput', ...] | None, GraphQLDefault('[]')] = Field(validation_alias=AliasChoices('identified_by', 'identifiedBy'), serialization_alias='identifiedBy', default=None)
+    identified_by: Annotated[tuple['IdentificationInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(validation_alias=AliasChoices('identified_by', 'identifiedBy'), serialization_alias='identifiedBy', default=None)
     'Default: []'
     varies_over: tuple[str, ...] | None = Field(validation_alias=AliasChoices('varies_over', 'variesOver'), serialization_alias='variesOver', default=None)
     bounds: ColumnBoundsInput | None = None
 
     @_signature_only
-    def __init__(self, *, name: 'str', dtype: 'str | None'=None, role: 'ColumnRole | None'=None, axis_type: 'AxisType | None'=None, unit: 'Unit | None'=None, long_name: 'str | None'=None, description: 'str | None'=None, identified_by: 'Iterable[IdentificationInput] | None'=None, varies_over: 'Iterable[str] | None'=None, bounds: 'ColumnBoundsInput | None'=None) -> None:
+    def __init__(self, *, name: 'str', dtype: 'str | None'=None, role: 'ColumnRole | None'=None, axis_type: 'AxisType | None'=None, unit: 'Unit | None'=None, long_name: 'str | None'=None, description: 'str | None'=None, identified_by: 'Iterable[IdentificationInput]'=..., varies_over: 'Iterable[str] | None'=None, bounds: 'ColumnBoundsInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')

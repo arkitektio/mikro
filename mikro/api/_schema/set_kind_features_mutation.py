@@ -1,8 +1,8 @@
 from collections.abc import Iterable
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .documents import _fragment_KindFeature, _fragment_KindShape
 from .enums import FeatureCardinality, RuleMode
@@ -32,11 +32,11 @@ class FeatureLinkableInput(_DeferredModel):
 class FeatureWhenInput(_DeferredModel):
     """When a feature is offered: its conditions, OR'd, as a suggestion or a rule"""
     conditions: tuple[FeatureConditionInput, ...]
-    mode: Annotated[RuleMode | None, GraphQLDefault('SUGGESTION')] = Field(default=None, description='SUGGESTION: offered first where it holds. RULE: offered only there, and marking it elsewhere is refused')
+    mode: Annotated[RuleMode | None, GraphQLDefault('SUGGESTION'), BeforeValidator(_not_null)] = Field(default=None, description='SUGGESTION: offered first where it holds. RULE: offered only there, and marking it elsewhere is refused')
     'SUGGESTION: offered first where it holds. RULE: offered only there, and marking it elsewhere is refused\nDefault: SUGGESTION'
 
     @_signature_only
-    def __init__(self, *, conditions: 'Iterable[FeatureConditionInput]', mode: 'RuleMode | None'=None) -> None:
+    def __init__(self, *, conditions: 'Iterable[FeatureConditionInput]', mode: 'RuleMode'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -45,14 +45,14 @@ class KindFeatureInput(_DeferredModel):
     key: str = Field(description='A lowercase word, or dotted under a feature declared before it: `soma`, `ais.start`. `general` narrows the whole thing')
     label: str | None = None
     description: str | None = Field(default=None, description='What it is, shown to whoever links something to it: its definition')
-    cardinality: Annotated[FeatureCardinality | None, GraphQLDefault('MANY')] = Field(default=None, description='ONE: at most one place is it per entity')
+    cardinality: Annotated[FeatureCardinality | None, GraphQLDefault('MANY'), BeforeValidator(_not_null)] = Field(default=None, description='ONE: at most one place is it per entity')
     'ONE: at most one place is it per entity\nDefault: MANY'
     linkables: tuple[FeatureLinkableInput, ...] | None = Field(default=None, description='What may be it; none takes anything')
     symbol: str | None = Field(default=None, description='What it is drawn as: a logo blok in BSX (`<Blok context="logo">`), as a kind\'s symbol. Left out, it has none')
     when: FeatureWhenInput | None = Field(default=None, description='Where it is offered (the AIS: on things immunostained for AnkG); left out, everywhere')
 
     @_signature_only
-    def __init__(self, *, key: 'str', label: 'str | None'=None, description: 'str | None'=None, cardinality: 'FeatureCardinality | None'=None, linkables: 'Iterable[FeatureLinkableInput] | None'=None, symbol: 'str | None'=None, when: 'FeatureWhenInput | None'=None) -> None:
+    def __init__(self, *, key: 'str', label: 'str | None'=None, description: 'str | None'=None, cardinality: 'FeatureCardinality'=..., linkables: 'Iterable[FeatureLinkableInput] | None'=None, symbol: 'str | None'=None, when: 'FeatureWhenInput | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

@@ -1,8 +1,8 @@
 from mikro.traits import CoordinateSystemTrait, DataArrayTrait, DatasetTrait, HasParquestStoreTrait, HasParquetStoreAccesor, HasZarrStoreAccessor, SparseDatasetTrait, TableDatasetLensTrait, TransformationTrait
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault, _DeferredModel
+from .base import GraphQLDefault, _DeferredModel, _not_null
 from .documents import _fragment_FabriksStore, _fragment_KonnektionStore, _fragment_ZarrStore
 from .enums import HopCardinality, PlacementValidity, TransformKind
 from .fabriks_store import FabriksStore
@@ -356,7 +356,7 @@ class AttributePlansQuery(_DeferredModel):
     class Arguments(_DeferredModel):
         system: ID
         max_depth: int | None = Field(validation_alias=AliasChoices('max_depth', 'maxDepth'), serialization_alias='maxDepth', default=None)
-        max_join_depth: Annotated[int | None, GraphQLDefault('1')] = Field(validation_alias=AliasChoices('max_join_depth', 'maxJoinDepth'), serialization_alias='maxJoinDepth', default=None)
+        max_join_depth: Annotated[int | None, GraphQLDefault('1'), BeforeValidator(_not_null)] = Field(validation_alias=AliasChoices('max_join_depth', 'maxJoinDepth'), serialization_alias='maxJoinDepth', default=None)
         tables: list[ID] | None = Field(default=None)
 
     class Meta:

@@ -1,7 +1,7 @@
-from pydantic import ConfigDict, Field
+from pydantic import BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_SpecimenFrame
 from .specimen_frame import SpecimenFrame
 
@@ -10,11 +10,11 @@ class BindSpecimenFrameInput(_DeferredModel):
     entity: ID
     frame: ID = Field(description='The coordinate system')
     event: ID | None = Field(default=None, description='When: the session it was measured at')
-    main: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None, description='Make it the main frame its other frames align to')
+    main: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = Field(default=None, description='Make it the main frame its other frames align to')
     'Make it the main frame its other frames align to\nDefault: False'
 
     @_signature_only
-    def __init__(self, *, entity: 'IDCoercible', frame: 'IDCoercible', event: 'IDCoercible | None'=None, main: 'bool | None'=None) -> None:
+    def __init__(self, *, entity: 'IDCoercible', frame: 'IDCoercible', event: 'IDCoercible | None'=None, main: 'bool'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

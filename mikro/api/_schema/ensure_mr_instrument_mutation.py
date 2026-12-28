@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 from kanne.scalars import GenericQuantity, GenericQuantityCoercible, Length, LengthCoercible, MagneticFluxDensity, MagneticFluxDensityCoercible
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .device_component_group_input import DeviceComponentGroupInput
 from .device_connection_input import DeviceConnectionInput
 from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware
@@ -23,14 +23,14 @@ class MrCoilInput(_DeferredModel):
     transmits: bool | None = None
     receives: bool | None = None
     channels: int | None = None
-    nuclei: Annotated[tuple[MrNucleus, ...] | None, GraphQLDefault('[]')] = None
+    nuclei: Annotated[tuple[MrNucleus, ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
 
     def model_post_init(self, context: object, /) -> None:
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['COIL']"='COIL', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, coil_type: 'MrCoilType | None'=None, transmits: 'bool | None'=None, receives: 'bool | None'=None, channels: 'int | None'=None, nuclei: 'Iterable[MrNucleus] | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['COIL']"='COIL', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, coil_type: 'MrCoilType | None'=None, transmits: 'bool | None'=None, receives: 'bool | None'=None, channels: 'int | None'=None, nuclei: 'Iterable[MrNucleus]'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -42,7 +42,7 @@ class MrCustomComponentInput(_DeferredModel):
     manufacturer: str | None = None
     model: str | None = None
     serial_number: str | None = Field(validation_alias=AliasChoices('serial_number', 'serialNumber'), serialization_alias='serialNumber', default=None)
-    settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]')] = None
+    settings: Annotated[tuple['SettingInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
     custom_kind: str = Field(validation_alias=AliasChoices('custom_kind', 'customKind'), serialization_alias='customKind')
     description: str | None = None
@@ -51,7 +51,7 @@ class MrCustomComponentInput(_DeferredModel):
         self.__pydantic_fields_set__.update({'kind'})
 
     @_signature_only
-    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput] | None'=None, custom_kind: 'str', description: 'str | None'=None) -> None:
+    def __init__(self, *, kind: "Literal['CUSTOM']"='CUSTOM', id: 'IDCoercible', label: 'str | None'=None, manufacturer: 'str | None'=None, model: 'str | None'=None, serial_number: 'str | None'=None, settings: 'Iterable[SettingInput]'=..., custom_kind: 'str', description: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -114,13 +114,13 @@ MrComponentInput = Annotated[MrCoilInput | MrCustomComponentInput | MrGradientIn
 class MrHardwareInput(_DeferredModel):
     """An MR scanner in typed parts: what can act on the spins and what can hear them. Stored once by its content. Keep to the hardware's identity -- the coil used and the software version belong in the state, or every series makes a new instrument"""
     components: tuple[MrComponentInput, ...]
-    connections: Annotated[tuple[DeviceConnectionInput, ...] | None, GraphQLDefault('[]')] = None
+    connections: Annotated[tuple[DeviceConnectionInput, ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
-    groups: Annotated[tuple[DeviceComponentGroupInput, ...] | None, GraphQLDefault('[]')] = None
+    groups: Annotated[tuple[DeviceComponentGroupInput, ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
 
     @_signature_only
-    def __init__(self, *, components: 'Iterable[MrComponentInput]', connections: 'Iterable[DeviceConnectionInput] | None'=None, groups: 'Iterable[DeviceComponentGroupInput] | None'=None) -> None:
+    def __init__(self, *, components: 'Iterable[MrComponentInput]', connections: 'Iterable[DeviceConnectionInput]'=..., groups: 'Iterable[DeviceComponentGroupInput]'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

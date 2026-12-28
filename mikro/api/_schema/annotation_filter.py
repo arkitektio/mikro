@@ -2,10 +2,10 @@ from collections.abc import Iterable
 from datetime import datetime
 from mikro.scalars import Corners
 from mikro.traits import RangeInputTrait
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .coordinate_input import CoordinateInput
 from .descriptor_constraint_input import DescriptorConstraintInput
 from .enums import AnnotationKindChoices, AnnotationLensRelation, Origin
@@ -49,11 +49,11 @@ class AnnotationRelationInput(_DeferredModel):
     """The annotations related to a lens"""
     lens: ID | None = None
     dataset: ID | None = None
-    relation: Annotated[AnnotationLensRelation | None, GraphQLDefault('OVERLAPS')] = None
+    relation: Annotated[AnnotationLensRelation | None, GraphQLDefault('OVERLAPS'), BeforeValidator(_not_null)] = None
     'Default: OVERLAPS'
 
     @_signature_only
-    def __init__(self, *, lens: 'IDCoercible | None'=None, dataset: 'IDCoercible | None'=None, relation: 'AnnotationLensRelation | None'=None) -> None:
+    def __init__(self, *, lens: 'IDCoercible | None'=None, dataset: 'IDCoercible | None'=None, relation: 'AnnotationLensRelation'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

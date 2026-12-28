@@ -1,20 +1,20 @@
 from mikro.traits import MikroFetchable
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_WorkflowShare
 
 class ShareWorkflowInput(_DeferredModel):
     """Put what a workflow created in a collaboration, as it is now"""
     collaboration: ID = Field(description="The collaboration's key (lok's)")
     root_task: ID = Field(validation_alias=AliasChoices('root_task', 'rootTask'), serialization_alias='rootTask', description='The workflow: the id of the task a person started, the root of every task it caused')
-    dry_run: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('dry_run', 'dryRun'), serialization_alias='dryRun', default=None, description='Only say what would be put in, and what left out')
+    dry_run: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = Field(validation_alias=AliasChoices('dry_run', 'dryRun'), serialization_alias='dryRun', default=None, description='Only say what would be put in, and what left out')
     'Only say what would be put in, and what left out\nDefault: False'
     name: str | None = Field(default=None, description="The collaboration's name, kept here when this puts the first things in")
 
     @_signature_only
-    def __init__(self, *, collaboration: 'IDCoercible', root_task: 'IDCoercible', dry_run: 'bool | None'=None, name: 'str | None'=None) -> None:
+    def __init__(self, *, collaboration: 'IDCoercible', root_task: 'IDCoercible', dry_run: 'bool'=..., name: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

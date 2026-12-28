@@ -1,7 +1,7 @@
-from pydantic import ConfigDict, Field
+from pydantic import BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_EntityGraph, _fragment_EntityGraphEdge, _fragment_EntityGraphNode
 from .entity_graph import EntityGraph
 from .entity_graph_event_filter import EntityGraphEventFilter
@@ -26,11 +26,11 @@ class GetEntityGraphQuery(_DeferredModel):
 
     class Arguments(_DeferredModel):
         start: EntityGraphRootInput
-        depth: Annotated[int | None, GraphQLDefault('2')] = Field(default=None)
-        limit: Annotated[int | None, GraphQLDefault('300')] = Field(default=None)
-        fanout: Annotated[int | None, GraphQLDefault('50')] = Field(default=None)
+        depth: Annotated[int | None, GraphQLDefault('2'), BeforeValidator(_not_null)] = Field(default=None)
+        limit: Annotated[int | None, GraphQLDefault('300'), BeforeValidator(_not_null)] = Field(default=None)
+        fanout: Annotated[int | None, GraphQLDefault('50'), BeforeValidator(_not_null)] = Field(default=None)
         include: list[EntityGraphEdgeKind] | None = Field(default=None)
-        lineage: Annotated[EntityGraphLineage | None, GraphQLDefault('BOTH')] = Field(default=None)
+        lineage: Annotated[EntityGraphLineage | None, GraphQLDefault('BOTH'), BeforeValidator(_not_null)] = Field(default=None)
         partners: EntityGraphPartnerFilter | None = Field(default=None)
         events: EntityGraphEventFilter | None = Field(default=None)
 

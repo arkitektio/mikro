@@ -2,10 +2,10 @@ from collections.abc import Iterable
 from datetime import datetime
 from mikro.scalars import ParquetCoercible, ParquetLike
 from mikro.traits import CreateTableDatasetTrait
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .block_input import RecordingBlockInput
 from .claim_input import ClaimInput
 from .column_input import ColumnInput
@@ -24,7 +24,7 @@ class CreateTableDatasetInput(CreateTableDatasetTrait, _DeferredModel):
     stated: tuple[ClaimInput, ...] | None = None
     name: str
     data: ParquetLike
-    columns: Annotated[tuple[ColumnInput, ...] | None, GraphQLDefault('[]')] = None
+    columns: Annotated[tuple[ColumnInput, ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
     description: str | None = None
     folder: ID | None = None
@@ -32,7 +32,7 @@ class CreateTableDatasetInput(CreateTableDatasetTrait, _DeferredModel):
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
 
     @_signature_only
-    def __init__(self, *, recorded_with: 'RecordedWithInput | None'=None, recording: 'RecordingBlockInput | None'=None, started_at: 'datetime | None'=None, ended_at: 'datetime | None'=None, stated: 'Iterable[ClaimInput] | None'=None, name: 'str', data: 'ParquetCoercible', columns: 'Iterable[ColumnInput] | None'=None, description: 'str | None'=None, folder: 'IDCoercible | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
+    def __init__(self, *, recorded_with: 'RecordedWithInput | None'=None, recording: 'RecordingBlockInput | None'=None, started_at: 'datetime | None'=None, ended_at: 'datetime | None'=None, stated: 'Iterable[ClaimInput] | None'=None, name: 'str', data: 'ParquetCoercible', columns: 'Iterable[ColumnInput]'=..., description: 'str | None'=None, folder: 'IDCoercible | None'=None, source_files: 'Iterable[SourceFileInput] | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

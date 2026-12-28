@@ -1,16 +1,16 @@
-from pydantic import ConfigDict, Field
+from pydantic import BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 
 class DeleteScalarDatasetInput(_DeferredModel):
     """The scalar to delete"""
     id: ID
-    cascade: Annotated[bool | None, GraphQLDefault('False')] = None
+    cascade: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = None
     'Default: False'
 
     @_signature_only
-    def __init__(self, *, id: 'IDCoercible', cascade: 'bool | None'=None) -> None:
+    def __init__(self, *, id: 'IDCoercible', cascade: 'bool'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

@@ -1,9 +1,9 @@
-from pydantic import ConfigDict, Field
+from pydantic import BeforeValidator, ConfigDict, Field
 from typing import Annotated, Literal
 from .array_dataset import ArrayDataset
 from .array_dataset_filter import ArrayDatasetFilter
 from .array_lens import ArrayLens
-from .base import GraphQLDefault, _DeferredModel
+from .base import GraphQLDefault, _DeferredModel, _not_null
 from .documents import _fragment_ArrayDataset, _fragment_ArrayLens, _fragment_Axis, _fragment_CoordinateSystem, _fragment_Slice, _fragment_ZarrStore
 from .enums import DerivedPick
 
@@ -26,7 +26,7 @@ class DerivedPairsQuery(_DeferredModel):
     class Arguments(_DeferredModel):
         sources: ArrayDatasetFilter
         steps: list[ArrayDatasetFilter]
-        pick: Annotated[DerivedPick | None, GraphQLDefault('ALL')] = Field(default=None)
+        pick: Annotated[DerivedPick | None, GraphQLDefault('ALL'), BeforeValidator(_not_null)] = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_Axis, _fragment_CoordinateSystem, _fragment_Slice, _fragment_ZarrStore, _fragment_ArrayDataset, _fragment_ArrayLens, 'query DerivedPairs($sources: ArrayDatasetFilter!, $steps: [ArrayDatasetFilter!]!, $pick: DerivedPick! = ALL) {\n  derivedPairs(sources: $sources, steps: $steps, pick: $pick) {\n    source {\n      ...ArrayDataset\n      __typename\n    }\n    derived {\n      ...ArrayDataset\n      __typename\n    }\n    sourceLens {\n      ...ArrayLens\n      __typename\n    }\n    __typename\n  }\n}'))

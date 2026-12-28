@@ -1,10 +1,10 @@
 from collections.abc import Iterable
 from mikro.scalars import ArrayCoercible, ArrayLike, AxisName, DerivationKey
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from typing import Annotated
 from .array_dataset import ArrayDataset
 from .axis_input import AxisInput
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .coordinate_anchor_input import CoordinateAnchorInput
 from .derived_from_input import DerivedFromInput
 from .documents import _fragment_ArrayDataset, _fragment_Axis, _fragment_CoordinateSystem, _fragment_ZarrStore
@@ -16,14 +16,14 @@ class CreateDerivedArrayDatasetInput(_DeferredModel):
     'Default: []'
     judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     data: ArrayLike
-    scales: Annotated[tuple['ScaleInput', ...] | None, GraphQLDefault('[]')] = None
+    scales: Annotated[tuple['ScaleInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
     key: DerivationKey
     axes: tuple[AxisInput, ...]
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
 
     @_signature_only
-    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, data: 'ArrayCoercible', scales: 'Iterable[ScaleInput] | None'=None, key: 'DerivationKey', axes: 'Iterable[AxisInput | AxisName]', anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
+    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, data: 'ArrayCoercible', scales: 'Iterable[ScaleInput]'=..., key: 'DerivationKey', axes: 'Iterable[AxisInput | AxisName]', anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

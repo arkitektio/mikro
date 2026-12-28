@@ -1,8 +1,8 @@
 from collections.abc import Iterable
-from pydantic import ConfigDict, Field
+from pydantic import BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_Setup
 from .setup import Setup
 
@@ -11,12 +11,12 @@ class CreateSetupInput(_DeferredModel):
     name: str
     category: str | None = None
     description: str | None = None
-    instruments: Annotated[tuple[ID, ...] | None, GraphQLDefault('[]')] = None
+    instruments: Annotated[tuple[ID, ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
     thing: ID | None = None
 
     @_signature_only
-    def __init__(self, *, name: 'str', category: 'str | None'=None, description: 'str | None'=None, instruments: 'Iterable[IDCoercible] | None'=None, thing: 'IDCoercible | None'=None) -> None:
+    def __init__(self, *, name: 'str', category: 'str | None'=None, description: 'str | None'=None, instruments: 'Iterable[IDCoercible]'=..., thing: 'IDCoercible | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

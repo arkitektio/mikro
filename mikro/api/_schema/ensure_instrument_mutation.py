@@ -1,10 +1,10 @@
 from collections.abc import Iterable
 from kanne.scalars import Frequency, FrequencyCoercible, Length, LengthCoercible
 from mikro.scalars import LengthRange
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Literal
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_EmHardware, _fragment_Instrument, _fragment_MrHardware
 from .enums import ChannelKind, FilterKind, ObjectiveImmersion, PortRole, PulseKind
 from .instrument import Instrument
@@ -493,11 +493,11 @@ class InstrumentInput(_DeferredModel):
     """An instrument: every element it has, the edges light can take between their ports, and the groups of which one is engaged at a time. Stored once by its content; an optikit state names it and says how it was set."""
     elements: tuple['OpticalElementInput', ...]
     edges: tuple['LightpathGraphEdgeInput', ...]
-    groups: Annotated[tuple[ElementGroupInput, ...] | None, GraphQLDefault('[]')] = None
+    groups: Annotated[tuple[ElementGroupInput, ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
 
     @_signature_only
-    def __init__(self, *, elements: 'Iterable[OpticalElementInput]', edges: 'Iterable[LightpathGraphEdgeInput]', groups: 'Iterable[ElementGroupInput] | None'=None) -> None:
+    def __init__(self, *, elements: 'Iterable[OpticalElementInput]', edges: 'Iterable[LightpathGraphEdgeInput]', groups: 'Iterable[ElementGroupInput]'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
@@ -506,12 +506,12 @@ class LightPortInput(_DeferredModel):
     id: ID | None = None
     name: str
     role: PortRole
-    channel: Annotated[ChannelKind | None, GraphQLDefault('FREE_SPACE')] = None
+    channel: Annotated[ChannelKind | None, GraphQLDefault('FREE_SPACE'), BeforeValidator(_not_null)] = None
     'Default: FREE_SPACE'
     spectrum: 'SpectrumInput | None' = None
 
     @_signature_only
-    def __init__(self, *, id: 'IDCoercible | None'=None, name: 'str', role: 'PortRole', channel: 'ChannelKind | None'=None, spectrum: 'SpectrumInput | LengthRange | None'=None) -> None:
+    def __init__(self, *, id: 'IDCoercible | None'=None, name: 'str', role: 'PortRole', channel: 'ChannelKind'=..., spectrum: 'SpectrumInput | LengthRange | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

@@ -1,21 +1,21 @@
 from collections.abc import Iterable
 from datetime import datetime
 from mikro.traits import MikroFetchable
-from pydantic import ConfigDict, Field
+from pydantic import BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated, Any, Literal
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_ImportReport
 from .enums import ImportOutcome
 
 class CommitImportInput(_DeferredModel):
     """A signed bundle to take in, and the bytes uploaded for it"""
     envelope: Any = Field(description="The bundle's DSSE envelope (its `lineage.dsse.json`)")
-    stores: Annotated[tuple['ImportStoreInput', ...] | None, GraphQLDefault('[]')] = Field(default=None, description='The stores holding the bytes of the nodes to make. A node whose bytes are not supplied is skipped')
+    stores: Annotated[tuple['ImportStoreInput', ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = Field(default=None, description='The stores holding the bytes of the nodes to make. A node whose bytes are not supplied is skipped')
     'The stores holding the bytes of the nodes to make. A node whose bytes are not supplied is skipped\nDefault: []'
 
     @_signature_only
-    def __init__(self, *, envelope: 'Any', stores: 'Iterable[ImportStoreInput] | None'=None) -> None:
+    def __init__(self, *, envelope: 'Any', stores: 'Iterable[ImportStoreInput]'=...) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

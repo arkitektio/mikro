@@ -1,9 +1,9 @@
 from collections.abc import Iterable
 from kursiv import Descendants, DescendantsCoercible
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_Parameter, _fragment_Protocol
 from .parameter_input import ParameterInput
 from .protocol import Protocol
@@ -23,13 +23,13 @@ class UpdateProtocolInput(_DeferredModel):
     change: str | None = None
     symbol: str | None = None
     setup_need: SetupNeedInput | None = Field(validation_alias=AliasChoices('setup_need', 'setupNeed'), serialization_alias='setupNeed', default=None)
-    needs_no_setup: Annotated[bool | None, GraphQLDefault('False')] = Field(validation_alias=AliasChoices('needs_no_setup', 'needsNoSetup'), serialization_alias='needsNoSetup', default=None)
+    needs_no_setup: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = Field(validation_alias=AliasChoices('needs_no_setup', 'needsNoSetup'), serialization_alias='needsNoSetup', default=None)
     'Default: False'
     duration_minutes: float | None = Field(validation_alias=AliasChoices('duration_minutes', 'durationMinutes'), serialization_alias='durationMinutes', default=None)
     thing_slots: tuple[ThingSlotInput, ...] | None = Field(validation_alias=AliasChoices('thing_slots', 'thingSlots'), serialization_alias='thingSlots', default=None)
 
     @_signature_only
-    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, description: 'str | None'=None, document: 'DescendantsCoercible | None'=None, roles: 'Iterable[RoleInput] | None'=None, parameters: 'Iterable[ParameterInput] | None'=None, action: 'str | None'=None, change: 'str | None'=None, symbol: 'str | None'=None, setup_need: 'SetupNeedInput | None'=None, needs_no_setup: 'bool | None'=None, duration_minutes: 'float | None'=None, thing_slots: 'Iterable[ThingSlotInput] | None'=None) -> None:
+    def __init__(self, *, id: 'IDCoercible', name: 'str | None'=None, description: 'str | None'=None, document: 'DescendantsCoercible | None'=None, roles: 'Iterable[RoleInput] | None'=None, parameters: 'Iterable[ParameterInput] | None'=None, action: 'str | None'=None, change: 'str | None'=None, symbol: 'str | None'=None, setup_need: 'SetupNeedInput | None'=None, needs_no_setup: 'bool'=..., duration_minutes: 'float | None'=None, thing_slots: 'Iterable[ThingSlotInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

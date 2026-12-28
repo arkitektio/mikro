@@ -1,14 +1,18 @@
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .documents import _fragment_KonnektionStore
 from .konnektion_store import KonnektionStore
 
 class FinishKonnektionUploadInput(_DeferredModel):
     """No documentation"""
     store_id: str = Field(validation_alias=AliasChoices('store_id', 'storeId'), serialization_alias='storeId')
-    valid: Annotated[bool | None, GraphQLDefault('True')] = None
+    valid: Annotated[bool | None, GraphQLDefault('True'), BeforeValidator(_not_null)] = None
     'Default: True'
+
+    @_signature_only
+    def __init__(self, *, store_id: 'str', valid: 'bool'=...) -> None:
+        ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 
 class FinishKonnektionUploadMutation(_DeferredModel):

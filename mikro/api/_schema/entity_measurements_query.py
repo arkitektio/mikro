@@ -1,7 +1,7 @@
-from pydantic import ConfigDict, Field
+from pydantic import BeforeValidator, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault, _DeferredModel
+from .base import GraphQLDefault, _DeferredModel, _not_null
 from .documents import _fragment_Event, _fragment_InstanceMention, _fragment_Participant
 from .event import Event
 
@@ -19,8 +19,8 @@ class EntityMeasurementsQuery(_DeferredModel):
 
     class Arguments(_DeferredModel):
         id: ID
-        inherited: Annotated[bool | None, GraphQLDefault('True')] = Field(default=None)
-        parts: Annotated[bool | None, GraphQLDefault('False')] = Field(default=None)
+        inherited: Annotated[bool | None, GraphQLDefault('True'), BeforeValidator(_not_null)] = Field(default=None)
+        parts: Annotated[bool | None, GraphQLDefault('False'), BeforeValidator(_not_null)] = Field(default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_InstanceMention, _fragment_Participant, _fragment_Event, 'query EntityMeasurements($id: ID!, $inherited: Boolean! = true, $parts: Boolean! = false) {\n  entity(id: $id) {\n    measurements(inherited: $inherited, parts: $parts) {\n      ...Event\n      __typename\n    }\n    __typename\n  }\n}'))

@@ -1,8 +1,8 @@
 from collections.abc import Iterable
 from mikro.scalars import DerivationKey, ParquetCoercible, ParquetLike
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from typing import Annotated
-from .base import GraphQLDefault, _DeferredModel, _signature_only
+from .base import GraphQLDefault, _DeferredModel, _not_null, _signature_only
 from .column_input import ColumnInput
 from .coordinate_anchor_input import CoordinateAnchorInput
 from .derived_from_input import DerivedFromInput
@@ -16,13 +16,13 @@ class CreateDerivedTableDatasetInput(_DeferredModel):
     judged_from: tuple['DerivedFromInput', ...] | None = Field(validation_alias=AliasChoices('judged_from', 'judgedFrom'), serialization_alias='judgedFrom', default=None)
     key: DerivationKey
     data: ParquetLike
-    columns: Annotated[tuple[ColumnInput, ...] | None, GraphQLDefault('[]')] = None
+    columns: Annotated[tuple[ColumnInput, ...] | None, GraphQLDefault('[]'), BeforeValidator(_not_null)] = None
     'Default: []'
     description: str | None = None
     anchors: tuple[CoordinateAnchorInput, ...] | None = None
 
     @_signature_only
-    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, key: 'DerivationKey', data: 'ParquetCoercible', columns: 'Iterable[ColumnInput] | None'=None, description: 'str | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
+    def __init__(self, *, derived_from: 'Iterable[DerivedFromInput] | None'=None, judged_from: 'Iterable[DerivedFromInput] | None'=None, key: 'DerivationKey', data: 'ParquetCoercible', columns: 'Iterable[ColumnInput]'=..., description: 'str | None'=None, anchors: 'Iterable[CoordinateAnchorInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

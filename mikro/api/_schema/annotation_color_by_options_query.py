@@ -1,7 +1,7 @@
-from pydantic import AliasChoices, ConfigDict, Field
+from pydantic import AliasChoices, BeforeValidator, ConfigDict, Field
 from rath.scalars import ID
 from typing import Annotated, ClassVar, Literal
-from .base import GraphQLDefault, _DeferredModel
+from .base import GraphQLDefault, _DeferredModel, _not_null
 from .color_by_option import ColorByOption
 from .documents import _fragment_ColorByOption, _fragment_ColumnOptionJoinStep
 
@@ -19,7 +19,7 @@ class AnnotationColorByOptionsQuery(_DeferredModel):
 
     class Arguments(_DeferredModel):
         collection: ID
-        max_join_depth: Annotated[int | None, GraphQLDefault('1')] = Field(validation_alias=AliasChoices('max_join_depth', 'maxJoinDepth'), serialization_alias='maxJoinDepth', default=None)
+        max_join_depth: Annotated[int | None, GraphQLDefault('1'), BeforeValidator(_not_null)] = Field(validation_alias=AliasChoices('max_join_depth', 'maxJoinDepth'), serialization_alias='maxJoinDepth', default=None)
 
     class Meta:
         document = '\n\n'.join((_fragment_ColumnOptionJoinStep, _fragment_ColorByOption, 'query AnnotationColorByOptions($collection: ID!, $maxJoinDepth: Int! = 1) {\n  annotationCollection(id: $collection) {\n    colorByOptions(maxJoinDepth: $maxJoinDepth) {\n      ...ColorByOption\n      __typename\n    }\n    __typename\n  }\n}'))
