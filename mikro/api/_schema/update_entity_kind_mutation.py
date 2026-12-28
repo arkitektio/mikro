@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from pydantic import ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from rath.scalars import ID, IDCoercible
 from .base import _DeferredModel, _signature_only
 from .behaviour_input import BehaviourInput
@@ -14,6 +14,7 @@ class UpdateEntityKindInput(_DeferredModel):
     """Relabel, redescribe or recategorize a kind. Its key is fixed"""
     id: ID
     label: str | None = None
+    short_label: str | None = Field(validation_alias=AliasChoices('short_label', 'shortLabel'), serialization_alias='shortLabel', default=None, description='What it is called where there is no room (`αNeuN`), at most 64 characters; null clears')
     description: str | None = None
     category: KindCategory | None = None
     behaviours: tuple[BehaviourInput, ...] | None = Field(default=None, description='What it does, for every one or each its own (then marking a column); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing. Taking away one that is each its own leaves its column and values')
@@ -25,7 +26,7 @@ class UpdateEntityKindInput(_DeferredModel):
     symbol: str | None = Field(default=None, description='What it is drawn as: a LOGO blok in BSX (`<Blok kind="agent" context="logo">`); null clears')
 
     @_signature_only
-    def __init__(self, *, id: 'IDCoercible', label: 'str | None'=None, description: 'str | None'=None, category: 'KindCategory | None'=None, behaviours: 'Iterable[BehaviourInput] | None'=None, smiles: 'str | None'=None, identifiers: 'Iterable[KindIdentifierInput] | None'=None, attributes: 'Iterable[ParameterInput] | None'=None, tags: 'Iterable[str] | None'=None, states: 'Iterable[KindStateInput] | None'=None, symbol: 'str | None'=None) -> None:
+    def __init__(self, *, id: 'IDCoercible', label: 'str | None'=None, short_label: 'str | None'=None, description: 'str | None'=None, category: 'KindCategory | None'=None, behaviours: 'Iterable[BehaviourInput] | None'=None, smiles: 'str | None'=None, identifiers: 'Iterable[KindIdentifierInput] | None'=None, attributes: 'Iterable[ParameterInput] | None'=None, tags: 'Iterable[str] | None'=None, states: 'Iterable[KindStateInput] | None'=None, symbol: 'str | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

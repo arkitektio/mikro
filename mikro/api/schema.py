@@ -46,7 +46,7 @@ from ._schema.bind_specimen_frame_mutation import BindSpecimenFrameInput as Bind
 from ._schema.blind_project_mutation import BlindProjectMutation as BlindProjectMutation
 from ._schema.block_input import AmplifierSettingsInput as AmplifierSettingsInput, ApertureSettingsInput as ApertureSettingsInput, BathSettingsInput as BathSettingsInput, BeamSplitterSettingsInput as BeamSplitterSettingsInput, BlockInput as BlockInput, CameraSettingsInput as CameraSettingsInput, ChangerSettingsInput as ChangerSettingsInput, CoilSettingsInput as CoilSettingsInput, ConsoleSettingsInput as ConsoleSettingsInput, CorrectorSettingsInput as CorrectorSettingsInput, CustomSettingsInput as CustomSettingsInput, DetectorSettingsInput as DetectorSettingsInput, DigitizerSettingsInput as DigitizerSettingsInput, DisperserSettingsInput as DisperserSettingsInput, ElectrodeSettingsInput as ElectrodeSettingsInput, ElectronLensSettingsInput as ElectronLensSettingsInput, ElectronSourceSettingsInput as ElectronSourceSettingsInput, EnergyFilterSettingsInput as EnergyFilterSettingsInput, FilterSettingsInput as FilterSettingsInput, GantrySettingsInput as GantrySettingsInput, GradientSettingsInput as GradientSettingsInput, HeadstageSettingsInput as HeadstageSettingsInput, HoldInput as HoldInput, IonColumnSettingsInput as IonColumnSettingsInput, LampSettingsInput as LampSettingsInput, LaserSettingsInput as LaserSettingsInput, LensSettingsInput as LensSettingsInput, LoopInput as LoopInput, MagnetSettingsInput as MagnetSettingsInput, MirrorSettingsInput as MirrorSettingsInput, ModulatorSettingsInput as ModulatorSettingsInput, MonochromatorSettingsInput as MonochromatorSettingsInput, NamedSettingInput as NamedSettingInput, ObjectiveSettingsInput as ObjectiveSettingsInput, PhasePlateSettingsInput as PhasePlateSettingsInput, PinholeSettingsInput as PinholeSettingsInput, PolarizerSettingsInput as PolarizerSettingsInput, RawAxisInput as RawAxisInput, ReadInput as ReadInput, ReconstructionInput as ReconstructionInput, RecordingBlockInput as RecordingBlockInput, RoutineInput as RoutineInput, ScannerSettingsInput as ScannerSettingsInput, SettingsInput as SettingsInput, ShimSettingsInput as ShimSettingsInput, StageSettingsInput as StageSettingsInput, StimulatorSettingsInput as StimulatorSettingsInput, WaveplateSettingsInput as WaveplateSettingsInput, XrayTubeSettingsInput as XrayTubeSettingsInput
 from ._schema.channel_input import ChannelInput as ChannelInput
-from ._schema.channel_labelling_query import ChannelLabellingQuery as ChannelLabellingQuery, ChannelLabellingQueryChannelLabelling as ChannelLabellingQueryChannelLabelling, ChannelLabellingQueryChannelLabellingChannels as ChannelLabellingQueryChannelLabellingChannels, ChannelLabellingQueryChannelLabellingChannelsAnchor as ChannelLabellingQueryChannelLabellingChannelsAnchor, ChannelLabellingQueryChannelLabellingChannelsCandidates as ChannelLabellingQueryChannelLabellingChannelsCandidates, ChannelLabellingQueryChannelLabellingChannelsFluorophores as ChannelLabellingQueryChannelLabellingChannelsFluorophores, ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind as ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind, ChannelLabellingQueryChannelLabellingChannelsShows as ChannelLabellingQueryChannelLabellingChannelsShows, ChannelLabellingQueryChannelLabellingChannelsShowsKind as ChannelLabellingQueryChannelLabellingChannelsShowsKind, ChannelLabellingQueryChannelLabellingChannelsShowsPath as ChannelLabellingQueryChannelLabellingChannelsShowsPath, ChannelLabellingQueryChannelLabellingChannelsShowsVia as ChannelLabellingQueryChannelLabellingChannelsShowsVia, ChannelLabellingQueryChannelLabellingEntities as ChannelLabellingQueryChannelLabellingEntities
+from ._schema.channel_labelling_query import ChannelLabellingQuery as ChannelLabellingQuery, ChannelLabellingQueryChannelLabelling as ChannelLabellingQueryChannelLabelling, ChannelLabellingQueryChannelLabellingChannels as ChannelLabellingQueryChannelLabellingChannels, ChannelLabellingQueryChannelLabellingChannelsAnchor as ChannelLabellingQueryChannelLabellingChannelsAnchor, ChannelLabellingQueryChannelLabellingChannelsCandidates as ChannelLabellingQueryChannelLabellingChannelsCandidates, ChannelLabellingQueryChannelLabellingChannelsFluorophores as ChannelLabellingQueryChannelLabellingChannelsFluorophores, ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind as ChannelLabellingQueryChannelLabellingChannelsFluorophoresKind, ChannelLabellingQueryChannelLabellingChannelsShows as ChannelLabellingQueryChannelLabellingChannelsShows, ChannelLabellingQueryChannelLabellingChannelsShowsKind as ChannelLabellingQueryChannelLabellingChannelsShowsKind, ChannelLabellingQueryChannelLabellingChannelsShowsPath as ChannelLabellingQueryChannelLabellingChannelsShowsPath, ChannelLabellingQueryChannelLabellingChannelsShowsVia as ChannelLabellingQueryChannelLabellingChannelsShowsVia, ChannelLabellingQueryChannelLabellingDyes as ChannelLabellingQueryChannelLabellingDyes, ChannelLabellingQueryChannelLabellingDyesCarriedBy as ChannelLabellingQueryChannelLabellingDyesCarriedBy, ChannelLabellingQueryChannelLabellingDyesEvents as ChannelLabellingQueryChannelLabellingDyesEvents, ChannelLabellingQueryChannelLabellingDyesKind as ChannelLabellingQueryChannelLabellingDyesKind, ChannelLabellingQueryChannelLabellingEntities as ChannelLabellingQueryChannelLabellingEntities
 from ._schema.chart import Chart as Chart, ChartLayersBase as ChartLayersBase, ChartLayersBaseAnnotationChartLayer as ChartLayersBaseAnnotationChartLayer, ChartLayersBaseCatchAll as ChartLayersBaseCatchAll, ChartLayersBaseDistributionChartLayer as ChartLayersBaseDistributionChartLayer, ChartLayersBasePointsChartLayer as ChartLayersBasePointsChartLayer, ChartLayersBaseSeriesChartLayer as ChartLayersBaseSeriesChartLayer, ChartLayersBaseTraceChartLayer as ChartLayersBaseTraceChartLayer
 from ._schema.chart_layer_annotation_chart_layer import ChartLayerAnnotationChartLayer as ChartLayerAnnotationChartLayer, ChartLayerAnnotationCollection as ChartLayerAnnotationCollection, ChartLayerAnnotationLens as ChartLayerAnnotationLens, ChartLayerAnnotationLensWindows as ChartLayerAnnotationLensWindows
 from ._schema.chart_layer_as_affine import ChartLayerAsAffine as ChartLayerAsAffine, ChartLayerAsAffineFields as ChartLayerAsAffineFields, ChartLayerAsAffineFieldsDataset as ChartLayerAsAffineFieldsDataset
@@ -10379,13 +10379,14 @@ Returns:
         variables: dict[str, builtins.object] = {'input': {'storeId': store_id}}
         return self.execute(RefreshZarrUploadMutation, variables, task=task).refresh_zarr_upload
 
-    async def aensure_entity_kind(self, key: str, category: KindCategory, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    async def aensure_entity_kind(self, key: str, category: KindCategory, label: str | None | UnsetType=UNSET, short_label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
 Args:
     key: One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`
     label: String
+    short_label: What it is called where there is no room (`αNeuN`), at most 64 characters; set if it has none yet
     description: String
     category: What its entities are; an existing kind of another is refused
     behaviours: What it does (fluoresces, stains, binds, bears, expires, carries); added to what it does
@@ -10399,16 +10400,17 @@ Args:
 Returns:
     EntityKind
 """
-        variables: dict[str, builtins.object] = {'input': _given({'key': key, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states})}
+        variables: dict[str, builtins.object] = {'input': _given({'key': key, 'label': label, 'shortLabel': short_label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states})}
         return (await self.aexecute(EnsureEntityKindMutation, variables, task=task)).ensure_entity_kind
 
-    def ensure_entity_kind(self, key: str, category: KindCategory, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    def ensure_entity_kind(self, key: str, category: KindCategory, label: str | None | UnsetType=UNSET, short_label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """EnsureEntityKind 
  Get-or-create by key.
 
 Args:
     key: One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`
     label: String
+    short_label: What it is called where there is no room (`αNeuN`), at most 64 characters; set if it has none yet
     description: String
     category: What its entities are; an existing kind of another is refused
     behaviours: What it does (fluoresces, stains, binds, bears, expires, carries); added to what it does
@@ -10422,7 +10424,7 @@ Args:
 Returns:
     EntityKind
 """
-        variables: dict[str, builtins.object] = {'input': _given({'key': key, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states})}
+        variables: dict[str, builtins.object] = {'input': _given({'key': key, 'label': label, 'shortLabel': short_label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states})}
         return self.execute(EnsureEntityKindMutation, variables, task=task).ensure_entity_kind
 
     async def acreate_entity(self, name: str | None | UnsetType=UNSET, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, kind_category: KindCategory | None | UnsetType=UNSET, part_of: IDCoercible | None | UnsetType=UNSET, frame: IDCoercible | None | UnsetType=UNSET, reference: str | None | UnsetType=UNSET, attributes: Any | None | UnsetType=UNSET, task: TaskLike | None=None) -> Entity:
@@ -10503,7 +10505,7 @@ Returns:
         variables: dict[str, builtins.object] = {'input': _given({'id': id, 'name': name, 'frame': frame, 'attributes': attributes})}
         return self.execute(UpdateEntityMutation, variables, task=task).update_entity
 
-    async def acreate_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, place: bool | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+    async def acreate_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, place: bool | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
         """CreateInstanceMention 
 
 Say data is about a thing (MEASURES) or shows where it is (MARKS)
@@ -10514,6 +10516,8 @@ Args:
     entity: The thing; or `newEntity`
     new_entity: A new thing, made with this mention; or `entity`
     measurement: (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over the time it was recorded in)
+    start: (MEASURES) When the data was taken, for data whose recording does not say: the start of the new measurement. Refused when the time is known, or a measurement has the data already
+    end: (MEASURES) Until when, given with `start`
     feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
     place: (MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -10521,10 +10525,10 @@ Args:
 Returns:
     InstanceMention
 """
-        variables: dict[str, builtins.object] = {'input': _given({'verb': verb, 'source': source, 'entity': entity, 'newEntity': new_entity, 'measurement': measurement, 'feature': feature, 'place': place})}
+        variables: dict[str, builtins.object] = {'input': _given({'verb': verb, 'source': source, 'entity': entity, 'newEntity': new_entity, 'measurement': measurement, 'start': start, 'end': end, 'feature': feature, 'place': place})}
         return (await self.aexecute(CreateInstanceMentionMutation, variables, task=task)).create_instance_mention
 
-    def create_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, place: bool | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
+    def create_instance_mention(self, verb: InstanceVerb, source: MentionSourceInput, entity: IDCoercible | None | UnsetType=UNSET, new_entity: NewEntityInput | None | UnsetType=UNSET, measurement: IDCoercible | None | UnsetType=UNSET, start: datetime | None | UnsetType=UNSET, end: datetime | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, place: bool | UnsetType=UNSET, task: TaskLike | None=None) -> InstanceMention:
         """CreateInstanceMention 
 
 Say data is about a thing (MEASURES) or shows where it is (MARKS)
@@ -10535,6 +10539,8 @@ Args:
     entity: The thing; or `newEntity`
     new_entity: A new thing, made with this mention; or `entity`
     measurement: (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over the time it was recorded in)
+    start: (MEASURES) When the data was taken, for data whose recording does not say: the start of the new measurement. Refused when the time is known, or a measurement has the data already
+    end: (MEASURES) Until when, given with `start`
     feature: Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`)
     place: (MARKS) A structure part of nothing yet is placed in the sample the data under the source measures (the nearest, most specific; several are refused). One already placed stays
     task (rath.task.TaskLike, optional): The task this call is made for; the ambient one by default.
@@ -10542,7 +10548,7 @@ Args:
 Returns:
     InstanceMention
 """
-        variables: dict[str, builtins.object] = {'input': _given({'verb': verb, 'source': source, 'entity': entity, 'newEntity': new_entity, 'measurement': measurement, 'feature': feature, 'place': place})}
+        variables: dict[str, builtins.object] = {'input': _given({'verb': verb, 'source': source, 'entity': entity, 'newEntity': new_entity, 'measurement': measurement, 'start': start, 'end': end, 'feature': feature, 'place': place})}
         return self.execute(CreateInstanceMentionMutation, variables, task=task).create_instance_mention
 
     async def acreate_class_mention(self, verb: ClassVerb, source: MentionSourceInput, kind: IDCoercible | None | UnsetType=UNSET, kind_key: str | None | UnsetType=UNSET, feature: str | UnsetType=UNSET, task: TaskLike | None=None) -> ClassMention:
@@ -10897,7 +10903,7 @@ Returns:
         variables: dict[str, builtins.object] = {'input': {'project': project, 'entities': entities}}
         return self.execute(RemoveFromProjectMutation, variables, task=task).remove_from_project
 
-    async def aupdate_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    async def aupdate_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, short_label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """UpdateEntityKind 
 
 Relabel, redescribe or recategorize a kind
@@ -10905,6 +10911,7 @@ Relabel, redescribe or recategorize a kind
 Args:
     id: ID (required)
     label: String
+    short_label: What it is called where there is no room (`αNeuN`), at most 64 characters; null clears
     description: String
     category: KindCategory
     behaviours: What it does, for every one or each its own (then marking a column); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing. Taking away one that is each its own leaves its column and values
@@ -10919,10 +10926,10 @@ Args:
 Returns:
     EntityKind
 """
-        variables: dict[str, builtins.object] = {'input': _given({'id': id, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states, 'symbol': symbol})}
+        variables: dict[str, builtins.object] = {'input': _given({'id': id, 'label': label, 'shortLabel': short_label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states, 'symbol': symbol})}
         return (await self.aexecute(UpdateEntityKindMutation, variables, task=task)).update_entity_kind
 
-    def update_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
+    def update_entity_kind(self, id: IDCoercible, label: str | None | UnsetType=UNSET, short_label: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, category: KindCategory | None | UnsetType=UNSET, behaviours: Iterable[BehaviourInput] | None | UnsetType=UNSET, smiles: str | None | UnsetType=UNSET, identifiers: Iterable[KindIdentifierInput] | None | UnsetType=UNSET, attributes: Iterable[ParameterInput] | None | UnsetType=UNSET, tags: Iterable[str] | None | UnsetType=UNSET, states: Iterable[KindStateInput] | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, task: TaskLike | None=None) -> EntityKind:
         """UpdateEntityKind 
 
 Relabel, redescribe or recategorize a kind
@@ -10930,6 +10937,7 @@ Relabel, redescribe or recategorize a kind
 Args:
     id: ID (required)
     label: String
+    short_label: What it is called where there is no room (`αNeuN`), at most 64 characters; null clears
     description: String
     category: KindCategory
     behaviours: What it does, for every one or each its own (then marking a column); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing. Taking away one that is each its own leaves its column and values
@@ -10944,7 +10952,7 @@ Args:
 Returns:
     EntityKind
 """
-        variables: dict[str, builtins.object] = {'input': _given({'id': id, 'label': label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states, 'symbol': symbol})}
+        variables: dict[str, builtins.object] = {'input': _given({'id': id, 'label': label, 'shortLabel': short_label, 'description': description, 'category': category, 'behaviours': behaviours, 'smiles': smiles, 'identifiers': identifiers, 'attributes': attributes, 'tags': tags, 'states': states, 'symbol': symbol})}
         return self.execute(UpdateEntityKindMutation, variables, task=task).update_entity_kind
 
     async def aupdate_protocol(self, id: IDCoercible, name: str | None | UnsetType=UNSET, description: str | None | UnsetType=UNSET, document: DescendantsCoercible | None | UnsetType=UNSET, roles: Iterable[RoleInput] | None | UnsetType=UNSET, parameters: Iterable[ParameterInput] | None | UnsetType=UNSET, action: str | None | UnsetType=UNSET, change: str | None | UnsetType=UNSET, symbol: str | None | UnsetType=UNSET, setup_need: SetupNeedInput | None | UnsetType=UNSET, needs_no_setup: bool | UnsetType=UNSET, duration_minutes: float | None | UnsetType=UNSET, thing_slots: Iterable[ThingSlotInput] | None | UnsetType=UNSET, task: TaskLike | None=None) -> Protocol:

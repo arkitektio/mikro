@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from pydantic import ConfigDict, Field
+from pydantic import AliasChoices, ConfigDict, Field
 from .base import _DeferredModel, _signature_only
 from .behaviour_input import BehaviourInput
 from .documents import _fragment_EntityKind, _fragment_Parameter
@@ -13,6 +13,7 @@ class EnsureEntityKindInput(_DeferredModel):
     """A kind, made on first ask"""
     key: str = Field(description='One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2`')
     label: str | None = None
+    short_label: str | None = Field(validation_alias=AliasChoices('short_label', 'shortLabel'), serialization_alias='shortLabel', default=None, description='What it is called where there is no room (`αNeuN`), at most 64 characters; set if it has none yet')
     description: str | None = None
     category: KindCategory = Field(description='What its entities are; an existing kind of another is refused')
     behaviours: tuple[BehaviourInput, ...] | None = Field(default=None, description='What it does (fluoresces, stains, binds, bears, expires, carries); added to what it does')
@@ -23,7 +24,7 @@ class EnsureEntityKindInput(_DeferredModel):
     states: tuple['KindStateInput', ...] | None = Field(default=None, description='The states its molecules can be in; added to what it has. Not of a specimen')
 
     @_signature_only
-    def __init__(self, *, key: 'str', label: 'str | None'=None, description: 'str | None'=None, category: 'KindCategory', behaviours: 'Iterable[BehaviourInput] | None'=None, smiles: 'str | None'=None, identifiers: 'Iterable[KindIdentifierInput] | None'=None, attributes: 'Iterable[ParameterInput] | None'=None, tags: 'Iterable[str] | None'=None, states: 'Iterable[KindStateInput] | None'=None) -> None:
+    def __init__(self, *, key: 'str', label: 'str | None'=None, short_label: 'str | None'=None, description: 'str | None'=None, category: 'KindCategory', behaviours: 'Iterable[BehaviourInput] | None'=None, smiles: 'str | None'=None, identifiers: 'Iterable[KindIdentifierInput] | None'=None, attributes: 'Iterable[ParameterInput] | None'=None, tags: 'Iterable[str] | None'=None, states: 'Iterable[KindStateInput] | None'=None) -> None:
         ...
     model_config = ConfigDict(frozen=True, extra='forbid')
 

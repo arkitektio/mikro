@@ -7,6 +7,8 @@ fragment Lineage on Lineage {
     kind
     id
     name
+    # what the app that made it calls this output; `root` on a root
+    derivationKey
     depth
     createdAt
     taskId

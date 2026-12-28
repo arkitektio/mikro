@@ -102,6 +102,8 @@ class EntityKind(MikroFetchable, _DeferredModel):
     id: ID
     key: str
     label: str
+    short_label: str = Field(alias='shortLabel')
+    'What it is called where there is no room (`αNeuN`, `AF488`), as someone typed it; its label where no one did'
     description: str | None = Field(default=None)
     category: KindCategory
     measurable: bool

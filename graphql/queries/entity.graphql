@@ -180,6 +180,21 @@ query ChannelLabelling($dataset: ID!) {
       id
       name
     }
+    # every fluorophore and stain on the sample, whether a channel shows it or not
+    dyes {
+      kind {
+        id
+        key
+      }
+      events {
+        id
+        start
+      }
+      carriedBy {
+        id
+        name
+      }
+    }
     channels {
       index
       name

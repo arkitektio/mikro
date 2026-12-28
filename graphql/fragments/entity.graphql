@@ -15,6 +15,7 @@ fragment EntityKind on EntityKind {
   id
   key
   label
+  shortLabel
   description
   category
   # SPECIMEN: its data may MEASURE it; others are MARKED inside it
@@ -279,12 +280,14 @@ fragment MeasuredNode on MeasuredNode {
   kind
   id
   name
+  derivationKey
   root
   source {
     key
     kind
     id
     name
+    derivationKey
   }
 }
 

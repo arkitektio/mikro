@@ -1,4 +1,5 @@
 from datetime import datetime
+from mikro.scalars import DerivationKey
 from mikro.traits import MikroFetchable
 from pydantic import ConfigDict, Field
 from rath.scalars import ID
@@ -27,6 +28,8 @@ class LineageNodes(_DeferredModel):
     'Its ID, as its own query takes it'
     name: str
     "Its name; a mesh or network collection without one is named by its store's key"
+    derivation_key: DerivationKey | None = Field(default=None, alias='derivationKey')
+    'What the app that made it calls this output (`mask`); `root` on a root. Null for a file, a shape and what carries none'
     depth: int
     'Hops from the root along the walk: positive downstream (made from the root), negative upstream (the root was made from it), 0 for the root. The nearest, when several paths reach it'
     created_at: datetime | None = Field(default=None, alias='createdAt')

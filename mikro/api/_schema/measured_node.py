@@ -1,3 +1,4 @@
+from mikro.scalars import DerivationKey
 from mikro.traits import MikroFetchable
 from pydantic import ConfigDict, Field
 from rath.scalars import ID
@@ -17,6 +18,8 @@ class MeasuredNodeSource(_DeferredModel):
     'Its ID, as its own query takes it'
     name: str
     'Its name'
+    derivation_key: DerivationKey | None = Field(default=None, alias='derivationKey')
+    'What the app that made it calls this output (`mask`); `root` on a root. Null for a file, a shape and what carries none'
     model_config = ConfigDict(frozen=True)
 
 class MeasuredNode(MikroFetchable, _DeferredModel):
@@ -30,6 +33,8 @@ class MeasuredNode(MikroFetchable, _DeferredModel):
     'Its ID, as its own query takes it'
     name: str
     'Its name'
+    derivation_key: DerivationKey | None = Field(default=None, alias='derivationKey')
+    'What the app that made it calls this output (`mask`); `root` on a root. Null for a file, a shape and what carries none'
     root: ID
     'The key of the start it is listed under'
     source: MeasuredNodeSource
