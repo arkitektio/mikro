@@ -1511,7 +1511,7 @@ dev = [
     { name = "scikit-image", specifier = ">=0.22" },
     { name = "sporadik", specifier = ">=1.1" },
     { name = "tifffile", specifier = ">=2024.1.30" },
-    { name = "turms", specifier = ">=3.4.2" },
+    { name = "turms", specifier = ">=3.4.3" },
     { name = "xarray", specifier = ">=2024.11.0" },
 ]
 
@@ -3179,7 +3179,7 @@ wheels = [
 
 [[package]]
 name = "turms"
-version = "3.4.2"
+version = "3.4.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "graphql-core" },
@@ -3191,9 +3191,9 @@ dependencies = [
     { name = "rich-click" },
     { name = "watchfiles" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/25/17/27fb4e5210a1de41e8c5d747bddd4d23cbe8d43e03b92628b3cb8ac9fc0f/turms-3.4.2.tar.gz", hash = "sha256:96b42ed24a95e9d1657d53c847587d29953f9a0d27036d885000fb4b226870e4", size = 133515, upload-time = "2026-12-25T18:00:11.088Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/30/ab/645be3b6e763f2d87e7f93dccd3ba02c5bbd781f7ec93f07a26695590e7d/turms-3.4.3.tar.gz", hash = "sha256:f53b22f0c83389e7f72da7ab16168b85c4d89dc22a044f42891e97cbb8814593", size = 133988, upload-time = "2026-12-28T10:20:13.733Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b5/9e/ba6c10733a5e32a3b47f4abc1e99ac14202bcfee0ee4390e28a60f67a63a/turms-3.4.2-py3-none-any.whl", hash = "sha256:6a895bfa68c81a502caff4970b91e300abbdd26e94ef6966e0953ea76e47f910", size = 148245, upload-time = "2026-12-25T18:00:09.662Z" },
+    { url = "https://files.pythonhosted.org/packages/28/d8/0b0f0c58f99a59afd80d3241c9caeeede6ac6c67713d6438084cfa86654c/turms-3.4.3-py3-none-any.whl", hash = "sha256:00bf1447f680f4d53f32b92c8a6938ef7b0c86e4f354023e8de220b2f73d33aa", size = 148736, upload-time = "2026-12-28T10:20:12.627Z" },
 ]
 
 [[package]]
